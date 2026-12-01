@@ -1,8 +1,21 @@
 # Manifeste
 
-Version de l'application : **0.22.0** · Mis à jour le 30/11/2026
+Version de l'application : **0.22.1** · Mis à jour le 01/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.22.1 (01/12/2026)
+
+Fichiers comparés à l'archive 0.22.0 (`gmao-v0_22_0.tar.gz`, SHA-256 `3193969e…cb0ade`) par `git diff --name-status` (hors `node_modules` et `dist`). Pour le contrôle du `git status` (`GITHUB.md`, section 5) : **une ligne `A`**, aucune ligne `D`, les autres `M` (vingt et une).
+
+- Nouveau (ligne `A`) : `NOTES_LIVRAISON_v0.22.1.md`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (version 0.22.1) ; `config/notes-version.json` (note 0.22.1) ; `tests/notes-version.test.js` (listes décalées, test de la note 0.22.1).
+- Modifiés, interface : `package.json` et `package-lock.json` (version 0.22.1) ; `src/pages/MaJourneePage.tsx` (consignes du service, D1) ; `src/components/VisiteGuidee.tsx` (attente des fenêtres et des volets) ; `src/i18n.ts` (texte R1, libellés des consignes) ; `src/help/topics/ma-journee.ts` ; `src/test/pages.test.tsx` (deux tests).
+- Modifiés, documentation et racine : `CHANGELOG.md`, `ETAT.md`, `ECARTS-CDC.md`, `MANIFESTE.md` ; `docs/fr/APRES-DEPLOIEMENT.md`, `docs/fr/MCP.md` ; `docs/fonctionnel/interventions.md` ; `docs/fr`, `docs/nl`, `docs/en` : `SECURITE.md` (section 0.22.1).
+- Inchangés : Dockerfile, `nginx.conf`, `docker-compose.yml`, `.env.example`, `backup.sh`, `recette.sh`, `verifier-ports.sh`, `ci.yml`, migrations, routes, outils MCP, captures de l'aide.
+- Retirés : aucun fichier.
+- Dépendances : aucune nouvelle ; verrous inchangés hors numéro de version.
+- Suites de la 0.22.1 : voir `ETAT.md`, section 2. Preuves d'échec : `docs/fr/SECURITE.md`, section 0.22.1.
 
 ## 0.22.0 (30/11/2026)
 

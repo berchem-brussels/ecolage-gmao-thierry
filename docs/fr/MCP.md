@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.22.0** · Mis à jour le 30/11/2026 · Le français fait foi.
+Version de l'application : **0.22.1** · Mis à jour le 01/12/2026 · Le français fait foi.
 
 ## Accès
 

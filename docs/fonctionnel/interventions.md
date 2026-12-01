@@ -20,7 +20,7 @@ Donner à l'ouvrier, sur son téléphone ou un ordinateur, la liste de ce qu'il 
 
 1. Le service affecte une tâche à l'ouvrier (ou à son équipe) à une date : l'ouvrier reçoit un avis « tâche confiée » (cloche et courriel), puis « modifiée », « retirée » ou « annulée » si cela change.
 2. L'ouvrier ouvre « Ma journée » (premier gros bouton de son accueil) : onglets « Aujourd'hui », « À venir », « En retard » ; une carte par tâche, dans l'ordre de l'heure prévue ; un bord rouge pour un danger.
-3. Il ouvre l'intervention : lieu, accès et clé (du lieu, sinon de son bâtiment ou de son site), ce qui est demandé, consignes, pièces jointes du demandeur, numéro du demandeur s'il l'a donné (appel en un appui).
+3. Il ouvre l'intervention : lieu, accès et clé (du lieu, sinon de son bâtiment ou de son site), ce qui est demandé, consignes du service (écrites à la qualification) puis consignes de la tâche (0.22.1), pièces jointes du demandeur, numéro du demandeur s'il l'a donné (appel en un appui).
 4. Sur place : « Démarrer » note l'heure ; « Pause » et « Reprendre » si besoin ; photos avant et après ; « Terminer », confirmé. Quand toutes les tâches de la demande sont terminées, la demande passe « Travaux terminés » et le demandeur est averti.
 5. Travail fait sans le téléphone : « Je l'ai déjà faite » avec les heures du jour. Bouton touché trop tôt : « Corriger les heures », le jour même.
 

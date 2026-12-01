@@ -2462,6 +2462,30 @@ describe('visite guidée (0.18.0, point 4 ; ERG-07)', () => {
     }
   });
 
+  it('0.22.1 : pas d’ouverture tant qu’un volet est ouvert ; un volet ouvert pendant la visite l’interrompt sans la noter vue', async () => {
+    window.localStorage.removeItem('gmao.visite.auto');
+    window.localStorage.removeItem(cle);
+    const volet = document.createElement('div');
+    volet.className = 'ant-drawer ant-drawer-open';
+    try {
+      document.body.appendChild(volet);
+      rendre();
+      await new Promise((ok) => setTimeout(ok, 1500));
+      expect(titre(), 'volet ouvert : la visite attend').toBeUndefined();
+      volet.remove();
+      await waitFor(() => expect(titre()).toBe('Bienvenue'), { timeout: 3000 });
+      document.body.appendChild(volet);
+      await waitFor(() => expect(titre(), 'interrompue par le volet').toBeUndefined(), { timeout: 3000 });
+      expect(window.localStorage.getItem(cle), 'pas notée vue').toBeNull();
+      volet.remove();
+      await waitFor(() => expect(titre(), 'revient quand tout est refermé').toBe('Bienvenue'), { timeout: 3000 });
+    } finally {
+      volet.remove();
+      window.localStorage.setItem('gmao.visite.auto', '0');
+      window.localStorage.removeItem(cle);
+    }
+  });
+
   it('ouverture automatique coupée (contrôles automatiques) : rien ne s’ouvre seul ; l’Aide l’ouvre quand même', async () => {
     window.localStorage.removeItem(cle);
     try {
@@ -2988,6 +3012,21 @@ describe('fiche d’intervention : gros boutons et heures (0.22.0, point 5 ; OUV
     rendre();
     const v2 = await volet();
     expect(v2.querySelector('.dem-photo-lieu')).toBeNull();
+  });
+
+  it('0.22.1 (D1) : consignes de la qualification et consignes de la tâche, chacune sous son libellé ; sans consignes du service, une seule ligne', async () => {
+    ficheJ = { ...interventionData, demande: { ...interventionData.demande, consignes: 'Prendre l’échelle courte' } };
+    const r = rendre();
+    const v = await volet();
+    const ligne = (libelle: string) => within(v).getByText(libelle).closest('tr') as HTMLElement;
+    expect(within(ligne('Consignes du service')).getByText('Prendre l’échelle courte')).toBeInTheDocument();
+    expect(within(ligne('Consignes pour cette tâche')).getByText('Couper le disjoncteur 3')).toBeInTheDocument();
+    r.unmount();
+    ficheJ = null;
+    rendre();
+    const v2 = await volet();
+    expect(within(v2).queryByText('Consignes du service')).toBeNull();
+    expect(within(v2).getByText('Consignes pour cette tâche')).toBeInTheDocument();
   });
 
   it('à faire : « Démarrer » envoie le passage, puis la fiche se relit ; ni pause ni fin directe ; axe-core', async () => {
