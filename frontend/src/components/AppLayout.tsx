@@ -20,7 +20,7 @@ import type { MenuProps } from 'antd';
 import {
   HomeOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined,
   LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined, ControlOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined, AuditOutlined, FieldTimeOutlined,
-  PlusOutlined, SearchOutlined, ProfileOutlined, InboxOutlined, EnvironmentOutlined, AlertOutlined, FlagOutlined, GlobalOutlined, CheckSquareOutlined, ClusterOutlined, ToolOutlined, CalendarOutlined,
+  PlusOutlined, SearchOutlined, ProfileOutlined, InboxOutlined, EnvironmentOutlined, AlertOutlined, FlagOutlined, GlobalOutlined, CheckSquareOutlined, ClusterOutlined, ToolOutlined, CalendarOutlined, CarryOutOutlined, PhoneOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -31,6 +31,7 @@ import Chatbot from './Chatbot';
 import PasswordModal from './PasswordModal';
 import NouveautesModal from './NouveautesModal';
 import LieuHabituelModal from './LieuHabituelModal';
+import TelephoneModal from './TelephoneModal';
 import ReportTicketModal from './ReportTicketModal';
 import NotificationsCloche from './NotificationsCloche';
 import RechercheGlobale, { ouvrirRecherche } from './RechercheGlobale';
@@ -73,6 +74,7 @@ export default function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
   const [lieuOpen, setLieuOpen] = useState(false);
+  const [telOpen, setTelOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const { user, isAdmin, logout, savePreferences, setEntite, entite, roles } = useAuth();
   const catalogue = useRoles();
@@ -93,6 +95,8 @@ export default function AppLayout() {
         { key: '/demandes/nouvelle', icon: <PlusOutlined />, label: t('nav.demande.nouvelle') },
         { key: '/demandes', icon: <ProfileOutlined />, label: t('nav.demandes') },
       ] : []),
+      // 0.22.0 (étape 18, point 4 ; OUV-01) : les tâches de l'ouvrier et du chef d'équipe, juste sous l'accueil de leur journée.
+      ...(can('interventions:realiser') && on('/ma-journee') ? [{ key: '/ma-journee', icon: <CarryOutOutlined />, label: t('nav.journee') }] : []),
       // 0.16.0 (étape 11) : le chef de service (rôle « Valideur ») et ses demandes à valider.
       ...(can('demandes:valider') ? [{ key: '/a-valider', icon: <CheckSquareOutlined />, label: t('nav.avalider') }] : []),
       ...(can('demandes:entite') ? [{ key: '/demandes-entite', icon: <InboxOutlined />, label: t('nav.demandes.entite') }] : []),
@@ -187,6 +191,8 @@ export default function AppLayout() {
       // 0.13.0 (D1) : la langue aussi, sous le nom de l'autre langue écrit dans cette langue, pour qui ne lit pas l'écran.
       ...(iconesSeules ? [{ key: 'lang', icon: <GlobalOutlined />, label: <span lang={lang === 'fr' ? 'nl' : 'fr'}>{lang === 'fr' ? 'Nederlands' : 'Français'}</span> }] : []),
       ...(entite ? [{ key: 'lieu', icon: <EnvironmentOutlined />, label: t('profil.lieu.title') }] : []),
+      // 0.22.0 (point 6, DV-210) : téléphone professionnel facultatif.
+      { key: 'telephone', icon: <PhoneOutlined />, label: t('profil.telephone.title') },
       { key: 'password', icon: <LockOutlined />, label: t('layout.password') },
       { key: 'logout', icon: <LogoutOutlined />, label: t('layout.logout') },
     ],
@@ -195,6 +201,7 @@ export default function AppLayout() {
       else if (key === 'theme') savePreferences({ theme: dark ? 'clair' : 'sombre' });
       else if (key === 'lang') changeLang(lang === 'fr' ? 'nl' : 'fr');
       else if (key === 'lieu') setLieuOpen(true);
+      else if (key === 'telephone') setTelOpen(true);
       else if (key === 'password') setPwdOpen(true);
       else logout();
     },
@@ -208,6 +215,7 @@ export default function AppLayout() {
       {/* 0.18.0 (point 4, ERG-07) : visite guidée à la première ouverture, propre aux rôles. */}
       <VisiteGuidee />
       <LieuHabituelModal open={lieuOpen} onClose={() => setLieuOpen(false)} />
+      <TelephoneModal open={telOpen} onClose={() => setTelOpen(false)} />
       <ReportTicketModal open={reportOpen} onClose={() => setReportOpen(false)} screenName={ecran} />
       <PasswordModal open={pwdOpen || user?.must_change_password === 1} forced={user?.must_change_password === 1} onClose={() => setPwdOpen(false)} />
       {!isMobile && (

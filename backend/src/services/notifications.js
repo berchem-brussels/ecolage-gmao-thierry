@@ -142,10 +142,12 @@ function purger(db) {
 /**
  * Règle 5 : émet un événement, dans la transaction de l'appelant.
  *   evenement : code du catalogue (disponible) ; entiteId : entité de l'objet ; objet, objetId, numero ;
- *   destinataires : [{ userId, lien, variante? }] ; auteurId : la personne qui agit (sa notification naît lue).
+ *   destinataires : [{ userId, lien, variante? }] ; auteurId : la personne qui agit (sa notification naît lue) ;
+ *   remplace : codes d'événements dont une notification non lue du même objet, chez la même personne, est remplacée
+ *   par celle-ci (0.22.0, R5 : une demande, une ligne dans la cloche).
  * Rend le nombre de notifications créées.
  */
-function notifier(db, { evenement, entiteId, objet, objetId, numero, destinataires, auteurId = null }) {
+function notifier(db, { evenement, entiteId, objet, objetId, numero, destinataires, auteurId = null, remplace = null }) {
   const e = PAR_CODE.get(evenement);
   if (!e || !e.disponible) throw new Error(`Événement de notification inconnu ou à venir : ${evenement}`);
   if (e.module !== null && !estActif(e.module)) return 0;
@@ -158,6 +160,11 @@ function notifier(db, { evenement, entiteId, objet, objetId, numero, destinatair
     const variante = d.variante && e.variantes[d.variante] ? d.variante : 'defaut';
     const u = db.prepare('SELECT is_active FROM users WHERE id = ?').get(d.userId);
     if (!u || !u.is_active || !rolesIn(d.userId, entiteId).length) continue;
+    if (remplace && remplace.length) {
+      const inQ = remplace.map(() => '?').join(', ');
+      db.prepare(`DELETE FROM notifications WHERE user_id = ? AND objet = ? AND objet_id = ? AND lue_le IS NULL AND evenement IN (${inQ})`)
+        .run(d.userId, objet, objetId, ...remplace);
+    }
     db.prepare(`INSERT INTO notifications (user_id, entite_id, evenement, variante, objet, objet_id, numero, lien, lue_le)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') END)`)
       .run(d.userId, entiteId, evenement, variante, objet, objetId, numero, d.lien, d.userId === auteurId ? 1 : 0);

@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.21.5 · Le français fait foi.
+Version 0.22.0 · Le français fait foi.
 
 ## Services
 
@@ -275,6 +275,17 @@ Vues (`services/vues-demandes.js`, DV-93) : d'une personne dans une entité ; vu
 Permission nouvelle `demandes:qualifier` (gestionnaire et responsable) dans `config/roles.json`.
 
 Interface : `pages/GestionDemandesPage.tsx` (liste du service ; filtres dans l'adresse, repliés sous « Filtres et vues » sur téléphone ; vues ; fiche latérale et « Qualifier »), `components/demandes/TableauBord.tsx` (accueil et liste), `components/demandes/QualificationForm.tsx`, `FicheDemande` de `DemandesPage.tsx` (lignes du service : priorité et motif, échéances, durée, consignes, qualifiée le). Libellés des états pour le service : `demande.etat_service.*`. `ReglagesEntitePage.tsx` affiche le groupe `pieces` (contrôle 7 de la 0.8.0) ; un test compare ses groupes au catalogue.
+
+## Interventions de l'ouvrier, photos, téléphone et documents de référence (0.22.0)
+
+- Migration `019_interventions` : table `tache_pauses` (tâche, début, fin, auteur ; une pause ouverte à la fois) ; `lieux.acces` (texte, 500 caractères) ; `users.telephone` (30 caractères) ; table `tache_photos` (tâche, moment `avant` ou `apres`, fichier généré dans `PIECES_DIR`, type, taille, auteur). Migration `020_documents` : tables `documents` (entité, catégorie, titres et descriptions FR et NL, lien `https`, rôles en JSON, date, actif, motif) et `document_fichiers` (langue `fr`, `nl` ou `fr_nl`, fichier généré, nom affiché, type, taille ; les versions remplacées restent). Rien n'est supprimé.
+- Serveur : `services/taches.js` règles 15 à 17 (`listInterventions()` : vues `jour`, `a_venir`, `en_retard`, `toutes` et portée ouvrier, chef d'équipe, service ; `intervention()` : fiche sans fil ni note interne ; `parIntervenant` : l'intervenant démarre ou termine, les passages automatiques de la demande sont faits pour lui ; `pause()`, `reprendre()`, `temps()` ; `corrigerHeures()`, le jour même pour l'intervenant) ; `services/photos-taches.js` (dépôt, plafond `pieces.photos_tache_max`, lecture, suppression réelle) ; `services/documents.js` (lecture par rôle, versions par langue, retrait avec motif) ; `services/lieux.js` (`accesDuChemin()` : texte du lieu, sinon du plus proche lieu au-dessus) ; `services/avis.js` (événement `tache.affectation`, variantes `defaut`, `modifiee`, `retiree`, `annulee` ; un avis de tâche non lu remplacé par le suivant sur la même demande).
+- Routes : `GET /api/taches`, `GET /api/taches/:id/intervention`, `POST /api/taches/:id/pause`, `POST /api/taches/:id/reprise`, `PUT /api/taches/:id/heures`, `GET`/`POST /api/taches/:id/photos`, `GET /api/taches/photos/:id/fichier`, `DELETE /api/taches/photos/:id`, `GET /api/demandes/:id/photos-taches`, `PUT /api/auth/telephone`, `GET`/`POST /api/documents`, `GET`/`PUT`/`DELETE /api/documents/:id`, `POST /api/documents/:id/fichiers`, `GET /api/documents/fichiers/:id`. Quatorze outils MCP (194) ; quatre routes binaires de plus hors MCP (E-17, treize). nginx : 11 Mo sur `/api/documents/<n>/fichiers` ; en-tête `Permissions-Policy: geolocation=()` sur l'API et nginx.
+- Droits : `interventions:realiser` (ouvrier, chef d'équipe), `equipes:diriger` (chef d'équipe : agir pour son équipe, DV-209) ; `documents:gerer` (responsable) ; `demandes:entite` ajouté au lecteur (lecture seule, M-17). Liste de valeurs `categorie_document`.
+- Journal : `tache.pause`, `tache.reprise`, `tache.heures`, `tache.photo`, `tache.photo_supprimee` (moment, jamais de fichier) ; `user.telephone` (`telephone_donne`, jamais le numéro) ; `lieu.update` (`acces_donne`, jamais le texte) ; `document.create`, `.update`, `.fichier`, `.deactivate`, `.reactivate` (titres, catégorie, rôles, `lien_donne`, `description_modifiee` ; jamais la description, le lien ni le nom du fichier). « pour » quand le chef d'équipe agit pour un ouvrier.
+- Interface : `pages/MaJourneePage.tsx` (route `/ma-journee`, onglets, cartes, fiche d'intervention, boutons, fenêtre des heures, bouton de langue) ; `components/demandes/PhotosTache.tsx` (photos de la fiche d'intervention et « Photos de l'intervention » de la fiche d'une demande) ; `components/TelephoneModal.tsx` (« Mon téléphone ») ; accueil de l'ouvrier dans `HomePage.tsx` ; « Accès et clé » dans `PatrimoinePage.tsx` ; `help/DocumentsReference.tsx` (onglet « Documents de référence » de l'aide) ; visite guidée : profils `ouvrier` et `lecteur` ; assistant : intentions ma journée, documents, accès et clé, mon téléphone.
+- RGPD (RGPD-05, RGPD-06) : aucune géolocalisation, aucun classement ni total des heures par ouvrier ; garde-fous dans `tests/rgpd-ouvrier.test.js`. Registre : `docs/fonctionnel/interventions.md`.
+- Contrôle des téléphones : compte ouvrier facultatif (`MOBILE_OUVRIER_USER`) ; accueil, « Ma journée » et ses onglets, fiche d'intervention, photos, fenêtre des heures, « Mon téléphone », documents de référence. Captures de l'aide : compte `HELP_USER_OUVRIER`.
 
 ## Heures réelles, absences, planning, conflits et date annoncée (0.21.0)
 

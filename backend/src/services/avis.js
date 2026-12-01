@@ -8,7 +8,7 @@
  *   2. Décision du chef : « validée » ou « refusée » au demandeur et au bénéficiaire. Dès que la demande quitte l'attente de
  *      validation (décision, annulation), « demande à valider » est marquée lue chez le chef et le suppléant : plus rien
  *      à faire, la cloche ne la compte plus.
- *   3. Changement d'état (NOT-01 : prise en charge, intervention prévue, en attente, travaux terminés, clôturée ; et les
+ *   3. Changement d'état (NOT-01 : intervention prévue, en attente, travaux terminés, clôturée ; et les
  *      fermetures que le demandeur doit connaître : refusée par le service, annulée, regroupée) : au demandeur, au
  *      bénéficiaire et aux personnes qui suivent la demande (« Moi aussi » ou abonnement, DEM-04). « En cours » et
  *      « Rouverte » ne font pas d'avis (étape intermédiaire ; réouverture faite par le demandeur).
@@ -31,10 +31,17 @@
  *      la personne qui a qualifié la demande si elle est active et lit encore les demandes de l'entité, sinon tout le
  *      service technique de l'entité. Contrôle dans l'API au démarrage et toutes les 15 minutes, sans tâche planifiée.
  *      Au passage en 0.17.0, les retards déjà là sont notés comme signalés sans avis (rattraper) : pas de rafale le jour
- *      de la mise à jour ; le tableau de bord les compte toujours.
+ *      de la mise à jour ; le tableau de bord les compte toujours. 8 bis (0.22.0, R4, DV-208) : une demande « À qualifier »
+ *      n'a son « échéance proche » qu'une fois passée la moitié du délai de prise en charge (miDelai) : pas de second
+ *      avis juste après « demande nouvelle ».
  *   9. Demande nouvelle (0.21.3, DV-180) : à son arrivée au service technique (dépôt sans validation, danger, encodage ;
  *      validation du chef), avis au gestionnaire et au responsable de l'entité, cloche et courriel ; un danger porte la
  *      variante « danger » (priorité absolue), qui ne pourra pas être désactivée quand les préférences viendront (NOT-03).
+ *  10. Suivi (0.22.0, R5, DV-208) : plus d'avis pour « Qualifiée » ; un avis non lu du suivi d'une demande (reçue,
+ *      validée, refusée, état, date prévue) est remplacé par le suivant : une demande, une ligne dans la cloche. Courriel
+ *      à la même règle, sauf l'accusé de réception (DEM-12) : en envoi réel, il attend cinq minutes dans la file et le
+ *      suivant le remplace ; en mode test, un courriel retenu depuis moins de cinq minutes est remplacé.
+ *  11. Tâches (0.22.0, OUV-13) : voir tache().
  *   5. Contenu minimal (NOT-06) : numéro, lieu, état et délai dans la langue de la personne qui reçoit (LNG-05), lien vers
  *      son écran ; jamais la description, un commentaire, un motif ni un nom.
  */
@@ -45,7 +52,8 @@ const modeles = require('./modeles-courriel');
 const echeances = require('./echeances');
 
 /** États d'arrivée qui font un avis au demandeur, au bénéficiaire et aux personnes qui suivent (règle 3). */
-const ETATS_AVIS = new Set(['qualifiee', 'planifiee', 'en_attente', 'externe', 'terminee', 'cloturee', 'refusee', 'annulee', 'fusionnee']);
+// 0.22.0 (R5, DV-208) : plus d'avis pour « Qualifiée » (l'état reste lisible sur la fiche du demandeur).
+const ETATS_AVIS = new Set(['planifiee', 'en_attente', 'externe', 'terminee', 'cloturee', 'refusee', 'annulee', 'fusionnee']);
 const DELAI = {
   indicatif: { fr: 'au plus tard le {date}', nl: 'uiterlijk op {date}' },
   convenir: { fr: 'date à convenir avec le service technique', nl: 'datum af te spreken met de technische dienst' },
@@ -53,6 +61,19 @@ const DELAI = {
   validation: { fr: "après l'accord du chef de service", nl: 'na het akkoord van het diensthoofd' },
 };
 
+/**
+ * Règle 10 (0.22.0, R5, DV-208) : avis du suivi d'une demande, une ligne dans la cloche. Un avis non lu de l'une de ces
+ * familles est remplacé par le suivant (supprimé, le nouveau prend sa place) : une demande, une ligne, au dernier état.
+ * Les messages, mentions et alertes du service gardent leur propre ligne (lus avec le fil, ou à traiter).
+ */
+const SUIVI = ['demande.recue', 'demande.validee', 'demande.refusee_validation', 'demande.etat', 'demande.date_prevue'];
+/**
+ * Règle 10 (courriel) : même règle pour les courriels du suivi, sauf l'accusé de réception (DEM-12), qui part toujours.
+ * En envoi réel, un courriel du suivi attend REGROUPEMENT_MIN minutes dans la file ; un suivant pour la même personne et
+ * la même demande le remplace. En mode test, un courriel retenu depuis moins de REGROUPEMENT_MIN minutes est remplacé.
+ */
+const SUIVI_COURRIEL = SUIVI.filter((e) => e !== 'demande.recue');
+const REGROUPEMENT_MIN = 5;
 const lienDemandeur = (id) => `/demandes?demande=${id}`;
 const lienValideur = (id) => `/a-valider?demande=${id}`;
 const lienService = (id) => `/demandes-entite?demande=${id}`;
@@ -87,9 +108,11 @@ function valeurs(db, d, lang) {
  * Règle 4 : cloche et courriel pour chaque destinataire. destinataires : [{ userId, lien, variante }] ; la variante
  * choisit le texte de la cloche et le modèle du courriel (« demande.recue.validation »).
  */
-function avertir(db, { evenement, d, destinataires, auteurId, courrielAuteur = false, surcharge = null }) {
+function avertir(db, { evenement, d, destinataires, auteurId, courrielAuteur = false, surcharge = null, remplace = null }) {
   const valides = destinataires.filter((x) => x && x.userId);
-  notifications.notifier(db, { evenement, entiteId: d.entite_id, objet: 'demande', objetId: d.id, numero: d.numero, auteurId, destinataires: valides });
+  const suivi = SUIVI.includes(evenement);
+  notifications.notifier(db, { evenement, entiteId: d.entite_id, objet: 'demande', objetId: d.id, numero: d.numero, auteurId, destinataires: valides,
+    remplace: remplace || (suivi ? SUIVI : null) });
   const vus = new Set();
   const smtp = courriel.mode() === 'smtp';
   let n = 0;
@@ -103,11 +126,21 @@ function avertir(db, { evenement, d, destinataires, auteurId, courrielAuteur = f
     // Modèle de la variante s'il existe (« demande.recue.validation »), sinon celui de l'événement (composer).
     const modele = x.variante && x.variante !== 'defaut' ? `${evenement}.${x.variante}` : evenement;
     const c = modeles.composer(modele, lang, { ...valeurs(db, d, lang), ...(surcharge ? surcharge(lang) : {}), lien: x.lien });
+    const regroupe = SUIVI_COURRIEL.includes(evenement);
+    if (regroupe) remplacerCourriels(db, u.id, d.id);
     courriel.mettreEnFile(db, { destinataire: u.email, userId: u.id, entiteId: d.entite_id, langue: lang, evenement, objet: 'demande', objetId: d.id,
-      numero: d.numero, sujet: c.sujet, corps: c.corps, auteurId });
+      numero: d.numero, sujet: c.sujet, corps: c.corps, auteurId, differeMin: regroupe ? REGROUPEMENT_MIN : 0 });
     n += 1;
   }
   return n;
+}
+
+/** Règle 10 : courriels du suivi pas encore partis (file) ou retenus depuis moins de REGROUPEMENT_MIN minutes (mode test). */
+function remplacerCourriels(db, userId, demandeId) {
+  const inQ = SUIVI_COURRIEL.map(() => '?').join(', ');
+  db.prepare(`DELETE FROM courriels WHERE user_id = ? AND objet = 'demande' AND objet_id = ? AND evenement IN (${inQ})
+    AND ((etat = 'en_attente' AND essais = 0) OR (etat = 'test' AND created_at >= datetime('now', ?)))`)
+    .run(userId, demandeId, ...SUIVI_COURRIEL, `-${REGROUPEMENT_MIN} minutes`);
 }
 
 /** Règle 1 : dépôt d'une demande. validation : null, 'demandee', 'danger', 'sans_valideur' ou 'auteur_valideur'. */
@@ -163,6 +196,22 @@ function datePrevue(db, { demandeId, auteurId }) {
   const d = charger(db, demandeId);
   const tous = [d.demandeur_id, d.beneficiaire_id, ...suiveurs(db, d.id)].map((userId) => ({ userId, lien: lienDemandeur(d.id) }));
   avertir(db, { evenement: 'demande.date_prevue', d, auteurId, destinataires: tous });
+}
+
+/**
+ * Règle 11 (0.22.0, étape 18, point 3 ; OUV-13, M-05) : tâche confiée (variante defaut), date ou heure changée (modifiee),
+ * retirée (retiree) ou annulée (annulee), à chaque personne concernée (ouvriers de la tâche, membres et chef de son
+ * équipe), cloche et courriel ; lien vers sa fiche d'intervention ; jamais la description ni les consignes (NOT-06). Un
+ * avis non lu de tâche sur la même demande est remplacé par le suivant (une ligne dans la cloche).
+ */
+function tache(db, { demandeId, tacheId, date, heure, destinataires, auteurId }) {
+  const valides = destinataires.filter((x) => x.userId && x.userId !== auteurId);
+  if (!valides.length) return;
+  const d = charger(db, demandeId);
+  const quand = (lang) => (date ? `${date.split('-').reverse().join('/')}${heure ? `${lang === 'nl' ? ' om ' : ' à '}${heure}` : ''}` : DATE_A_FIXER[lang]);
+  avertir(db, { evenement: 'tache.affectation', d, auteurId, remplace: ['tache.affectation'],
+    destinataires: valides.map((x) => ({ userId: x.userId, variante: x.variante, lien: `/ma-journee?tache=${tacheId}` })),
+    surcharge: (lang) => ({ date_prevue: quand(lang) }) });
 }
 
 /** Rôles de l'entité qui ont une permission (« demandes:entite »…). */
@@ -267,9 +316,14 @@ function verifierEcheances(maintenant = new Date()) {
   for (const e of db.prepare('SELECT id FROM entites WHERE is_active = 1').all()) {
     for (const type of ['retard', 'proche']) {
       const f = qualification.filtreEcheance(e.id, type, maintenant);
-      const sql = `SELECT d.id, ${qualification.ECHEANCE} AS ech FROM demandes d WHERE d.entite_id = ? AND ${f.sql}
+      const sql = `SELECT d.id, d.etat, d.priorite, COALESCE(d.decompte_depuis, d.created_at) AS depuis, ${qualification.ECHEANCE} AS ech
+        FROM demandes d WHERE d.entite_id = ? AND ${f.sql}
         AND NOT EXISTS (SELECT 1 FROM demande_alertes a WHERE a.demande_id = d.id AND a.type = ? AND a.echeance_le = ${qualification.ECHEANCE})`;
       for (const r of db.prepare(sql).all(e.id, ...f.params, type)) {
+        // Règle 8 bis (0.22.0, R4, DV-208) : une demande « À qualifier », déjà annoncée « nouvelle » au service (règle 9),
+        // n'a son alerte « échéance proche » qu'une fois passée la moitié du délai de prise en charge ; rien n'est noté
+        // avant, le passage suivant la reprend.
+        if (type === 'proche' && r.etat === 'a_qualifier' && maintenant < miDelai(db, e.id, r.priorite, r.depuis, r.ech)) continue;
         db.transaction(() => {
           db.prepare('INSERT INTO demande_alertes (demande_id, type, echeance_le) VALUES (?, ?, ?)').run(r.id, type, r.ech);
           const d = charger(db, r.id);
@@ -284,6 +338,23 @@ function verifierEcheances(maintenant = new Date()) {
     }
   }
   return n;
+}
+
+const instant = (sql) => new Date(`${sql.replace(' ', 'T')}Z`);
+
+/**
+ * Règle 8 bis : moitié du délai entre le début du décompte et l'échéance, comptée comme la priorité compte (minutes
+ * ouvrables de l'entité, ou calendaires pour une priorité en heures calendaires).
+ */
+function miDelai(db, entiteId, priorite, depuisSql, echSql) {
+  const debut = instant(depuisSql);
+  const fin = instant(echSql);
+  if (fin <= debut) return debut;
+  const p = priorite ? db.prepare('SELECT unite FROM priorites WHERE entite_id = ? AND code = ?').get(entiteId, priorite) : null;
+  const unite = p ? p.unite : 'heures_calendaires';
+  if (unite === 'heures_calendaires') return new Date(debut.getTime() + (fin - debut) / 2);
+  const moitie = Math.floor(echeances.minutesOuvrables(entiteId, debut, fin) / 2);
+  return moitie ? echeances.repousser(entiteId, debut, unite, { ouvrables: moitie }) : debut;
 }
 
 /** Tout le service technique d'une entité (« demandes:traiter »), comptes actifs. */
@@ -317,4 +388,4 @@ function demarrerAlertes() {
   setTimeout(passe, 5000).unref?.();
 }
 
-module.exports = { depot, changement, datePrevue, message, filLu, ticketCree, ticketReponse, verifierEcheances, rattraper, demarrerAlertes, avertir, valeurs, ETATS_AVIS };
+module.exports = { tache, depot, changement, datePrevue, message, filLu, ticketCree, ticketReponse, verifierEcheances, rattraper, demarrerAlertes, avertir, valeurs, miDelai, ETATS_AVIS, SUIVI, REGROUPEMENT_MIN };

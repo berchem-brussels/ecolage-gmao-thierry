@@ -1,6 +1,18 @@
 {
   "_description": "Catalogue des listes de valeurs réglables dans l'application (cahier des charges REF-08, LNG-02 ; standard v3.2, section 11.3, niveau Métier). Chaque liste existe une fois par entité. Les valeurs « defauts » sont créées pour chaque entité active au démarrage du serveur si leur code manque ; une valeur désactivée n'est jamais recréée. « gestion » : permission qui écrit dans la liste. 0.14.0 : motifs d'attente, motifs de refus et causes de panne du cycle de vie d'une demande. 0.19.0 (étape 15, ROL-05) : corps de métier et compétences des ouvriers, réglés par le responsable ; valeurs livrées en attendant l'atelier (DV-154), affectées aux ouvriers avec les équipes.",
   "listes": {
+    "categorie_document": {
+      "label_fr": "Catégories des documents de référence",
+      "label_nl": "Categorieën van de referentiedocumenten",
+      "gestion": "documents:gerer",
+      "defauts": [
+        { "code": "procedure", "libelle_fr": "Procédures", "libelle_nl": "Procedures" },
+        { "code": "securite", "libelle_fr": "Sécurité", "libelle_nl": "Veiligheid" },
+        { "code": "horaire", "libelle_fr": "Horaires", "libelle_nl": "Uurroosters" },
+        { "code": "reglement", "libelle_fr": "Règlements", "libelle_nl": "Reglementen" },
+        { "code": "contrat", "libelle_fr": "Contrats", "libelle_nl": "Contracten" }
+      ]
+    },
     "type_lieu": {
       "label_fr": "Types de lieux",
       "label_nl": "Soorten plaatsen",

@@ -162,8 +162,22 @@ function arbre(user, { inclure_inactifs = 0 } = {}) {
   return { racines, total: rows.length };
 }
 
+/** 0.22.0 (étape 18, point 2 ; DV-210) : l'accès et la clé ne sont rendus qu'à qui gère les lieux ou lit les demandes de l'entité. */
+const voitAcces = (user) => user.roles.some((r) => rolesWith('lieux:gerer').includes(r) || rolesWith('demandes:entite').includes(r));
+
 function get(user, id) {
-  return load(user, id);
+  const l = load(user, id);
+  if (!voitAcces(user)) return l;
+  return { ...l, acces: getDb().prepare('SELECT acces FROM lieux WHERE id = ?').get(l.id).acces };
+}
+
+/** 0.22.0 (étape 18, point 2 ; OUV-02) : accès et clé d'un chemin de lieux, du plus précis au plus large (fiche d'intervention). */
+function accesDuChemin(chemin) {
+  for (let i = chemin.length - 1; i >= 0; i -= 1) {
+    const r = getDb().prepare('SELECT acces FROM lieux WHERE id = ?').get(chemin[i].id);
+    if (r && r.acces) return { lieu_id: chemin[i].id, code: chemin[i].code, nom_fr: chemin[i].nom_fr, nom_nl: chemin[i].nom_nl, texte: r.acces, du_lieu: i === chemin.length - 1 ? 1 : 0 };
+  }
+  return null;
 }
 
 function assertCodeFree(entiteId, code, exceptId = 0) {
@@ -205,13 +219,15 @@ function create(user, data, channel = 'api', { demo = false } = {}) {
   const adr = data.nature === 'batiment' && sansAdresse && parent
     ? { adresse: parent.adresse, code_postal: parent.code_postal, commune: parent.commune }
     : { adresse: data.adresse ?? null, code_postal: data.code_postal ?? null, commune: data.commune ?? null };
+  const acces = data.acces ? data.acces : null;
   const r = getDb().prepare(`INSERT INTO lieux (entite_id, parent_id, nature, code, nom_fr, nom_nl, type_id, adresse, code_postal, commune,
-      surface_m2, statut, is_demo, created_by, updated_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      surface_m2, statut, is_demo, acces, created_by, updated_by)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(entiteId, parent ? parent.id : null, data.nature, data.code, data.nom_fr, data.nom_nl, data.type_id ?? null,
-      adr.adresse, adr.code_postal, adr.commune, data.surface_m2 ?? null, data.statut || 'en_service', demo ? 1 : 0, user.id, user.id);
-  logAudit(user.id, 'lieu.create', 'lieu', r.lastInsertRowid, { code: data.code, nature: data.nature }, channel, user.entiteId);
-  return load(user, r.lastInsertRowid);
+      adr.adresse, adr.code_postal, adr.commune, data.surface_m2 ?? null, data.statut || 'en_service', demo ? 1 : 0, acces, user.id, user.id);
+  // Accès et clé : texte libre, jamais au journal (seulement qu'il est donné).
+  logAudit(user.id, 'lieu.create', 'lieu', r.lastInsertRowid, { code: data.code, nature: data.nature, ...(acces ? { acces_donne: 1 } : {}) }, channel, user.entiteId);
+  return get(user, r.lastInsertRowid);
 }
 
 function update(user, id, data, channel = 'api') {
@@ -225,16 +241,24 @@ function update(user, id, data, channel = 'api') {
     const p = getDb().prepare('SELECT is_active FROM lieux WHERE id = ?').get(l.parent_id);
     if (!p.is_active) throw new AppError(409, 'PARENT_INACTIF');
   }
+  // 0.22.0 (DV-210) : accès et clé, texte libre : écrit à part, le journal note seulement qu'il a changé.
+  const { acces: accesDemande, ...reste } = data;
+  const accesAvant = getDb().prepare('SELECT acces FROM lieux WHERE id = ?').get(id).acces;
+  const accesNouveau = accesDemande === undefined ? accesAvant : (accesDemande || null);
+  const accesChange = accesNouveau !== accesAvant;
   // Journal (0.4.1) : seuls les champs changés, avec l'ancienne et la nouvelle valeur ; rien n'est écrit sans changement.
-  const diff = changements('lieux', id, data);
+  const diff = changements('lieux', id, reste);
   if (diff) {
     const { sets, params } = safeBuildUpdate(diff.apres, ['id']);
     if (diff.apres.is_active === 1) sets.push('motif_desactivation = NULL');
     getDb().prepare(`UPDATE lieux SET ${sets.join(', ')}, updated_by = ?, updated_at = datetime('now') WHERE id = ?`).run(...params, user.id, id);
-    logAudit(user.id, diff.apres.is_active === 1 ? 'lieu.reactivate' : 'lieu.update', 'lieu', id,
-      { code: l.code, ...diff }, channel, user.entiteId);
   }
-  return load(user, id);
+  if (accesChange) getDb().prepare("UPDATE lieux SET acces = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?").run(accesNouveau, user.id, id);
+  if (diff || accesChange) {
+    logAudit(user.id, diff && diff.apres.is_active === 1 ? 'lieu.reactivate' : 'lieu.update', 'lieu', id,
+      { code: l.code, ...(diff || {}), ...(accesChange ? { acces_modifie: 1 } : {}) }, channel, user.entiteId);
+  }
+  return get(user, id);
 }
 
 /** DELETE = désactivation avec motif ; refusée tant qu'un lieu actif dépend de celui-ci (règle 4). */
@@ -317,4 +341,4 @@ function deletePhoto(user, id, channel = 'api') {
   return load(user, id);
 }
 
-module.exports = { normaliser, list, arbre, get, create, update, deactivate, peutDeposerPhoto, setPhoto, photoFile, deletePhoto, gestion, PARENTS };
+module.exports = { normaliser, list, arbre, get, accesDuChemin, create, update, deactivate, peutDeposerPhoto, setPhoto, photoFile, deletePhoto, gestion, PARENTS };

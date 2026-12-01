@@ -247,6 +247,32 @@ export interface Tache {
 }
 export const COULEUR_TACHE: Record<EtatTache, string> = { a_faire: 'default', en_cours: 'processing', terminee: 'success', annulee: 'error' };
 
+/** 0.22.0 (point 4, OUV-01) : vue de « Ma journée » (GET /api/taches?vue=…). */
+export type VueJournee = 'jour' | 'a_venir' | 'en_retard';
+
+/** 0.22.0 (point 4, OUV-01) : une tâche de l'ouvrier ou de son équipe, telle que la liste les rend. */
+export interface TacheJournee {
+  id: number; demande_id: number; demande_numero: string; demande_etat: Etat; rang: number; titre: string; etat: EtatTache;
+  date_prevue: string | null; heure_debut: string | null; duree_estimee_min: number | null; debut_reel: string | null; fin_reelle: string | null;
+  priorite: string | null; danger: 0 | 1; categorie_libelle_fr: string | null; categorie_libelle_nl: string | null; lieu_chemin: Etape[];
+  equipe_id: number | null; equipe_nom_fr: string | null; equipe_nom_nl: string | null; ouvriers: { id: number; prenom: string; nom: string }[];
+  a_moi: 0 | 1; actions: EtatTache[]; en_pause: 0 | 1; duree_travail_min: number | null;
+}
+
+/** 0.22.0 (point 4, OUV-02) : fiche d'intervention (GET /api/taches/:id/intervention). */
+export interface Intervention {
+  tache: TacheJournee & { consignes: string | null; corps_metier_libelle_fr: string | null; corps_metier_libelle_nl: string | null };
+  demande: {
+    id: number; numero: string; etat: Etat; priorite: string | null; danger: 0 | 1;
+    categorie_libelle_fr: string | null; categorie_libelle_nl: string | null; description: string; consignes: string | null;
+    date_souhaitee: string | null; creneau: string | null; lieu_chemin: Etape[]; photo_lieu: PhotoLieu | null;
+    acces: { lieu_id: number; code: string; nom_fr: string; nom_nl: string; texte: string; du_lieu: 0 | 1 } | null;
+    pieces: { id: number; nom: string; type: string; octets: number; created_at: string }[];
+    demandeur: { id: number; prenom: string; nom: string; email: string | null; telephone: string | null } | null;
+    beneficiaire: { prenom?: string; nom?: string; telephone?: string | null; texte?: string } | null;
+  };
+}
+
 /** Pièce jointe d'une demande ou du brouillon (0.8.0, DEM-09) ; le fichier se lit par /api/pieces/:id/fichier. */
 /** Ce que la personne peut faire du fil d'une demande (0.15.0) : lire, écrire, écrire une note interne (service). */
 export interface DroitsFil { lecture: 0 | 1; ecriture: 0 | 1; interne: 0 | 1 }

@@ -6,7 +6,7 @@ import React from 'react';
 import dayjs from 'dayjs';
 import 'dayjs/locale/nl';
 import 'dayjs/locale/fr';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { cleanup as cleanupAll, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import axe from 'axe-core';
@@ -48,6 +48,35 @@ const equipesListe = [
 // tâche de l'équipe le lundi, une tâche d'Olga le mercredi, une tâche sans affectation le jeudi.
 const jourP = (travaille: 0 | 1, extra: Record<string, unknown> = {}) => ({ travaille, indisponible: null, charge_min: 0, nb_taches: 0, ...extra });
 const semaineP = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+// 0.22.0 (point 4, OUV-01) : « Ma journée » d'un chef d'équipe fictif (id 1) : une tâche à lui en pause, une de son équipe.
+const lieuJ = [{ id: 1, code: 'HV', nom_fr: 'Hôtel de ville fictif', nom_nl: 'Fictief gemeentehuis' }, { id: 3, code: 'HV-101', nom_fr: 'Bureau 101', nom_nl: 'Bureel 101' }];
+const tacheJ = (o: Record<string, unknown>) => ({
+  id: 5, demande_id: 7, demande_numero: 'AA-DI-2026-00007', demande_etat: 'en_cours', rang: 1, titre: 'Remplacer le néon', etat: 'en_cours',
+  date_prevue: '2026-11-30', heure_debut: '08:30', duree_estimee_min: 60, debut_reel: '2026-11-30 07:35:00', fin_reelle: null, priorite: 'P2', danger: 0,
+  categorie_libelle_fr: 'Électricité', categorie_libelle_nl: 'Elektriciteit', lieu_chemin: lieuJ, equipe_id: null, equipe_nom_fr: null, equipe_nom_nl: null,
+  ouvriers: [{ id: 1, prenom: 'Ada', nom: 'Admin' }], a_moi: 1, actions: ['terminee'], en_pause: 1, duree_travail_min: 20, ...o,
+});
+const journee: Record<string, unknown[]> = {
+  jour: [tacheJ({}), tacheJ({ id: 6, demande_id: 8, demande_numero: 'AA-DI-2026-00008', titre: 'Déboucher l’évier', etat: 'a_faire', heure_debut: null, priorite: 'P1', danger: 1,
+    debut_reel: null, en_pause: 0, a_moi: 0, ouvriers: [{ id: 22, prenom: 'Oscar', nom: 'Ouvrier' }], equipe_id: 4, equipe_nom_fr: 'Bâtiment', equipe_nom_nl: 'Gebouw', actions: ['en_cours', 'terminee'] })],
+  a_venir: [tacheJ({ id: 9, etat: 'a_faire', date_prevue: '2026-12-02', heure_debut: '13:00', en_pause: 0, debut_reel: null })],
+  en_retard: [tacheJ({ id: 10, etat: 'a_faire', date_prevue: '2026-11-27', en_pause: 0, debut_reel: null }), tacheJ({ id: 11, etat: 'a_faire', date_prevue: '2026-11-26', en_pause: 0, debut_reel: null })],
+};
+const interventionData = {
+  tache: { ...tacheJ({}), consignes: 'Couper le disjoncteur 3' },
+  demande: { id: 7, numero: 'AA-DI-2026-00007', etat: 'en_cours', priorite: 'P2', danger: 0, categorie_libelle_fr: 'Électricité', categorie_libelle_nl: 'Elektriciteit',
+    description: 'Le néon clignote', consignes: null, date_souhaitee: null, creneau: null, lieu_chemin: lieuJ, photo_lieu: null,
+    acces: { lieu_id: 1, code: 'HV', nom_fr: 'Hôtel de ville fictif', nom_nl: 'Fictief gemeentehuis', texte: 'Clé à l’accueil', du_lieu: 0 }, pieces: [],
+    demandeur: { id: 30, prenom: 'Denise', nom: 'Demandeuse', email: 'd@exemple.test', telephone: '02 000 00 00' }, beneficiaire: null },
+};
+// 0.22.0 (point 5) : fiche rendue à la place d'interventionData quand un test la fixe (remise à null après chaque test).
+let ficheJ: unknown = null;
+// 0.22.0 (point 7, AID-01) : documents de référence de l'entité AA (fictifs).
+const docF = (id: number, document_id: number, langue: string, extra: Record<string, unknown> = {}) => ({ id, document_id, langue, nom: `doc-${id}.pdf`, type: 'application/pdf', octets: 120000, created_at: '2026-11-30 08:00:00', ...extra });
+const docR = (id: number, extra: Record<string, unknown> = {}) => ({ id, entite_id: 1, categorie_id: 51, categorie_code: 'securite', categorie_libelle_fr: 'Sécurité', categorie_libelle_nl: 'Veiligheid',
+  titre_fr: 'Consignes de sécurité', titre_nl: 'Veiligheidsinstructies', description_fr: 'À lire avant toute intervention.', description_nl: 'Te lezen vóór elke interventie.',
+  lien: null, date_document: '2026-09-01', is_active: 1, fichiers: [docF(71, id, 'fr'), docF(72, id, 'nl')], ...extra });
+let docsData: unknown[] = [];
 const planningData = {
   du: semaineP[0], au: semaineP[6], aujourdhui: '2026-12-08',
   jours: semaineP.map((date, i) => ({ date, jour_semaine: i + 1, ouvre_entite: i < 5 ? 1 : 0 })),
@@ -268,6 +297,7 @@ beforeEach(() => {
   essaiReponse = { id: 5, mode: 'test', resultat: 'retenu', erreur: null, destinataire: 'a@exemple.test' };
   authConfig = { mode: 'local', microsoft: false, installed: true };
   ticketDetail = { ...ticketBase };
+  docsData = [docR(5), docR(6, { categorie_id: null, categorie_code: null, categorie_libelle_fr: null, categorie_libelle_nl: null, titre_fr: 'Horaire du dépôt', titre_nl: 'Uurrooster van het depot', description_fr: null, description_nl: null, lien: 'https://intranet.exemple.test/horaire', fichiers: [docF(73, 6, 'nl')] })];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => (modeleReponse && url.startsWith('/api/modeles-courriel/') && init?.method === 'PUT'
     ? { ok: modeleReponse.status < 300, status: modeleReponse.status, statusText: 'X', json: async () => modeleReponse!.json } : {
     ok: true, status: 200, statusText: 'OK',
@@ -317,6 +347,14 @@ beforeEach(() => {
       : url.startsWith('/api/services') ? page(servicesListe)
       : url.startsWith('/api/equipes') && init?.method && init.method !== 'GET' ? { data: equipesListe[0], meta: { envelope: 1 } }
       : url.startsWith('/api/equipes') ? page(equipesListe)
+      // 0.22.0 (point 4, OUV-01) : « Ma journée » et la fiche d'intervention.
+      : /^\/api\/taches\/\d+\/intervention$/.test(url) ? { data: ficheJ ?? interventionData, meta: { envelope: 1 } }
+      // 0.22.0 (point 5, DV-210) : fiche d'un lieu avec son accès (lu par qui gère les lieux).
+      : /^\/api\/lieux\/\d+$/.test(url) ? { data: { ...local, acces: 'Clé chez le concierge' }, meta: { envelope: 1 } }
+      : /^\/api\/documents\/\d+\/fichiers/.test(url) ? { data: docR(9, { titre_fr: 'Horaire du dépôt', roles: ['ouvrier'], fichiers: [docF(80, 9, 'nl')], versions: [docF(80, 9, 'nl')] }), meta: { envelope: 1 } }
+      : /^\/api\/documents(\/\d+)?$/.test(url) && init?.method && init.method !== 'GET' ? { data: docR(9, { titre_fr: 'Horaire du dépôt', roles: ['ouvrier'], fichiers: [], versions: [] }), meta: { envelope: 1 } }
+      : url.startsWith('/api/documents') ? { data: docsData, meta: { envelope: 1, gestion: 0 } }
+      : url.startsWith('/api/taches?') ? (() => { const v = new URLSearchParams(url.split('?')[1]).get('vue') || 'jour'; return { ...page(journee[v]), meta: { envelope: 1, resource: 'taches', vue: v, jour: '2026-11-30' } }; })()
       // 0.21.0 (point 3, PLA-03) : planning et déplacement d'une tâche.
       : url.startsWith('/api/planning') ? { data: planningData, meta: { envelope: 1 } }
       : url.match(/^\/api\/taches\/\d+\/affectation/) ? { data: { id: 1, demande_passage_auto: null, conflits: conflitsReponse }, meta: { envelope: 1 } }
@@ -353,6 +391,9 @@ import TicketsPage from '../pages/TicketsPage';
 import ServicesPage from '../pages/ServicesPage';
 import EquipesPage from '../pages/EquipesPage';
 import PlanningPage from '../pages/PlanningPage';
+import MaJourneePage from '../pages/MaJourneePage';
+import TelephoneModal from '../components/TelephoneModal';
+import { fichierPour } from '../help/DocumentsReference';
 import { reloadModules } from '../moduleMap';
 import { sansDoublons } from '../components/RechercheGlobale';
 import { adresseExport } from '../components/BoutonExport';
@@ -1612,6 +1653,14 @@ describe('journal d’audit sans code brut (0.13.0, point 2 ; défauts D2, D3, D
     // 0.19.0 (point 3) : prestataires externes (création, champs changés, corps de métier).
     // 0.21.0 (point 1, R5) : heures réelles d'une tâche au passage.
     taches_heures: 'debut_reel fin_reelle',
+    // 0.22.0 (étape 18, point 1 ; DV-209) : passage fait par le chef d'équipe pour ses ouvriers ou son équipe.
+    taches_pour: 'pour_ouvriers pour_equipe_id',
+    // 0.22.0 (étape 18, point 2 ; DV-210) : téléphone du profil, accès et clé d'un lieu (jamais le texte).
+    telephone_acces: 'telephone_donne acces_donne acces_modifie',
+    // 0.22.0 (point 5 bis) : photo avant ou après d'une tâche (jamais le fichier).
+    taches_photos: 'moment octets',
+    // 0.22.0 (point 7) : documents de référence (jamais la description ni le lien).
+    documents: 'titre_fr titre_nl categorie_doc_id roles lien_donne description_modifiee date_document langue type octets motif_desactivation is_active',
     prestataires: 'nom numero_entreprise langue contact_nom telephone courriel adresse code_postal commune reference_marche is_active motif_desactivation corps_metier',
   };
   it('chaque champ écrit au journal a son libellé, en FR et en NL', () => {
@@ -2386,6 +2435,33 @@ describe('visite guidée (0.18.0, point 4 ; ERG-07)', () => {
     } finally { window.localStorage.removeItem(cle); }
   });
 
+  it('0.22.0 (point 8) : étape de l’ouvrier ; le Lecteur a la sienne, jamais celle du service technique', async () => {
+    const ent = (user.entites as { roles: string[] }[])[0];
+    const avant = ent.roles;
+    const essais: [string, string[], string][] = [
+      ['ouvT', ['interventions:realiser'], 'Ma journée'],
+      ['lectT', ['demandes:entite'], 'Lecture des demandes'],
+      ['servT', ['demandes:entite', 'demandes:traiter'], 'Service technique'],
+    ];
+    for (const [code, permissions] of essais) roles.push({ code, portee: 'entite', defaut: false, label_fr: code, label_nl: code, description_fr: 'd', description_nl: 'd', permissions });
+    try {
+      for (const [code, , attendu] of essais) {
+        ent.roles = ['agent', code];
+        rendre('/help');
+        fireEvent.click(await screen.findByRole('button', { name: /Revoir la visite guidée/ }));
+        await waitFor(() => expect(titre()).toBe('Bienvenue'));
+        const vus: string[] = [titre()!];
+        for (let i = 0; i < 3; i += 1) { suivant(); await waitFor(() => expect(titre()).not.toBe(vus[vus.length - 1])); vus.push(titre()!); }
+        expect(vus, code).toEqual(['Bienvenue', 'Vos demandes', attendu, 'Administration']);
+        cleanupAll();
+      }
+    } finally {
+      ent.roles = avant;
+      for (const [code] of essais) { const i = roles.findIndex((r) => r.code === code); if (i >= 0) roles.splice(i, 1); }
+      for (const k of Object.keys(window.localStorage)) if (k.startsWith('gmao.visite.v1.')) window.localStorage.removeItem(k);
+    }
+  });
+
   it('ouverture automatique coupée (contrôles automatiques) : rien ne s’ouvre seul ; l’Aide l’ouvre quand même', async () => {
     window.localStorage.removeItem(cle);
     try {
@@ -2768,5 +2844,425 @@ describe('assistant : équipes, métiers et prestataires (0.19.0, point 5)', () 
       expect((r as { route?: string }).route, q).toBe(route);
     }
     expect(answer('fuite au local 104').key).toBe('chat.intent.demande');
+  });
+});
+
+describe('ma journée (0.22.0, point 4 ; OUV-01, OUV-14, DV-209)', () => {
+  const rendre = (entree = '/ma-journee', lang: 'fr' | 'nl' = 'fr') => render(
+    <SettingsProvider value={{ settings: FALLBACK_SETTINGS, reload: async () => {} }}>
+      <I18nProvider defaultLang={lang}><MemoryRouter initialEntries={[entree]}><MaJourneePage /></MemoryRouter></I18nProvider>
+    </SettingsProvider>,
+  );
+  const ent = () => (user.entites as { roles: string[] }[])[0];
+  const appels = () => (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls;
+  let rolesAvant: string[] = [];
+  const role = (code: string, permissions: string[]) => {
+    ent().roles = [code];
+    roles.push({ code, portee: 'entite', defaut: false, label_fr: code, label_nl: code, description_fr: 'd', description_nl: 'd', permissions });
+  };
+  beforeEach(() => { rolesAvant = ent().roles; });
+  afterEach(() => {
+    ent().roles = rolesAvant;
+    for (const c of ['chefJ', 'ouvJ']) { const i = roles.findIndex((r) => r.code === c); if (i >= 0) roles.splice(i, 1); }
+    ficheJ = null;
+  });
+
+  it('aujourd’hui : ordre du serveur, heure, lieu, pause, danger, pour qui ; compte des retards ; cibles de 48 px ; axe-core FR et NL', async () => {
+    role('chefJ', ['interventions:realiser', 'equipes:lire', 'equipes:diriger']);
+    const { container } = rendre();
+    expect(await screen.findByText('Remplacer le néon')).toBeInTheDocument();
+    expect(appels().some(([u]) => u === '/api/taches?vue=jour&limit=50')).toBe(true);
+    expect(appels().some(([u]) => u === '/api/taches?vue=en_retard&limit=1')).toBe(true);
+    const cartes = [...container.querySelectorAll('.journee-carte')] as HTMLElement[];
+    expect(cartes.map((c) => c.querySelector('.ant-typography strong')?.textContent?.trim())).toEqual(['08:30', 'Sans heure']);
+    expect(within(cartes[0]).getByText('En pause')).toBeInTheDocument();
+    expect(within(cartes[0]).getByText('Hôtel de ville fictif › Bureau 101')).toBeInTheDocument();
+    expect(within(cartes[0]).queryByText(/^Pour :/)).toBeNull();
+    expect(within(cartes[1]).getByText('Danger')).toBeInTheDocument();
+    expect(within(cartes[1]).getByText('Pour : Bâtiment, Oscar Ouvrier')).toBeInTheDocument();
+    expect(cartes[1].style.borderInlineStart).toContain('4px solid');
+    expect(screen.getByText('lundi 30 novembre 2026')).toBeInTheDocument();
+    expect(await screen.findByLabelText('2 tâches en retard')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Ouvrir l'intervention/ })).toHaveLength(2);
+    // OUV-14 : la règle de taille est livrée avec l'écran (jsdom ne calcule pas la mise en page).
+    const css = readFileSync(resolve(process.cwd(), 'src', 'index.css'), 'utf8');
+    expect(css).toMatch(/\.journee-ouvrir\.ant-btn \{ min-height: 48px/);
+    expect(css).toMatch(/\.journee-onglets \.ant-segmented-item-label \{ min-height: 48px/);
+    const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+    cleanupAll();
+    const n = rendre('/ma-journee', 'nl');
+    expect(await screen.findByText('Zonder uur')).toBeInTheDocument();
+    expect(screen.getByText('maandag 30 november 2026')).toBeInTheDocument();
+    expect(screen.getByText('Ik en mijn ploeg')).toBeInTheDocument();
+    const rn = await axe.run(n.container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(rn.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it('onglets : « À venir » montre le jour, « En retard » interroge sa vue ; le chef ne garde que les siennes', async () => {
+    role('chefJ', ['interventions:realiser', 'equipes:lire', 'equipes:diriger']);
+    rendre();
+    await screen.findByText('Remplacer le néon');
+    fireEvent.click(screen.getByText('À venir'));
+    expect(await screen.findByText(/mer\. 2 déc\.? · 13:00/)).toBeInTheDocument();
+    expect(appels().some(([u]) => u === '/api/taches?vue=a_venir&limit=50')).toBe(true);
+    fireEvent.click(screen.getByText('Les miennes'));
+    await waitFor(() => expect(appels().some(([u]) => u === '/api/taches?vue=a_venir&ouvrier_id=1&limit=50')).toBe(true));
+    fireEvent.click(screen.getByText('En retard', { selector: 'span' }));
+    await waitFor(() => expect(appels().some(([u]) => u === '/api/taches?vue=en_retard&ouvrier_id=1&limit=50')).toBe(true));
+  });
+
+  it('ouvrier sans équipe à diriger : pas de choix « Les miennes »', async () => {
+    role('ouvJ', ['interventions:realiser']);
+    rendre();
+    await screen.findByText('Remplacer le néon');
+    expect(screen.queryByText('Les miennes')).toBeNull();
+    expect(screen.queryByText('Moi et mon équipe')).toBeNull();
+  });
+
+  it('menu : « Ma journée » pour qui réalise des interventions, et pour lui seul', async () => {
+    const Ici = () => <p>écran</p>;
+    const menu = async () => {
+      const r = render(
+        <SettingsProvider value={{ settings: FALLBACK_SETTINGS, reload: async () => {} }}>
+          <I18nProvider defaultLang="fr"><MemoryRouter initialEntries={['/']}><Routes><Route element={<AppLayout />}><Route path="*" element={<Ici />} /></Route></Routes></MemoryRouter></I18nProvider>
+        </SettingsProvider>,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir ou fermer le menu' }));
+      const nav = (await screen.findAllByRole('navigation', { name: 'Ouvrir ou fermer le menu' }))[0];
+      await within(nav).findByText('Accueil');
+      const textes = within(nav).getAllByRole('menuitem').map((m) => m.textContent);
+      r.unmount();
+      return textes;
+    };
+    role('ouvJ', ['interventions:realiser']);
+    expect(await menu()).toContain('Ma journée');
+    ent().roles = ['agent'];
+    expect(await menu()).not.toContain('Ma journée');
+  });
+
+  it('?tache=5 (lien d’un avis) ouvre la fiche : lieu, accès et clé, consignes, téléphone du demandeur à toucher', async () => {
+    role('ouvJ', ['interventions:realiser']);
+    rendre('/ma-journee?tache=5');
+    const volet = await screen.findByRole('dialog');
+    expect(await within(volet).findByText('Clé à l’accueil')).toBeInTheDocument();
+    expect(appels().some(([u]) => u === '/api/taches/5/intervention')).toBe(true);
+    expect(within(volet).getByText('Couper le disjoncteur 3')).toBeInTheDocument();
+    expect(within(volet).getByText('Denise Demandeuse')).toBeInTheDocument();
+    expect(within(volet).getByRole('link', { name: /02 000 00 00/ })).toHaveAttribute('href', 'tel:020000000');
+    expect(within(volet).getByText(/Intervention AA-DI-2026-00007/)).toBeInTheDocument();
+  });
+});
+
+describe('fiche d’intervention : gros boutons et heures (0.22.0, point 5 ; OUV-02, OUV-03)', () => {
+  const rendre = () => render(
+    <SettingsProvider value={{ settings: FALLBACK_SETTINGS, reload: async () => {} }}>
+      <I18nProvider defaultLang="fr"><MemoryRouter initialEntries={['/ma-journee?tache=5']}><MaJourneePage /></MemoryRouter></I18nProvider>
+    </SettingsProvider>,
+  );
+  const ent = () => (user.entites as { roles: string[] }[])[0];
+  const appels = () => (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls;
+  const envois = () => appels().filter(([u, i]) => u.startsWith('/api/taches/5/') && i?.method && i.method !== 'GET').map(([u, i]) => `${i!.method} ${u} ${i!.body ?? ''}`);
+  const lectures = () => appels().filter(([u, i]) => u === '/api/taches/5/intervention' && (!i?.method || i.method === 'GET')).length;
+  const fiche = (o: Record<string, unknown>) => { ficheJ = { ...interventionData, tache: { ...interventionData.tache, ...o } }; };
+  let rolesAvant: string[] = [];
+  beforeEach(() => {
+    rolesAvant = ent().roles;
+    ent().roles = ['ouvJ'];
+    roles.push({ code: 'ouvJ', portee: 'entite', defaut: false, label_fr: 'o', label_nl: 'o', description_fr: 'd', description_nl: 'd', permissions: ['interventions:realiser'] });
+  });
+  afterEach(() => { ent().roles = rolesAvant; const i = roles.findIndex((r) => r.code === 'ouvJ'); if (i >= 0) roles.splice(i, 1); ficheJ = null; });
+  const volet = async () => { const c = await screen.findByText('Couper le disjoncteur 3'); return c.closest('.ant-drawer') as HTMLElement; };
+
+  it('photo de l’endroit sur la fiche (DV-101) : celle du bâtiment, dite comme telle ; rien sans photo', async () => {
+    ficheJ = { ...interventionData, demande: { ...interventionData.demande,
+      photo_lieu: { lieu_id: 3, nature: 'batiment', code: 'HV', nom_fr: 'Hôtel de ville fictif', nom_nl: 'Fictief gemeentehuis', photo_at: '2026-11-01 10:00:00', du_lieu: 0 } } };
+    const r = rendre();
+    const v = await volet();
+    const img = v.querySelector('.dem-photo-lieu img') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    expect(img.getAttribute('src')).toContain('/api/lieux/3/photo');
+    expect(within(v).getByText(/Hôtel de ville fictif/, { selector: 'figcaption *' })).toBeInTheDocument();
+    r.unmount();
+    ficheJ = null;
+    rendre();
+    const v2 = await volet();
+    expect(v2.querySelector('.dem-photo-lieu')).toBeNull();
+  });
+
+  it('à faire : « Démarrer » envoie le passage, puis la fiche se relit ; ni pause ni fin directe ; axe-core', async () => {
+    fiche({ etat: 'a_faire', en_pause: 0, debut_reel: null, duree_travail_min: null, actions: ['en_cours', 'terminee'] });
+    rendre();
+    const v = await volet();
+    expect(within(v).queryByRole('button', { name: /^Pause$/ })).toBeNull();
+    expect(within(v).queryByRole('button', { name: /Terminer/ })).toBeNull();
+    const r = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+    const avant = lectures();
+    fireEvent.click(within(v).getByRole('button', { name: /Démarrer/ }));
+    await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/etat {"etat":"en_cours"}']));
+    await waitFor(() => expect(lectures()).toBeGreaterThan(avant));
+  });
+
+  it('en cours : « Pause » ; en pause : « Reprendre » ; heures et temps travaillé à l’heure du poste', async () => {
+    fiche({ etat: 'en_cours', en_pause: 0, actions: ['terminee'] });
+    rendre();
+    let v = await volet();
+    expect(within(v).queryByRole('button', { name: /Reprendre/ })).toBeNull();
+    // 0.22.0 (point 8) : en_pause = 0 ne s'affiche jamais (« 0 » sous « Pause », vu sur la capture de l'aide).
+    expect(within(v).queryByText(/^0$/), 'aucun « 0 » isolé').toBeNull();
+    fireEvent.click(within(v).getByRole('button', { name: /Pause/ }));
+    await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/pause {}']));
+    cleanupAll();
+    fiche({ etat: 'en_cours', en_pause: 1, actions: ['terminee'] });
+    rendre();
+    v = await volet();
+    expect(within(v).queryByRole('button', { name: /^Pause$/ })).toBeNull();
+    const debut = dayjs('2026-11-30T07:35:00Z').format('HH:mm');
+    expect(within(v).getByText(`Démarrée à ${debut} · travaillé 20 min`)).toBeInTheDocument();
+    fireEvent.click(within(v).getByRole('button', { name: /Reprendre/ }));
+    await waitFor(() => expect(envois()).toContain('POST /api/taches/5/reprise {}'));
+  });
+
+  it('« Terminer » demande confirmation avant d’envoyer', async () => {
+    fiche({ etat: 'en_cours', en_pause: 0, actions: ['terminee'] });
+    rendre();
+    const v = await volet();
+    fireEvent.click(within(v).getByRole('button', { name: /Terminer/ }));
+    const conf = await screen.findByText('Terminer cette tâche ?');
+    expect(envois()).toEqual([]);
+    const boite = conf.closest('.ant-modal') as HTMLElement;
+    fireEvent.click(within(boite).getByRole('button', { name: /Terminer/ }));
+    await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/etat {"etat":"terminee"}']));
+  });
+
+  it('« Je l’ai déjà faite » : fin avant le début refusée sans envoi ; sinon début et fin du jour envoyés', async () => {
+    // Horloge à midi (Date seule, minuteries réelles) : 00:20–00:30 n'est jamais dans le futur, quelle que soit l'heure du lancement.
+    const midi = new Date(); midi.setHours(12, 0, 0, 0);
+    vi.useFakeTimers({ toFake: ['Date'], now: midi });
+    onTestFinished(() => { vi.useRealTimers(); });
+    fiche({ etat: 'a_faire', en_pause: 0, debut_reel: null, duree_travail_min: null, actions: ['en_cours', 'terminee'] });
+    rendre();
+    const v = await volet();
+    fireEvent.click(within(v).getByRole('button', { name: /Je l'ai déjà faite/ }));
+    const boite = (await screen.findByText(/^Heures du/)).closest('.ant-modal') as HTMLElement;
+    fireEvent.change(within(boite).getByLabelText('Début du travail'), { target: { value: '00:20' } });
+    fireEvent.change(within(boite).getByLabelText('Fin du travail'), { target: { value: '00:10' } });
+    fireEvent.click(within(boite).getByRole('button', { name: /Terminer/ }));
+    expect(await within(boite).findByText('La fin doit venir après le début.')).toBeInTheDocument();
+    expect(envois()).toEqual([]);
+    fireEvent.change(within(boite).getByLabelText('Fin du travail'), { target: { value: '00:30' } });
+    fireEvent.click(within(boite).getByRole('button', { name: /Terminer/ }));
+    const jour = dayjs().format('YYYY-MM-DD');
+    await waitFor(() => expect(envois()).toEqual([`POST /api/taches/5/etat ${JSON.stringify({ etat: 'terminee', debut: dayjs(`${jour}T00:20`).toISOString(), fin: dayjs(`${jour}T00:30`).toISOString() })}`]));
+  });
+
+  it('correction des heures : proposée le jour même, absente un autre jour pour l’ouvrier', async () => {
+    const ilYa = new Date(Date.now() - 120000).toISOString().replace('T', ' ').slice(0, 19);
+    fiche({ etat: 'en_cours', en_pause: 0, debut_reel: ilYa, actions: ['terminee'] });
+    rendre();
+    let v = await volet();
+    fireEvent.click(within(v).getByRole('button', { name: /Corriger les heures/ }));
+    const boite = (await screen.findByText(/^Heures du/)).closest('.ant-modal') as HTMLElement;
+    expect(within(boite).queryByLabelText('Fin du travail')).toBeNull();
+    fireEvent.click(within(boite).getByRole('button', { name: /Enregistrer/ }));
+    await waitFor(() => expect(envois()).toHaveLength(1));
+    expect(envois()[0]).toMatch(/^PUT \/api\/taches\/5\/heures \{"debut":"/);
+    cleanupAll();
+    fiche({ etat: 'en_cours', en_pause: 0, debut_reel: '2026-01-05 08:00:00', actions: ['terminee'] });
+    rendre();
+    v = await volet();
+    expect(within(v).queryByRole('button', { name: /Corriger les heures/ })).toBeNull();
+  });
+
+  it('demande figée ou à qualifier (aucune action du serveur) : aucun bouton, à faire comme en cours', async () => {
+    for (const etat of ['en_cours', 'a_faire']) {
+      fiche({ etat, en_pause: 0, actions: [] });
+      rendre();
+      const v = await volet();
+      for (const n of [/Démarrer/, /^Pause$/, /Reprendre/, /Terminer/, /déjà faite/]) expect(within(v).queryByRole('button', { name: n }), `${etat} ${n}`).toBeNull();
+      cleanupAll();
+    }
+  });
+});
+
+describe('Patrimoine : accès et clé (0.22.0, point 5 ; DV-210)', () => {
+  const appels = () => (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls;
+  it('lu sur la fiche du lieu, modifiable, vidé = effacé ; jamais de code (aide)', async () => {
+    render(wrap(PatrimoinePage, 'fr', FALLBACK_SETTINGS, ['/patrimoine?lieu=4']));
+    expect(await screen.findByText('Clé chez le concierge')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Modifier/ }));
+    const champ = await screen.findByLabelText(/Accès et clé/);
+    expect(champ).toHaveValue('Clé chez le concierge');
+    expect(screen.getByText(/Jamais de code d’alarme/)).toBeInTheDocument();
+    fireEvent.change(champ, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
+    await waitFor(() => expect(appels().some(([u, i]) => u === '/api/lieux/4' && i?.method === 'PUT')).toBe(true));
+    const [, init] = appels().find(([u, i]) => u === '/api/lieux/4' && i?.method === 'PUT')!;
+    expect(JSON.parse(String(init!.body)).acces).toBeNull();
+  });
+});
+
+describe('accueil de l’ouvrier, langue en un appui, téléphone du profil (0.22.0, point 6 ; OUV-01, OUV-15, DV-210)', () => {
+  const rendre = (el: React.ReactElement, entree = '/', lang: 'fr' | 'nl' = 'fr') => render(
+    <SettingsProvider value={{ settings: FALLBACK_SETTINGS, reload: async () => {} }}>
+      <I18nProvider defaultLang={lang}><MemoryRouter initialEntries={[entree]}>{el}</MemoryRouter></I18nProvider>
+    </SettingsProvider>,
+  );
+  const ent = () => (user.entites as { roles: string[] }[])[0];
+  const appels = () => (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls;
+  let rolesAvant: string[] = [];
+  beforeEach(() => {
+    rolesAvant = ent().roles;
+    roles.push({ code: 'ouvJ', portee: 'entite', defaut: false, label_fr: 'Ouvrier', label_nl: 'Arbeider', description_fr: 'd', description_nl: 'd', permissions: ['interventions:realiser'] });
+  });
+  afterEach(() => { ent().roles = rolesAvant; const i = roles.findIndex((r) => r.code === 'ouvJ'); if (i >= 0) roles.splice(i, 1); delete user.telephone; savePreferences.mockClear(); });
+
+  it('ouvrier : « Ma journée » en tête avec le nombre du jour, tâches du jour, retard signalé ; axe-core', async () => {
+    ent().roles = ['ouvJ'];
+    const { container } = rendre(<HomePage />);
+    const journee = await screen.findByRole('link', { name: /Ma journée \(2\)/ });
+    expect(journee).toHaveAttribute('href', '/ma-journee');
+    const actions = [...container.querySelectorAll('.home-action')];
+    expect(actions[0]).toBe(journee);
+    expect(actions[0]).toHaveClass('home-action-primaire');
+    expect(actions[1]).not.toHaveClass('home-action-primaire');
+    expect(await screen.findByRole('link', { name: '2 tâches en retard : voir lesquelles' })).toHaveAttribute('href', '/ma-journee?vue=en_retard');
+    const liens = [...container.querySelectorAll('.home-tache')].map((a) => a.getAttribute('href'));
+    expect(liens).toEqual(['/ma-journee?tache=5', '/ma-journee?tache=6']);
+    expect(screen.getByText('Déboucher l’évier')).toBeInTheDocument();
+    expect(appels().some(([u]) => u === '/api/taches?vue=jour&limit=3')).toBe(true);
+    const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+  });
+
+  it('agent sans intervention : ni « Ma journée » ni appel des tâches', async () => {
+    ent().roles = ['agent'];
+    rendre(<HomePage />);
+    expect(await screen.findByRole('link', { name: /Nouvelle demande/ })).toHaveClass('home-action-primaire');
+    expect(screen.queryByRole('link', { name: /Ma journée/ })).toBeNull();
+    expect(appels().some(([u]) => u.startsWith('/api/taches'))).toBe(false);
+  });
+
+  it('OUV-15 : la langue change en un appui sur « Ma journée » et s’enregistre sur la fiche', async () => {
+    ent().roles = ['ouvJ'];
+    rendre(<MaJourneePage />, '/ma-journee');
+    const bouton = await screen.findByRole('button', { name: /Nederlands/ });
+    expect(bouton).toHaveAttribute('lang', 'nl');
+    fireEvent.click(bouton);
+    expect(await screen.findByRole('heading', { name: 'Mijn dag' })).toBeInTheDocument();
+    expect(savePreferences).toHaveBeenCalledWith({ preferred_lang: 'nl' });
+    expect(screen.getByRole('button', { name: /Français/ })).toHaveAttribute('lang', 'fr');
+  });
+
+  it('« Mon téléphone » : format refusé sans envoi ; numéro enregistré ; numéro retiré', async () => {
+    const puts = () => appels().filter(([u, i]) => u === '/api/auth/telephone' && i?.method === 'PUT').map(([, i]) => JSON.parse(String(i!.body)));
+    const { unmount } = rendre(<TelephoneModal open onClose={() => {}} />);
+    const champ = await screen.findByLabelText(/Numéro professionnel/);
+    expect(screen.queryByRole('button', { name: 'Retirer mon numéro' })).toBeNull();
+    fireEvent.change(champ, { target: { value: 'appelez-moi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Chiffres, espaces et + . / ( ) - seulement, 30 caractères au plus.')).toBeInTheDocument();
+    expect(puts()).toEqual([]);
+    fireEvent.change(champ, { target: { value: ' 02 000 00 00 ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(puts()).toEqual([{ telephone: '02 000 00 00' }]));
+    unmount();
+    user.telephone = '02 000 00 00';
+    rendre(<TelephoneModal open onClose={() => {}} />);
+    expect(await screen.findByLabelText(/Numéro professionnel/)).toHaveValue('02 000 00 00');
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer mon numéro' }));
+    await waitFor(() => expect(puts()).toEqual([{ telephone: '02 000 00 00' }, { telephone: null }]));
+  });
+
+  it('« Mon téléphone » est dans le menu du compte', async () => {
+    rendre(<Routes><Route element={<AppLayout />}><Route path="*" element={<p>écran</p>} /></Route></Routes>);
+    fireEvent.click(await screen.findByRole('button', { name: /Mon compte/ }));
+    expect(await screen.findByRole('menuitem', { name: /Mon téléphone/ })).toBeInTheDocument();
+  });
+});
+
+describe('documents de référence du centre d’aide (0.22.0, point 7 ; AID-01, standard 13.2)', () => {
+  const ent = () => (user.entites as { roles: string[] }[])[0];
+  const appels = () => (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls;
+  const ecritures = () => appels().filter(([u, i]) => u.startsWith('/api/documents') && i?.method && i.method !== 'GET')
+    .map(([u, i]) => `${i!.method} ${u}${typeof i!.body === 'string' ? ` ${i!.body}` : ''}`);
+  let rolesAvant: string[] = [];
+  beforeEach(() => {
+    rolesAvant = ent().roles;
+    roles.push({ code: 'docR', portee: 'entite', defaut: false, label_fr: 'Bibliothécaire', label_nl: 'Bibliothecaris', description_fr: 'd', description_nl: 'd', permissions: ['documents:gerer'] });
+  });
+  afterEach(() => { ent().roles = rolesAvant; const i = roles.findIndex((r) => r.code === 'docR'); if (i >= 0) roles.splice(i, 1); });
+  const onglet = async (lang: 'fr' | 'nl' = 'fr') => {
+    const r = render(wrap(HelpPage, lang, FALLBACK_SETTINGS, ['/help?onglet=documents']));
+    await screen.findByText(lang === 'nl' ? 'Veiligheidsinstructies' : 'Consignes de sécurité');
+    return r;
+  };
+
+  it('lecteur : par catégorie, fichier de sa langue, autre langue dite, lien externe, aucune gestion ; recherche ; axe-core FR et NL', async () => {
+    ent().roles = ['agent'];
+    const { container } = await onglet();
+    expect(screen.getByRole('region', { name: 'Sécurité' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Autres documents' })).toBeInTheDocument();
+    const liens = [...container.querySelectorAll('a.document-telecharger')];
+    expect(liens.map((a) => a.getAttribute('href'))).toEqual(['/api/documents/fichiers/71', '/api/documents/fichiers/73']);
+    expect(liens[1].textContent).toContain('en néerlandais seulement');
+    expect(screen.getByRole('link', { name: /Ouvrir le lien/ })).toHaveAttribute('target', '_blank');
+    expect(screen.queryByRole('button', { name: /Ajouter un document/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Retirer/ })).toBeNull();
+    const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+    fireEvent.change(screen.getByRole('searchbox', { name: "Chercher dans l'aide" }), { target: { value: 'horaire' } });
+    await waitFor(() => expect(screen.queryByText('Consignes de sécurité')).toBeNull());
+    expect(screen.getByText('Horaire du dépôt')).toBeInTheDocument();
+    cleanupAll();
+    const n = await onglet('nl');
+    expect(n.container.querySelector('a.document-telecharger')!.getAttribute('href')).toBe('/api/documents/fichiers/72');
+    const rn = await axe.run(n.container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(rn.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it('fichier proposé : langue de l’écran, puis bilingue, puis l’autre langue', () => {
+    const f = (l: string, id: number) => ({ id, document_id: 1, langue: l as 'fr', nom: 'x', type: 'application/pdf', octets: 1, created_at: '' });
+    expect(fichierPour({ fichiers: [f('nl', 2), f('fr_nl', 3)] }, 'fr')!.id).toBe(3);
+    expect(fichierPour({ fichiers: [f('nl', 2)] }, 'fr')!.id).toBe(2);
+    expect(fichierPour({ fichiers: [f('fr', 1), f('nl', 2)] }, 'nl')!.id).toBe(2);
+    expect(fichierPour({ fichiers: [] }, 'fr')).toBeNull();
+  });
+
+  it('gestion : ajouter (titres obligatoires, rôles), puis déposer le fichier néerlandais ; retirer exige un motif', async () => {
+    ent().roles = ['docR'];
+    await onglet();
+    fireEvent.click(screen.getByRole('button', { name: /Ajouter un document/ }));
+    const boite = (await screen.findByText('Enregistrez d’abord le document : vous pourrez ensuite déposer ses fichiers.')).closest('.ant-modal') as HTMLElement;
+    fireEvent.click(within(boite).getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(within(boite).getAllByText('Ce champ est obligatoire.')).toHaveLength(2));
+    expect(ecritures()).toEqual([]);
+    fireEvent.change(within(boite).getByLabelText(/Titre en français/), { target: { value: 'Horaire du dépôt' } });
+    fireEvent.change(within(boite).getByLabelText(/Titre en néerlandais/), { target: { value: 'Uurrooster van het depot' } });
+    fireEvent.change(within(boite).getByLabelText(/Lien/), { target: { value: 'http://pas-sur' } });
+    fireEvent.click(within(boite).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(boite).findByText('Le lien doit commencer par https://.')).toBeInTheDocument();
+    fireEvent.change(within(boite).getByLabelText(/Lien/), { target: { value: '' } });
+    fireEvent.click(within(boite).getByRole('checkbox', { name: 'Bibliothécaire' }));
+    fireEvent.click(within(boite).getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(ecritures()).toHaveLength(1));
+    expect(JSON.parse(ecritures()[0].replace('POST /api/documents ', ''))).toEqual({ titre_fr: 'Horaire du dépôt', titre_nl: 'Uurrooster van het depot',
+      description_fr: null, description_nl: null, categorie_id: null, date_document: null, lien: null, roles: ['docR'] });
+    const choix = await within(boite).findByRole('combobox', { name: 'Langue du fichier' });
+    fireEvent.mouseDown(choix);
+    fireEvent.click(await screen.findByTitle('Néerlandais'));
+    fireEvent.change(boite.querySelector('[data-testid="document-fichier"]')!, { target: { files: [new File(['%PDF-1.4'], 'uurrooster.pdf', { type: 'application/pdf' })] } });
+    await waitFor(() => expect(ecritures()).toContain('POST /api/documents/9/fichiers?langue=nl'));
+    expect(await within(boite).findByText('doc-80.pdf')).toBeInTheDocument();
+    cleanupAll();
+    await onglet();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer Consignes de sécurité' }));
+    const retrait = (await screen.findByText(/n'est plus montré dans l'aide/)).closest('.ant-modal') as HTMLElement;
+    fireEvent.click(within(retrait).getByRole('button', { name: 'Retirer' }));
+    expect(await within(retrait).findByText('Ce champ est obligatoire.')).toBeInTheDocument();
+    fireEvent.change(within(retrait).getByLabelText(/Motif du retrait/), { target: { value: 'Remplacé par la version 2027' } });
+    fireEvent.click(within(retrait).getByRole('button', { name: 'Retirer' }));
+    await waitFor(() => expect(ecritures().pop()).toBe('DELETE /api/documents/5 {"motif":"Remplacé par la version 2027"}'));
   });
 });

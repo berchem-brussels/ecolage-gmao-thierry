@@ -1,6 +1,7 @@
 /**
  * Tâches d'une demande (0.20.0, étape 16, point 1 ; CYC-03, DV-160) : fiche, modification et passage d'une tâche.
- * La liste et la création sont sous /api/demandes/:id/taches (routes/demandes.js). Même couche de service que le MCP.
+ * La liste d'une demande et la création sont sous /api/demandes/:id/taches (routes/demandes.js) ; GET /api/taches liste les
+ * interventions de la personne (0.22.0). Même couche de service que le MCP.
  */
 const express = require('express');
 const { authMiddleware } = require('../auth');
@@ -8,9 +9,65 @@ const { validate, validateParams, validateQuery, idParam } = require('../validat
 const { ok, handle } = require('../envelope');
 const S = require('../schemas');
 const taches = require('../services/taches');
+const photos = require('../services/photos-taches');
+const fichiers = require('../fichiers');
+const { PIECE_MAX_OCTETS } = require('../config');
+const { disposition } = require('./pieces');
 
 const router = express.Router();
 router.use(authMiddleware);
+
+/**
+ * 0.22.0 (étape 18, point 5 bis ; OUV-04, DV-211) : photos avant et après d'une tâche. Le fichier et la suppression sont
+ * sous /photos/:id (avant « /:id ») ; le dépôt arrive en formulaire multipart (champ « fichier »), le moment en paramètre
+ * d'adresse (?moment=avant|apres), contrôlés avant la lecture du fichier (hors MCP, écart E-17).
+ */
+router.get('/photos/:id/fichier', validateParams(idParam), handle((req, res) => {
+  const { file, type, nom } = photos.fichier(req.user, Number(req.params.id));
+  res.setHeader('Content-Type', type);
+  res.setHeader('Content-Disposition', disposition(nom));
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.sendFile(file);
+}));
+router.delete('/photos/:id', validateParams(idParam), handle((req, res) => {
+  ok(res, photos.supprimer(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+router.get('/:id/photos', validateParams(idParam), handle((req, res) => {
+  ok(res, photos.deTache(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+const avantPhoto = handle((req, res, next) => { req.plafondsPhotos = photos.peutAjouter(req.user, Number(req.params.id), req.query.moment); next(); });
+const recevoirPhoto = fichiers.recevoir({
+  maxOctets: (req) => req.plafondsPhotos.octets,
+  types: (req) => req.plafondsPhotos.types,
+  contrat: { maxOctets: PIECE_MAX_OCTETS, types: [...fichiers.IMAGES] },
+});
+router.post('/:id/photos', validateParams(idParam), validateQuery(S.tachePhoto), avantPhoto, recevoirPhoto, handle((req, res) => {
+  const annonce = fichiers.annonce(req, req.plafondsPhotos.types);
+  ok(res, photos.ajouter(req.user, Number(req.params.id), req.query.moment, req.file.buffer, annonce), { resource: 'taches' }, null, 201);
+}));
+
+/** 0.22.0 (étape 18, point 1 ; OUV-01, E-55, DV-209) : interventions de la personne (jour, à venir, en retard, toutes). */
+router.get('/', validateQuery(S.tacheListe), handle((req, res) => {
+  const r = taches.listInterventions(req.user, req.query);
+  ok(res, r.rows, { resource: 'taches', vue: r.vue, jour: r.jour }, r.pagination);
+}));
+
+/** 0.22.0 (étape 18, point 1 ; OUV-02) : fiche d'intervention, lue par l'ouvrier, le chef d'équipe ou le service. */
+router.get('/:id/intervention', validateParams(idParam), handle((req, res) => {
+  ok(res, taches.intervention(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+
+/** 0.22.0 (étape 18, point 2 ; OUV-03) : pause et reprise d'une tâche en cours ; correction des heures réelles. */
+router.post('/:id/pause', validateParams(idParam), validate(S.tachePause), handle((req, res) => {
+  ok(res, taches.pause(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+router.post('/:id/reprise', validateParams(idParam), validate(S.tachePause), handle((req, res) => {
+  ok(res, taches.reprendre(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+router.put('/:id/heures', validateParams(idParam), validate(S.tacheHeures), handle((req, res) => {
+  ok(res, taches.corrigerHeures(req.user, Number(req.params.id), req.body), { resource: 'taches' });
+}));
 
 router.get('/:id', validateParams(idParam), handle((req, res) => {
   ok(res, taches.get(req.user, Number(req.params.id)), { resource: 'taches' });

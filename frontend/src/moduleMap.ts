@@ -19,6 +19,7 @@ export const ROUTE_MODULE: Record<string, string> = {
   '/demandes': 'demandes',
   '/demandes/nouvelle': 'demandes',
   '/demandes-entite': 'demandes',
+  '/ma-journee': 'demandes',
 };
 
 const EVENT = 'app-modules-changed';

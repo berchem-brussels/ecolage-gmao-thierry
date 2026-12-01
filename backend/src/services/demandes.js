@@ -232,6 +232,8 @@ function get(user, id) {
   const f = fiche(d, undefined, user);
   f.reponses = questions.deDemande(d.id);
   if (peut(user, 'demandes:entite')) {
+    // 0.22.0 (étape 18, point 2 ; DV-210) : téléphone facultatif du demandeur, pour le service technique seulement.
+    f.demandeur_telephone = d.demandeur_id ? (getDb().prepare('SELECT telephone FROM users WHERE id = ?').get(d.demandeur_id) || {}).telephone || null : null;
     f.suiveurs = suiveurs(d.id);
     f.photo_lieu = photoDuLieu(f.lieu_chemin);
     // Passages que la personne peut faire depuis l'état courant (0.14.0, CYC-01).
@@ -812,4 +814,4 @@ function choisirLieuHabituel(user, lieuId, channel = 'api') {
   logAudit(user.id, 'user.lieu_habituel', 'user', user.id, { avant: avant ?? null, apres: lieuId }, channel, entite);
 }
 
-module.exports = { list, aValider, get, load, create, completer, voisines, suivre, nePlusSuivre, decrireNePlusSuivre, beneficiaires, lieuPropose, lieuxRecents, controlerLieuHabituel, choisirLieuHabituel, chemin, lieuDeDemande, categorieDeDemande, descendants };
+module.exports = { photoDuLieu, list, aValider, get, load, create, completer, voisines, suivre, nePlusSuivre, decrireNePlusSuivre, beneficiaires, lieuPropose, lieuxRecents, controlerLieuHabituel, choisirLieuHabituel, chemin, lieuDeDemande, categorieDeDemande, descendants };

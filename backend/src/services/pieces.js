@@ -10,7 +10,8 @@
  *      actif. Nom sur le disque généré par le serveur ; le nom d'origine, nettoyé, sert seulement à l'affichage.
  *   4. Lecture (SEC-01, SEC-02) : une pièce de brouillon par son auteur seul ; une pièce de demande par le demandeur,
  *      le bénéficiaire, le service technique de l'entité (« demandes:entite ») et le valideur du service de la demande
- *      (0.16.1, R5 : la fiche les lui listait, l'ouverture était refusée). Une personne qui suit seulement la demande
+ *      (0.16.1, R5 : la fiche les lui listait, l'ouverture était refusée) ; depuis la 0.22.0, l'ouvrier et le chef d'équipe
+ *      d'une tâche non annulée de la demande (fiche d'intervention, OUV-02), hors pièces du fil. Une personne qui suit seulement la demande
  *      (« Moi aussi ») ne lit pas les pièces : elles peuvent montrer des personnes. Autre entité : 403.
  *   5. Suppression réelle (RGPD-02, DV-84) : fichier effacé du disque, ligne supprimée, journal sans contenu. Pièce de
  *      brouillon : son auteur. Pièce de demande : son auteur, s'il est le demandeur, tant que la demande est « Reçue »
@@ -230,8 +231,11 @@ function charger(user, id) {
     if (p.auteur_id !== user.id) throw new AppError(403, 'FORBIDDEN');
     return { p, d };
   }
+  // 0.22.0 (étape 18, point 1 ; OUV-02) : l'ouvrier ou le chef d'équipe d'une tâche de la demande lit ses pièces jointes
+  // (pas celles du fil).
   if (d.demandeur_id !== user.id && d.beneficiaire_id !== user.id && !peut(user, 'demandes:entite')
-    && !require('./services').valideurDe(user, d)) throw new AppError(403, 'FORBIDDEN');
+    && !require('./services').valideurDe(user, d)
+    && !(!p.message_id && d.entite_id === user.entiteId && require('./taches').intervientSur(user, d.id))) throw new AppError(403, 'FORBIDDEN');
   // Règle 8 : la pièce d'un commentaire interne n'est lue que par le service technique.
   if (p.message_id && !peut(user, 'demandes:entite')
     && getDb().prepare('SELECT interne FROM demande_messages WHERE id = ?').get(p.message_id).interne === 1) throw new AppError(403, 'FORBIDDEN');

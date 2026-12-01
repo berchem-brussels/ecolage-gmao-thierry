@@ -116,6 +116,11 @@ let uploads: { url: string; fichier: File }[] = [];
 let reponseUpload: (n: number) => { status: number; json: unknown } = (n) => ({ status: 201, json: { data: piece(100 + n, `photo-${n}.jpg`), meta: { envelope: 1 } } });
 // 0.15.0 (point 2) : fil de messages de la fiche et demandes avec un message non lu ; vides par défaut.
 let messagesData: unknown[] = [];
+// 0.22.0 (point 5 bis, OUV-04) : photos d'une tâche et des tâches d'une demande.
+const photoT = (id: number, moment: string, extra: Record<string, unknown> = {}) => ({ id, tache_id: 5, demande_id: 7, moment, type: 'image/jpeg', octets: 50000,
+  largeur: 1600, hauteur: 1200, created_at: '2026-11-30 08:00:00', peut_supprimer: 1, auteur_id: 1, auteur_prenom: 'Ada', auteur_nom: 'Agent', ...extra });
+let photosTacheData: unknown = null;
+let photosDemandeData: unknown = null;
 let nonLusData: unknown[] = [];
 // 0.16.0 : demandes à valider par le chef de service ; aucune par défaut.
 let aValiderData: unknown[] = [];
@@ -134,6 +139,8 @@ beforeEach(() => {
   ficheData = null;
   historiqueData = [];
   messagesData = [];
+  photosTacheData = null;
+  photosDemandeData = null;
   nonLusData = [];
   aValiderData = [];
   passagesData = [];
@@ -169,6 +176,8 @@ beforeEach(() => {
       : url.startsWith('/api/categories/arbre') ? { data: arbreData, meta: { envelope: 1 } }
       : url.startsWith('/api/lieux/arbre') ? { data: { racines: arbreLieux, total: 2 }, meta: { envelope: 1 } }
       : url.startsWith('/api/lieux') ? page(lieuxTrouves)
+      : /^\/api\/taches\/\d+\/photos$/.test(url) ? { data: photosTacheData, meta: { envelope: 1 } }
+      : /^\/api\/demandes\/\d+\/photos-taches$/.test(url) ? { data: photosDemandeData ?? { photos: [], visibles_demandeur: 1 }, meta: { envelope: 1 } }
       : url.match(/^\/api\/demandes\/\d+\/historique/) ? { data: historiqueData, meta: { envelope: 1 } }
       : url.startsWith('/api/modeles-reponse') ? page([{ id: 4, entite_id: 1, code: 'precision', titre_fr: 'Précision demandée', titre_nl: 'Verduidelijking gevraagd',
         texte_fr: 'Bonjour {prenom},\n\nPour {numero} ({lieu}, {etat}), pouvez-vous préciser ?', texte_nl: 'Goedendag {prenom},\n\nKunt u {numero} ({lieu}, {etat}) verduidelijken?', ordre: 10, is_active: 1, motif_desactivation: null, created_at: '', updated_at: '' }])
@@ -197,6 +206,7 @@ vi.mock('../photo', () => ({
   PHOTO_MAX_PX: 1600, PHOTO_MAX_OCTETS: 900 * 1024,
 }));
 
+import { PhotosIntervention, PhotosTache, momentPropose } from '../components/demandes/PhotosTache';
 import HomePage from '../pages/HomePage';
 import NouvelleDemandePage from '../pages/NouvelleDemandePage';
 import DemandesPage, { FicheDemande } from '../pages/DemandesPage';
@@ -2602,4 +2612,89 @@ describe('vue en colonnes par état (0.16.0, point 6 ; GES-03)', () => {
       await audit(container);
     }, 30000);
   }
+});
+
+describe('photos avant et après d’une tâche (0.22.0, point 5 bis ; OUV-04, DV-211)', () => {
+  const rendre = (el: React.ReactElement) => render(
+    <SettingsProvider value={{ settings: FALLBACK_SETTINGS, reload: async () => {} }}>
+      <I18nProvider defaultLang="fr"><MemoryRouter>{el}</MemoryRouter></I18nProvider>
+    </SettingsProvider>,
+  );
+  const choisir = (container: HTMLElement, nom = 'chantier.jpg') => fireEvent.change(container.querySelector('[data-testid="photo-tache-fichier"]')!,
+    { target: { files: [new File(['x'], nom, { type: 'image/jpeg' })] } });
+
+  it('tâche en cours avec une photo « avant » : « Après » proposé, compteur, vignette ; dépôt réduit envoyé avec son moment ; axe-core', async () => {
+    photosTacheData = { photos: [photoT(1, 'avant')], plafond: 5, octets_max: 10485760, peut_ajouter: 1 };
+    reponseUpload = () => ({ status: 201, json: { data: { photos: [photoT(1, 'avant'), photoT(2, 'apres')], plafond: 5, octets_max: 10485760, peut_ajouter: 1 }, meta: { envelope: 1 } } });
+    const { container } = rendre(<PhotosTache tacheId={5} etatTache="en_cours" />);
+    expect(await screen.findByRole('button', { name: /Photo après le travail/ })).toBeInTheDocument();
+    expect(screen.getByText('1 / 5')).toBeInTheDocument();
+    expect(screen.getByAltText('Avant 1')).toHaveAttribute('src', '/api/taches/photos/1/fichier');
+    const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    choisir(container);
+    await waitFor(() => expect(uploads.map((u) => u.url)).toEqual(['/api/taches/5/photos?moment=apres']));
+    expect(uploads[0].fichier.type).toBe('image/jpeg');
+    expect(await screen.findByAltText('Après 1')).toBeInTheDocument();
+    expect(screen.getByText('2 / 5')).toBeInTheDocument();
+  });
+
+  it('moment choisi à la main ; tâche à faire : « Avant » proposé ; image illisible : message, rien envoyé', async () => {
+    photosTacheData = { photos: [], plafond: 5, octets_max: 10485760, peut_ajouter: 1 };
+    const { container } = rendre(<PhotosTache tacheId={5} etatTache="a_faire" />);
+    expect(await screen.findByRole('button', { name: /Photo avant le travail/ })).toBeInTheDocument();
+    choisir(container, 'illisible.jpg');
+    expect(await screen.findByText('Cette image ne se lit pas : prenez une autre photo.')).toBeInTheDocument();
+    expect(uploads).toEqual([]);
+    fireEvent.click(screen.getByText('Après'));
+    expect(await screen.findByRole('button', { name: /Photo après le travail/ })).toBeInTheDocument();
+    choisir(container);
+    await waitFor(() => expect(uploads.map((u) => u.url)).toEqual(['/api/taches/5/photos?moment=apres']));
+  });
+
+  it('refus du serveur affiché tel quel ; plafond atteint : plus de bouton, « Retirer » seulement où permis', async () => {
+    photosTacheData = { photos: [photoT(1, 'avant'), photoT(2, 'apres', { peut_supprimer: 0 })], plafond: 2, octets_max: 10485760, peut_ajouter: 0 };
+    rendre(<PhotosTache tacheId={5} etatTache="terminee" />);
+    expect(await screen.findByText('2 / 2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Photo (avant|après) le travail/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retirer Avant 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retirer Après 1' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer Avant 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirer' }));
+    await waitFor(() => expect(puts.map((x) => `${x.method} ${x.url}`)).toEqual(['DELETE /api/taches/photos/1']));
+    cleanupAll();
+    photosTacheData = { photos: [], plafond: 5, octets_max: 10485760, peut_ajouter: 1 };
+    reponseUpload = () => ({ status: 409, json: { error: true, code: 'PHOTOS_PLAFOND', message: 'Nombre maximal de photos atteint pour cette tâche.' } });
+    const { container } = rendre(<PhotosTache tacheId={5} etatTache="en_cours" />);
+    await screen.findByRole('button', { name: /Photo avant le travail/ });
+    choisir(container);
+    expect(await screen.findByText('Nombre maximal de photos atteint pour cette tâche.')).toBeInTheDocument();
+  });
+
+  it('aucune photo et dépôt fermé : rien n’est montré', async () => {
+    photosTacheData = { photos: [], plafond: 0, octets_max: 10485760, peut_ajouter: 0 };
+    const { container } = rendre(<PhotosTache tacheId={5} etatTache="en_cours" />);
+    await waitFor(() => expect(gets).toContain('/api/taches/5/photos'));
+    expect(container.querySelector('.photos-tache')).toBeNull();
+  });
+
+  it('fiche de la demande : photos de l’intervention en lecture, avant puis après, sans « Retirer » ; rien quand il n’y en a pas', async () => {
+    photosDemandeData = { photos: [photoT(3, 'apres', { peut_supprimer: 0 }), photoT(4, 'avant', { peut_supprimer: 0 })], visibles_demandeur: 1 };
+    rendre(<PhotosIntervention demandeId={7} />);
+    const bloc = await screen.findByRole('region', { name: "Photos de l'intervention" });
+    expect([...bloc.querySelectorAll('img[alt]')].map((i) => i.getAttribute('alt'))).toEqual(['Avant 1', 'Après 1']);
+    expect(within(bloc).queryByRole('button', { name: /Retirer/ })).toBeNull();
+    cleanupAll();
+    photosDemandeData = { photos: [], visibles_demandeur: 0 };
+    const { container } = rendre(<PhotosIntervention demandeId={7} />);
+    await waitFor(() => expect(gets.filter((u) => u === '/api/demandes/7/photos-taches').length).toBe(2));
+    expect(container.querySelector('.photos-intervention')).toBeNull();
+  });
+
+  it('moment proposé selon l’état de la tâche', () => {
+    expect(momentPropose('a_faire', [])).toBe('avant');
+    expect(momentPropose('en_cours', [])).toBe('avant');
+    expect(momentPropose('en_cours', [photoT(1, 'avant') as never])).toBe('apres');
+    expect(momentPropose('terminee', [])).toBe('apres');
+  });
 });

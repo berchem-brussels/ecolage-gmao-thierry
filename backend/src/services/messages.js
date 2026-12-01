@@ -23,7 +23,7 @@
  *      (« Messages à lire ») et filtre messages=non_lus de la liste : demandes de l'entité qui ont un message non lu.
  *      Le repère n'est pas journalisé (aucune donnée ne change) ; il disparaît avec le compte (ON DELETE CASCADE).
  *   9. Mentions (0.15.0, point 3 ; GES-08) : une note interne mentionne de 1 à 10 collègues du service technique de
- *      l'entité (rôle qui porte « demandes:entite », compte actif, pas l'auteur). Une mention dans un message public est
+ *      l'entité (rôle qui porte « demandes:traiter » depuis la 0.22.0, compte actif, pas l'auteur). Une mention dans un message public est
  *      refusée (409 MENTION_INTERNE), une personne hors du service aussi (409 MENTION_INVALIDE). La mention est « à
  *      voir » tant que la personne n'a pas lu le fil jusqu'à ce message (règle 8) : compteur « Mentions » du tableau
  *      de bord et filtre mentions=a_voir. Les noms ne sont rendus qu'au service ; le journal garde le nombre de mentions.
@@ -114,7 +114,8 @@ function mentionsDe(ids) {
 /** Règle 9 : collègues que la personne peut mentionner sur la demande (service de l'entité, comptes actifs, sauf elle). */
 function mentionnables(user, id) {
   const d = peutEcrire(user, id, { interne: true, lecture: true });
-  const roles = rolesWith('demandes:entite');
+  // 0.22.0 (point 0, M-17) : le rôle Lecteur lit les notes internes mais n'est pas un collègue du service à mentionner.
+  const roles = rolesWith('demandes:traiter');
   const inQ = roles.map(() => '?').join(', ');
   return getDb().prepare(`SELECT DISTINCT u.id AS user_id, u.first_name AS prenom, u.last_name AS nom FROM users u
     JOIN user_roles ur ON ur.user_id = u.id AND ur.entite_id = ? AND ur.is_active = 1

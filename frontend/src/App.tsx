@@ -39,6 +39,7 @@ const NouvelleDemandePage = React.lazy(() => import('./pages/NouvelleDemandePage
 const DemandesPage = React.lazy(() => import('./pages/DemandesPage'));
 const AccessibilityPage = React.lazy(() => import('./pages/AccessibilityPage'));
 const AValiderPage = React.lazy(() => import('./pages/AValiderPage'));
+const MaJourneePage = React.lazy(() => import('./pages/MaJourneePage'));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage'));
 
 dayjs.extend(localizedFormat);
@@ -123,6 +124,8 @@ function AppRoutes() {
           <Route path="demandes/encoder" element={<ModuleGate module="demandes"><PermissionOnly permission="demandes:traiter"><NouvelleDemandePage encoder /></PermissionOnly></ModuleGate>} />
           <Route path="demandes" element={<ModuleGate module="demandes"><DemandesPage perimetre="miennes" /></ModuleGate>} />
           <Route path="demandes-entite" element={<ModuleGate module="demandes"><PermissionOnly permission="demandes:entite"><DemandesPage perimetre="entite" /></PermissionOnly></ModuleGate>} />
+          {/* 0.22.0 (étape 18, point 4 ; OUV-01) : les tâches de l'ouvrier et de ses équipes. */}
+          <Route path="ma-journee" element={<ModuleGate module="demandes"><PermissionOnly permission="interventions:realiser"><MaJourneePage /></PermissionOnly></ModuleGate>} />
           <Route path="a-valider" element={<ModuleGate module="demandes"><PermissionOnly permission="demandes:valider"><AValiderPage /></PermissionOnly></ModuleGate>} />
           <Route path="patrimoine" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:lire"><PatrimoinePage /></PermissionOnly></ModuleGate>} />
           <Route path="listes" element={<PermissionOnly permission="listes:gerer"><ListesValeursPage /></PermissionOnly>} />

@@ -261,3 +261,23 @@ body.app-dark .fil-bulle-interne { border-color: #ffa940; }
   .ant-picker-dropdown { left: 8px !important; right: 8px !important; }
   .ant-picker-dropdown .ant-picker-panel-container { width: max-content; max-width: 100%; margin: 0 auto; overflow-x: auto; }
 }
+
+/* 0.22.0 (étape 18, point 4 ; OUV-14) : « Ma journée » lisible au soleil et au gant : caractères agrandis, cibles de 48 px. */
+.journee { font-size: 16px; }
+.journee-onglets .ant-segmented-item-label { min-height: 48px; line-height: 48px; font-size: 16px; padding-inline: 16px; }
+/* 0.22.0 (point 8) : sur téléphone, un libellé trop long passe à la ligne (le compteur des retards en dessous) au lieu de
+   sortir de l'onglet ; marges réduites sous 400 px. */
+@media (max-width: 399px) {
+  .journee-onglets .ant-segmented-item-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px;
+    line-height: 1.2; padding: 4px 6px; white-space: normal; text-overflow: clip; }
+}
+.journee-ouvrir.ant-btn { min-height: 48px; font-size: 17px; font-weight: 600; }
+.journee-fiche .ant-descriptions-item-content, .journee-fiche .ant-descriptions-item-label { font-size: 16px; }
+.journee-tel { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 17px; }
+/* 0.22.0 (point 5 ; OUV-03, OUV-14) : gros boutons de la fiche d'intervention, liens à toucher de 44 px. */
+.journee-action.ant-btn { min-height: 56px; font-size: 18px; font-weight: 600; }
+.journee-lien.ant-btn { min-height: 44px; font-size: 16px; padding-inline: 0; }
+/* 0.22.0 (point 6 ; OUV-14) : tâches du jour sur l'accueil de l'ouvrier, lignes à toucher de 48 px. */
+.home-tache { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; min-height: 48px; padding: 8px 0; font-size: 16px; }
+.home-tache-titre { flex-basis: 100%; color: var(--app-text-secondary, inherit); }
+.journee-langue.ant-btn { min-height: 44px; min-width: 44px; font-size: 16px; }

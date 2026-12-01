@@ -52,7 +52,7 @@ test('première date : lue par le demandeur sans mention ; avis « Planifiée »
   const f = (await agent.get(`/api/demandes/${d.id}`)).body.data;
   assert.deepEqual([f.intervention_prevue_le, f.intervention_prevue_avant, f.intervention_modifiee_le], [jour(3), null, null]);
   assert.equal(avis(agent.id, d.id, 'demande.date_prevue'), 0);
-  assert.equal(avis(agent.id, d.id, 'demande.etat'), 2, 'prise en charge, puis « Planifiée »');
+  assert.equal(avis(agent.id, d.id, 'demande.etat'), 1, '« Planifiée » seulement : plus d’avis « Qualifiée » depuis la 0.22.0 (R5)');
 });
 
 test('date changée : date d’avant et moment dits au demandeur ; avis au demandeur, au bénéficiaire et aux personnes qui suivent, jamais à l’auteur ; courriel et journal sans nom', async () => {
@@ -91,7 +91,9 @@ test('première date des tâches ouvertes : une tâche plus tôt, puis la fin de
   await gest.post(`/api/taches/${t2.id}/etat`, { etat: 'terminee' });
   f = (await agent.get(`/api/demandes/${d.id}`)).body.data;
   assert.deepEqual([f.intervention_prevue_le, f.intervention_prevue_avant], [jour(6), jour(4)], 'la tâche finie ne compte plus');
-  assert.equal(avis(agent.id, d.id, 'demande.date_prevue'), 2);
+  // 0.22.0 (R5) : deux changements de date, une seule ligne non lue dans la cloche, la dernière.
+  assert.equal(avis(agent.id, d.id, 'demande.date_prevue'), 1);
+  assert.equal(getDb().prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND objet_id = ? AND lue_le IS NULL").get(agent.id, d.id).n, 1);
 });
 
 test('date retirée : retour « Qualifiée », plus de date ni de mention ; une nouvelle date ensuite est une première date', async () => {
@@ -105,7 +107,9 @@ test('date retirée : retour « Qualifiée », plus de date ni de mention ; une 
   await affecter(t, jour(7));
   f = (await agent.get(`/api/demandes/${d.id}`)).body.data;
   assert.deepEqual([f.intervention_prevue_le, f.intervention_prevue_avant], [jour(7), null]);
-  assert.equal(avis(agent.id, d.id, 'demande.date_prevue'), 1, 'seul le changement de jour(3) à jour(4) a donné l’avis');
+  // 0.22.0 (R5) : l'avis du changement de jour(3) à jour(4), non lu, est remplacé par la nouvelle « Planifiée ».
+  const lignes = getDb().prepare('SELECT evenement, variante FROM notifications WHERE user_id = ? AND objet_id = ? AND lue_le IS NULL').all(agent.id, d.id);
+  assert.deepEqual(lignes.map((x) => `${x.evenement}/${x.variante}`), ['demande.etat/planifiee']);
 });
 
 test('migration 018 sur une base de la 0.20.0 : la date déjà annoncée est connue, sans mention de modification', () => {

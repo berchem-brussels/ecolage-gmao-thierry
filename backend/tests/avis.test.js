@@ -178,24 +178,20 @@ test('décision du chef : validée ou refusée au demandeur, sans le motif ; rie
   assert.ok(!r.corps.includes('Budget'), 'le motif se lit après connexion');
 });
 
-test('changements d’état : prise en charge, terminée, annulée au demandeur et aux personnes qui suivent ; « En cours » sans avis', async () => {
+test('changements d’état : terminée, annulée au demandeur et aux personnes qui suivent ; « Qualifiée » et « En cours » sans avis (0.22.0, R5)', async () => {
   const d = await deposer(agent);
   assert.equal((await suiveur.post(`/api/demandes/${d.id}/suivre`, {})).status, 200);
+  const avantQ = { n: notifs(agent.id, d.id).length + notifs(suiveur.id, d.id).length, c: courriels(agent.id, d.id).length + courriels(suiveur.id, d.id).length };
   const q = await gest.post(`/api/demandes/${d.id}/qualifier`, { categorie_id: eclairage.id, lieu_id: lieu, priorite: eclairage.priorite_effective || 'P3', motif_priorite: 'Essai' });
   assert.equal(q.status, 200, JSON.stringify(q.body));
-  for (const c of [agent, suiveur]) {
-    const n = notifs(c.id, d.id).at(-1);
-    assert.equal(n.evenement, 'demande.etat');
-    assert.equal(n.variante, 'qualifiee');
-    const cl = (await c.get('/api/notifications')).body.data.find((x) => x.id === n.id);
-    assert.equal(cl.texte_fr, `La demande ${d.numero} est prise en charge par le service technique.`);
-    assert.equal(courriels(c.id, d.id).at(-1).sujet, `Demande ${d.numero} : Prise en charge`);
-  }
+  assert.equal(notifs(agent.id, d.id).length + notifs(suiveur.id, d.id).length, avantQ.n, '« Qualifiée » : pas d’avis dans la cloche');
+  assert.equal(courriels(agent.id, d.id).length + courriels(suiveur.id, d.id).length, avantQ.c, '« Qualifiée » : pas de courriel');
   const avant = getDb().prepare('SELECT COUNT(*) AS n FROM courriels').get().n;
   assert.equal((await passer(gest, d.id, { etat: 'en_cours' })).status, 200);
   assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM courriels').get().n, avant, '« En cours » : pas d’avis');
   assert.equal((await passer(gest, d.id, { etat: 'terminee' })).status, 200);
   assert.equal(notifs(agent.id, d.id).at(-1).variante, 'terminee');
+  for (const c of [agent, suiveur]) assert.equal(courriels(c.id, d.id).at(-1).sujet, `Demande ${d.numero} : Travaux terminés`);
   assert.equal(notifs(gest.id, d.id).filter((x) => x.evenement !== 'demande.nouvelle').length, 0, 'le service n’est pas averti de ses propres passages (seulement de l’arrivée, 0.21.3)');
   const d3 = await deposer(agent);
   await suiveur.post(`/api/demandes/${d3.id}/suivre`, {});
@@ -297,7 +293,8 @@ test('ticket : accusé à l’auteur (cloche lue, courriel), avis aux personnes 
 test('échéance proche d’une demande à qualifier : tout le service technique, une seule fois ; jamais le demandeur', async () => {
   const { verifierEcheances } = require('../src/services/avis');
   const d = await deposer(agent);
-  getDb().prepare("UPDATE demandes SET prise_en_charge_le = datetime('now', '+1 hour') WHERE id = ?").run(d.id);
+  // 0.22.0 (R4) : moitié du délai de prise en charge dépassée (priorité en heures calendaires : décompte simple).
+  getDb().prepare("UPDATE demandes SET priorite = 'P1', created_at = datetime('now', '-3 hours'), prise_en_charge_le = datetime('now', '+1 hour') WHERE id = ?").run(d.id);
   verifierEcheances();
   const n = notifs(gest.id, d.id).filter((x) => x.evenement === 'demande.echeance_proche');
   assert.equal(n.length, 1);
@@ -365,4 +362,85 @@ test('passage en 0.17.0 : les retards déjà là sont notés comme signalés, sa
   db.prepare("UPDATE demandes SET prise_en_charge_le = datetime('now', '-5 minutes') WHERE id = ?").run(neuf.id);
   verifierEcheances();
   assert.equal(notifs(gest.id, neuf.id).filter((x) => x.evenement === 'demande.retard').length, 1);
+});
+
+// 0.22.0, point 0 : R4 et R5 du test orienté utilisateur (DV-208).
+test('R4 : une demande à qualifier qui vient d’arriver n’a pas d’« échéance proche » ; l’alerte part passé la moitié du délai de prise en charge', async () => {
+  const { verifierEcheances } = require('../src/services/avis');
+  const db = getDb();
+  const d = await deposer(agent);
+  assert.equal(notifs(gest.id, d.id).filter((x) => x.evenement === 'demande.nouvelle').length, 1, 'annoncée « nouvelle »');
+  db.prepare("UPDATE demandes SET priorite = 'P1', created_at = datetime('now', '-10 minutes'), prise_en_charge_le = datetime('now', '+1 hour') WHERE id = ?").run(d.id);
+  verifierEcheances();
+  assert.equal(notifs(gest.id, d.id).filter((x) => x.evenement === 'demande.echeance_proche').length, 0, 'avant la moitié du délai : rien');
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM demande_alertes WHERE demande_id = ? AND type = 'proche'").get(d.id).n, 0, 'rien de noté : le passage suivant la reprend');
+  verifierEcheances(new Date(Date.now() + 30 * 60000));
+  assert.equal(notifs(gest.id, d.id).filter((x) => x.evenement === 'demande.echeance_proche').length, 1, 'passé la moitié : une alerte');
+  // Une demande qualifiée garde la règle d'avant (échéance de fin à moins de deux jours ouvrés).
+  const q = await deposer(agent);
+  assert.equal((await gest.post(`/api/demandes/${q.id}/qualifier`, { categorie_id: eclairage.id, lieu_id: lieu, priorite: 'P1', motif_priorite: 'Essai' })).status, 200);
+  db.prepare("UPDATE demandes SET echeance_le = datetime('now', '+1 hour') WHERE id = ?").run(q.id);
+  verifierEcheances();
+  assert.equal(notifs(gest.id, q.id).filter((x) => x.evenement === 'demande.echeance_proche').length, 1);
+});
+
+test('R4 : moitié du délai comptée comme la priorité compte (heures ouvrables de l’entité, week-end exclu ; heures calendaires)', () => {
+  const { miDelai } = require('../src/services/avis');
+  const db = getDb();
+  const ent = db.prepare("SELECT id FROM entites WHERE code = 'AA'").get().id;
+  // Horaire par défaut : du lundi au vendredi, 08:00-16:30 (heure de Bruxelles, UTC+1 en mars).
+  assert.equal(miDelai(db, ent, 'P3', '2027-03-01 09:00:00', '2027-03-03 09:00:00').toISOString(), '2027-03-02T09:00:00.000Z', 'lundi 10:00 → mercredi 10:00 : mardi 10:00');
+  assert.equal(miDelai(db, ent, 'P3', '2027-03-05 13:00:00', '2027-03-09 13:00:00').toISOString(), '2027-03-08T13:00:00.000Z', 'vendredi 14:00 → mardi 14:00 : lundi 14:00, pas dimanche');
+  assert.equal(miDelai(db, ent, 'P1', '2027-03-06 10:00:00', '2027-03-06 12:00:00').toISOString(), '2027-03-06T11:00:00.000Z', 'P1 : heures calendaires');
+});
+
+test('R5 : une demande, une ligne dans la cloche au dernier état ; une ligne lue ou un message ne sont pas remplacés ; l’accusé par courriel reste', async () => {
+  const { changement } = require('../src/services/avis');
+  const db = getDb();
+  const d = await deposer(gest, { demandeur_id: agent.id, canal: 'telephone' });
+  const nonLues = () => notifs(agent.id, d.id).filter((x) => !x.lue_le);
+  assert.deepEqual(nonLues().map((x) => x.evenement), ['demande.recue']);
+  changement(db, { demandeId: d.id, de: 'qualifiee', vers: 'planifiee', auteurId: gest.id });
+  assert.deepEqual(nonLues().map((x) => `${x.evenement}/${x.variante}`), ['demande.etat/planifiee'], 'l’accusé non lu est remplacé');
+  assert.equal((await gest.post(`/api/demandes/${d.id}/messages`, { texte: 'Nous passons jeudi matin.' })).status, 201);
+  changement(db, { demandeId: d.id, de: 'en_cours', vers: 'terminee', auteurId: gest.id });
+  assert.deepEqual(nonLues().map((x) => `${x.evenement}/${x.variante}`), ['demande.message/defaut', 'demande.etat/terminee'], 'le message garde sa ligne');
+  const terminee = nonLues().at(-1);
+  assert.equal((await agent.put(`/api/notifications/${terminee.id}/lue`, {})).status, 200);
+  changement(db, { demandeId: d.id, de: 'terminee', vers: 'cloturee', auteurId: gest.id });
+  assert.ok(notifs(agent.id, d.id).some((x) => x.id === terminee.id), 'une ligne déjà lue reste dans l’historique');
+  assert.equal(nonLues().filter((x) => x.evenement === 'demande.etat').length, 1);
+  // Courriel : l'accusé de réception part toujours (DEM-12) ; en mode test, un courriel du suivi de moins de cinq minutes est remplacé.
+  const c = courriels(agent.id, d.id);
+  assert.equal(c.filter((x) => x.evenement === 'demande.recue').length, 1);
+  assert.equal(c.filter((x) => x.evenement === 'demande.etat').length, 1, 'trois changements, un seul courriel du suivi');
+  // Un courriel du suivi plus ancien que cinq minutes n'est pas touché.
+  db.prepare("UPDATE courriels SET created_at = datetime('now', '-6 minutes') WHERE user_id = ? AND objet_id = ? AND evenement = 'demande.etat'").run(agent.id, d.id);
+  changement(db, { demandeId: d.id, de: 'cloturee', vers: 'annulee', auteurId: gest.id });
+  assert.equal(courriels(agent.id, d.id).filter((x) => x.evenement === 'demande.etat').length, 2);
+});
+
+test('R5 : envoi réel : le courriel du suivi attend cinq minutes dans la file, le suivant le remplace ; l’accusé part tout de suite', async () => {
+  const { changement, REGROUPEMENT_MIN } = require('../src/services/avis');
+  const db = getDb();
+  assert.equal(REGROUPEMENT_MIN, 5);
+  assert.equal((await admin.put('/api/settings/courriel', { mode: 'smtp', host: '127.0.0.1', port: 9, securite: 'aucune', from: 'gmao@exemple.test' })).status, 200);
+  try {
+    const d = await deposer(gest, { demandeur_id: agent.id, canal: 'telephone' });
+    const recu = courriels(agent.id, d.id).find((x) => x.evenement === 'demande.recue');
+    const minutes = (x) => (new Date(`${x.prochain_essai.replace(' ', 'T')}Z`) - Date.now()) / 60000;
+    assert.ok(minutes(recu) < 0.1, 'l’accusé n’est pas différé');
+    changement(db, { demandeId: d.id, de: 'qualifiee', vers: 'planifiee', auteurId: gest.id });
+    const p = courriels(agent.id, d.id).find((x) => x.evenement === 'demande.etat');
+    assert.equal(p.etat, 'en_attente');
+    const ecart = minutes(p);
+    assert.ok(ecart > 4 && ecart <= 5.1, `différé de cinq minutes (${ecart})`);
+    changement(db, { demandeId: d.id, de: 'en_cours', vers: 'terminee', auteurId: gest.id });
+    const reste = courriels(agent.id, d.id).filter((x) => x.evenement === 'demande.etat');
+    assert.equal(reste.length, 1, 'le courriel en file est remplacé');
+    assert.ok(reste[0].id > p.id, 'le plus récent reste');
+  } finally {
+    await admin.put('/api/settings/courriel', { mode: 'test' });
+    getDb().prepare("DELETE FROM courriels WHERE mode = 'smtp'").run();
+  }
 });

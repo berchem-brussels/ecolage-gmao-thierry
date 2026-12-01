@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.21.5** · Updated on 26/11/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.22.0** · Updated on 30/11/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.22.0
+
+Fourteen new tools (step 18; 194 tools): `list_taches`, `get_intervention`, `pause_tache`, `reprendre_tache`, `corriger_heures_tache` (worker's interventions; the worker corrects times on the same day, the department without limit), `list_photos_tache`, `list_photos_demande`, `delete_photo_tache` (two calls), `set_telephone`, `list_documents`, `get_document`, `create_document`, `update_document`, `deactivate_document` (two calls; `documents:gerer`). Uploading and reading the file of a task photo or a reference document stay outside MCP (E-17, thirteen binary routes). Changed: `change_etat_tache` allowed for the assignee; `get_lieu` and `update_lieu` carry `acces`; event `tache.affectation`; `en_pause`, `pauses`, `duree_travail_min` on a task.
 
 ## 0.21.5
 

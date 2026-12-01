@@ -2,6 +2,37 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.22.0",
+      "date": "2026-11-30",
+      "lignes": [
+        {
+          "public": "tous",
+          "fr": "Moins d'avis : un avis de suivi pas encore lu est remplacé par le suivant sur la même demande. Dans le menu de votre compte, « Mon téléphone » donne, si vous le souhaitez, un numéro que l'ouvrier peut appeler en un appui.",
+          "nl": "Minder berichten: een nog niet gelezen opvolgingsbericht wordt vervangen door het volgende over dezelfde aanvraag. In het menu van uw account geeft « Mijn telefoon », als u dat wenst, een nummer dat de arbeider met één tik kan bellen."
+        },
+        {
+          "public": "tous",
+          "fr": "Aide, nouvel onglet « Documents de référence » : procédures, consignes, horaires et règlements utiles à votre travail.",
+          "nl": "Help, nieuw tabblad « Referentiedocumenten »: procedures, instructies, uurroosters en reglementen voor uw werk."
+        },
+        {
+          "public": "interventions:realiser",
+          "fr": "« Ma journée » : vos interventions du jour, à venir et en retard, sur téléphone ou ordinateur. Démarrer, Pause, Terminer, photos avant et après ; un avis vous prévient quand une tâche vous est confiée, déplacée ou retirée.",
+          "nl": "« Mijn dag »: uw interventies van vandaag, de komende en de achterstallige, op telefoon of computer. Starten, Pauze, Beëindigen, foto's voor en na; een bericht verwittigt u wanneer een taak u toevertrouwd, verplaatst of afgenomen wordt."
+        },
+        {
+          "public": "demandes:traiter",
+          "fr": "Sur chaque demande : heures réelles, pauses et photos avant et après de chaque tâche. Dans Patrimoine, « Accès et clé » d'un lieu s'affiche sur la fiche de l'ouvrier.",
+          "nl": "Bij elke aanvraag: werkelijke uren, pauzes en foto's voor en na van elke taak. In Patrimonium verschijnt « Toegang en sleutel » van een plaats op de fiche van de arbeider."
+        },
+        {
+          "public": "documents:gerer",
+          "fr": "« Documents de référence » : vous ajoutez les documents de votre entité, choisissez les rôles qui les voient et déposez les fichiers en français et en néerlandais.",
+          "nl": "« Referentiedocumenten »: u voegt de documenten van uw entiteit toe, kiest de rollen die ze zien en voegt de bestanden in het Frans en in het Nederlands toe."
+        }
+      ]
+    },
+    {
       "version": "0.21.5",
       "date": "2026-11-26",
       "lignes": [

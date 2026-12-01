@@ -55,6 +55,8 @@ const PAGE = 50;
 // 0.14.0 : commentaire et compte rendu donnés lors d'un changement d'état d'une demande (le texte reste sur la fiche).
 export const BOOLEENS = new Set(['commentaire_donne', 'compte_rendu_donne', 'suspendu', 'danger', 'beneficiaire_texte', 'is_active', 'obligatoire', 'remarque', 'brouillon', 'premiere', 'priorite_confirmee', 'photos_visibles', 'motif_priorite', 'consignes', 'internal', 'interne',
   'validation', 'must_change_password', 'is_admin_local', 'motif_donne',
+  // 0.22.0 (étape 18, point 2 ; DV-210) : téléphone du profil, accès et clé d'un lieu (jamais le texte).
+  'telephone_donne', 'acces_donne', 'acces_modifie',
   // 0.20.0 (point 1) : tâches (textes jamais au journal : on note qu'ils sont donnés ou modifiés).
   'consignes_donnees', 'titre_modifie', 'consignes_modifie',
   // 0.21.0 (point 2) : motif d'une indisponibilité changé (jamais lequel).
@@ -107,6 +109,9 @@ export const CODES_FAMILLE: Record<string, Record<string, string>> = {
   horaire: { jour: 'ref.jour' },
   question_categorie: { type: 'ref.q.type' },
   piece: { type: 'audit.mime' },
+  // 0.22.0 (point 5 bis) : moment d'une photo de tâche.
+  tache: { moment: 'photo.moment' },
+  document: { type: 'audit.mime', langue: 'documents.langue' },
   user: { preferred_lang: 'audit.langue', ui_mode: 'layout.mode', theme: 'audit.theme' },
   install: { langue: 'audit.langue' },
   valeur: { liste: 'audit.liste' },
@@ -121,6 +126,8 @@ export const CHAMPS_FAMILLE: Record<string, Record<string, string>> = {
   priorite: { prise_en_charge: 'audit.detail.delai_prise_en_charge', fin: 'audit.detail.delai_fin' },
   horaire: { debut: 'audit.detail.heure_debut', fin: 'audit.detail.heure_fin' },
   prestataire: { langue: 'audit.detail.langue_correspondance' },
+  // 0.22.0 (point 7) : langue d'un fichier de document de référence ; rôles qui voient le document.
+  document: { langue: 'documents.langue', roles: 'documents.champ.roles' },
 };
 /** Champs qui portent un code de rôle, nommé par le catalogue des rôles. */
 const ROLES_CHAMPS = new Set(['role', 'from', 'to', 'user_role']);
@@ -248,6 +255,8 @@ export default function JournalPage() {
     if (LISTES_CHAMPS.has(cle) && Array.isArray(v)) return v.map((x) => cleDetail(String(x), l.action)).join(', ');
     // 0.16.0 : liste de numéros (demandes créées par un découpage).
     if (Array.isArray(v) && !v.length) return t(feminin(cle) ? 'audit.aucune' : 'audit.aucun');
+    // 0.22.0 (point 7) : rôles qui voient un document de référence, par leur libellé.
+    if (cle === 'roles' && Array.isArray(v)) return v.map((x) => { const r = catalogue.find((c) => c.code === x); return r ? tField(r as unknown as Record<string, unknown>, 'label') : String(x); }).join(', ');
     if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v.join(', ');
     if (v === MASQUE) return t('audit.masque');
     const prefixe = CODES_ACTION[l.action]?.[cle] || CODES_FAMILLE[l.action.split('.')[0]]?.[cle] || CODES[cle];

@@ -168,6 +168,11 @@ router.post('/:id/messages/pieces', validateParams(idParam), avantPieceMessage, 
 router.get('/:id/historique', validateParams(idParam), handle((req, res) => {
   ok(res, cycle.historique(req.user, Number(req.params.id)), { resource: 'demandes' });
 }));
+// 0.22.0 (point 5 bis ; OUV-04, DV-211) : photos avant et après des tâches de la demande (service, intervenant ; demandeur
+// et bénéficiaire si la qualification les montre).
+router.get('/:id/photos-taches', validateParams(idParam), handle((req, res) => {
+  ok(res, require('../services/photos-taches').deDemande(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
 // 0.20.0 (point 1 ; CYC-03, DV-160) : tâches d'une demande (service technique).
 router.get('/:id/taches', validateParams(idParam), handle((req, res) => {
   ok(res, require('../services/taches').list(req.user, Number(req.params.id)), { resource: 'taches' });

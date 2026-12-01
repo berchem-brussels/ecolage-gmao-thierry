@@ -1,6 +1,10 @@
 # Architecture
 
-Application version: **0.21.5** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+Application version: **0.22.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+
+## Worker's interventions, photos, phone and reference documents (0.22.0)
+
+Migrations `019_interventions` (`tache_pauses`, `lieux.acces`, `users.telephone`, `tache_photos`) and `020_documents` (`documents`, `document_fichiers`). Screen `/ma-journee` (`MaJourneePage.tsx`), before and after photos (`PhotosTache.tsx`, `services/photos-taches.js`), « My phone » (`TelephoneModal.tsx`), « Access and key » of a location (`accesDuChemin()`), « Reference documents » tab of the help (`DocumentsReference.tsx`, `services/documents.js`). Permissions `interventions:realiser`, `equipes:diriger`, `documents:gerer` (manager); `demandes:entite` for the reader. Event `tache.affectation`. Fourteen MCP tools (194). No geolocation (`Permissions-Policy: geolocation=()`), no ranking or total of hours per worker. Register: `docs/fonctionnel/interventions.md`.
 
 ## Test feedback and adjustments (0.21.5)
 

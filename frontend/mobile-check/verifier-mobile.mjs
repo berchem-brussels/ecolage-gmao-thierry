@@ -48,6 +48,11 @@
  *   fenêtres « Déplacer » (première période qui montre une tâche) et « Planifier » (tâche sans date) : 66 écrans.
  * 0.21.5 (E-57) : tablette (768 px) et écran de bureau (1280 px) dans Chromium, mêmes écrans et mêmes contrôles (sauf la
  *   règle des 16 px, propre aux téléphones) ; MOBILE_LARGEURS=768,1280 pour ne jouer que certaines largeurs.
+ * 0.22.0 (étape 18, point 8) : compte facultatif MOBILE_OUVRIER_USER (ouvrier ; mot de passe MOBILE_OUVRIER_PASSWORD, sinon
+ *   MOBILE_PASSWORD) : accueil de l'ouvrier, « Ma journée » (trois onglets), fiche d'une intervention lue par l'API
+ *   (GET /api/taches, la plus garnie : boutons, accès et clé, photos), bloc des photos amené à l'écran, fenêtre « Corriger
+ *   les heures » ou « Je l'ai déjà faite » ouverte (rien n'est envoyé), « Mon téléphone » et documents de référence ;
+ *   service technique : documents de référence, fenêtre d'un document ouverte, « Mon téléphone » (rien n'est envoyé).
  * 0.17.0 (point 7) : volet de la cloche ouvert (service technique et chef de service), onglet Courriel de Paramètres et
  *   fiche d'un modèle de courriel avec son aperçu (administrateur) : 45 écrans avec les trois comptes.
  */
@@ -113,9 +118,16 @@ const COMPTES = [
       `/demandes-entite?demande=${f.taches}#terminer`] : []),
     ...(f.equipe ? [`/demandes-entite?equipe_id=${f.equipe}#filtre-equipe`] : []),
     // 0.19.0 (point 4) : fiche d'une catégorie (corps de métier par défaut).
-    '/referentiel#categorie'] },
+    '/referentiel#categorie',
+    // 0.22.0 (point 8) : documents de référence (fenêtre d'un document ouverte) et « Mon téléphone ».
+    '/help?onglet=documents', '/help?onglet=documents#document', '/#telephone'] },
   { nom: 'chef de service', user: process.env.MOBILE_VALIDEUR_USER, password: process.env.MOBILE_VALIDEUR_PASSWORD || PASSWORD,
     routes: (f) => ['/', '/#cloche', '/#recherche', '/a-valider', '/demandes', ...(f.aValider ? [`/a-valider?demande=${f.aValider}`, `/a-valider?demande=${f.aValider}#refuser`] : [])] },
+  // 0.22.0 (point 8) : ouvrier (Ma journée, fiche d'intervention, photos, heures, téléphone, documents).
+  { nom: 'ouvrier', user: process.env.MOBILE_OUVRIER_USER, password: process.env.MOBILE_OUVRIER_PASSWORD || PASSWORD,
+    routes: (f) => ['/', '/ma-journee', '/ma-journee?vue=a_venir', '/ma-journee?vue=en_retard', '/help?onglet=documents', '/#telephone',
+      ...(f.tache ? [`/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}`, `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#photos`,
+        `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#heures`] : [])] },
   { nom: 'administrateur', user: process.env.MOBILE_ADMIN_USER, password: process.env.MOBILE_ADMIN_PASSWORD || PASSWORD,
     // 0.17.0 (point 2) : onglet Courriel de Paramètres (réglages, essai, journal des courriels retenus).
     routes: () => ['/services', '/services#ouvrir', '/users#ouvrir', '/parametres?onglet=courriel', '/parametres?onglet=courriel#modele'] },
@@ -343,6 +355,37 @@ async function agir(page, action) {
       if (couverts.length) d.push(`visite : entrées du menu couvertes (${couverts.join(', ')})`);
       return d.length ? d.join(' ; ') : null;
     }
+    // 0.22.0 (point 8) : fenêtre « Mon téléphone » (menu du compte) ; rien n'est envoyé.
+    case 'telephone': {
+      const e = await cliquer(page.locator('header button[aria-label^="Mon compte"], header button[aria-label^="Mijn account"]'), 'menu du compte');
+      if (e) return e;
+      const t = await cliquer(page.locator('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item').filter({ hasText: /Mon téléphone|Mijn telefoon/ }), '« Mon téléphone »');
+      if (t) return t;
+      try { await page.locator('.ant-modal-content').filter({ hasText: /Mon téléphone|Mijn telefoon/ }).first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre « Mon téléphone » non ouverte'; }
+      return null;
+    }
+    // Fenêtre du premier document de référence (« Modifier ») ; rien n'est envoyé.
+    case 'document': {
+      const e = await cliquer(page.locator('.documents-reference .document-ligne button:has(.anticon-edit)'), '« Modifier » d’un document');
+      if (e) return e;
+      try { await page.locator('.ant-modal-content').filter({ hasText: /Modifier le document|Het document wijzigen/ }).first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre du document non ouverte'; }
+      return null;
+    }
+    // Fiche d'intervention ouverte par l'adresse : bloc des photos amené à l'écran.
+    case 'photos': {
+      try { await page.locator('.ant-drawer-open .journee-fiche').first().waitFor({ timeout: 8000 }); } catch { return 'fiche d’intervention non ouverte'; }
+      const sec = page.locator('.ant-drawer-open .photos-tache');
+      if (!(await sec.count())) return 'bloc « Photos » introuvable';
+      await sec.first().scrollIntoViewIfNeeded(); await page.waitForTimeout(400); return null;
+    }
+    // Fenêtre des heures : « Corriger les heures » (tâche en cours ou terminée du jour) ou « Je l'ai déjà faite » (à faire).
+    case 'heures': {
+      try { await page.locator('.ant-drawer-open .journee-fiche').first().waitFor({ timeout: 8000 }); } catch { return 'fiche d’intervention non ouverte'; }
+      const e = await cliquer(page.locator('.ant-drawer-open .journee-actions button').filter({ hasText: /Corriger les heures|De uren verbeteren|Je l'ai déjà faite|Ik heb ze al gedaan/ }), '« Corriger les heures » ou « Je l’ai déjà faite »');
+      if (e) return e;
+      try { await page.locator('.ant-modal-content').filter({ hasText: /Heures du|Uren van/ }).first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre des heures non ouverte'; }
+      return null;
+    }
     default: return null;
   }
 }
@@ -462,7 +505,25 @@ for (const compte of COMPTES.filter((c) => c.user && ECRANS)) {
             }
             return null;
           })(),
-          equipe: (await ids('/api/equipes?limit=1'))[0] ?? null };
+          equipe: (await ids('/api/equipes?limit=1'))[0] ?? null,
+          // 0.22.0 (point 8) : tâche de l'ouvrier, du jour d'abord, avec le plus de choses à montrer (accès, photos, demandeur).
+          tache: await (async () => {
+            for (const vue of ['jour', 'en_retard', 'a_venir']) {
+              const r = await fetch(`/api/taches?vue=${vue}&limit=20`);
+              const liste = r.ok ? ((await r.json()).data || []) : [];
+              let best = null; let max = -1;
+              for (const x of liste) {
+                const f = await fetch(`/api/taches/${x.id}/intervention`); if (!f.ok) continue;
+                const d = (await f.json()).data || {};
+                const p = await fetch(`/api/taches/${x.id}/photos`);
+                const n = p.ok ? (((await p.json()).data || {}).photos || []).length : 0;
+                const sc = (d.demande?.acces ? 2 : 0) + (d.demande?.demandeur?.telephone ? 1 : 0) + n + (x.etat !== 'annulee' ? 1 : 0);
+                if (sc > max) { max = sc; best = x.id; }
+              }
+              if (best) return { id: best, vue };
+            }
+            return null;
+          })() };
       });
       // Les erreurs comptent à partir d'ici : la lecture des fiches ci-dessus essaie des listes que le compte n'a pas
       // toujours le droit de lire (le chef de service n'a pas les demandes de l'entité).

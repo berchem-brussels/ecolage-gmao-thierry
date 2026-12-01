@@ -6,13 +6,15 @@
  * « Réserver » viendra avec le module des salles (étape 22).
  * 0.9.0 (GES-01) : pour le service technique, le tableau de bord sous les gros boutons ; chaque compteur ouvre la
  * liste du service filtrée.
+ * 0.22.0 (étape 18, point 6 ; OUV-01, ERG-03) : pour l'ouvrier et le chef d'équipe, « Ma journée » en tête des gros
+ * boutons avec le nombre de tâches du jour, les trois prochaines tâches du jour et un avertissement des tâches en retard.
  */
 import { useEffect, useState } from 'react';
 import { Alert, Card, List, Space, Table, Tag, Typography } from 'antd';
-import { PlusOutlined, ProfileOutlined, InboxOutlined, MessageOutlined, CheckSquareOutlined } from '@ant-design/icons';
+import { PlusOutlined, ProfileOutlined, InboxOutlined, MessageOutlined, CheckSquareOutlined, CarryOutOutlined, WarningOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import api, { qs } from '../api';
-import { type Demande, COMPTEURS, dateDepot } from '../demandes';
+import { type Demande, type TacheJournee, COMPTEURS, cheminTexte, dateDepot } from '../demandes';
 import { EtatTag, NonLusTag } from './DemandesPage';
 import TableauBord from '../components/demandes/TableauBord';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,7 +25,7 @@ interface Membre { id: number; first_name: string; last_name: string; email: str
 
 export default function HomePage() {
   const { user, entite, roles } = useAuth();
-  const { t, tField } = useI18n();
+  const { t, tField, lang } = useI18n();
   const catalogue = useRoles();
   const [membres, setMembres] = useState<Membre[] | null>(null);
   const [enCours, setEnCours] = useState<Demande[] | null>(null);
@@ -32,6 +34,17 @@ export default function HomePage() {
   // 0.16.0 (étape 11) : chef de service, demandes qui attendent son accord.
   const valide = hasPermission(catalogue, roles, 'demandes:valider');
   const [aValider, setAValider] = useState<number | null>(null);
+  // 0.22.0 (point 6) : ouvrier et chef d'équipe, tâches du jour et en retard (le serveur dit lesquelles, règle 15).
+  const realise = hasPermission(catalogue, roles, 'interventions:realiser');
+  const [jour, setJour] = useState<{ taches: TacheJournee[]; total: number } | null>(null);
+  const [retard, setRetard] = useState(0);
+  useEffect(() => {
+    setJour(null);
+    setRetard(0);
+    if (!entite || !realise) return;
+    api.page<TacheJournee>(`/taches${qs({ vue: 'jour', limit: 3 })}`).then((r) => setJour({ taches: r.data, total: r.pagination.total })).catch(() => setJour(null));
+    api.page<TacheJournee>(`/taches${qs({ vue: 'en_retard', limit: 1 })}`).then((r) => setRetard(r.pagination.total)).catch(() => setRetard(0));
+  }, [entite?.id, realise]);
   useEffect(() => {
     setAValider(null);
     if (!entite || !valide) return;
@@ -81,7 +94,12 @@ export default function HomePage() {
           <Card>
             <Typography.Paragraph style={{ fontSize: 16, marginBottom: 12 }}>{t('home.welcome')} {user?.first_name}</Typography.Paragraph>
             <div className="home-actions">
-              <Link to="/demandes/nouvelle" className="home-action home-action-primaire"><PlusOutlined aria-hidden /> <span>{t('nav.demande.nouvelle')}</span></Link>
+              {realise && (
+                <Link to="/ma-journee" className="home-action home-action-primaire">
+                  <CarryOutOutlined aria-hidden /> <span>{t('nav.journee')}{jour ? ` (${jour.total})` : ''}</span>
+                </Link>
+              )}
+              <Link to="/demandes/nouvelle" className={realise ? 'home-action' : 'home-action home-action-primaire'}><PlusOutlined aria-hidden /> <span>{t('nav.demande.nouvelle')}</span></Link>
               <Link to="/demandes" className="home-action"><ProfileOutlined aria-hidden /> <span>{t('nav.demandes')}</span></Link>
               {valide && (
                 <Link to="/a-valider" className="home-action">
@@ -94,6 +112,24 @@ export default function HomePage() {
                 </Link>
               )}
             </div>
+          </Card>
+        )}
+        {entite && realise && retard > 0 && (
+          <Alert type="error" showIcon icon={<WarningOutlined aria-hidden />}
+            message={<Link to="/ma-journee?vue=en_retard">{retard === 1 ? t('home.retard.un') : t('home.retard').replace('{n}', String(retard))}</Link>} />
+        )}
+        {entite && realise && jour && jour.taches.length > 0 && (
+          <Card className="home-journee" title={<Typography.Title level={2} style={{ fontSize: 16, margin: 0, whiteSpace: 'normal' }}>{t('home.journee')}</Typography.Title>}
+            extra={<Link to="/ma-journee">{t('home.journee.tout')}</Link>}>
+            <List<TacheJournee> dataSource={jour.taches} renderItem={(x) => (
+              <List.Item style={{ paddingInline: 0 }}>
+                <Link to={`/ma-journee?tache=${x.id}`} className="home-tache">
+                  <strong>{x.heure_debut ? x.heure_debut.slice(0, 5) : t('journee.sans_heure')}</strong>
+                  <span>{cheminTexte(x.lieu_chemin, lang) || t('journee.sans_lieu')}</span>
+                  <span className="home-tache-titre">{x.titre}</span>
+                </Link>
+              </List.Item>
+            )} />
           </Card>
         )}
         {entite && !!aValider && (

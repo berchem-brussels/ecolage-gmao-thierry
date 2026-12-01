@@ -1079,6 +1079,76 @@ const MIGRATIONS = [
     db.prepare(`UPDATE demandes SET date_prevue_connue = (SELECT MIN(t.date_prevue) FROM demande_taches t
       WHERE t.demande_id = demandes.id AND t.etat IN ('a_faire', 'en_cours') AND t.date_prevue IS NOT NULL)`).run();
   }],
+  // 0.22.0 (étape 18, point 2 ; OUV-02, OUV-03, DV-210) : pauses d'une tâche en cours ; accès et clé d'un lieu ; téléphone
+  // facultatif d'un compte, saisi par la personne dans son profil.
+  ['019_interventions', `
+    CREATE TABLE tache_pauses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tache_id INTEGER NOT NULL REFERENCES demande_taches(id) ON DELETE CASCADE,
+      debut TEXT NOT NULL CHECK (length(debut) = 19 AND debut GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9]'),
+      fin TEXT CHECK (fin IS NULL OR (length(fin) = 19 AND fin GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9]')),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK (fin IS NULL OR fin >= debut)
+    );
+    CREATE INDEX idx_tache_pauses_tache ON tache_pauses(tache_id, debut);
+    ALTER TABLE lieux ADD COLUMN acces TEXT CHECK (acces IS NULL OR length(acces) BETWEEN 1 AND 500);
+    ALTER TABLE users ADD COLUMN telephone TEXT CHECK (telephone IS NULL OR length(telephone) BETWEEN 1 AND 30);
+    CREATE TABLE tache_photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      tache_id INTEGER NOT NULL REFERENCES demande_taches(id) ON DELETE RESTRICT,
+      demande_id INTEGER NOT NULL REFERENCES demandes(id) ON DELETE RESTRICT,
+      moment TEXT NOT NULL CHECK (moment IN ('avant', 'apres')),
+      auteur_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      fichier TEXT NOT NULL UNIQUE CHECK (length(fichier) BETWEEN 36 AND 40),
+      type TEXT NOT NULL CHECK (type IN ('image/jpeg', 'image/png')),
+      octets INTEGER NOT NULL CHECK (octets > 0),
+      largeur INTEGER CHECK (largeur IS NULL OR largeur > 0),
+      hauteur INTEGER CHECK (hauteur IS NULL OR hauteur > 0),
+      canal TEXT NOT NULL DEFAULT 'ecran' CHECK (canal IN ('ecran', 'mcp', 'api')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_tache_photos_tache ON tache_photos(tache_id, moment, id);
+    CREATE INDEX idx_tache_photos_demande ON tache_photos(demande_id)
+  `],
+  // Version 0.22.0 (étape 18, point 7 ; AID-01, standard section 13.2, M-06) : documents de référence de l'aide, déposés
+  // par le responsable, visibles par rôle ; un fichier par langue (fr, nl ou fr_nl), chaque dépôt garde les précédents.
+  ['020_documents', `
+    CREATE TABLE documents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      categorie_id INTEGER REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      titre_fr TEXT NOT NULL CHECK (length(titre_fr) BETWEEN 1 AND 200),
+      titre_nl TEXT NOT NULL CHECK (length(titre_nl) BETWEEN 1 AND 200),
+      description_fr TEXT CHECK (description_fr IS NULL OR length(description_fr) BETWEEN 1 AND 1000),
+      description_nl TEXT CHECK (description_nl IS NULL OR length(description_nl) BETWEEN 1 AND 1000),
+      lien TEXT CHECK (lien IS NULL OR (length(lien) BETWEEN 9 AND 500 AND lien LIKE 'https://%')),
+      roles TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(roles) AND json_type(roles) = 'array'),
+      date_document TEXT CHECK (date_document IS NULL OR date_document GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT CHECK (motif_desactivation IS NULL OR length(motif_desactivation) BETWEEN 1 AND 500),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_documents_entite ON documents(entite_id, is_active);
+    CREATE TABLE document_fichiers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      langue TEXT NOT NULL CHECK (langue IN ('fr', 'nl', 'fr_nl')),
+      fichier TEXT NOT NULL UNIQUE CHECK (length(fichier) BETWEEN 36 AND 40),
+      nom TEXT NOT NULL CHECK (length(nom) BETWEEN 1 AND 120),
+      type TEXT NOT NULL CHECK (type IN ('image/jpeg', 'image/png', 'application/pdf')),
+      octets INTEGER NOT NULL CHECK (octets > 0),
+      canal TEXT NOT NULL DEFAULT 'ecran' CHECK (canal IN ('ecran', 'mcp', 'api')),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_document_fichiers_doc ON document_fichiers(document_id, langue, id)
+  `],
 ];
 
 function migrate() {

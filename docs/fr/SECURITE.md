@@ -2,6 +2,43 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.22.0 (30/11/2026)
+
+Étape 18 : interface de l'ouvrier (« Ma journée », fiche d'intervention, démarrer, pause, terminer, heures, photos avant et après), avis à l'ouvrier, accès et clé d'un lieu, téléphone du profil, documents de référence de l'aide ; retours R4 et R5 du test orienté utilisateur ; lecture des demandes par le lecteur. Environnement : bac à sable de Claude, Node 20.20.2 ; captures et contrôle des téléphones sur une copie locale à base de démonstration.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation (cloison) | Tâches, fiche d'intervention, pauses, heures, photos et documents d'une autre entité refusés (403 ; 404 inconnu), par l'API et par le MCP, y compris pour une personne habilitée dans les deux entités | Conforme (`cloison.test.js`, `interventions.test.js`, `photos-taches.test.js`, `documents.test.js`) |
+| Autorisation | Portée : l'ouvrier ses tâches (à lui ou à son équipe), le chef d'équipe aussi celles de ses équipes, le service toute l'entité ; l'intervenant démarre et termine, jamais annuler, remettre à faire, rouvrir ni affecter ; pièces du fil jamais sur la fiche d'intervention ; heures corrigées le jour même par l'intervenant ; photos ajoutées ou retirées jusqu'au jour de la fin ; documents lus selon les rôles cochés (aucun : personne sauf `documents:gerer`) ; accès et clé rendus à qui gère les lieux ou lit les demandes ; lecteur sans aucune écriture | Conforme |
+| Validation | Schémas `tacheListe`, `tachePause`, `tacheHeures`, `tachePhoto`, `telephone`, `documentListe/Create/Update/Deactivate/Fichier` ; photo et fichier contrôlés par leur contenu (`fichiers.js`) ; lien `https` seulement ; rôles du catalogue seulement (`ROLE_INCONNU`) | Conforme (`validation.test.js`, `documents.test.js`) |
+| Injections | Requêtes à colonnes constantes ; recherche des documents avec `%` et `_` échappés | Conforme (`securite.test.js`, `documents.test.js`) |
+| Données (RGPD) | Aucune géolocalisation (`Permissions-Policy: geolocation=()` sur l'API et nginx), aucun classement ni total des heures par ouvrier ; jamais au journal : numéro de téléphone, texte de l'accès, fichier d'une photo, description, lien et nom de fichier d'un document ; photos du demandeur seulement si la qualification les montre ; registre dans `docs/fonctionnel/interventions.md` | Conforme (`rgpd-ouvrier.test.js`, `pointage.test.js`, `photos-taches.test.js`, `documents.test.js`) |
+| LLM et MCP | Quatorze outils nouveaux, mêmes fonctions de service ; suppression d'une photo et retrait d'un document en deux appels ; quatre routes binaires de plus hors MCP (E-17, treize) ; 194 outils | Conforme (`mcp.test.js`) |
+| Interface | Deux défauts trouvés et corrigés : « 0 » affiché sous « Pause » (drapeau `en_pause` à 0 rendu par `&&` ; les données des tests de l'interface utilisaient `false` au lieu du `0` du serveur), vu sur la capture de l'aide ; onglet « Achterstallig » et son compteur coupés à 320 px en néerlandais, vu par `mobile:check` (libellé « Te laat », passage à la ligne permis sous 400 px) | Conforme (`pages.test.tsx`, `mobile:check`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; captures sur une base de démonstration, photos dessinées (aucune photo réelle) | Conforme |
+| Infrastructure | `nginx.conf` : `location` à 11 Mo pour le dépôt d'un fichier de document, en-tête `Permissions-Policy` ; Dockerfile, compose, `backup.sh`, `.env` inchangés | Conforme (`pieces.test.js`, `rgpd-ouvrier.test.js`) |
+| Dépendances | Aucune dépendance nouvelle | E-50 et E-09 inchangés |
+| Migration | `019_interventions` et `020_documents` : tables et colonnes ajoutées, rien de retiré | Conforme (suite du serveur) ; la 0.21.5 redémarre sur une base migrée (essayé sur une copie locale) |
+
+Preuves d'échec (chaque protection retirée seule, au moins un test échoue ; jeu rejoué au point 8, en plus des mutations de chaque point) :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Portée de l'ouvrier (rendue comme celle du service) | `interventions.test.js` (8 échecs) |
+| Tâches des équipes du chef | `interventions.test.js` |
+| Pièces du fil exclues de la fiche d'intervention | `interventions.test.js` (survivait : assertion ajoutée sur la liste des pièces de la fiche) |
+| Heures corrigées le jour même par l'intervenant | `pointage.test.js` |
+| Photos ajoutées le jour de la fin au plus tard | `photos-taches.test.js` |
+| Photos montrées au demandeur selon la qualification | `photos-taches.test.js` |
+| Cloison des photos d'une demande | `cloison.test.js` |
+| Lecture d'un document selon les rôles | `documents.test.js` |
+| Rôles d'un document cachés à qui ne gère pas | `documents.test.js` |
+| Accès et clé rendus à qui gère ou lit les demandes | `pointage.test.js` |
+| Numéro de téléphone jamais au journal | `pointage.test.js` |
+| En-tête `Permissions-Policy: geolocation=()` | `rgpd-ouvrier.test.js` |
+
+Protections redondantes, non prouvées seules : exclusion de l'auteur dans `avis.tache` (déjà faite par la règle 4 d'`avis.js`) ; contrôle du moment d'une photo dans le service (déjà fait par le schéma de la route) ; filtre des documents retirés pour un lecteur (déjà écarté par la règle de lecture) ; contrôle d'entité du téléchargement d'un fichier de document (déjà fait par la lecture du document).
+
 ## 0.21.5 (26/11/2026)
 
 Retours du test orienté utilisateur du 26/11/2026 et de la recette de la 0.21.4 (DV-200 à DV-203). R1 : le contour rouge d'une date refusée disparaissait au retour dans le champ ou dans la fenêtre (classe posée à la main, effacée par React) ; R2 : un lieu proposé d'office partait sans être vu (demande décrite « salle de gym », partie sur « Accueil ») ; R6 : demandes voisines trop nombreuses pour être lues ; E-56 : dernière activité de « Mes demandes » ; E-57 : `mobile:check` à 768 et 1280 px, qui a trouvé deux défauts du livré (en-tête plus large que l'écran de 768 à environ 1100 px ; panneau de la visite guidée hors de l'écran ou collé au bord) ; E-51 : `ci.yml` limité à la lecture du code ; E-37 : minimum de `@playwright/test` ; test instable de `heures-taches.test.js` corrigé dans le test seul.

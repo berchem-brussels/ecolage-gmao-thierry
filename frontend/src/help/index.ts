@@ -28,10 +28,11 @@ import encoderDemande from './topics/encoder-demande';
 import services from './topics/services';
 import equipes from './topics/equipes';
 import planning from './topics/planning';
+import maJournee from './topics/ma-journee';
 
 /** Fiches dans l'ordre du menu : demandeur, service technique, administration, aide. */
 export const TOPICS: HelpTopic[] = [
-  accueil, nouvelleDemande, mesDemandes, aValider, tickets,
+  accueil, nouvelleDemande, mesDemandes, maJournee, aValider, tickets,
   demandesEntite, encoderDemande, equipes, planning, patrimoine, referentiel, listes, reglagesEntite,
   entites, users, services, parametres, journal,
   help, accessibilite, connexion,

@@ -113,8 +113,8 @@
       "code": "demande.etat",
       "module": "demandes",
       "disponible": true,
-      "libelle_fr": "Changement d'état (prise en charge, intervention prévue, en attente, entreprise extérieure, travaux terminés, clôturée, refusée, annulée, regroupée)",
-      "libelle_nl": "Statuswijziging (in behandeling, interventie gepland, in wacht, externe firma, werken beëindigd, afgesloten, geweigerd, geannuleerd, samengevoegd)",
+      "libelle_fr": "Changement d'état (intervention prévue, en attente, entreprise extérieure, travaux terminés, clôturée, refusée, annulée, regroupée)",
+      "libelle_nl": "Statuswijziging (interventie gepland, in wacht, externe firma, werken beëindigd, afgesloten, geweigerd, geannuleerd, samengevoegd)",
       "destinataires_fr": "Demandeur, bénéficiaire et personnes qui suivent",
       "destinataires_nl": "Aanvrager, begunstigde en volgers",
       "variantes": {
@@ -240,6 +240,34 @@
         }
       },
       "depuis": "0.17.0"
+    },
+    {
+      "code": "tache.affectation",
+      "module": "demandes",
+      "disponible": true,
+      "depuis": "0.22.0",
+      "libelle_fr": "Tâche confiée, modifiée, retirée ou annulée",
+      "libelle_nl": "Taak toevertrouwd, gewijzigd, ingetrokken of geannuleerd",
+      "destinataires_fr": "Ouvriers de la tâche, membres et chef de son équipe",
+      "destinataires_nl": "Arbeiders van de taak, leden en ploegbaas van haar ploeg",
+      "variantes": {
+        "defaut": {
+          "fr": "Une tâche de la demande {numero} vous est confiée.",
+          "nl": "Een taak van de aanvraag {numero} wordt u toevertrouwd."
+        },
+        "modifiee": {
+          "fr": "La date ou l'heure d'une tâche de la demande {numero} a changé.",
+          "nl": "De datum of het uur van een taak van de aanvraag {numero} is gewijzigd."
+        },
+        "retiree": {
+          "fr": "Une tâche de la demande {numero} ne vous est plus confiée.",
+          "nl": "Een taak van de aanvraag {numero} wordt u niet meer toevertrouwd."
+        },
+        "annulee": {
+          "fr": "Une tâche de la demande {numero} qui vous était confiée est annulée.",
+          "nl": "Een taak van de aanvraag {numero} die u toevertrouwd was, is geannuleerd."
+        }
+      }
     },
     {
       "code": "ticket.cree",
