@@ -17,6 +17,9 @@
  *     (index.css) ; la visite se ferme à l'ouverture du menu sur téléphone (événement EVENEMENT_MENU d'AppLayout), notée vue.
  *   - Contrôles automatiques (tests, captures de l'aide, mobile:check) : localStorage « gmao.visite.auto » = « 0 » coupe
  *     l'ouverture automatique, jamais l'ouverture à la demande.
+ *   - 0.22.0 (étape 18, point 8) : profil « ouvrier » (permission interventions:realiser : « Ma journée ») ; l'étape
+ *     « service technique » demande demandes:traiter : le Lecteur (demandes:entite sans traiter, M-17) reçoit sa propre
+ *     étape, en lecture seule, au lieu de celle qui lui promettait la qualification et l'encodage.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Tour } from 'antd';
@@ -25,7 +28,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 import { hasPermission, useRoles } from '../useRoles';
 
-export type Profil = 'demandeur' | 'service' | 'valideur' | 'admin';
+export type Profil = 'demandeur' | 'ouvrier' | 'service' | 'lecteur' | 'valideur' | 'admin';
 /** Éléments de l'en-tête présentés, dans l'ordre ; chacun porte l'attribut data-visite. */
 export const CIBLES = ['nouvelle', 'recherche', 'cloche', 'aide', 'signaler', 'assistant'] as const;
 export const CLE_AUTO = 'gmao.visite.auto';
@@ -52,7 +55,9 @@ export default function VisiteGuidee() {
     const can = (p: string) => hasPermission(catalogue, roles || [], p);
     return [
       ...(entite ? ['demandeur' as const] : []),
-      ...(can('demandes:entite') ? ['service' as const] : []),
+      ...(can('interventions:realiser') ? ['ouvrier' as const] : []),
+      ...(can('demandes:traiter') ? ['service' as const] : []),
+      ...(can('demandes:entite') && !can('demandes:traiter') ? ['lecteur' as const] : []),
       ...(can('demandes:valider') ? ['valideur' as const] : []),
       ...(isAdmin ? ['admin' as const] : []),
     ];

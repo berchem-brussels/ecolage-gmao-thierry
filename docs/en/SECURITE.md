@@ -2,6 +2,10 @@
 
 The French text (`docs/fr/SECURITE.md`) prevails and holds the full grid per version.
 
+## 0.22.0 (30/11/2026)
+
+Step 18: worker's screen (« My day », intervention sheet, times, before and after photos), notices to the worker, access and key, phone of the profile, reference documents. Separation between entities tested for tasks, photos and documents; the worker sees only his tasks (the team leader also his teams'); no geolocation (`Permissions-Policy: geolocation=()`), no ranking or total of hours; never in the audit log: phone number, access text, photo file, description, link and file name of a document. Twelve protections removed one at a time: each time at least one test fails (one survivor, test strengthened). Two defects found and fixed: « 0 » under « Pause » (screenshot) and the Dutch « Achterstallig » tab with its counter cut at 320 px (`mobile:check`; now « Te laat »). Fourteen MCP tools (194).
+
 ## 0.21.5 (26/11/2026)
 
 Feedback from the user-oriented test of 26/11/2026 and the 0.21.4 acceptance test. A proposed location must be confirmed before sending; the red border of a refused date is kept; the last activity never counts an internal note; nearby requests are returned without the requester's name; the header fits from 768 to 1280 px; `ci.yml` gets read-only access to the code. No new dependency. Failure proofs: see the French text.

@@ -63,6 +63,11 @@ router.put('/lieu-habituel', authMiddleware, validate(S.lieuHabituel), handle((r
   ok(res, session.lieuHabituel(req.user, req.body.lieu_id), { resource: 'session' });
 }));
 
+/** 0.22.0 (étape 18, point 2 ; DV-210) : téléphone facultatif de la personne (null ou vide le retire). */
+router.put('/telephone', authMiddleware, validate(S.telephone), handle((req, res) => {
+  ok(res, session.telephone(req.user, req.body.telephone), { resource: 'session' });
+}));
+
 router.put('/password', authMiddleware, validate(S.changePassword), handle((req, res) => {
   const db = getDb();
   const u = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);

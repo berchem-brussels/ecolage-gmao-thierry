@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.21.5** · Updated on 26/11/2026
+Application version: **0.22.0** · Updated on 30/11/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.22.0 (30/11/2026)
+
+Worker's screen (« My day »), before and after photos, access and key, phone, notices to the worker, reference documents, Reader role. Update through section 3, **with migrations, without new dependency, without `demo.js`**. `sudo docker logs gmao-api --tail 30`: `[DB] Migration 019_interventions appliquée`, `[DB] Migration 020_documents appliquée`, `[APP] API 0.22.0`. `sudo bash recette.sh`: 9/9 (check 5: `020_documents`, fourteen tables, seven columns). Rollback to 0.21.5 tried on a local copy; recommended with the day's backup.
 
 ## 0.21.5 (26/11/2026)
 

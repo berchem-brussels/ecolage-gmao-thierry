@@ -12,7 +12,7 @@ const demandes = require('./demandes');
 const parametresEntite = require('./parametres-entite');
 const tickets = require('./tickets');
 
-const PROFILE = 'id, email, first_name, last_name, user_role, entite_id, preferred_lang, ui_mode, theme, must_change_password, lieu_habituel_id';
+const PROFILE = 'id, email, first_name, last_name, user_role, entite_id, preferred_lang, ui_mode, theme, must_change_password, lieu_habituel_id, telephone';
 
 function entitesOf(userId) {
   const db = getDb();
@@ -61,4 +61,20 @@ function lieuHabituel(user, lieuId, channel = 'api') {
   return profil(user);
 }
 
-module.exports = { profil, choisirEntite, entitesOf, nouveautesLues, lieuHabituel };
+/**
+ * 0.22.0 (étape 18, point 2 ; OUV-02, DV-210) : téléphone facultatif de la personne, saisi par elle seule ; lu sur la fiche
+ * d'intervention et par le service technique. Espaces retirés aux bords, vide ou null le retire ; le journal note seulement
+ * qu'il a été donné ou retiré, jamais le numéro.
+ */
+function telephone(user, valeur, channel = 'api') {
+  const db = getDb();
+  const tel = typeof valeur === 'string' && valeur.trim() ? valeur.trim() : null;
+  const avant = db.prepare('SELECT telephone FROM users WHERE id = ?').get(user.id).telephone;
+  if (tel !== avant) {
+    db.prepare("UPDATE users SET telephone = ?, updated_at = datetime('now') WHERE id = ?").run(tel, user.id);
+    logAudit(user.id, 'user.telephone', 'user', user.id, { telephone_donne: tel ? 1 : 0 }, channel, null);
+  }
+  return profil(user);
+}
+
+module.exports = { profil, choisirEntite, entitesOf, nouveautesLues, lieuHabituel, telephone };

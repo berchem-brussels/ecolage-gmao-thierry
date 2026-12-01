@@ -1,4 +1,7 @@
-/** Fiche d'aide « Patrimoine » : sites, bâtiments, niveaux, locaux et photos (REF-01 à 08 ; 0.12.0 ; filtre « Sans photo », 0.13.0). */
+/**
+ * Fiche d'aide « Patrimoine » : sites, bâtiments, niveaux, locaux et photos (REF-01 à 08 ; 0.12.0 ; filtre « Sans photo », 0.13.0).
+ * 0.22.0 (étape 18, point 8) : « Accès et clé » d'un lieu, lu par l'ouvrier sur sa fiche d'intervention (OUV-02, DV-210).
+ */
 import type { HelpTopic } from '../types';
 
 const topic: HelpTopic = {
@@ -41,6 +44,17 @@ const topic: HelpTopic = {
         { fr: 'Prenez la photo au téléphone ou choisissez un fichier ; ni personne ni plaque lisible.', nl: 'Neem de foto met de telefoon of kies een bestand; geen personen, geen leesbare nummerplaat.' },
       ],
       result: { fr: 'La photo est réduite et débarrassée de ses informations cachées (lieu GPS, appareil) avant l’envoi ; elle remplace la précédente.', nl: 'De foto wordt verkleind en ontdaan van haar verborgen informatie (gps-locatie, toestel) voor het verzenden; ze vervangt de vorige.' },
+    },
+    // 0.22.0 (point 8 ; OUV-02, DV-210) : accès et clé.
+    {
+      title: { fr: 'Noter l’accès et la clé d’un lieu', nl: 'De toegang en de sleutel van een plaats noteren' }, acces: { permission: 'lieux:gerer' },
+      when: { fr: 'Pour que l’ouvrier sache où trouver la clé, qui lui ouvre et par où entrer, sans téléphoner.', nl: 'Opdat de arbeider weet waar hij de sleutel vindt, wie hem opendoet en langs waar hij binnengaat, zonder te bellen.' },
+      steps: [
+        { fr: 'Ouvrez la fiche du lieu et cliquez sur {{common.edit}}.', nl: 'Open de fiche van de plaats en klik op {{common.edit}}.' },
+        { fr: 'Remplissez {{lieux.field.acces}} : par exemple « Clé à l’accueil, demander au concierge ». Jamais de code d’alarme, de code de porte ni de mot de passe.', nl: 'Vul {{lieux.field.acces}} in: bijvoorbeeld « Sleutel aan het onthaal, vragen aan de conciërge ». Nooit een alarmcode, een deurcode of een wachtwoord.' },
+        { fr: 'Cliquez sur {{common.save}}.', nl: 'Klik op {{common.save}}.' },
+      ],
+      result: { fr: 'L’ouvrier le lit sur la fiche de chaque intervention dans ce lieu. Un local sans texte reprend celui de son bâtiment ou de son site : notez-le une fois au bâtiment si c’est le même partout.', nl: 'De arbeider leest het op de fiche van elke interventie in die plaats. Een lokaal zonder tekst neemt dat van zijn gebouw of site over: noteer het één keer bij het gebouw als het overal hetzelfde is.' },
     },
     {
       // 0.13.0 (étape 8 ter, DV-101) : retrouver les lieux à photographier.

@@ -1,6 +1,25 @@
 # Journal des versions
 
-Version de l'application : **0.21.5** · Mis à jour le 26/11/2026
+Version de l'application : **0.22.0** · Mis à jour le 30/11/2026
+
+## 0.22.0 (30/11/2026)
+
+Étape 18 : interface des ouvriers (« Ma journée »), avec R4 et R5 du test orienté utilisateur, le rôle Lecteur (M-17), les avis à l'ouvrier (OUV-13, M-05), les documents de référence de l'aide (AID-01, M-06) et `GET /api/taches` (E-55) ; DV-208 à DV-212. Migrations `019_interventions` et `020_documents`, permission `documents:gerer`, quatorze outils MCP (194), aucune dépendance nouvelle.
+
+- R4 (DV-208) : une demande « À qualifier » n'a son « échéance proche » qu'à mi-délai de prise en charge (`miDelai` de `services/avis.js`). R5 : plus d'avis « Qualifiée » ; un avis de suivi non lu est remplacé par le suivant sur la même demande ; courriels du suivi différés de cinq minutes en SMTP et remplacés (l'accusé de réception part toujours).
+- Lecteur (M-17) : `demandes:entite` ajouté au rôle ; lecture seule des demandes de l'entité, de leurs tâches, de leur fil et de leur historique ; aucune écriture ; mentions réservées aux rôles qui traitent.
+- Interventions (OUV-01 à OUV-03, E-55, DV-209) : `GET /api/taches` (vues jour, à venir, en retard, toutes ; portée ouvrier, chef d'équipe, service), `GET /api/taches/:id/intervention` (fiche sans fil ni note interne) ; l'intervenant démarre et termine, la demande suit par la table des passages ; le chef d'équipe agit pour son équipe, « pour » au journal.
+- Pause, reprise et correction des heures (OUV-03, DV-210) : table `tache_pauses`, `en_pause`, `duree_travail_min` ; `PUT /api/taches/:id/heures`, l'intervenant le jour même (`HEURES_JOUR_MEME`), le service sans limite.
+- Accès et clé (`lieux.acces`) et téléphone du profil (`users.telephone`, `PUT /api/auth/telephone`, « Mon téléphone ») (OUV-02, DV-210) ; jamais le texte ni le numéro au journal.
+- Avis à l'ouvrier (OUV-13) : événement `tache.affectation` (confiée, modifiée, retirée, annulée), quatre modèles de courriel (vingt-deux), dix-neuf événements.
+- Écran « Ma journée » (`MaJourneePage.tsx`, route `/ma-journee`) : onglets, cartes, fiche d'intervention, gros boutons (« Démarrer », « Pause », « Reprendre », « Terminer », « Je l'ai déjà faite »), « Corriger les heures », bouton de langue ; accueil de l'ouvrier ; « Accès et clé » dans Patrimoine.
+- Photos avant et après (OUV-04, DV-211) : table `tache_photos`, réglage `pieces.photos_tache_max` (5), `services/photos-taches.js`, `PhotosTache.tsx` ; dépôt et fichier hors MCP (E-17).
+- RGPD-05, RGPD-06 : `Permissions-Policy: geolocation=()` (API et nginx), aucun classement ni total des heures par ouvrier, garde-fous `rgpd-ouvrier.test.js`.
+- Documents de référence (AID-01, standard 13.2) : migration `020_documents`, `services/documents.js`, `/api/documents`, onglet « Documents de référence » de l'aide (`DocumentsReference.tsx`), visibilité par rôle, fichiers FR, NL ou bilingues avec versions, retrait avec motif ; nginx 11 Mo sur le dépôt ; écarts E-58 et E-59.
+- Aide (fiches « Ma journée », Accueil, Patrimoine, Mode d'emploi ; cinq captures nouvelles et une refaite par langue), visite guidée (profils ouvrier et lecteur), assistant (ma journée, documents, accès et clé, mon téléphone), `mobile:check` (compte `MOBILE_OUVRIER_USER`), `recette.sh` (contrôles 3, 5 et 6).
+- Défauts trouvés et corrigés avant la livraison : « 0 » sous « Pause » (indicateur à 0 rendu par `&&`) ; onglet néerlandais « Achterstallig » et son compteur coupés à 320 px (« Te laat ») ; photo de l'endroit rendue par le serveur mais absente de la fiche d'intervention (`PhotoLieu.tsx` ajouté, DV-101) et rouge du bord d'une tâche en danger codé en dur (jeton `colorError` du thème, DV-67), trouvés à la relecture de la livraison.
+- Note de version : cinq lignes (deux pour tous, ouvrier, service technique, responsable).
+- Tests : serveur 776 (705 en 0.21.5 ; nouveaux : `interventions`, `pointage`, `avis-taches`, `photos-taches`, `rgpd-ouvrier`, `documents`, `lecteur`), interface 449 (421) ; preuves d'échec dans `docs/fr/SECURITE.md`, section 0.22.0.
 
 ## 0.21.5 (26/11/2026)
 

@@ -89,6 +89,21 @@ const MESSAGES = {
   TACHE_HEURES_REQUISES: { fr: 'Pour terminer une tâche qui n’a pas été démarrée, indiquez l’heure de début et l’heure de fin.', nl: 'Om een taak te beëindigen die niet gestart werd, geeft u het beginuur en het einduur op.' },
   TACHE_HEURES_INUTILES: { fr: 'Les heures de début et de fin ne se saisissent que pour terminer une tâche qui n’a pas été démarrée.', nl: 'Begin- en einduur worden enkel ingevuld om een taak te beëindigen die niet gestart werd.' },
   TACHE_FIN_AVANT_DEBUT: { fr: 'L’heure de fin doit venir après l’heure de début.', nl: 'Het einduur moet na het beginuur komen.' },
+  // 0.22.0 (étape 18, point 2 ; OUV-03) : pause, reprise et correction des heures.
+  TACHE_PAS_EN_COURS: { fr: 'Seule une tâche en cours se met en pause.', nl: 'Enkel een lopende taak kan gepauzeerd worden.' },
+  TACHE_DEJA_EN_PAUSE: { fr: 'La tâche est déjà en pause.', nl: 'De taak is al gepauzeerd.' },
+  TACHE_PAS_EN_PAUSE: { fr: 'La tâche n’est pas en pause.', nl: 'De taak is niet gepauzeerd.' },
+  TACHE_HEURES_ETAT: { fr: 'Les heures se corrigent sur une tâche en cours ou terminée.', nl: 'De uren worden gecorrigeerd op een lopende of beëindigde taak.' },
+  TACHE_PAUSE_HORS_HEURES: { fr: 'Une pause tomberait en dehors des heures de la tâche : gardez-la entre le début et la fin.', nl: 'Een pauze zou buiten de uren van de taak vallen: houd ze tussen begin en einde.' },
+  // 0.22.0 (point 7 ; AID-01) : documents de référence.
+  ROLE_INCONNU: { fr: 'Rôle inconnu : choisissez parmi les rôles de l’entité.', nl: 'Onbekende rol: kies uit de rollen van de entiteit.' },
+  LIEN_HTTPS: { fr: 'Le lien doit commencer par https://.', nl: 'De link moet met https:// beginnen.' },
+  // 0.22.0 (point 5 bis ; OUV-04) : photos avant et après d'une tâche.
+  TACHE_ANNULEE: { fr: 'Cette tâche est annulée.', nl: 'Deze taak is geannuleerd.' },
+  PHOTOS_FERMEES: { fr: "Votre entité n'accepte pas de photos sur les tâches.", nl: "Uw entiteit aanvaardt geen foto's bij taken." },
+  PHOTOS_PLAFOND: { fr: 'Nombre maximal de photos atteint pour cette tâche.', nl: "Maximaal aantal foto's voor deze taak bereikt." },
+  PHOTOS_JOUR_MEME: { fr: "Vous ajoutez ou retirez des photos d'une tâche terminée le jour même ; ensuite, demandez au gestionnaire.", nl: "U voegt foto's van een beëindigde taak toe of verwijdert ze op dezelfde dag; daarna vraagt u het aan de beheerder." },
+  HEURES_JOUR_MEME: { fr: 'Vous corrigez vos heures le jour même ; ensuite, demandez au gestionnaire.', nl: 'U corrigeert uw uren op dezelfde dag; daarna vraagt u het aan de beheerder.' },
   TACHE_HEURE_FUTURE: { fr: 'L’heure de début et l’heure de fin ne peuvent pas être dans le futur.', nl: 'Het beginuur en het einduur mogen niet in de toekomst liggen.' },
   AFFECTATION_DOUBLE: { fr: 'Confiez la tâche soit à une équipe, soit à des ouvriers, pas aux deux.', nl: 'Wijs de taak toe aan een ploeg of aan arbeiders, niet aan beide.' },
   OUVRIER_INVALIDE: { fr: 'Cette personne ne peut pas recevoir la tâche : elle doit avoir le rôle « Ouvrier » ou « Chef d’équipe » dans l’entité.', nl: 'Deze persoon kan de taak niet krijgen: ze moet de rol « Arbeider » of « Ploegbaas » hebben in de entiteit.' },

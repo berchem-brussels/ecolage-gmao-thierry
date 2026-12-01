@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.21.5** · Mis à jour le 26/11/2026 · Le français fait foi.
+Version de l'application : **0.22.0** · Mis à jour le 30/11/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -212,6 +212,10 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.22.0 (30/11/2026)
+
+Interface des ouvriers (« Ma journée »), photos avant et après, accès et clé, téléphone du profil, avis à l'ouvrier, documents de référence de l'aide, rôle Lecteur, R4 et R5 (étape 18 ; DV-208 à DV-212). Mise à jour par la section 3, **avec migrations, sans dépendance nouvelle, sans relance de `demo.js`** : les deux images se reconstruisent (`nginx.conf` change : en-tête `Permissions-Policy`, 11 Mo sur le dépôt d'un fichier de document) ; `--no-cache` inutile. Noter le nom de la sauvegarde prise par `backup.sh`. `sudo docker logs gmao-api --tail 30` montre `[DB] Migration 019_interventions appliquée`, `[DB] Migration 020_documents appliquée`, puis `[APP] API 0.22.0 sur le port 3001`. Les migrations ajoutent quatre tables (pauses, photos des tâches, documents et leurs fichiers) et deux colonnes (accès et clé d'un lieu, téléphone d'une personne) ; rien n'est retiré. Permission nouvelle `documents:gerer` (responsable) ; le lecteur reçoit la lecture des demandes ; livrées, rien à régler. Le mot de passe de démonstration reste valable. `sudo bash recette.sh` : neuf lignes `OK` (contrôle 3 : capture « Ma journée » ; contrôle 5 : `020_documents`, quatorze tables, sept colonnes ; contrôle 6 : interventions et documents refusés sans session). Contrôle à l'écran : bas du menu `v0.22.0` ; note de la 0.22.0 ; `ouvrier.ac` : « Ma journée » ; `responsable.ac` : Aide, « Documents de référence ». Photos et documents de démonstration déposés à l'écran seulement (DV-12, DV-211). Retour arrière vers la 0.21.5 : essayé sur une copie locale migrée (connexion, listes, fiches, tâches, planning) ; les photos, les documents, les pauses et la lecture du lecteur n'y existent pas ; recommandé avec la sauvegarde du jour.
 
 ### 0.21.5 (26/11/2026)
 

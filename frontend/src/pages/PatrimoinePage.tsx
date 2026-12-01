@@ -35,6 +35,8 @@ const ICONS: Record<Nature, JSX.Element> = {
 interface FormValues {
   code: string; nom_fr: string; nom_nl: string; type_id?: number | null; statut?: string;
   adresse?: string | null; code_postal?: string | null; commune?: string | null; surface_m2?: number | null; parent_id?: number;
+  /** 0.22.0 (point 5, DV-210) : accès et clé, lus sur la fiche d'intervention de l'ouvrier. */
+  acces?: string | null;
 }
 
 export default function PatrimoinePage() {
@@ -75,6 +77,15 @@ export default function PatrimoinePage() {
   const all = useMemo(() => flatten(racines), [racines]);
   const byId = useMemo(() => new Map(all.map((l) => [l.id, l])), [all]);
   const current = selectedId ? byId.get(selectedId) || null : null;
+  // 0.22.0 (point 5, DV-210) : « Accès et clé » n'est pas dans l'arbre ; il se lit sur la fiche du lieu, pour qui gère les lieux.
+  const [acces, setAcces] = useState<{ id: number; texte: string | null } | null>(null);
+  useEffect(() => {
+    if (!current || !canEdit) { setAcces(null); return; }
+    let vivant = true;
+    api.get<Lieu & { acces?: string | null }>(`/lieux/${current.id}`).then((l) => { if (vivant) setAcces({ id: l.id, texte: l.acces ?? null }); }).catch(() => { if (vivant) setAcces(null); });
+    return () => { vivant = false; };
+  }, [current?.id, current?.updated_at, canEdit]);
+  const accesCourant = acces && current && acces.id === current.id ? acces.texte : null;
   useEffect(() => {
     // Dépliage initial : les sites et le chemin du lieu choisi.
     const keys = new Set<React.Key>([...expanded, ...racines.map((r) => r.id)]);
@@ -144,12 +155,15 @@ export default function PatrimoinePage() {
   const editValues = (l: Lieu): FormValues => ({
     code: l.code, nom_fr: l.nom_fr, nom_nl: l.nom_nl, type_id: l.type_id, statut: l.statut,
     adresse: l.adresse, code_postal: l.code_postal, commune: l.commune, surface_m2: l.surface_m2, parent_id: l.parent_id ?? undefined,
+    acces: accesCourant,
   });
   const save = async (v: FormValues) => {
     if (!current) return;
     try {
       const body: Record<string, unknown> = { ...v };
-      for (const k of ['adresse', 'code_postal', 'commune']) if (body[k] === '') body[k] = null;
+      // Accès pas lu (réseau) : un champ resté vide ne doit pas effacer le texte en base.
+      if (!(acces && acces.id === current.id) && !(typeof body.acces === 'string' && body.acces.trim())) delete body.acces;
+      for (const k of ['adresse', 'code_postal', 'commune', 'acces']) if (typeof body[k] === 'string' && !(body[k] as string).trim()) body[k] = null;
       // Un champ vidé à l'écran s'efface en base (le type reste exigé pour un local).
       if (body.type_id === undefined && current.nature !== 'local') body.type_id = null;
       if (body.surface_m2 === undefined) body.surface_m2 = null;
@@ -229,6 +243,10 @@ export default function PatrimoinePage() {
             <Input autoComplete="off" />
           </Form.Item>
         )}
+        {/* 0.22.0 (point 5, DV-210) : accès et clé, lus par l'ouvrier sur sa fiche d'intervention ; jamais un code. */}
+        <Form.Item name="acces" label={t('lieux.field.acces')} tooltip={hint('lieux.acces')} extra={t('lieux.field.acces.help')} rules={[{ max: 500 }]}>
+          <Input.TextArea rows={2} maxLength={500} showCount autoComplete="off" />
+        </Form.Item>
         {simple
           ? <Collapse ghost items={[{ key: 'plus', label: t('common.more'), children: secondary, forceRender: true }]} />
           : secondary}
@@ -282,6 +300,7 @@ export default function PatrimoinePage() {
       </div>
       <Descriptions column={1} size="small" style={{ marginBottom: 16 }}>
         {current.adresse && <Descriptions.Item label={t('lieux.field.adresse')}>{[current.adresse, [current.code_postal, current.commune].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</Descriptions.Item>}
+        {canEdit && accesCourant && <Descriptions.Item label={t('lieux.field.acces')}><span style={{ whiteSpace: 'pre-wrap' }}>{accesCourant}</span></Descriptions.Item>}
         {current.surface_m2 !== null && <Descriptions.Item label={t('lieux.field.surface')}>{current.surface_m2} m²</Descriptions.Item>}
         {current.enfants && <Descriptions.Item label={t('lieux.contenu')}>{current.enfants.filter((e) => e.is_active).length}</Descriptions.Item>}
         {!simple && <Descriptions.Item label={t('common.updated')}>{dayjs(current.updated_at).format('L LT')}</Descriptions.Item>}
@@ -356,7 +375,7 @@ export default function PatrimoinePage() {
 
       <Drawer open={editing && !!current} width={480} title={t('lieux.detail')} onClose={() => setEditing(false)} destroyOnClose>
         {current && (
-          <Form key={current.id} form={editForm} layout="vertical" onFinish={save} preserve={false} initialValues={editValues(current)}>
+          <Form key={`${current.id}-${acces && acces.id === current.id ? 1 : 0}`} form={editForm} layout="vertical" onFinish={save} preserve={false} initialValues={editValues(current)}>
             {fields(current.nature, current.type_id, true, current)}
             <Button type="primary" htmlType="submit">{t('common.save')}</Button>
           </Form>

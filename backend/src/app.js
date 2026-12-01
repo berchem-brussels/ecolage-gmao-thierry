@@ -18,6 +18,8 @@ function buildApp() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    // 0.22.0 (point 6 ; OUV-12, RGPD-06) : aucune géolocalisation, même demandée par un script.
+    res.setHeader('Permissions-Policy', 'geolocation=()');
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
@@ -63,6 +65,8 @@ function buildApp() {
   app.use('/api/echeances', require('./routes/echeances'));
   app.use('/api/demandes', require('./routes/demandes'));
   app.use('/api/taches', require('./routes/taches'));
+  // 0.22.0 (étape 18, point 7 ; AID-01) : documents de référence de l'aide.
+  app.use('/api/documents', require('./routes/documents'));
   app.use('/api/etats-demande', require('./routes/etats-demande'));
   app.use('/api/pieces', require('./routes/pieces'));
   app.use('/api/vues-demandes', require('./routes/vues-demandes'));

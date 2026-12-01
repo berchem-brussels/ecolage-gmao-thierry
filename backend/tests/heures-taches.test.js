@@ -168,7 +168,7 @@ test('migration 018 sur une base de la 0.20.0 : colonnes ajoutées, tâche termi
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /\[DB\] Migration 018_planning appliquée/);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migrations.at(-1), '018_planning');
+  assert.equal(r.migrations.at(-1), '020_documents', 'la 019 suit (0.22.0)');
   assert.ok(r.colonnes.includes('debut_reel') && r.colonnes.includes('fin_reelle'));
   assert.deepEqual(r.tache, { titre: 'Terminée sans démarrage', etat: 'terminee', debut_reel: null, fin_reelle: null });
   const encore = run(lire);

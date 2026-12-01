@@ -1,6 +1,6 @@
 # Administration : paramètres, modules, réglages de l'entité, journal d'audit et nouveautés
 
-Version 0.16.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.22.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
 
 ## Objet
 
@@ -49,7 +49,7 @@ Régler l'application sans toucher au code et savoir qui a fait quoi (cahier des
 | Utilisateurs, « Rôles » (0.10.0) | Case « Accès de secours par mot de passe » sous le rôle d'instance d'un administrateur ; étiquettes « Microsoft » (compte rattaché) et « Accès de secours » dans la liste | « Enregistrer » | Même refus en mode obligatoire |
 | Page de connexion (0.10.0) | « Se connecter avec Microsoft » ; mot de passe en mode local et facultatif, ou par l'accès de secours ; en mode obligatoire, « Connexion avec votre compte Microsoft… » puis départ | | « Vous êtes déconnecté. » ; erreurs de connexion Microsoft traduites (configuration, délai, refus, réponse non vérifiée, domaine, compte inconnu) ; « Connexion par mot de passe désactivée : utilisez votre compte Microsoft. » |
 | Administration, Paramètres, onglet Modules | Onze modules : nom, description, état (Noyau, Actif, Éteint, À venir avec l'étape prévue) | Interrupteur ; extinction confirmée avec ce qui se ferme | « Module éteint », « Module activé » |
-| Réglages du service, Réglages de l'entité | Code de l'entité active ; contact du service technique (nom FR et NL, téléphone, adresse électronique) ; téléphone d'urgence ; délai de réouverture en jours ; pièces jointes des demandes (nombre, taille, formats, 0.8.0) | « Enregistrer » par bloc ; « Revenir à la valeur livrée » | « Numéro de téléphone invalide », « Adresse électronique invalide » |
+| Réglages du service, Réglages de l'entité | Code de l'entité active ; contact du service technique (nom FR et NL, téléphone, adresse électronique) ; téléphone d'urgence ; délai de réouverture en jours ; pièces jointes des demandes (nombre, taille, formats, 0.8.0) ; photos par tâche de l'ouvrier (0 à 10, 5 livré ; 0 ferme le dépôt, 0.22.0) | « Enregistrer » par bloc ; « Revenir à la valeur livrée » | « Numéro de téléphone invalide », « Adresse électronique invalide » |
 | Administration, Journal d'audit | Date à l'heure locale, personne ou « Système », action en clair, entité ; en mode Complet, objet et canal | Filtres action ou famille, personne, entité, période, canal ; « Effacer les filtres » ; déplier une ligne pour son détail ; un lieu ou une catégorie y est nommé par son code et son nom, l'identifiant entre parenthèses, « fiche introuvable » s'il n'existe plus (0.7.4) | « Aucune ligne pour ces filtres » |
 | Fenêtre « Nouveautés de la version » | Lignes de la note pour la personne | « J'ai lu » | |
 | Aide, onglets Nouveautés et Contact | Toutes les notes ; contact du service technique de l'entité active et support informatique | | « Le responsable du service technique n'a pas encore renseigné de contact pour cette entité » |

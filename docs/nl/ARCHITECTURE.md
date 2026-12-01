@@ -1,6 +1,10 @@
 # Architectuur
 
-Versie van de toepassing: **0.21.5** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+Versie van de toepassing: **0.22.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+
+## Interventies van de arbeider, foto's, telefoon en referentiedocumenten (0.22.0)
+
+Migraties `019_interventions` (`tache_pauses`, `lieux.acces`, `users.telephone`, `tache_photos`) en `020_documents` (`documents`, `document_fichiers`). Scherm `/ma-journee` (`MaJourneePage.tsx`), foto's voor en na (`PhotosTache.tsx`, `services/photos-taches.js`), « Mijn telefoon » (`TelephoneModal.tsx`), « Toegang en sleutel » van een plaats (`accesDuChemin()`), tabblad « Referentiedocumenten » van de hulp (`DocumentsReference.tsx`, `services/documents.js`). Rechten `interventions:realiser`, `equipes:diriger`, `documents:gerer` (verantwoordelijke) ; `demandes:entite` voor de lezer. Gebeurtenis `tache.affectation`. Veertien MCP-tools (194). Geen geolocatie (`Permissions-Policy: geolocation=()`), geen rangschikking of totaal van de uren per arbeider. Register: `docs/fonctionnel/interventions.md`.
 
 ## Feedback van tests en aanpassingen (0.21.5)
 

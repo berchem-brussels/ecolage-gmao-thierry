@@ -1,6 +1,6 @@
 # Tâches, affectation, absences et planning
 
-Version 0.21.4 · Fiche fonctionnelle (modèle du standard, section 17.8). Couvre les étapes 16 (0.20.0, tâches et affectation, fiche qui manquait) et 17 (0.21.0, heures réelles, absences, planning, tâches non planifiées, conflits, date annoncée au demandeur).
+Version 0.22.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Couvre les étapes 16 (0.20.0, tâches et affectation, fiche qui manquait) et 17 (0.21.0, heures réelles, absences, planning, tâches non planifiées, conflits, date annoncée au demandeur).
 
 ## Objet
 
@@ -12,7 +12,7 @@ Découper une demande d'intervention en tâches, les confier à des ouvriers ou 
 | --- | --- |
 | Gestionnaire technique, responsable du service technique | Crée les tâches, les affecte, les déplace dans le planning, les démarre et les termine (avec les heures réelles), note les absences des ouvriers et leur motif |
 | Chef d'équipe | Consulte le planning et les jours d'absence des ouvriers, sans le motif |
-| Ouvrier | Reçoit les tâches ; leur consultation sur téléphone vient à l'étape 18 |
+| Ouvrier | Reçoit les tâches ; depuis la 0.22.0, les consulte et les réalise dans « Ma journée » (voir `interventions.md`) |
 | Demandeur, bénéficiaire, personnes qui suivent la demande | Lisent « Intervention prévue le … » et, quand elle change, « Date modifiée le … (prévue auparavant le …) » ; jamais le nom des ouvriers ni les tâches |
 | Administrateur de l'application | Lit le journal d'audit |
 
@@ -59,7 +59,7 @@ Registre des traitements (à reprendre par le DPO) :
 | Donnée | Personnes | Finalité | Accès | Conservation |
 | --- | --- | --- | --- | --- |
 | Affectation d'une tâche (ouvriers, équipe, date, heure) | Ouvriers | Organiser le travail du service technique | Service technique de l'entité ; journal : administrateur | Avec la demande ; historique au journal d'audit |
-| Heures réelles de début et de fin d'une tâche | Ouvriers | Suivre le travail réalisé ; base des heures réalisées (étape 18) et des statistiques (étape 36) | Service technique de l'entité, API et MCP sous les mêmes droits | Avec la demande |
+| Heures réelles de début et de fin d'une tâche | Ouvriers | Suivre le travail réalisé ; base des heures réalisées (pauses et corrections depuis la 0.22.0, voir `interventions.md`) et des statistiques (étape 36) | Service technique de l'entité, API et MCP sous les mêmes droits | Avec la demande |
 | Absence d'un ouvrier (dates, demi-journée, motif congé / formation / autre) | Ouvriers et chefs d'équipe | Ne pas confier de travail à une personne absente | Dates : service technique de l'entité ; motif : gestionnaire et responsable seulement | Absences récentes et à venir affichées ; une absence erronée se supprime ; journal sans motif |
 | Date prévue et date d'avant | Demandeur, bénéficiaire | Informer de l'avancement (SUI-03) | Demandeur, bénéficiaire, personnes qui suivent, service technique | Avec la demande |
 
@@ -67,4 +67,4 @@ Aucune cause de santé : le motif « Autre absence » ne dit pas laquelle, et au
 
 ## Ce qui vient ensuite
 
-Interface des ouvriers sur téléphone : leurs tâches du jour, photos et commentaires, clôture (étape 18) ; garde (PLA-09, étape 21) ; statistiques de charge et de temps passé (étape 36).
+Interface des ouvriers : livrée en 0.22.0 (`interventions.md`), commentaire, mise en attente et signature à l'étape 19 ; garde (PLA-09, étape 21) ; statistiques de charge et de temps passé (étape 36).

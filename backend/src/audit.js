@@ -21,6 +21,7 @@ const LIGNE = {
   services: 'SELECT * FROM services WHERE id = ?',
   equipes: 'SELECT * FROM equipes WHERE id = ?',
   prestataires: 'SELECT * FROM prestataires WHERE id = ?',
+  documents: 'SELECT * FROM documents WHERE id = ?',
 };
 const egal = (a, b) => (a ?? null) === (b ?? null);
 

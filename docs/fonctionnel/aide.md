@@ -1,6 +1,6 @@
 # Aide par écran et FAQ locale
 
-Version 0.16.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.22.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Documents de référence en 0.22.0 (AID-01, standard section 13.2).
 
 ## Objectif
 
@@ -11,6 +11,7 @@ Que tout agent trouve seul comment faire, sans formation (standard, section 13.1
 - Tout agent : bouton « Aide » de chaque écran, centre d'aide, recherche, impression, questions fréquentes.
 - Gestionnaire et responsable du service technique : questions de la FAQ de leur entité active (ajout, correction, retrait avec motif, rétablissement) ; question métier résolue transformée en question de la FAQ.
 - Administrateur : en plus, questions communes aux deux entités.
+- Responsable du service technique (0.22.0) : documents de référence de son entité (ajout, modification, rôles qui les voient, fichiers FR, NL ou bilingues, retrait avec motif, remise en ligne).
 
 ## Parcours
 
@@ -20,11 +21,15 @@ Que tout agent trouve seul comment faire, sans formation (standard, section 13.1
 4. Dans un ticket « Question métier » résolu, « Ajouter à la FAQ » préremplit la question et la dernière réponse du service (à défaut, le motif de la résolution, 0.13.0) ; on les réécrit sans donnée personnelle, en FR et en NL, et on choisit l'écran.
 5. 0.14.0 : les fiches Mes demandes (ligne du temps, compléter, annuler, avis, rouvrir), Demandes de l'entité (faire avancer une demande jusqu'à la clôture, délai suspendu), Catégories et délais (onglet États des demandes), Réglages de l'entité et Listes de valeurs sont à jour, avec leurs questions ; l'assistant répond sur ces sujets.
 
+6. 0.22.0 : onglet « Documents de référence » du centre d'aide : par catégorie (Procédures, Sécurité, Horaires, Règlements, Contrats), titre et description dans la langue de l'écran, fichier de cette langue (sinon bilingue, sinon l'autre langue, dit comme tel) ou lien ; la recherche du centre d'aide les filtre. Fiches « Ma journée » (boutons, heures, photos, langue), « Accueil » (accueil de l'ouvrier, « Mon téléphone »), « Patrimoine » (accès et clé), « Mode d'emploi » (documents) ; six captures par langue refaites ou nouvelles ; visite guidée : étapes de l'ouvrier et du lecteur ; assistant : ma journée, documents, accès et clé, mon téléphone.
+
 ## Règles
 
 - Une fiche par écran ; le contrôle des tests échoue si un écran du menu n'a pas sa fiche, si un champ n'a pas son explication, ou si une fiche contient du jargon.
 - Captures produites par un script sur les données de démonstration, jamais à la main, jamais de photo réelle.
 - Questions de la FAQ en base : communes ou propres à une entité ; une entrée de l'autre entité ne se lit jamais ; rien ne se supprime ; chaque action au journal d'audit avec l'entité.
+
+- Documents de référence (0.22.0) : un document n'est vu que par les rôles cochés dans son entité (aucun rôle : personne d'autre que qui gère) ; PDF, JPEG ou PNG de 10 Mo au plus, contrôlés par le serveur (pas de fichier Word : écart au standard 13.2, voir `ECARTS-CDC.md`) ; un nouveau fichier de la même langue remplace l'ancien, qui reste lisible par qui gère ; rien n'est supprimé ; le journal ne garde ni la description, ni le lien, ni le nom du fichier.
 
 ## Données
 
@@ -36,4 +41,4 @@ Depuis la 0.15.0 : fil de messages, notes internes et mentions, modèles de rép
 
 Depuis la 0.16.0 : fiches « Demandes à valider » (chef de service), « Services et valideurs » (administrateur) et « Encoder une demande reçue » ; dans « Demandes de l'entité », procédures « Travailler en colonnes par état », « Regrouper », « Découper » et « Encoder » ; trois questions de plus dans Mes demandes ; sept captures par langue (30 par langue), dont deux prises avec le compte de démonstration du chef de service ; six réponses de l'assistant.
 
-Aide contextuelle de l'ouvrier sur téléphone (étape 18) ; invites prêtes à l'emploi de l'assistant (étape 40).
+Invites prêtes à l'emploi de l'assistant (étape 40).

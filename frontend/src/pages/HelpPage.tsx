@@ -26,6 +26,7 @@ import { moduleActif, useModules } from '../moduleMap';
 import { TOPICS, topicById, useHelpAccess } from '../help';
 import TopicView, { type LocalFaq } from '../help/TopicView';
 import FaqModal, { RetraitFaqModal } from '../help/FaqModal';
+import DocumentsReference from '../help/DocumentsReference';
 import { plain } from '../help/RichText';
 import type { HelpTopic, L } from '../help/types';
 
@@ -48,7 +49,7 @@ const FAQ: { n: number; module?: string; admin?: boolean; permission?: string; t
   // 0.11.0 : tickets ; le traitement pour qui traite une file (service technique ou administrateur).
   { n: 29 }, { n: 30, traitant: true },
 ];
-const ONGLETS = ['guide', 'faq', 'nouveautes', 'contact'];
+const ONGLETS = ['guide', 'faq', 'documents', 'nouveautes', 'contact'];
 const GROUPES: HelpTopic['group'][] = ['demandeur', 'service', 'admin', 'aide'];
 const sansAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -282,6 +283,8 @@ export default function HelpPage() {
           <Tabs activeKey={onglet} onChange={setOnglet} items={[
             { key: 'guide', label: q ? `${t('help.guide')} (${fichesTrouvees.length + rubriquesTrouvees.length})` : t('help.guide'), children: guide },
             { key: 'faq', label: q ? `${t('help.faq')} (${faqCode.length + generales.length})` : t('help.faq'), children: questions },
+            // 0.22.0 (étape 18, point 7 ; AID-01, standard 13.2) : documents de référence de l'entité, par rôle.
+            { key: 'documents', label: t('help.documents'), children: <DocumentsReference recherche={query} /> },
             { key: 'nouveautes', label: t('help.nouveautes'), children: nouveautes },
             { key: 'contact', label: t('help.contact'), children: contactBloc },
           ]} />

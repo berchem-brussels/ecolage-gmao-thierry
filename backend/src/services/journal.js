@@ -50,6 +50,10 @@ const REFERENCES = [
   { chemin: 'apres.lieu_id', type: 'lieu', action: 'demande.qualifier' },
   { chemin: 'avant.categorie_id', type: 'categorie', action: 'demande.qualifier' },
   { chemin: 'apres.categorie_id', type: 'categorie', action: 'demande.qualifier' },
+  // 0.22.0 (point 7) : catégorie d'un document de référence (valeur de la liste « categorie_document »).
+  { chemin: 'categorie_doc_id', type: 'valeur', action: 'document.create' },
+  { chemin: 'avant.categorie_doc_id', type: 'valeur', entity: 'document' },
+  { chemin: 'apres.categorie_doc_id', type: 'valeur', entity: 'document' },
   // 0.13.0 : type d'un lieu modifié (valeur de la liste « type_lieu »).
   { chemin: 'avant.type_id', type: 'valeur', entity: 'lieu' },
   { chemin: 'apres.type_id', type: 'valeur', entity: 'lieu' },
@@ -92,6 +96,9 @@ const REFERENCES = [
   { chemin: 'apres.ouvriers', type: 'personne', action: 'tache.affecter' },
   { chemin: 'avant.equipe_id', type: 'equipe', action: 'tache.affecter' },
   { chemin: 'apres.equipe_id', type: 'equipe', action: 'tache.affecter' },
+  // 0.22.0 (étape 18, point 1 ; DV-209) : le chef d'équipe qui démarre ou termine une tâche pour ses ouvriers ou son équipe.
+  { chemin: 'pour_ouvriers', type: 'personne', action: 'tache.etat' },
+  { chemin: 'pour_equipe_id', type: 'equipe', action: 'tache.etat' },
   // 0.21.0 (point 2, PLA-04) : ouvrier d'une indisponibilité (jamais le motif).
   { chemin: 'ouvrier_id', type: 'personne', entity: 'indisponibilite' },
   // Point 4 : corps de métier d'une catégorie et d'une demande qualifiée.

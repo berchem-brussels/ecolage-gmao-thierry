@@ -1,8 +1,24 @@
 # Manifeste
 
-Version de l'application : **0.21.5** · Mis à jour le 26/11/2026
+Version de l'application : **0.22.0** · Mis à jour le 30/11/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.22.0 (30/11/2026)
+
+Fichiers comparés à l'archive 0.21.5 (`gmao-v0_21_5.tar.gz`, SHA-256 `13e2f83b…6f84f1`) par `git diff --name-status` (hors `node_modules` et `dist`). Pour le contrôle du `git status` (`GITHUB.md`, section 5) : vingt-sept lignes `A`, aucune ligne `D`, les autres `M`.
+
+- Nouveaux (lignes `A`), serveur : `src/services/photos-taches.js`, `src/services/documents.js`, `src/routes/documents.js` ; tests `interventions.test.js`, `pointage.test.js`, `avis-taches.test.js`, `photos-taches.test.js`, `rgpd-ouvrier.test.js`, `documents.test.js`, `lecteur.test.js`.
+- Nouveaux, interface : `src/pages/MaJourneePage.tsx`, `src/components/demandes/PhotosTache.tsx`, `src/components/TelephoneModal.tsx`, `src/help/DocumentsReference.tsx`, `src/help/topics/ma-journee.ts` ; captures `public/aide-captures/fr/` et `nl/` : `ma-journee-overview.jpg`, `ma-journee-fiche.jpg`, `ma-journee-boutons.jpg`, `ma-journee-photos.jpg`, `help-documents.jpg`.
+- Nouveaux, documentation et racine : `docs/fonctionnel/interventions.md`, `NOTES_LIVRAISON_v0.22.0.md`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (version 0.22.0) ; `config/roles.json` (`documents:gerer` au responsable, `demandes:entite` au lecteur), `config/listes-valeurs.json` (`categorie_document`), `config/parametres-entite.json` (`pieces.photos_tache_max`), `config/notifications.json` (`tache.affectation`), `config/modeles-courriel.json` (quatre modèles), `config/notes-version.json` (note 0.22.0) ; `src/database.js` (migrations `019_interventions`, `020_documents`) ; `src/app.js` (`Permissions-Policy`, route des documents) ; `src/audit.js`, `src/i18n-server.js`, `src/mcp.js` (quatorze outils), `src/schemas.js`, `src/recette-api.js` (contrôles 5 et 6) ; routes `auth.js`, `demandes.js`, `taches.js` ; services `avis.js`, `courriel.js`, `cycle.js`, `demandes.js`, `journal.js`, `lieux.js`, `messages.js`, `notifications.js`, `pieces.js`, `session.js`, `taches.js` ; tests `avis`, `categories`, `cloison`, `corps-categories`, `cycle`, `date-prevue`, `heures-taches`, `lieux`, `mcp`, `messages`, `notes-version`, `notifications`, `numerotation`, `parametres-entite`, `parametres`, `pieces`, `taches`, `validation`.
+- Modifiés, interface : `package.json` et `package-lock.json` (version 0.22.0) ; `nginx.conf` (`Permissions-Policy`, 11 Mo sur `/api/documents/<n>/fichiers`) ; `src/App.tsx`, `src/moduleMap.ts` (route `/ma-journee`) ; `src/components/AppLayout.tsx` (« Ma journée », « Mon téléphone ») ; `src/components/Chatbot.tsx`, `src/components/VisiteGuidee.tsx` ; `src/contexts/AuthContext.tsx` ; `src/demandes.ts` ; `src/pages/DemandesPage.tsx`, `HelpPage.tsx`, `HomePage.tsx`, `JournalPage.tsx`, `PatrimoinePage.tsx` ; `src/help/index.ts`, fiches `accueil.ts`, `help.ts`, `mes-demandes.ts`, `patrimoine.ts` ; `src/hints.ts`, `src/i18n.ts`, `src/index.css` ; `mobile-check/verifier-mobile.mjs` (compte ouvrier) ; captures `help-overview.jpg` (FR, NL) ; tests `pages.test.tsx`, `demandes.test.tsx`, `i18n.test.ts`.
+- Modifiés, documentation et racine : `CHANGELOG.md`, `ETAT.md`, `ECARTS-CDC.md`, `MANIFESTE.md`, `recette.sh` (contrôle 3) ; `README.md`, `README.nl.md`, `README.en.md` ; `docs/fr`, `docs/nl`, `docs/en` (`APRES-DEPLOIEMENT.md`, `ARCHITECTURE.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md`) ; `docs/fonctionnel/administration.md`, `aide.md`, `notifications.md`, `patrimoine.md`, `recherche-exports-assistant.md`, `taches-planning.md`.
+- Inchangés : les deux Dockerfile, `docker-entrypoint.sh`, `docker-compose.yml`, `.env.example`, `backup.sh` (les photos des tâches et les fichiers des documents sont dans le dossier des pièces jointes, déjà copié), `verifier-ports.sh`, `ci.yml`, `.gitignore`, `src/demo.js`.
+- Retirés : aucun fichier.
+- Dépendances : aucune nouvelle ; verrous inchangés hors numéro de version. Aucun `npm audit fix`.
+- Suites de la 0.22.0 : voir `ETAT.md`, section 2. Preuves d'échec : `docs/fr/SECURITE.md`, section 0.22.0 (douze protections rejouées, plus les mutations de chaque point).
+- Navigateur réel : Chromium et WebKit du bac à sable (Playwright), copie locale ; captures de l'aide refaites sur une base de démonstration avec des photos dessinées et des PDF fictifs.
 
 ## 0.21.5 (26/11/2026)
 

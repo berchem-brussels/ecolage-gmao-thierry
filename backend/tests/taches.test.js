@@ -80,7 +80,7 @@ test('création : rang suivant, corps de métier de la demande proposé, « à f
   assert.equal((await gest.get(`/api/taches/${a.body.data.id}`)).body.data.titre, 'Remplacer le luminaire');
 });
 
-test('droits : demandeur et ouvrier ne lisent ni n’écrivent (403) ; le demandeur ne reçoit pas les tâches sur sa fiche', async () => {
+test('droits : demandeur et ouvrier ne lisent ni n’écrivent (403 ; 404 pour démarrer la tâche d’un autre, 0.22.0) ; le demandeur ne reçoit pas les tâches sur sa fiche', async () => {
   const d = await qualifiee();
   const t = (await ajouter(gest, d.id, { titre: 'Contrôler le tableau' })).body.data;
   for (const c of [agent, ouvrier]) {
@@ -88,7 +88,8 @@ test('droits : demandeur et ouvrier ne lisent ni n’écrivent (403) ; le demand
     assert.equal((await ajouter(c, d.id, { titre: 'Essai refusé' })).status, 403);
     assert.equal((await c.get(`/api/taches/${t.id}`)).status, 403);
     assert.equal((await c.put(`/api/taches/${t.id}`, { titre: 'Essai refusé' })).status, 403);
-    assert.equal((await passer(c, t.id, { etat: 'en_cours' })).status, 403);
+    // 0.22.0 (étape 18, règle 15) : l'ouvrier démarre ses seules tâches ; celle d'un autre ne lui est pas révélée (404).
+    assert.equal((await passer(c, t.id, { etat: 'en_cours' })).status, c === ouvrier ? 404 : 403);
   }
   const vue = (await agent.get(`/api/demandes/${d.id}`)).body.data;
   assert.equal(vue.taches, undefined, 'pas de tâches pour le demandeur');
@@ -598,7 +599,7 @@ test('migration 017 sur une base de la 0.19.0 : table des tâches créée, deman
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /\[DB\] Migration 017_taches appliquée/);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migrations.at(-1), '018_planning', 'la 018 suit (0.21.0)');
+  assert.equal(r.migrations.at(-1), '020_documents', 'la 018 suit (0.21.0), puis la 019 (0.22.0)');
   for (const c of ['demande_id', 'entite_id', 'rang', 'titre', 'consignes', 'corps_metier_id', 'duree_estimee_min', 'etat', 'motif_annulation', 'annulation_auto',
     'equipe_id', 'date_prevue', 'heure_debut']) assert.ok(r.colonnes.includes(c), c);
   assert.ok(r.ouvriers, 'table des ouvriers d’une tâche');

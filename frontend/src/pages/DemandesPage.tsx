@@ -34,6 +34,7 @@ import { Alert, Button, Card, Descriptions, Drawer, Grid, Input, List, Segmented
 import { Link, useSearchParams } from 'react-router-dom';
 import { MessageOutlined } from '@ant-design/icons';
 import api, { ApiError, qs } from '../api';
+import { PhotosIntervention } from '../components/demandes/PhotosTache';
 import VignettesPieces from '../components/demandes/VignettesPieces';
 import PhotoLieu from '../components/demandes/PhotoLieu';
 import { useI18n } from '../contexts/I18nContext';
@@ -77,6 +78,9 @@ export function EtatTag({ etat, service = false, valideur = false, d }: { etat: 
   // Libellé long (« Reçue par le service technique ») : retour à la ligne permis, la fiche tient dans 320 px (0.14.0).
   return <Tag color={COULEUR_ETAT[etat]} style={{ marginInlineEnd: 0, whiteSpace: 'normal' }}>{entite || t(`demande.${service ? 'etat_service' : 'etat'}.${etat}`)}</Tag>;
 }
+
+/** États où une demande peut porter des photos de tâches (0.22.0, point 5 bis). */
+const ETATS_PHOTOS = ['planifiee', 'en_cours', 'en_attente', 'externe', 'terminee', 'cloturee', 'rouverte'];
 
 /** Fiche d'une demande en lecture (0.5.0) ; la ligne du temps et les messages arrivent aux étapes 9 et 10. */
 export function FicheDemande({ d, avecDemandeur, service = false, onChange }: { d: Demande; avecDemandeur: boolean; service?: boolean; onChange?: () => void }) {
@@ -245,6 +249,9 @@ export function FicheDemande({ d, avecDemandeur, service = false, onChange }: { 
         </Descriptions.Item>
       )}
     </Descriptions>
+    {/* 0.22.0 (point 5 bis ; OUV-04, DV-211) : photos avant et après des tâches, une fois la demande planifiée ou plus loin ;
+        le serveur ne les rend au demandeur que si la qualification les montre. */}
+    {ETATS_PHOTOS.includes(d.etat) && <PhotosIntervention demandeId={d.id} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 # Recherche, exports, assistant et visite guidée
 
-Version 0.18.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.22.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Visite et assistant complétés en 0.22.0 (ouvrier, lecteur, documents).
 
 ## Objectif
 
@@ -26,6 +26,7 @@ Retrouver une demande en un geste depuis n'importe quel écran (ERG-04), emporte
 - Le CSV est en UTF-8 avec un séparateur « ; » ; une cellule qui ressemble à une formule est neutralisée par une apostrophe.
 - L'assistant ne propose un écran que si la personne peut l'ouvrir ; il n'envoie rien hors de l'application.
 - La visite revient quand la personne reçoit un rôle de plus ; elle est retenue par appareil.
+- 0.22.0 : la visite a une étape « Ma journée » pour l'ouvrier et le chef d'équipe ; l'étape du service technique demande le droit de traiter les demandes, le lecteur reçoit la sienne (lecture seule). L'assistant reconnaît « ma journée », « démarrer », « pause », « photo avant / après », les documents de référence (« procédure », « règlement de travail »), « accès et clé » et « mon téléphone » ; « Ma journée » n'est proposé qu'à qui a le droit de réaliser des interventions.
 
 ## Données
 

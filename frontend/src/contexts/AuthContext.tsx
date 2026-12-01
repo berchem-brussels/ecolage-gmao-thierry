@@ -32,6 +32,8 @@ export interface User {
   lieux_recents?: LieuChoisi[];
   /** Numéro à appeler en cas de danger dans l'entité active (0.7.0, DEM-06) : urgence, sinon service ; null sinon. */
   telephone_urgence?: string | null;
+  /** Téléphone professionnel facultatif de la personne (0.22.0, DV-210). */
+  telephone?: string | null;
   /** Mentions d'information RGPD de l'entité active (0.7.0, RGPD-10), prêtes à afficher, et contact du DPO. */
   protection_donnees?: ProtectionDonnees | null;
   /** Files de tickets que la personne traite dans l'entité active (0.12.0, R6) : 'business', 'it', ou aucune. */

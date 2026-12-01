@@ -32,6 +32,8 @@ const lieuFields = {
   adresse: T.str(200), code_postal: { type: ['string', 'null'], maxLength: 10 }, commune: T.str(100),
   surface_m2: { type: ['number', 'null'], minimum: 0, maximum: 1000000 },
   statut: T.en(...STATUTS),
+  // 0.22.0 (étape 18, point 2 ; OUV-02, DV-210) : accès et clé du lieu, lus par le service et les intervenants.
+  acces: T.str(500),
 };
 
 const heure = { type: ['string', 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' };
@@ -113,6 +115,8 @@ module.exports = {
     modules: { type: 'array', uniqueItems: true, maxItems: 20, items: T.en(...MODULES_REGLABLES) },
   }, ['email', 'first_name', 'last_name', 'password', 'organisation_fr', 'organisation_nl', 'entite_code', 'entite_nom_fr', 'entite_nom_nl']),
   changePassword: obj({ current_password: T.reqStr(200), new_password: { type: 'string', minLength: 12, maxLength: 200 } }, ['current_password', 'new_password']),
+  // 0.22.0 (étape 18, point 2 ; OUV-02, DV-210) : téléphone facultatif de la personne (null : retiré).
+  telephone: obj({ telephone: { type: ['string', 'null'], maxLength: 30, pattern: '^[0-9+ ./()-]*$' } }, ['telephone']),
   preferences: obj({ preferred_lang: T.en('fr', 'nl'), ui_mode: T.en('simple', 'complet'), theme: T.en('clair', 'sombre') }),
   entiteActive: obj({ entite_id: T.int(1) }, ['entite_id']),
 
@@ -154,6 +158,22 @@ module.exports = {
   }, ['nature', 'code', 'nom_fr', 'nom_nl']),
   lieuUpdate: obj({ parent_id: T.int(1), ...lieuFields, is_active: { type: 'integer', enum: [1] } }),
   lieuDeactivate: obj({ motif }, ['motif']),
+  // 0.22.0 (étape 18, point 7 ; AID-01, standard 13.2) : documents de référence de l'aide.
+  documentListe: obj({ q: T.str(100), categorie_id: T.int(1), inclure_inactifs: { ...flag, default: 0 } }),
+  documentCreate: obj({
+    titre_fr: T.reqStr(200), titre_nl: T.reqStr(200), description_fr: T.str(1000), description_nl: T.str(1000),
+    categorie_id: { type: ['integer', 'null'], minimum: 1 }, lien: { type: ['string', 'null'], maxLength: 500 },
+    roles: { type: 'array', maxItems: 20, items: { type: 'string', pattern: '^[a-z_]{2,40}$' } },
+    date_document: { type: ['string', 'null'], format: 'date' },
+  }, ['titre_fr', 'titre_nl']),
+  documentUpdate: obj({
+    titre_fr: T.reqStr(200), titre_nl: T.reqStr(200), description_fr: T.str(1000), description_nl: T.str(1000),
+    categorie_id: { type: ['integer', 'null'], minimum: 1 }, lien: { type: ['string', 'null'], maxLength: 500 },
+    roles: { type: 'array', maxItems: 20, items: { type: 'string', pattern: '^[a-z_]{2,40}$' } },
+    date_document: { type: ['string', 'null'], format: 'date' }, is_active: { type: 'integer', enum: [1] },
+  }),
+  documentDeactivate: obj({ motif }, ['motif']),
+  documentFichier: obj({ langue: T.en('fr', 'nl', 'fr_nl') }, ['langue']),
 
   // Catégories d'intervention en arbre (REF-06) : domaine sans parent, nature sous un domaine. Une nature met priorité,
   // validation ou délai à null pour reprendre ceux de son domaine ; un domaine les porte toujours (contrôle de service).
@@ -276,6 +296,14 @@ module.exports = {
     date_prevue: { type: ['string', 'null'], format: 'date' }, heure_debut: { type: ['string', 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
     duree_estimee_min: { type: ['integer', 'null'], minimum: 15, maximum: 10080 },
   }),
+  // 0.22.0 (étape 18, point 1 ; OUV-01, E-55) : interventions de la personne.
+  tacheListe: obj({ vue: { type: 'string', enum: ['jour', 'a_venir', 'en_retard', 'toutes'], default: 'jour' }, ouvrier_id: T.int(1),
+    limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 } }),
+  // 0.22.0 (étape 18, point 2 ; OUV-03) : pause, reprise (sans corps) et correction des heures réelles.
+  tachePause: obj({}),
+  // 0.22.0 (point 5 bis ; OUV-04) : moment d'une photo de tâche, en paramètre d'adresse du dépôt multipart.
+  tachePhoto: obj({ moment: T.en('avant', 'apres') }, ['moment']),
+  tacheHeures: obj({ debut: { type: 'string', format: 'date-time', maxLength: 40 }, fin: { type: 'string', format: 'date-time', maxLength: 40 } }),
   // Point 3 (PLA-02, DV-162) : suggestion d'affectation, jour (par défaut celui de la tâche, sinon aujourd'hui) et compétence.
   tacheSuggestions: obj({ date: { type: 'string', format: 'date' }, competence_id: { type: 'integer', minimum: 1 } }),
   // Équipes et ouvriers (0.19.0, étape 15, point 2 ; ROL-05, DV-28). Horaire : un créneau par jour au plus (contrôlé par le

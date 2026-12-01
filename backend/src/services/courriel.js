@@ -110,6 +110,11 @@ function mettreEnFile(db, c) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'smtp' THEN datetime('now') END, ?)`)
     .run(c.entiteId || null, c.userId || null, c.destinataire, c.langue === 'nl' ? 'nl' : 'fr', c.evenement, c.objet || null, c.objetId || null, c.numero || null,
       c.sujet, c.corps, m, m === 'smtp' ? 'en_attente' : 'test', m, c.auteurId || null);
+  // 0.22.0 (R5) : un courriel du suivi attend quelques minutes dans la file, pour qu'un suivant le remplace.
+  if (m === 'smtp' && c.differeMin) {
+    db.prepare("UPDATE courriels SET prochain_essai = datetime('now', ?) WHERE id = ?").run(`+${Number(c.differeMin)} minutes`, r.lastInsertRowid);
+    return r.lastInsertRowid;
+  }
   if (m === 'smtp') planifier();
   return r.lastInsertRowid;
 }

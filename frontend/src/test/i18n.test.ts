@@ -152,6 +152,18 @@ describe('traductions', () => {
     expect(answer('wie geeft de rollen').key).toBe('chat.intent.roles');
     expect(answer('wachtwoord wijzigen').key).toBe('chat.intent.password');
     expect(answer('zzz').key).toBe('chat.unknown');
+    // 0.22.0 (point 8) : ma journée, documents de référence, accès et clé, mon téléphone ; le contact et le patrimoine gardent les leurs.
+    expect(answer('comment démarrer mon intervention').key).toBe('chat.intent.journee');
+    expect(answer('waar zie ik mijn taken').key).toBe('chat.intent.journee');
+    expect(answer('ajouter une photo avant le travail').key).toBe('chat.intent.journee');
+    expect(answer('où est la procédure incendie').key).toBe('chat.intent.documents');
+    expect(answer('het arbeidsreglement lezen').key).toBe('chat.intent.documents');
+    expect(answer('où trouver la clé du local').key).toBe('chat.intent.acces');
+    expect(answer('waar ligt de sleutel').key).toBe('chat.intent.acces');
+    expect(answer('changer mon téléphone').key).toBe('chat.intent.telephone');
+    expect(answer('numéro de téléphone du service').key).toBe('chat.intent.contact');
+    expect(answer('où est le bâtiment').key).toBe('chat.intent.patrimoine');
+    expect(accesEcran('/ma-journee?tache=3')).toEqual({ permission: 'interventions:realiser', module: 'demandes' });
     expect(answer('mon appareil photo reste noir').key).toBe('chat.intent.camera');
     expect(answer('photo sur mon Samsung').key).toBe('chat.intent.camera');
     expect(answer('camera op android').key).toBe('chat.intent.camera');

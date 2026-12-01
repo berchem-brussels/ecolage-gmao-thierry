@@ -61,6 +61,15 @@ const RESSOURCES = [
   { route: 'GET /api/taches/:id', tool: 'get_tache', id: (ent) => objets[ent.code].tache },
   // 0.20.0 (point 3, PLA-02) : ouvriers proposés pour une tâche de l'autre entité.
   { route: 'GET /api/taches/:id/suggestions', tool: 'suggerer_affectation_tache', id: (ent) => objets[ent.code].tache },
+  // 0.22.0 (étape 18, point 1 ; OUV-02) : fiche d'intervention d'une tâche de l'autre entité.
+  { route: 'GET /api/taches/:id/intervention', tool: 'get_intervention', id: (ent) => objets[ent.code].tache },
+  // 0.22.0 (point 5 bis, OUV-04) : photos avant et après d'une tâche.
+  { route: 'GET /api/taches/:id/photos', tool: 'list_photos_tache', id: (ent) => objets[ent.code].tache },
+  { route: 'GET /api/demandes/:id/photos-taches', tool: 'list_photos_demande', id: (ent) => objets[ent.code].demande },
+  { route: 'GET /api/taches/photos/:id/fichier', tool: null, id: (ent) => objets[ent.code].photo },
+  // 0.22.0 (point 7, AID-01) : document de référence et son fichier.
+  { route: 'GET /api/documents/:id', tool: 'get_document', id: (ent) => objets[ent.code].document },
+  { route: 'GET /api/documents/fichiers/:id', tool: null, id: (ent) => objets[ent.code].documentFichier },
   // 0.21.0 (point 2, PLA-04) : indisponibilité d'un ouvrier.
   { route: 'GET /api/indisponibilites/:id', tool: 'get_indisponibilite', id: (ent) => objets[ent.code].indispo },
 ];
@@ -115,6 +124,15 @@ const ECRITURES = [
   { route: 'PUT /api/taches/:id', body: { titre: 'Piraté' }, tool: 'update_tache', id: (ent) => objets[ent.code].tache },
   { route: 'POST /api/taches/:id/etat', body: { etat: 'annulee', motif: 'Piraté' }, tool: 'prepare_change_etat_tache', id: (ent) => objets[ent.code].tache },
   { route: 'PUT /api/taches/:id/affectation', body: { date_prevue: '2099-01-01' }, tool: 'affecter_tache', id: (ent) => objets[ent.code].tache },
+  // 0.22.0 (étape 18, point 2 ; OUV-03) : pause, reprise et heures d'une tâche de l'autre entité.
+  { route: 'POST /api/taches/:id/pause', body: {}, tool: 'pause_tache', id: (ent) => objets[ent.code].tache },
+  { route: 'POST /api/taches/:id/reprise', body: {}, tool: 'reprendre_tache', id: (ent) => objets[ent.code].tache },
+  { route: 'POST /api/taches/:id/photos', raw: true, query: '?moment=avant', tool: null, id: (ent) => objets[ent.code].tache },
+  { route: 'DELETE /api/taches/photos/:id', body: {}, tool: 'prepare_delete_photo_tache', id: (ent) => objets[ent.code].photo },
+  { route: 'PUT /api/documents/:id', body: { titre_fr: 'Piraté' }, tool: 'update_document', id: (ent) => objets[ent.code].document },
+  { route: 'DELETE /api/documents/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_document', id: (ent) => objets[ent.code].document },
+  { route: 'POST /api/documents/:id/fichiers', raw: true, query: '?langue=fr', tool: null, id: (ent) => objets[ent.code].document },
+  { route: 'PUT /api/taches/:id/heures', body: { debut: '2026-01-05T08:00:00Z' }, tool: 'corriger_heures_tache', id: (ent) => objets[ent.code].tache },
   { route: 'PUT /api/indisponibilites/:id', body: { motif: 'autre' }, tool: 'update_indisponibilite', id: (ent) => objets[ent.code].indispo },
   { route: 'DELETE /api/indisponibilites/:id', tool: 'prepare_delete_indisponibilite', id: (ent) => objets[ent.code].indispo },
   { route: 'POST /api/tickets/:id/faq', body: { question_fr: 'Piraté', question_nl: 'Piraté', answer_fr: 'Piraté', answer_nl: 'Piraté' }, tool: 'create_faq_from_ticket', id: (ent) => objets[ent.code].ticket },
@@ -125,6 +143,14 @@ async function deposerPiece(c) {
   const body = new FormData();
   body.append('fichier', new Blob([jpeg()], { type: 'image/jpeg' }), 'photo.jpg');
   const res = await fetch(`${srv.base}/api/demandes/brouillon/pieces`, { method: 'POST', headers: { Cookie: c.cookie, 'X-CSRF-Token': c.csrf }, body });
+  return { status: res.status, body: await res.json() };
+}
+
+/** Dépôt d'une photo « avant » sur une tâche (formulaire multipart), comme le navigateur. */
+async function deposerPhoto(c, tacheId) {
+  const body = new FormData();
+  body.append('fichier', new Blob([jpeg()], { type: 'image/jpeg' }), 'photo.jpg');
+  const res = await fetch(`${srv.base}/api/taches/${tacheId}/photos?moment=avant`, { method: 'POST', headers: { Cookie: c.cookie, 'X-CSRF-Token': c.csrf }, body });
   return { status: res.status, body: await res.json() };
 }
 
@@ -163,11 +189,22 @@ before(async () => {
     // 0.20.0 (point 1, CYC-03) : une tâche sur la demande de l'entité.
     const tache = await c.post(`/api/demandes/${demande.body.data.id}/taches`, { titre: `Tâche ${ent.code}` });
     assert.equal(tache.status, 201, JSON.stringify(tache.body));
+    // 0.22.0 (point 5 bis, OUV-04) : une photo « avant » sur la tâche, déposée par le service.
+    const photo = await deposerPhoto(c, tache.body.data.id);
+    assert.equal(photo.status, 201, JSON.stringify(photo.body));
+    // 0.22.0 (point 7, AID-01) : un document de référence et son fichier.
+    const document = await c.post('/api/documents', { titre_fr: `Procédure ${ent.code}`, titre_nl: `Procedure ${ent.code}`, roles: ['gestionnaire'] });
+    assert.equal(document.status, 201, JSON.stringify(document.body));
+    const fd = new FormData();
+    fd.append('fichier', new Blob([jpeg()], { type: 'image/jpeg' }), 'affiche.jpg');
+    const docF = await fetch(`${srv.base}/api/documents/${document.body.data.id}/fichiers?langue=fr`, { method: 'POST', headers: { Cookie: c.cookie, 'X-CSRF-Token': c.csrf }, body: fd });
+    assert.equal(docF.status, 201);
+    const documentFichier = (await docF.json()).data.fichiers[0].id;
     // 0.21.0 (point 2, PLA-04) : un ouvrier de l'entité et son indisponibilité.
     const ouvrier = await person(srv.base, admin, `ouvrier.${ent.code}@exemple.test`, ent.id, [[ent.id, 'ouvrier']]);
     const indispo = await c.post('/api/indisponibilites', { user_id: ouvrier.id, du: '2099-03-02', motif: 'conge' });
     assert.equal(indispo.status, 201, JSON.stringify(indispo.body));
-    objets[ent.code] = { indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
+    objets[ent.code] = { document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
 after(() => srv.stop());
@@ -204,7 +241,7 @@ for (const r of RESSOURCES) {
 for (const w of ECRITURES) {
   test(`${w.route} : une écriture sur l'objet de l'autre entité est refusée, par l'API et par le MCP`, async () => {
     const [method, pattern] = w.route.split(' ');
-    const url = pattern.replace(':id', w.id(eb));
+    const url = pattern.replace(':id', w.id(eb)) + (w.query || '');
     let res;
     if (w.raw) {
       res = await fetch(srv.base + url, { method, headers: { Cookie: gestA.cookie, 'X-CSRF-Token': gestA.csrf, 'Content-Type': 'image/png' }, body: Buffer.from('x') });
@@ -230,6 +267,11 @@ for (const w of ECRITURES) {
     assert.equal(question.is_active, 1);
     assert.equal((await gestB.get(`/api/categories/${objets.BB.categorie}/questions?inclure_inactives=1`)).body.data.length, 0, 'aucune question ajoutée');
     assert.equal((await gestB.get(`/api/pieces/${objets.BB.piece}`)).status, 200, 'la pièce jointe est toujours là');
+    assert.deepEqual((await gestB.get(`/api/taches/${objets.BB.tache}/photos`)).body.data.photos.map((x) => x.id), [objets.BB.photo], 'photos de la tâche inchangées');
+    const docB = (await gestB.get(`/api/documents/${objets.BB.document}`)).body.data;
+    assert.equal(docB.titre_fr, 'Procédure BB');
+    assert.equal(docB.is_active, 1);
+    assert.equal(docB.versions.length, 1, 'aucun fichier ajouté');
     const demande = (await gestB.get(`/api/demandes/${objets.BB.demande}`)).body.data;
     assert.equal(demande.etat, 'a_qualifier', 'la demande n’a pas été qualifiée');
     assert.equal(demande.qualifiee_par, null);
@@ -359,6 +401,6 @@ test('toute route qui porte un identifiant d’entité figure dans la liste des 
     const key = `${r.method} ${r.path}`;
     if (/^\/api\/entites\/:id/.test(r.path) && !instance.has(key)) assert.ok(declared.has(key), `${key} hors de la liste`);
     // Ressources métier rattachées à une entité : toute route à identifiant est essayée depuis l'autre entité.
-    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
+    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
   }
 });

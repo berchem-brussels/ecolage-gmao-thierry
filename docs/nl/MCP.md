@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.21.5** · Bijgewerkt op 26/11/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.22.0** · Bijgewerkt op 30/11/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.22.0
+
+Veertien nieuwe tools (stap 18; 194 tools): `list_taches`, `get_intervention`, `pause_tache`, `reprendre_tache`, `corriger_heures_tache` (interventies van de arbeider; de uren verbetert de arbeider op dezelfde dag, de dienst zonder limiet), `list_photos_tache`, `list_photos_demande`, `delete_photo_tache` (twee oproepen), `set_telephone`, `list_documents`, `get_document`, `create_document`, `update_document`, `deactivate_document` (twee oproepen; `documents:gerer`). Het toevoegen en lezen van het bestand van een taakfoto of een referentiedocument blijft buiten MCP (E-17, dertien binaire routes). Gewijzigd: `change_etat_tache` toegelaten voor de uitvoerder; `get_lieu` en `update_lieu` met `acces`; gebeurtenis `tache.affectation`; `en_pause`, `pauses`, `duree_travail_min` op een taak.
 
 ## 0.21.5
 

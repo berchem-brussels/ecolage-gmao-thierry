@@ -323,6 +323,8 @@ test('exploitation : backup.sh copie le dossier des pièces ; nginx accepte 11 M
   assert.match(backup, /-pieces-\*\.tar\.gz" -mtime/);
   const nginx = fs.readFileSync(path.join(racine, 'frontend', 'nginx.conf'), 'utf8');
   assert.match(nginx, /location = \/api\/demandes\/brouillon\/pieces \{[^}]*client_max_body_size 11m;/);
-  assert.equal((nginx.match(/client_max_body_size 11m;/g) || []).length, 1, 'ailleurs : 1 Mo');
+  // 0.22.0 (point 7) : le dépôt d'un document de référence a la même limite ; partout ailleurs 1 Mo.
+  assert.match(nginx, /location ~ \^\/api\/documents\/\[0-9\]\+\/fichiers\$ \{[^}]*client_max_body_size 11m;/);
+  assert.equal((nginx.match(/client_max_body_size 11m;/g) || []).length, 2, 'ailleurs : 1 Mo');
   assert.match(nginx, /location \/api\/ \{[^}]*client_max_body_size 1m;/);
 });

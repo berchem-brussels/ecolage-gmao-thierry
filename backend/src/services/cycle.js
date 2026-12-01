@@ -347,14 +347,16 @@ function executer(db, user, d, t, { motifId = null, commentaire = null, compteRe
  * passages le permet depuis l'état courant (passage du service, actif) et que la personne en a la permission ; sinon
  * rien ne change. Sans commentaire ni motif ; le journal note auto = « taches ». Rend l'état d'arrivée ou null.
  */
-function passageAuto(db, user, demandeId, vers, channel = 'api', { seulementDepuis } = {}) {
+function passageAuto(db, user, demandeId, vers, channel = 'api', { seulementDepuis, parIntervenant = false } = {}) {
   const d = db.prepare(`SELECT id, entite_id, numero, etat, demandeur_id, beneficiaire_id, priorite, categorie_id, prise_en_charge_le,
     echeance_le, date_convenue, etat_depuis, attente_suspend, service_id FROM demandes WHERE id = ?`).get(demandeId);
   if (!d || d.etat === vers || (seulementDepuis && d.etat !== seulementDepuis)) return null;
   // 0.20.0 (point 2, DV-161) : les passages « via affecter » (Qualifiée ↔ Planifiée) ne se font que par ici.
   const t = db.prepare(`SELECT ${COLONNES_TRANSITION} FROM demande_transitions WHERE de_etat = ? AND vers_etat = ? AND acteur = 'service' AND is_active = 1
     AND (via IS NULL OR via = 'affecter') AND motif_liste IS NULL AND (commentaire IS NULL OR commentaire <> 'obligatoire')`).get(d.etat, vers);
-  if (!t || !peut(user, t.permission)) return null;
+  // 0.22.0 (étape 18, point 1 ; DV-209) : l'ouvrier ou le chef d'équipe qui démarre ou termine une tâche qui lui
+  // revient fait le passage automatique sans la permission du service ; la table des passages décide toujours.
+  if (!t || (!parIntervenant && !peut(user, t.permission))) return null;
   executer(db, user, d, t, { auto: 'taches' }, channel);
   return vers;
 }

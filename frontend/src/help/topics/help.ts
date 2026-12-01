@@ -1,15 +1,18 @@
-/** Fiche d'aide du centre d'aide lui-même (gabarit 1.3.0, adaptée à la FAQ locale par entité ; 0.12.0). */
+/**
+ * Fiche d'aide du centre d'aide lui-même (gabarit 1.3.0, adaptée à la FAQ locale par entité ; 0.12.0).
+ * 0.22.0 (étape 18, point 8) : onglet « Documents de référence » (AID-01, standard 13.2, M-06).
+ */
 import type { HelpTopic } from '../types';
 
 const topic: HelpTopic = {
-  id: 'help', path: '/help', group: 'aide', titleKey: 'nav.help', roles: ['agent', 'gestionnaire', 'responsable', 'admin'],
+  id: 'help', path: '/help', group: 'aide', titleKey: 'nav.help', roles: ['agent', 'ouvrier', 'chef_equipe', 'gestionnaire', 'responsable', 'admin'],
   purpose: {
     fr: "Le mode d'emploi complet : une fiche par écran, les questions fréquentes, les nouveautés et les contacts. La fiche de l'écran où vous êtes s'ouvre aussi par le bouton {{help.button}} en haut de chaque page.",
     nl: 'De volledige handleiding: een fiche per scherm, de veelgestelde vragen, de nieuwigheden en de contacten. De fiche van het scherm waar u bent, opent ook via de knop {{help.button}} bovenaan elke pagina.',
   },
   layout: [
     { fr: '[[1]] La recherche dans toutes les fiches et toutes les questions.', nl: '[[1]] Zoeken in alle fiches en alle vragen.' },
-    { fr: '[[2]] Les onglets : {{help.guide}}, {{help.faq}}, {{help.nouveautes}} et {{help.contact}}.', nl: '[[2]] De tabbladen: {{help.guide}}, {{help.faq}}, {{help.nouveautes}} en {{help.contact}}.' },
+    { fr: '[[2]] Les onglets : {{help.guide}}, {{help.faq}}, {{help.documents}}, {{help.nouveautes}} et {{help.contact}}.', nl: '[[2]] De tabbladen: {{help.guide}}, {{help.faq}}, {{help.documents}}, {{help.nouveautes}} en {{help.contact}}.' },
     { fr: '[[3]] Les fiches, rangées comme le menu ; seules celles des écrans que vous pouvez ouvrir apparaissent.', nl: '[[3]] De fiches, gerangschikt zoals het menu; alleen die van de schermen die u kunt openen, verschijnen.' },
   ],
   overviewShot: 'help-overview',
@@ -46,6 +49,30 @@ const topic: HelpTopic = {
       result: { fr: 'La procédure dit chaque clic et ce que vous verrez à la fin.', nl: 'De procedure beschrijft elke klik en wat u op het einde ziet.' },
       errors: [{ problem: { fr: 'Rien ne correspond.', nl: 'Niets komt overeen.' }, solution: { fr: 'Essayez un autre mot, ou posez la question par {{tickets.report}}, type « Question métier ».', nl: 'Probeer een ander woord, of stel de vraag via {{tickets.report}}, soort « Functionele vraag ».' } }],
     },
+    // 0.22.0 (point 8 ; AID-01, standard 13.2) : documents de référence.
+    {
+      title: { fr: 'Trouver une procédure, un horaire ou un règlement', nl: 'Een procedure, een uurrooster of een reglement vinden' },
+      when: { fr: 'Pour lire un document utile à votre travail : consigne de sécurité, procédure, horaire, règlement, contrat.', nl: 'Om een document te lezen dat nuttig is voor uw werk: veiligheidsinstructie, procedure, uurrooster, reglement, contract.' },
+      acces: { entite: true },
+      steps: [
+        { fr: 'Ouvrez l’onglet {{help.documents}} ; tapez un mot dans {{help.search}} pour filtrer.', nl: 'Open het tabblad {{help.documents}}; typ een woord in {{help.search}} om te filteren.' },
+        { fr: 'Cliquez sur {{documents.telecharger}} ou {{documents.lien}}.', nl: 'Klik op {{documents.telecharger}} of {{documents.lien}}.' },
+      ],
+      result: { fr: 'Le fichier de votre langue s’ouvre ; s’il n’existe que dans l’autre langue, c’est indiqué à côté. Vous ne voyez que les documents que le service technique a ouverts à vos rôles.', nl: 'Het bestand in uw taal opent; als het alleen in de andere taal bestaat, staat dat ernaast. U ziet alleen de documenten die de technische dienst voor uw rollen opengesteld heeft.' },
+      shots: ['help-documents'],
+    },
+    {
+      title: { fr: 'Publier, remplacer ou retirer un document de référence', nl: 'Een referentiedocument publiceren, vervangen of intrekken' },
+      when: { fr: 'Quand une procédure change ou qu’un nouveau document doit être lu par les agents ou les ouvriers.', nl: 'Wanneer een procedure verandert of een nieuw document door de medewerkers of de arbeiders gelezen moet worden.' },
+      acces: { permission: 'documents:gerer' },
+      steps: [
+        { fr: 'Onglet {{help.documents}}, cliquez sur {{documents.ajouter}} : titres en français et en néerlandais, catégorie, rôles qui le voient, lien éventuel, puis {{common.save}}.', nl: 'Tabblad {{help.documents}}, klik op {{documents.ajouter}}: titels in het Frans en in het Nederlands, categorie, rollen die het zien, eventuele link, en daarna {{common.save}}.' },
+        { fr: 'Rouvrez-le et cliquez sur {{documents.deposer}} : choisissez la langue du fichier (PDF, JPEG ou PNG, 10 Mo au plus). Un nouveau dépôt dans la même langue remplace l’ancien, qui reste visible pour vous.', nl: 'Open het opnieuw en klik op {{documents.deposer}}: kies de taal van het bestand (PDF, JPEG of PNG, hoogstens 10 MB). Een nieuwe toevoeging in dezelfde taal vervangt de oude, die voor u zichtbaar blijft.' },
+        { fr: 'Pour le retirer, cliquez sur {{documents.retirer}} et donnez un motif. Activez {{documents.voir_retires}} pour le retrouver, puis {{documents.remettre}}.', nl: 'Om het in te trekken, klik op {{documents.retirer}} en geef een reden. Zet {{documents.voir_retires}} aan om het terug te vinden, en daarna {{documents.remettre}}.' },
+      ],
+      result: { fr: 'Le document apparaît aussitôt aux rôles choisis de votre entité. Sans rôle coché, personne d’autre ne le voit. Rien n’est supprimé.', nl: 'Het document verschijnt meteen voor de gekozen rollen van uw entiteit. Zonder aangevinkte rol ziet niemand anders het. Niets wordt verwijderd.' },
+      errors: [{ problem: { fr: 'Un document Word est refusé.', nl: 'Een Word-document wordt geweigerd.' }, solution: { fr: 'Enregistrez-le en PDF depuis Word (Fichier, Enregistrer sous, PDF) et déposez le PDF.', nl: 'Sla het op als pdf vanuit Word (Bestand, Opslaan als, PDF) en voeg de pdf toe.' } }],
+    },
     {
       title: { fr: "Imprimer le mode d'emploi", nl: 'De handleiding afdrukken' },
       when: { fr: 'Pour une formation ou une lecture sur papier.', nl: 'Voor een opleiding of om op papier te lezen.' },
@@ -75,6 +102,8 @@ const topic: HelpTopic = {
   shots: [
     // 0.18.0 (point 5) : assistant ouvert, question de suivi posée ; sans repère (fenêtre fixe, les repères sont posés dans la page).
     { id: 'help-assistant', path: '/help', assistant: true, actions: [{ clickSel: '.chatbot-widget button' }, { wait: 400 }, { fill: { sel: '.chatbot-widget input', value: 'où en est ma demande' } }, { clickSel: '.chatbot-widget .ant-space-compact .ant-btn-primary' }, { wait: 1200 }], caption: { fr: 'L’assistant et vos demandes', nl: 'De assistent en uw aanvragen' } },
+    // 0.22.0 (point 8) : onglet des documents de référence, avec un document de démonstration.
+    { id: 'help-documents', path: '/help?onglet=documents', marks: [{ sel: '.documents-reference .document-ligne' }, { sel: '.documents-reference .document-telecharger' }], caption: { fr: 'Documents de référence', nl: 'Referentiedocumenten' } },
     { id: 'help-overview', path: '/help', marks: [{ sel: '.help-search' }, { sel: '.ant-tabs-nav' }, { sel: '.help-topics' }], caption: { fr: "Mode d'emploi", nl: 'Handleiding' } }],
 };
 export default topic;

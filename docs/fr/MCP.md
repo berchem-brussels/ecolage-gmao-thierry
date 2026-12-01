@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.21.5** · Mis à jour le 26/11/2026 · Le français fait foi.
+Version de l'application : **0.22.0** · Mis à jour le 30/11/2026 · Le français fait foi.
 
 ## Accès
 
@@ -12,13 +12,24 @@ Version de l'application : **0.21.5** · Mis à jour le 26/11/2026 · Le frança
 ## Règles
 
 - Chaque outil appelle la même fonction de service que la route REST, sous l'identité et les droits de la personne, dans son entité active.
-- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Neuf routes binaires en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV (écart E-17).
+- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Treize routes binaires en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence (écart E-17).
 - Une désactivation, un retrait ou un effacement se fait en deux appels : `prepare_*` décrit l'effet et rend un jeton de cinq minutes lié à la personne, `confirm_*` exécute. Le droit d'écrire est vérifié dès `prepare_*`.
 - Descriptions en français et en néerlandais. Aucun outil de SQL libre.
 - Un module éteint (Paramètres, Modules) retire ses outils de `tools/list` et refuse leur appel (`MODULE_DISABLED`) ; module Patrimoine éteint : `create_lieu`, `update_lieu`, `deactivate_lieu`, `delete_lieu_photo`.
 - Depuis la 0.4.1, les fiches de catégorie, de priorité, de jour de l'horaire et de jour non ouvré portent `trace` (`etat`, `le`, `par`) : qui les a modifiées en dernier et quand, ou « livrée ». Le nom n'est rendu qu'aux personnes de l'entité. Aucun outil nouveau.
 - Depuis la 0.5.0, le serveur retire les espaces de début et de fin de tout texte reçu, par le MCP comme par l'API, sauf les mots de passe ; un champ obligatoire fait seulement d'espaces est refusé (`VALIDATION`), avant tout jeton de confirmation.
 - Les instructions envoyées au client demandent de commencer par `get_profile` : les données métier sont celles de l'entité active ; `select_entite` la change. Elles disent aussi que le MCP ne transporte aucun fichier, et qu'une demande se dépose par `create_demande`, le lieu proposé d'office étant `lieu_propose` dans `get_profile`, et les derniers lieux de ses demandes `lieux_recents` (0.7.5). Depuis la 0.8.0, elles disent que les pièces du brouillon partent avec la demande suivante, même déposée par `create_demande`, et qu'il faut le dire à la personne.
+
+## 0.22.0
+
+Quatorze outils nouveaux (étape 18 ; 194 outils) :
+
+- Interventions de l'ouvrier : `list_taches` (`GET /api/taches` ; `vue` = `jour`, `a_venir`, `en_retard` ou `toutes`, `ouvrier_id` ; portée : l'ouvrier ses tâches, le chef d'équipe aussi celles de ses équipes, le service toute l'entité), `get_intervention` (fiche de l'ouvrier : lieu, accès et clé, ce qui est demandé, consignes, téléphone du demandeur s'il l'a donné, pièces de la demande ; jamais le fil ni les notes internes), `pause_tache`, `reprendre_tache`, `corriger_heures_tache` (l'intervenant le jour même, `HEURES_JOUR_MEME` ensuite ; le service sans limite).
+- Photos avant et après : `list_photos_tache`, `list_photos_demande` (le demandeur et le bénéficiaire seulement si la qualification les montre), `delete_photo_tache` (deux appels : `prepare_delete_photo_tache`, `confirm_delete_photo_tache`). Le dépôt et le fichier restent hors MCP (E-17).
+- Téléphone : `set_telephone` (`PUT /api/auth/telephone`, `null` le retire).
+- Documents de référence : `list_documents` (ceux que les rôles de la personne voient ; `q`, `categorie_id`, `retires` pour qui gère), `get_document`, `create_document`, `update_document`, `deactivate_document` (deux appels ; motif ; `documents:gerer`, responsable). Le dépôt et le téléchargement d'un fichier restent hors MCP (E-17).
+
+Outils changés : `change_etat_tache` est permis à l'intervenant (démarrer, terminer ; passages automatiques de la demande faits pour lui, « pour » au journal quand le chef d'équipe agit pour un ouvrier) ; `get_tache` et `list_taches_demande` rendent `en_pause`, `pauses` et `duree_travail_min` ; `get_lieu` et `update_lieu` portent `acces` (accès et clé, 500 caractères, rendu seulement à qui gère les lieux ou lit les demandes de l'entité) ; `list_evenements_notification` rend l'événement `tache.affectation` (variantes `defaut`, `modifiee`, `retiree`, `annulee`) ; `get_role` et `list_roles` : permission `documents:gerer` au responsable, `demandes:entite` au lecteur.
 
 ## 0.21.5
 

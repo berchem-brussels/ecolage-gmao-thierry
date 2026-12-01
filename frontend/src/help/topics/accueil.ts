@@ -1,8 +1,11 @@
-/** Fiche d'aide de l'accueil (ERG-03, ROL-03 ; 0.12.0), avec le profil : lieu de travail, mot de passe, entité active. */
+/**
+ * Fiche d'aide de l'accueil (ERG-03, ROL-03 ; 0.12.0), avec le profil : lieu de travail, mot de passe, entité active.
+ * 0.22.0 (étape 18, point 8) : accueil de l'ouvrier et du chef d'équipe (OUV-01), « Mon téléphone » (OUV-02, DV-210).
+ */
 import type { HelpTopic } from '../types';
 
 const topic: HelpTopic = {
-  id: 'accueil', path: '/', group: 'demandeur', titleKey: 'nav.home', roles: ['agent', 'gestionnaire', 'responsable', 'admin'],
+  id: 'accueil', path: '/', group: 'demandeur', titleKey: 'nav.home', roles: ['agent', 'ouvrier', 'chef_equipe', 'gestionnaire', 'responsable', 'admin'],
   purpose: {
     fr: "L'accueil mène en un clic à ce que vous faites le plus : {{nav.demande.nouvelle}} et {{nav.demandes}}, puis vos demandes en cours. Le service technique y voit en plus son tableau de bord. En bas : l'entité pour laquelle vous travaillez et vos rôles.",
     nl: 'De startpagina brengt u met één klik naar wat u het vaakst doet: {{nav.demande.nouvelle}} en {{nav.demandes}}, daarna uw lopende aanvragen. De technische dienst ziet er ook zijn dashboard. Onderaan: de entiteit waarvoor u werkt en uw rollen.',
@@ -27,6 +30,28 @@ const topic: HelpTopic = {
       errors: [{ problem: { fr: '{{recherche.vide}}', nl: '{{recherche.vide}}' }, solution: { fr: 'Vérifiez l’entité active en haut de l’écran : la recherche ne porte que sur elle.', nl: 'Controleer de actieve entiteit bovenaan het scherm: het zoeken gebeurt alleen daarin.' } }],
       acces: { entite: true },
       shots: ['accueil-recherche'],
+    },
+    // 0.22.0 (point 8 ; OUV-01) : accueil de l'ouvrier et du chef d'équipe.
+    {
+      title: { fr: 'Voir ma journée depuis l’accueil', nl: 'Mijn dag bekijken vanaf de startpagina' },
+      when: { fr: 'Pour l’ouvrier et le chef d’équipe, en ouvrant l’application.', nl: 'Voor de arbeider en de ploegbaas, bij het openen van de toepassing.' },
+      acces: { permission: 'interventions:realiser', module: 'demandes' },
+      steps: [
+        { fr: 'Le premier gros bouton, {{nav.journee}}, donne entre parenthèses le nombre de tâches du jour.', nl: 'De eerste grote knop, {{nav.journee}}, geeft tussen haakjes het aantal taken van de dag.' },
+        { fr: 'Le cadre {{home.journee}} montre les trois premières : touchez-en une pour ouvrir sa fiche, ou {{home.journee.tout}}.', nl: 'Het kader {{home.journee}} toont de eerste drie: tik op een ervan om haar fiche te openen, of op {{home.journee.tout}}.' },
+        { fr: 'Un bandeau rouge signale les tâches en retard : touchez-le pour les voir.', nl: 'Een rode balk meldt de achterstallige taken: tik erop om ze te zien.' },
+      ],
+      result: { fr: 'Vous arrivez sur {{nav.journee}}, à la tâche choisie ou à l’onglet {{journee.vue.en_retard}}.', nl: 'U komt op {{nav.journee}}, bij de gekozen taak of bij het tabblad {{journee.vue.en_retard}}.' },
+    },
+    // 0.22.0 (point 8 ; OUV-02, DV-210) : téléphone professionnel facultatif.
+    {
+      title: { fr: 'Donner mon numéro de téléphone professionnel', nl: 'Mijn professioneel telefoonnummer opgeven' },
+      when: { fr: 'Pour que l’ouvrier qui vient pour une de vos demandes puisse vous appeler. C’est facultatif.', nl: 'Opdat de arbeider die voor een van uw aanvragen komt, u kan bellen. Het is facultatief.' },
+      steps: [
+        { fr: 'Cliquez sur votre nom en haut à droite, puis sur {{profil.telephone.title}}.', nl: 'Klik op uw naam rechtsboven en dan op {{profil.telephone.title}}.' },
+        { fr: 'Encodez {{profil.telephone.champ}}, puis {{common.save}}.', nl: 'Vul {{profil.telephone.champ}} in en daarna {{common.save}}.' },
+      ],
+      result: { fr: 'Le numéro apparaît sur la fiche d’intervention de l’ouvrier, qui vous appelle en un appui, et au service technique. {{profil.telephone.effacer}} le retire à tout moment. Il n’est jamais demandé dans le formulaire.', nl: 'Het nummer verschijnt op de interventiefiche van de arbeider, die u met één tik belt, en bij de technische dienst. {{profil.telephone.effacer}} verwijdert het op elk moment. Het wordt nooit in het formulier gevraagd.' },
     },
     {
       title: { fr: 'Choisir son lieu de travail habituel', nl: 'Zijn gewone werkplek kiezen' },

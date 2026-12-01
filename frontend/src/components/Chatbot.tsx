@@ -28,6 +28,8 @@ export const ACCES_ECRANS: [string, Acces][] = [
   ['/demandes-entite', { permission: 'demandes:entite', module: 'demandes' }],
   ['/demandes/encoder', { permission: 'demandes:traiter', module: 'demandes' }],
   ['/demandes', { entite: true, module: 'demandes' }],
+  // 0.22.0 (point 8) : « Ma journée » de l'ouvrier et du chef d'équipe.
+  ['/ma-journee', { permission: 'interventions:realiser', module: 'demandes' }],
   ['/a-valider', { permission: 'demandes:valider', module: 'demandes' }],
   ['/patrimoine', { permission: 'lieux:lire', module: 'patrimoine' }],
   ['/referentiel', { permission: 'categories:gerer' }],
@@ -43,7 +45,7 @@ export function accesEcran(route: string): Acces | undefined {
   return ACCES_ECRANS.filter(([p]) => chemin === p || chemin.startsWith(`${p}/`)).sort((a, b) => b[0].length - a[0].length)[0]?.[1];
 }
 
-const sansAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const sansAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Numéro de demande cité (« AC-DI-2026-00012 ») ou nombre de 3 chiffres et plus (« 00012 », « 12345 »). */
 export function numeroCite(q: string): string | null {
   const complet = /\b[a-z]{2,6}-[a-z]{2}-\d{4}-\d{1,6}\b/i.exec(q);

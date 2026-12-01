@@ -2,6 +2,10 @@
 
 De Franse tekst (`docs/fr/SECURITE.md`) is rechtsgeldig en bevat het volledige rooster per versie.
 
+## 0.22.0 (30/11/2026)
+
+Stap 18: scherm van de arbeider (« Mijn dag », interventiefiche, uren, foto's voor en na), berichten aan de arbeider, toegang en sleutel, telefoon van het profiel, referentiedocumenten. Scheiding tussen entiteiten getest voor taken, foto's en documenten; de arbeider ziet enkel zijn taken (de ploegbaas ook die van zijn ploegen); geen geolocatie (`Permissions-Policy: geolocation=()`), geen rangschikking of totaal van de uren; nooit in het logboek: telefoonnummer, tekst van de toegang, fotobestand, beschrijving, link en bestandsnaam van een document. Twaalf beschermingen één voor één weggenomen: telkens faalt minstens één test (één overlevende, test versterkt). Twee fouten gevonden en verbeterd: « 0 » onder « Pauze » (schermafbeelding) en het tabblad « Achterstallig » met zijn teller afgesneden op 320 px (`mobile:check`; nu « Te laat »). Veertien MCP-tools (194).
+
 ## 0.21.5 (26/11/2026)
 
 Feedback van de gebruikerstest van 26/11/2026 en van de test van 0.21.4. Een voorgestelde plaats moet bevestigd worden voor het verzenden; de rode rand van een geweigerde datum blijft staan; de laatste activiteit telt nooit een interne nota; de aanvragen in de buurt worden zonder naam van de aanvrager gegeven; de kop past in de breedte van 768 tot 1280 px; `ci.yml` krijgt enkel leesrecht op de code. Geen nieuwe afhankelijkheid. Bewijzen van falen: zie de Franse tekst.
