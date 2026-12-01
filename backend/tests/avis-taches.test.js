@@ -64,7 +64,8 @@ test('tâche confiée : cloche et courriel à l’ouvrier, lien vers sa fiche d�
   const c = courriels(o1.id, d.id);
   assert.equal(c.length, 1);
   assert.equal(c[0].sujet, `Tâche confiée : demande ${d.numero}`);
-  assert.match(c[0].corps, new RegExp(`Date prévue : ${fr(jour(2)).replace(/\//g, '\\/')} à 08:30`));
+  // 0.22.0 : comparaison de texte, sans expression régulière (alerte CodeQL « Incomplete string escaping »).
+  assert.ok(c[0].corps.includes(`Date prévue : ${fr(jour(2))} à 08:30`), c[0].corps);
   assert.match(c[0].corps, new RegExp(`https://gmao\\.exemple\\.test/ma-journee\\?tache=${t.id}`));
   for (const interdit of ['néon', 'Échelle', 'Couper']) assert.ok(!`${c[0].sujet} ${c[0].corps}`.includes(interdit), interdit);
   assert.equal(notifs(resp.id, d.id).length + courriels(resp.id, d.id).length, 0, 'pas d’avis de sa propre action');
