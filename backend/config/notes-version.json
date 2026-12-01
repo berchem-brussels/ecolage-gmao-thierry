@@ -2,6 +2,27 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.22.1",
+      "date": "2026-12-01",
+      "lignes": [
+        {
+          "public": "tous",
+          "fr": "La visite guidée attend qu'une fiche ou une fenêtre ouverte soit refermée avant de s'afficher.",
+          "nl": "De rondleiding wacht tot een geopende fiche of een geopend venster gesloten is voordat ze verschijnt."
+        },
+        {
+          "public": "interventions:realiser",
+          "fr": "Sur la fiche d'intervention, les consignes du service s'affichent, au-dessus de celles de la tâche.",
+          "nl": "Op de interventiefiche verschijnen de instructies van de dienst, boven die van de taak."
+        },
+        {
+          "public": "demandes:traiter",
+          "fr": "Les consignes à l'ouvrier écrites à la qualification s'affichent maintenant sur sa fiche d'intervention.",
+          "nl": "De instructies voor de arbeider die bij de kwalificatie worden geschreven, verschijnen nu op zijn interventiefiche."
+        }
+      ]
+    },
+    {
       "version": "0.22.0",
       "date": "2026-11-30",
       "lignes": [

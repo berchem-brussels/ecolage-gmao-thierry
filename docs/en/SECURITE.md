@@ -2,6 +2,10 @@
 
 The French text (`docs/fr/SECURITE.md`) prevails and holds the full grid per version.
 
+## 0.22.1 (01/12/2026)
+
+Fix after the 0.22.0 acceptance test: the instructions written at qualification are shown on the work sheet (the server already returned them); help text for a document's roles clarified; the guided tour waits until a sheet or window is closed; CodeQL alert in a test fixed. No new route, data, permission or dependency. Full grid: French text.
+
 ## 0.22.0 (30/11/2026)
 
 Step 18: worker's screen (« My day », intervention sheet, times, before and after photos), notices to the worker, access and key, phone of the profile, reference documents. Separation between entities tested for tasks, photos and documents; the worker sees only his tasks (the team leader also his teams'); no geolocation (`Permissions-Policy: geolocation=()`), no ranking or total of hours; never in the audit log: phone number, access text, photo file, description, link and file name of a document. Twelve protections removed one at a time: each time at least one test fails (one survivor, test strengthened). Two defects found and fixed: « 0 » under « Pause » (screenshot) and the Dutch « Achterstallig » tab with its counter cut at 320 px (`mobile:check`; now « Te laat »). Fourteen MCP tools (194).

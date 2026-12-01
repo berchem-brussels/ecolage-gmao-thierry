@@ -1,6 +1,18 @@
 # Journal des versions
 
-Version de l'application : **0.22.0** · Mis à jour le 30/11/2026
+Version de l'application : **0.22.1** · Mis à jour le 01/12/2026
+
+## 0.22.1 (01/12/2026)
+
+Correctif de la recette de la 0.22.0 sur NIXUS (DV-213). Aucune migration, aucune dépendance, aucune permission, aucun réglage, aucun outil MCP nouveau
+
+- D1 : la fiche d'intervention montre « Consignes du service » (consignes de la qualification, déjà rendues par `GET /api/taches/:id/intervention`), puis « Consignes pour cette tâche » (`MaJourneePage.tsx`, clés `journee.consignes.demande` et `journee.consignes.tache`).
+- R1 : texte d'aide des rôles d'un document de référence reformulé (« Si aucun rôle n'est coché, … »).
+- Visite guidée : ouverture automatique en attente tant qu'une fenêtre ou un volet d'Ant Design est ouvert ; interrompue sans être notée vue si l'un s'ouvre pendant la visite, puis relancée (`VisiteGuidee.tsx`, `fenetreOuverte`).
+- Test `avis-taches.test.js` sans expression régulière construite (alerte CodeQL « Incomplete string escaping » de la demande de fusion de la 0.22.0, corrigée avant sa fusion).
+- Note de version 0.22.1 : trois lignes (tous, ouvrier, service technique) ; `notes-version.test.js` aligné et test de la note.
+- Aide « Ma journée », `docs/fonctionnel/interventions.md`, `docs/*/SECURITE.md` (section 0.22.1).
+- Tests : serveur 777, interface 451 (+1).
 
 ## 0.22.0 (30/11/2026)
 

@@ -2,6 +2,10 @@
 
 De Franse tekst (`docs/fr/SECURITE.md`) is rechtsgeldig en bevat het volledige rooster per versie.
 
+## 0.22.1 (01/12/2026)
+
+Correctie na de acceptatietest van 0.22.0: de instructies van de kwalificatie verschijnen op de interventiefiche (de server gaf ze al door); hulptekst bij de rollen van een document verduidelijkt; de rondleiding wacht tot een fiche of venster gesloten is; CodeQL-melding in een test verholpen. Geen nieuwe route, gegevens, rechten of afhankelijkheden. Volledig rooster: Franse tekst.
+
 ## 0.22.0 (30/11/2026)
 
 Stap 18: scherm van de arbeider (« Mijn dag », interventiefiche, uren, foto's voor en na), berichten aan de arbeider, toegang en sleutel, telefoon van het profiel, referentiedocumenten. Scheiding tussen entiteiten getest voor taken, foto's en documenten; de arbeider ziet enkel zijn taken (de ploegbaas ook die van zijn ploegen); geen geolocatie (`Permissions-Policy: geolocation=()`), geen rangschikking of totaal van de uren; nooit in het logboek: telefoonnummer, tekst van de toegang, fotobestand, beschrijving, link en bestandsnaam van een document. Twaalf beschermingen één voor één weggenomen: telkens faalt minstens één test (één overlevende, test versterkt). Twee fouten gevonden en verbeterd: « 0 » onder « Pauze » (schermafbeelding) en het tabblad « Achterstallig » met zijn teller afgesneden op 320 px (`mobile:check`; nu « Te laat »). Veertien MCP-tools (194).

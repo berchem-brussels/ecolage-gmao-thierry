@@ -20,6 +20,9 @@
  *   - 0.22.0 (étape 18, point 8) : profil « ouvrier » (permission interventions:realiser : « Ma journée ») ; l'étape
  *     « service technique » demande demandes:traiter : le Lecteur (demandes:entite sans traiter, M-17) reçoit sa propre
  *     étape, en lecture seule, au lieu de celle qui lui promettait la qualification et l'encodage.
+ *   - 0.22.1 (remarque de la recette de la 0.22.0) : la bulle se posait par-dessus la fiche d'intervention ouverte par
+ *     le lien d'un avis. L'ouverture automatique attend qu'aucune fenêtre ni aucun volet ne soit ouvert ; si une fenêtre
+ *     ou un volet s'ouvre pendant la visite, elle se ferme sans être notée vue et revient quand tout est refermé.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Tour } from 'antd';
@@ -42,6 +45,10 @@ const ecrire = (k: string, v: string) => { try { window.localStorage.setItem(k, 
 export const ouvrirVisite = () => window.dispatchEvent(new Event('app-visite'));
 /** Envoyé par AppLayout à l'ouverture du menu sur téléphone : la visite se ferme (0.20.0, DV-159). */
 export const EVENEMENT_MENU = 'app-menu-ouvert';
+/** 0.22.1 : une fenêtre (Modal) ou un volet (Drawer) d'Ant Design est-il ouvert ? */
+export const fenetreOuverte = () => !!document.querySelector('.ant-drawer-open')
+  || Array.from(document.querySelectorAll<HTMLElement>('.ant-modal-wrap')).some((e) => e.style.display !== 'none');
+const ATTENTE_MS = 600;
 
 export default function VisiteGuidee() {
   const { t } = useI18n();
@@ -50,6 +57,8 @@ export default function VisiteGuidee() {
   const [ouverte, setOuverte] = useState(false);
   const [etapes, setEtapes] = useState<TourProps['steps']>([]);
   const [courante, setCourante] = useState(0);
+  // 0.22.1 : la visite interrompue par une fenêtre relance l'attente de l'ouverture automatique.
+  const [relance, setRelance] = useState(0);
 
   const profils = useMemo<Profil[]>(() => {
     const can = (p: string) => hasPermission(catalogue, roles || [], p);
@@ -106,11 +115,16 @@ export default function VisiteGuidee() {
   // Première ouverture : rôles connus (catalogue chargé), aucune autre fenêtre imposée ouverte.
   const pret = !!user && !!entite && catalogue.length > 0 && user.must_change_password !== 1 && !(user.nouveautes?.length);
   const cle = user ? cleVue(user.id as number, profils) : '';
+  // 0.22.1 : pas tant qu'une fenêtre ou un volet est ouvert (fiche d'intervention ouverte par le lien d'un avis).
   useEffect(() => {
     if (!pret || lire(CLE_AUTO) === '0' || lire(cle)) return undefined;
-    const id = window.setTimeout(ouvrir, 600); // l'en-tête est affiché
-    return () => window.clearTimeout(id);
-  }, [pret, cle, ouvrir]);
+    const id = window.setInterval(() => { // l'en-tête est affiché
+      if (fenetreOuverte()) return;
+      window.clearInterval(id);
+      ouvrir();
+    }, ATTENTE_MS);
+    return () => window.clearInterval(id);
+  }, [pret, cle, ouvrir, relance]);
 
   const fermer = useCallback(() => { setOuverte(false); if (cle) ecrire(cle, new Date().toISOString()); }, [cle]);
 
@@ -120,6 +134,18 @@ export default function VisiteGuidee() {
     window.addEventListener(EVENEMENT_MENU, fermer);
     return () => window.removeEventListener(EVENEMENT_MENU, fermer);
   }, [ouverte, fermer]);
+
+  // 0.22.1 : une fenêtre ou un volet qui s'ouvre pendant la visite l'interrompt, sans la noter vue.
+  useEffect(() => {
+    if (!ouverte) return undefined;
+    const deja = fenetreOuverte();
+    const id = window.setInterval(() => {
+      if (deja || !fenetreOuverte()) return;
+      setOuverte(false);
+      setRelance((n) => n + 1);
+    }, 300);
+    return () => window.clearInterval(id);
+  }, [ouverte]);
   return (
     <Tour open={ouverte} steps={etapes} current={courante} onChange={setCourante} onClose={fermer} onFinish={fermer}
       rootClassName="visite-guidee" scrollIntoViewOptions={false} mask={false}

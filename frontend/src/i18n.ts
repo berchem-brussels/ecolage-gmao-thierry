@@ -63,7 +63,8 @@ export const translations: Record<string, Record<Lang, string>> = {
   'documents.champ.lien': { fr: 'Lien (facultatif)', nl: 'Link (facultatief)' },
   'documents.lien.https': { fr: 'Le lien doit commencer par https://.', nl: 'De link moet met https:// beginnen.' },
   'documents.champ.roles': { fr: 'Qui voit ce document', nl: 'Wie ziet dit document' },
-  'documents.roles.aide': { fr: 'Aucun rôle coché : personne ne le voit encore, sauf qui gère les documents.', nl: 'Geen rol aangevinkt: nog niemand ziet het, behalve wie de documenten beheert.' },
+  // 0.22.1 (remarque R1 de la recette de la 0.22.0) : texte d'aide fixe, qui se lisait comme une alerte.
+  'documents.roles.aide': { fr: 'Si aucun rôle n’est coché, personne ne le voit encore, sauf qui gère les documents.', nl: 'Als geen enkele rol is aangevinkt, ziet nog niemand het, behalve wie de documenten beheert.' },
   'documents.fichiers': { fr: 'Fichiers', nl: 'Bestanden' },
   'documents.langue': { fr: 'Langue du fichier', nl: 'Taal van het bestand' },
   'documents.langue.fr': { fr: 'Français', nl: 'Frans' },
@@ -660,6 +661,9 @@ export const translations: Record<string, Record<Lang, string>> = {
   'journee.fiche': { fr: 'Intervention', nl: 'Interventie' },
   'journee.fiche_introuvable': { fr: "Cette tâche n'est plus pour vous ou n'existe plus.", nl: 'Deze taak is niet meer voor u of bestaat niet meer.' },
   'journee.acces': { fr: 'Accès et clé', nl: 'Toegang en sleutel' },
+  // 0.22.1 (D1 de la recette de la 0.22.0) : consignes de la qualification et consignes propres à la tâche, distinguées.
+  'journee.consignes.demande': { fr: 'Consignes du service', nl: 'Instructies van de dienst' },
+  'journee.consignes.tache': { fr: 'Consignes pour cette tâche', nl: 'Instructies voor deze taak' },
   'journee.beneficiaire': { fr: 'Pour le compte de', nl: 'Namens' },
   // 0.22.0 (étape 18, point 5 ; OUV-02, OUV-03) : boutons et heures de la fiche d'intervention.
   'journee.demarrer': { fr: 'Démarrer', nl: 'Starten' },

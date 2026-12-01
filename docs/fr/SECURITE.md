@@ -2,6 +2,23 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.22.1 (01/12/2026)
+
+Correctif de la recette de la 0.22.0 sur NIXUS (01/12/2026) : D1, les consignes écrites à la qualification, rendues par le serveur, n'étaient pas montrées sur la fiche d'intervention ; R1, texte d'aide des rôles d'un document qui se lisait comme une alerte ; visite guidée posée par-dessus une fiche ouverte par le lien d'un avis ; alerte CodeQL « Incomplete string escaping » de la demande de fusion de la 0.22.0, dans un test, corrigée avant la fusion. Aucune route, aucune donnée, aucune permission, aucune dépendance nouvelle. Environnement : bac à sable de Claude, Node 20.20.2.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Données personnelles | Fiche d'intervention : consignes de la qualification montrées à l'intervenant seulement (déjà rendues par `GET /api/taches/:id/intervention` depuis la 0.22.0, rien de nouveau côté serveur) ; jamais au demandeur | Conforme (`pages.test.tsx`) |
+| Requêtes | Test `avis-taches.test.js` : expression régulière construite à partir d'une date remplacée par une comparaison de texte (CodeQL `js/incomplete-sanitization`) | Conforme (constaté sur GitHub après le second commit : à confirmer à la prochaine demande de fusion) |
+| Interface | Visite guidée : ni ouverture automatique ni maintien pendant une fenêtre ou un volet ouvert | Conforme (`pages.test.tsx`) |
+| Secrets, dépendances | Aucune dépendance nouvelle | Conforme |
+
+### Preuve d'échec des nouveaux tests
+
+- D1 : sans la ligne « Consignes du service » de `MaJourneePage.tsx`, le test nouveau échoue.
+- Visite guidée : avec `VisiteGuidee.tsx` de la 0.22.0, le test nouveau échoue (la bulle s'ouvre volet ouvert).
+- CodeQL : avec une heure fausse (08:31), le test réécrit échoue.
+
 ## 0.22.0 (30/11/2026)
 
 Étape 18 : interface de l'ouvrier (« Ma journée », fiche d'intervention, démarrer, pause, terminer, heures, photos avant et après), avis à l'ouvrier, accès et clé d'un lieu, téléphone du profil, documents de référence de l'aide ; retours R4 et R5 du test orienté utilisateur ; lecture des demandes par le lecteur. Environnement : bac à sable de Claude, Node 20.20.2 ; captures et contrôle des téléphones sur une copie locale à base de démonstration.

@@ -291,7 +291,9 @@ function FicheIntervention({ f, onChange }: { f: Intervention; onChange: () => v
           {(lang === 'nl' ? d.categorie_libelle_nl || d.categorie_libelle_fr : d.categorie_libelle_fr) || ''}
           <div style={{ whiteSpace: 'pre-wrap' }}>{d.description}</div>
         </Descriptions.Item>
-        {x.consignes && <Descriptions.Item label={t('tache.consignes')}><span style={{ whiteSpace: 'pre-wrap' }}>{x.consignes}</span></Descriptions.Item>}
+        {/* 0.22.1 (D1) : les consignes écrites à la qualification, rendues par le serveur, n'étaient pas montrées. */}
+        {d.consignes && <Descriptions.Item label={t('journee.consignes.demande')}><span style={{ whiteSpace: 'pre-wrap' }}>{d.consignes}</span></Descriptions.Item>}
+        {x.consignes && <Descriptions.Item label={t('journee.consignes.tache')}><span style={{ whiteSpace: 'pre-wrap' }}>{x.consignes}</span></Descriptions.Item>}
         {x.date_prevue && <Descriptions.Item label={t('tache.date')}>{dayjs(x.date_prevue).locale(lang).format('dddd D MMMM YYYY')}{x.heure_debut ? ` ${t('tache.a')} ${x.heure_debut.slice(0, 5)}` : ''}</Descriptions.Item>}
         {d.demandeur && <Descriptions.Item label={t('demande.champ.demandeur')}><div>{nom(d.demandeur)}</div>{tel(d.demandeur.telephone)}</Descriptions.Item>}
         {d.beneficiaire && <Descriptions.Item label={t('journee.beneficiaire')}><div>{d.beneficiaire.texte || nom(d.beneficiaire)}</div>{tel(d.beneficiaire.telephone)}</Descriptions.Item>}
