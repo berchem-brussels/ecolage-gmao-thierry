@@ -104,6 +104,20 @@ const MESSAGES = {
   PHOTOS_PLAFOND: { fr: 'Nombre maximal de photos atteint pour cette tâche.', nl: "Maximaal aantal foto's voor deze taak bereikt." },
   PHOTOS_JOUR_MEME: { fr: "Vous ajoutez ou retirez des photos d'une tâche terminée le jour même ; ensuite, demandez au gestionnaire.", nl: "U voegt foto's van een beëindigde taak toe of verwijdert ze op dezelfde dag; daarna vraagt u het aan de beheerder." },
   HEURES_JOUR_MEME: { fr: 'Vous corrigez vos heures le jour même ; ensuite, demandez au gestionnaire.', nl: 'U corrigeert uw uren op dezelfde dag; daarna vraagt u het aan de beheerder.' },
+  // 0.23.0 (étape 19, point 1 ; OUV-04, CLO-01) : compte rendu de la tâche.
+  COMPTE_RENDU_JOUR_MEME: { fr: 'Vous écrivez le compte rendu le jour même ; ensuite, demandez au gestionnaire.', nl: 'U schrijft het verslag op dezelfde dag; daarna vraagt u het aan de beheerder.' },
+  COMPTE_RENDU_FIGE: { fr: 'La demande est fermée : son compte rendu ne change plus.', nl: 'De aanvraag is afgesloten: het verslag verandert niet meer.' },
+  // 0.23.0 (étape 19, point 2 ; OUV-05) : mise en attente d'une tâche.
+  TACHE_EN_ATTENTE: { fr: 'Cette tâche est en attente : reprenez-la d’abord (« Reprendre le travail »).', nl: 'Deze taak staat in wacht: hervat ze eerst (« Het werk hervatten »).' },
+  TACHE_DEJA_EN_ATTENTE: { fr: 'Cette tâche est déjà en attente.', nl: 'Deze taak staat al in wacht.' },
+  TACHE_PAS_EN_ATTENTE: { fr: 'Cette tâche n’est pas en attente.', nl: 'Deze taak staat niet in wacht.' },
+  // 0.23.0 (étape 19, point 3 ; OUV-10) : répartition par le chef d'équipe.
+  AFFECTATION_REQUISE: { fr: 'Confiez la tâche à un membre de votre équipe ou à votre équipe.', nl: 'Vertrouw de taak toe aan een lid van uw ploeg of aan uw ploeg.' },
+  SIGNATURE_REQUISE: { fr: 'Cette catégorie exige la signature du responsable du local avant de terminer.', nl: 'Deze categorie vereist de handtekening van de verantwoordelijke van het lokaal vóór het afronden.' },
+  SIGNATURE_FIGEE: { fr: 'La tâche est terminée : sa signature ne change plus.', nl: 'De taak is afgerond: haar handtekening verandert niet meer.' },
+  OUVRIER_HORS_EQUIPE: { fr: 'Cette personne n’est pas membre de vos équipes.', nl: 'Deze persoon is geen lid van uw ploegen.' },
+  ATTENTE_IMPOSSIBLE: { fr: 'Dans cet état, la demande ne peut pas passer en attente.', nl: 'In deze status kan de aanvraag niet in wacht gaan.' },
+  TACHE_COMPTE_RENDU_INUTILE: { fr: 'Le compte rendu ne part qu\'avec « Terminer ».', nl: 'Het verslag gaat enkel mee met « Beëindigen ».' },
   TACHE_HEURE_FUTURE: { fr: 'L’heure de début et l’heure de fin ne peuvent pas être dans le futur.', nl: 'Het beginuur en het einduur mogen niet in de toekomst liggen.' },
   AFFECTATION_DOUBLE: { fr: 'Confiez la tâche soit à une équipe, soit à des ouvriers, pas aux deux.', nl: 'Wijs de taak toe aan een ploeg of aan arbeiders, niet aan beide.' },
   OUVRIER_INVALIDE: { fr: 'Cette personne ne peut pas recevoir la tâche : elle doit avoir le rôle « Ouvrier » ou « Chef d’équipe » dans l’entité.', nl: 'Deze persoon kan de taak niet krijgen: ze moet de rol « Arbeider » of « Ploegbaas » hebben in de entiteit.' },

@@ -41,7 +41,7 @@ export interface TacheP {
   lieu_code: string | null; lieu_nom_fr: string | null; lieu_nom_nl: string | null; priorite?: string | null;
 }
 
-interface Planning { du: string; au: string; aujourdhui: string; jours: Jour[]; ouvriers: OuvrierP[]; equipes: EquipeP[]; taches: TacheP[]; non_planifiees?: TacheP[] }
+interface Planning { du: string; au: string; aujourdhui: string; jours: Jour[]; ouvriers: OuvrierP[]; equipes: EquipeP[]; taches: TacheP[]; non_planifiees?: TacheP[]; repartissables?: number[] | null }
 /** Ligne du planning : un ouvrier, une équipe, ou une ligne de reprise (sans affectation, hors équipe). */
 type Ligne = { cle: string; type: 'ouvrier' | 'equipe' | 'aucun' | 'hors_equipe' | 'non_planifiee'; id: number | null; nom: string; jours?: Record<string, JourCase> };
 /** Point de départ d'une tâche non planifiée. */
@@ -57,7 +57,9 @@ export default function PlanningPage() {
   const verifierSaisie = useSaisieRetenue();
   const { roles } = useAuth();
   const catalogue = useRoles();
-  const peutDeplacer = hasPermission(catalogue, roles, 'demandes:traiter');
+  // 0.23.0 (étape 19, point 3 ; OUV-10) : le chef d'équipe déplace les tâches de ses équipes (repartissables du serveur).
+  const service = hasPermission(catalogue, roles, 'demandes:traiter');
+  const peutDeplacer = service || hasPermission(catalogue, roles, 'equipes:diriger');
   const voitDemandes = hasPermission(catalogue, roles, 'demandes:entite');
   const mobile = Grid.useBreakpoint().md === false;
   // Couleurs du thème (clair ou sombre), jamais écrites en dur.
@@ -139,6 +141,8 @@ export default function PlanningPage() {
     message.warning({ content: texteConflits(liste, t, lang, data?.equipes), duration: 8 });
   };
 
+  /** 0.23.0 (point 3) : le service déplace toutes les tâches ; le chef d'équipe, celles de ses équipes. */
+  const deplacable = (id: number) => service || (data?.repartissables ?? []).includes(id);
   const deplacer = async (x: TacheP, depuis: Ligne, vers: Ligne, date: string) => {
     const { corps, refus } = corpsDeplacement(x, depuis, vers, date);
     if (refus) { message.warning(refus); return false; }
@@ -183,9 +187,9 @@ export default function PlanningPage() {
     const np = l.type === 'non_planifiee';
     const lieu = (lang === 'nl' ? x.lieu_nom_nl : x.lieu_nom_fr) || x.lieu_code;
     return (
-      <div key={`${x.id}-${l.cle}`} className="planning-tache" data-tache={x.id} draggable={peutDeplacer && !mobile && x.etat !== 'terminee'}
+      <div key={`${x.id}-${l.cle}`} className="planning-tache" data-tache={x.id} draggable={deplacable(x.id) && !mobile && x.etat !== 'terminee'}
         onDragStart={(e) => { e.dataTransfer.setData('text/plain', JSON.stringify({ tache: x.id, depuis: l.cle })); e.dataTransfer.effectAllowed = 'move'; }}
-        style={{ border: `1px solid ${token.colorBorder}`, borderRadius: 6, padding: '4px 6px', marginBottom: 4, background: token.colorBgContainer, fontSize: 13, overflowWrap: 'anywhere', cursor: peutDeplacer && !mobile ? 'grab' : 'default' }}>
+        style={{ border: `1px solid ${token.colorBorder}`, borderRadius: 6, padding: '4px 6px', marginBottom: 4, background: token.colorBgContainer, fontSize: 13, overflowWrap: 'anywhere', cursor: deplacable(x.id) && !mobile ? 'grab' : 'default' }}>
         <div>
           {voitDemandes ? <Link to={`/demandes-entite?demande=${x.demande_id}`}>{`${x.numero} · ${x.rang}`}</Link> : <Typography.Text strong>{`${x.numero} · ${x.rang}`}</Typography.Text>}
         </div>
@@ -197,7 +201,7 @@ export default function PlanningPage() {
           {np && x.priorite && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{x.priorite}</Tag>}
           <Tag color={COULEUR[x.etat]} style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t(`tache.etat.${x.etat}`)}</Tag>
           {via && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t('planning.via_equipe')}</Tag>}
-          {peutDeplacer && x.etat !== 'terminee' && (np ? (
+          {deplacable(x.id) && x.etat !== 'terminee' && (np ? (
             <Button size="small" type="text" className="planning-action" style={{ maxWidth: '100%', height: 'auto', whiteSpace: 'normal', overflowWrap: 'normal', paddingInline: 0, fontSize: 13 }} icon={<CalendarOutlined />} onClick={() => ouvrirPlanifier(x)} aria-label={`${t('planning.planifier')} ${x.numero} · ${x.rang}`}>
               {t('planning.planifier')}
             </Button>
@@ -226,7 +230,7 @@ export default function PlanningPage() {
             const { tache, depuis } = JSON.parse(e.dataTransfer.getData('text/plain')) as { tache: number; depuis: string };
             const x = data?.taches.find((y) => y.id === tache) || data?.non_planifiees?.find((y) => y.id === tache);
             const de = depuis === 'np' ? NON_PLANIFIEE : lignes.find((y) => y.cle === depuis);
-            if (x && de) deplacer(x, de, l, j.date);
+            if (x && de && deplacable(x.id)) deplacer(x, de, l, j.date);
           } catch { /* glisser venu d'ailleurs : ignoré */ }
         } : undefined}
         style={{ minHeight: 64, padding: 4, borderInlineStart: `1px solid ${token.colorBorderSecondary}`, borderBlockStart: `1px solid ${token.colorBorderSecondary}`, minWidth: 0,

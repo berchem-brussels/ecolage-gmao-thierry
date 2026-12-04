@@ -590,7 +590,7 @@ describe('écrans', () => {
     expect(screen.queryByRole('radio', { name: 'Comme le domaine' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Outil' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: /Nouvelle nature/ }));
-    expect(await screen.findAllByRole('radio', { name: 'Comme le domaine' })).toHaveLength(2);
+    expect(await screen.findAllByRole('radio', { name: 'Comme le domaine' })).toHaveLength(3);
   }, 30000);
 
   it('catégories (0.7.0) : questions du formulaire sur la fiche, ajout d’une question à choix, aperçu des questions, FR et NL', async () => {
@@ -1659,8 +1659,12 @@ describe('journal d’audit sans code brut (0.13.0, point 2 ; défauts D2, D3, D
     telephone_acces: 'telephone_donne acces_donne acces_modifie',
     // 0.22.0 (point 5 bis) : photo avant ou après d'une tâche (jamais le fichier).
     taches_photos: 'moment octets',
+    // 0.23.0 (étape 19, point 1 ; OUV-04) : compte rendu d'une tâche (longueur seulement, jamais le texte).
+    taches_compte_rendu: 'compte_rendu_longueur',
     // 0.22.0 (point 7) : documents de référence (jamais la description ni le lien).
     documents: 'titre_fr titre_nl categorie_doc_id roles lien_donne description_modifiee date_document langue type octets motif_desactivation is_active',
+    // 0.24.0 (étape 20, point 0 ; ERG-10) : icône de l'application (taille, poids, remplacement ; jamais l'image).
+    icone: 'taille_px tailles_px octets icone_remplacee',
     prestataires: 'nom numero_entreprise langue contact_nom telephone courriel adresse code_postal commune reference_marche is_active motif_desactivation corps_metier',
   };
   it('chaque champ écrit au journal a son libellé, en FR et en NL', () => {
@@ -2704,6 +2708,21 @@ describe('planning (0.21.0, point 3 ; PLA-03)', () => {
       expect(screen.queryByRole('link', { name: /AA-DI-2026-00007/ })).toBeNull();
     } finally { ent().roles = avant; roles.pop(); }
   });
+
+  it('0.23.0 (point 3 ; OUV-10) : chef d’équipe qui dirige : « Déplacer » sur les seules tâches de ses équipes', async () => {
+    const avant = ent().roles;
+    ent().roles = ['chef_dirige'];
+    roles.push({ code: 'chef_dirige', portee: 'entite', defaut: false, label_fr: 'Chef', label_nl: 'Chef', description_fr: 'd', description_nl: 'd', permissions: ['equipes:lire', 'equipes:diriger'] });
+    const garde = (planningData as Record<string, unknown>).repartissables;
+    (planningData as Record<string, unknown>).repartissables = [51];
+    try {
+      rendre();
+      await screen.findByRole('table', { name: 'Planning' });
+      expect(screen.getAllByRole('button', { name: 'Déplacer AA-DI-2026-00007 · 1' }).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: 'Déplacer AA-DI-2026-00007 · 2' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Planifier AA-DI-2026-00009/ })).toBeNull();
+    } finally { ent().roles = avant; roles.pop(); (planningData as Record<string, unknown>).repartissables = garde; }
+  });
 });
 
 describe('indisponibilités d’un ouvrier (0.21.0, point 2 ; PLA-04)', () => {
@@ -3073,6 +3092,169 @@ describe('fiche d’intervention : gros boutons et heures (0.22.0, point 5 ; OUV
     const boite = conf.closest('.ant-modal') as HTMLElement;
     fireEvent.click(within(boite).getByRole('button', { name: /Terminer/ }));
     await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/etat {"etat":"terminee"}']));
+  });
+
+  it('0.23.0 (point 1 ; OUV-04) : « Terminer » envoie le compte rendu tapé, rien s’il n’a pas changé', async () => {
+    fiche({ etat: 'en_cours', en_pause: 0, actions: ['terminee'], compte_rendu: null, compte_rendu_modifiable: 1 });
+    rendre();
+    const v = await volet();
+    fireEvent.click(within(v).getByRole('button', { name: /^check Terminer$|^Terminer$/ }));
+    const boite = (await screen.findByText('Terminer cette tâche ?')).closest('.ant-modal') as HTMLElement;
+    fireEvent.change(within(boite).getByLabelText('Compte rendu (facultatif)'), { target: { value: 'Starter remplacé.' } });
+    fireEvent.click(within(boite).getByRole('button', { name: /Terminer/ }));
+    await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/etat {"etat":"terminee","compte_rendu":"Starter remplacé."}']));
+  });
+
+  it('0.23.0 (point 1 ; OUV-04) : bloc « Compte rendu » : texte, « Corrigé par le service le … », modifier puis enregistrer ; axe-core', async () => {
+    fiche({ etat: 'terminee', en_pause: 0, actions: [], compte_rendu: 'Starter remplacé.', compte_rendu_le: '2026-11-30 09:00:00', compte_rendu_service: 1, compte_rendu_modifiable: 1 });
+    rendre();
+    const v = await volet();
+    const bloc = v.querySelector('.journee-compte-rendu-bloc') as HTMLElement;
+    expect(within(bloc).getByText('Starter remplacé.')).toBeInTheDocument();
+    expect(within(bloc).getByText(`Corrigé par le service le ${dayjs('2026-11-30T09:00:00Z').format('DD/MM/YYYY HH:mm')}`)).toBeInTheDocument();
+    const r = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+    fireEvent.click(within(bloc).getByRole('button', { name: /Modifier le compte rendu/ }));
+    const boite = (await screen.findByLabelText('Compte rendu', { selector: 'textarea' })).closest('.ant-modal') as HTMLElement;
+    // Sans changement : rien ne part.
+    fireEvent.click(within(boite).getByRole('button', { name: /Enregistrer/ }));
+    await new Promise((r) => { setTimeout(r, 100); });
+    expect(envois()).toEqual([]);
+    fireEvent.click(within(bloc).getByRole('button', { name: /Modifier le compte rendu/ }));
+    const champ = (await screen.findAllByLabelText('Compte rendu', { selector: 'textarea' }))[0];
+    fireEvent.change(champ, { target: { value: 'Starter et tube remplacés.' } });
+    fireEvent.click(within(champ.closest('.ant-modal') as HTMLElement).getByRole('button', { name: /Enregistrer/ }));
+    await waitFor(() => expect(envois()).toEqual(['PUT /api/taches/5/compte-rendu {"compte_rendu":"Starter et tube remplacés."}']));
+  });
+
+  it('0.23.0 (point 1) : sans compte rendu ni droit d’écrire (autre jour), aucun bloc ; écrit par l’ouvrier : « Écrit le … » et pas de bouton', async () => {
+    fiche({ etat: 'terminee', en_pause: 0, actions: [], compte_rendu: null, compte_rendu_le: null, compte_rendu_service: 0, compte_rendu_modifiable: 0 });
+    const r = rendre();
+    const v = await volet();
+    expect(v.querySelector('.journee-compte-rendu-bloc')).toBeNull();
+    r.unmount();
+    fiche({ etat: 'terminee', en_pause: 0, actions: [], compte_rendu: 'Fait.', compte_rendu_le: '2026-11-30 09:00:00', compte_rendu_service: 0, compte_rendu_modifiable: 0 });
+    rendre();
+    const v2 = await volet();
+    const bloc = v2.querySelector('.journee-compte-rendu-bloc') as HTMLElement;
+    expect(within(bloc).getByText(/^Écrit le /)).toBeInTheDocument();
+    expect(within(bloc).queryByRole('button')).toBeNull();
+  });
+
+  const MOTIFS = [{ id: 1, code: 'piece', libelle_fr: 'Pièce à commander', libelle_nl: 'Onderdeel te bestellen' },
+    { id: 3, code: 'acces', libelle_fr: 'Accès impossible', libelle_nl: 'Toegang onmogelijk' }];
+  it('0.23.0 (point 2 ; OUV-05) : « Mettre en attente » : motif en gros boutons exigé, précision facultative ; axe-core', async () => {
+    fiche({ etat: 'en_cours', en_pause: 0, actions: ['terminee'], en_attente: 0, attente_possible: 1, motifs_attente: MOTIFS });
+    rendre();
+    const v = await volet();
+    fireEvent.click(within(v).getByRole('button', { name: /Mettre en attente/ }));
+    const boite = (await screen.findByText('Pourquoi la tâche attend-elle ?')).closest('.ant-modal') as HTMLElement;
+    const ok = within(boite).getAllByRole('button', { name: /Mettre en attente/ }).slice(-1)[0];
+    expect(ok).toBeDisabled();
+    const r = await axe.run(boite, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+    fireEvent.click(within(within(boite).getByRole('radiogroup', { name: 'Motif de l’attente' })).getByText('Accès impossible'));
+    fireEvent.change(within(boite).getByLabelText('Précision (facultatif)'), { target: { value: 'Porte fermée.' } });
+    await waitFor(() => expect(ok).not.toBeDisabled());
+    fireEvent.click(ok);
+    await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/attente {"motif_id":3,"commentaire":"Porte fermée."}']));
+  });
+
+  it('0.23.0 (point 2 ; OUV-05) : tâche en attente : motif, précision, un seul gros bouton « Reprendre le travail »', async () => {
+    fiche({ etat: 'en_cours', en_pause: 1, actions: [], en_attente: 1, attente_possible: 0, motifs_attente: MOTIFS,
+      attente_motif: MOTIFS[1], attente_depuis: '2026-11-30 09:00:00', attente_commentaire: 'Porte fermée.' });
+    rendre();
+    const v = await volet();
+    expect(within(v).getByText(/^En attente : Accès impossible/)).toBeInTheDocument();
+    expect(within(v).getByText('Porte fermée.')).toBeInTheDocument();
+    expect(within(v).queryByRole('button', { name: /^Pause$|Reprendre$|Terminer|Mettre en attente/ })).toBeNull();
+    fireEvent.click(within(v).getByRole('button', { name: /Reprendre le travail/ }));
+    await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/fin-attente {}']));
+  });
+
+  it('0.23.0 (point 3 ; OUV-08) : « Signaler un autre problème » : catégorie exigée, description, envoi depuis la tâche', async () => {
+    fiche({ etat: 'en_cours', en_pause: 0, actions: ['terminee'] });
+    rendre();
+    const v = await volet();
+    fireEvent.click(within(v).getByRole('button', { name: /Signaler un autre problème/ }));
+    const boite = (await screen.findByText('Autre problème vu sur place')).closest('.ant-modal') as HTMLElement;
+    expect(within(boite).getByText(/Lieu :/)).toBeInTheDocument();
+    fireEvent.change(within(boite).getByLabelText('Description'), { target: { value: 'Robinet qui fuit au local voisin.' } });
+    fireEvent.click(within(boite).getByRole('button', { name: /Envoyer la demande/ }));
+    expect(await within(boite).findByText('Choisissez de quoi il s’agit.')).toBeInTheDocument();
+    expect(envois()).toEqual([]);
+    fireEvent.click(await within(boite).findByRole('button', { name: /Plomberie et sanitaires/ }));
+    fireEvent.click(await within(boite).findByRole('button', { name: /Fuite d'eau/ }));
+    const r = await axe.run(boite, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+    fireEvent.click(within(boite).getByRole('button', { name: /Envoyer la demande/ }));
+    await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/demande {"description":"Robinet qui fuit au local voisin.","categorie_id":11}']));
+  });
+
+  it('0.23.0 (point 3 ; OUV-10) : « Répartir » du chef : membres cochés, envoi de l’affectation ; absent sans répartition', async () => {
+    fiche({ etat: 'a_faire', en_pause: 0, actions: ['en_cours', 'terminee'], date_prevue: null, heure_debut: null, equipe_id: null, ouvriers: [{ id: 22, prenom: 'Oscar', nom: 'Ouvrier' }],
+      repartition: { equipes: [{ id: 4, code: 'BAT', nom_fr: 'Bâtiment', nom_nl: 'Gebouw' }], membres: [{ id: 21, prenom: 'Charles', nom: 'Chef' }, { id: 22, prenom: 'Oscar', nom: 'Ouvrier' }, { id: 23, prenom: 'Olga', nom: 'Ouvrière' }] } });
+    const rr = rendre();
+    const v = await volet();
+    fireEvent.click(within(v).getByRole('button', { name: /Répartir/ }));
+    const boite = (await screen.findByText('À qui confier cette tâche ?')).closest('.ant-modal') as HTMLElement;
+    fireEvent.click(within(boite).getByLabelText('Oscar Ouvrier'));
+    fireEvent.click(within(boite).getByLabelText('Olga Ouvrière'));
+    fireEvent.click(within(boite).getByRole('button', { name: /Enregistrer/ }));
+    await waitFor(() => expect(envois()).toEqual(['PUT /api/taches/5/affectation {"ouvriers":[23],"equipe_id":null,"date_prevue":null,"heure_debut":null}']));
+    rr.unmount();
+    fiche({ etat: 'a_faire', en_pause: 0, actions: ['en_cours', 'terminee'], repartition: null });
+    rendre();
+    const v2 = await volet();
+    expect(within(v2).queryByRole('button', { name: /Répartir/ })).toBeNull();
+  });
+
+  it('0.23.0 (point 4 ; OUV-09) : signature exigée : « Terminer » ouvre d’abord la signature ; nom et trait exigés ; image envoyée', async () => {
+    // jsdom n'a pas de canevas : contexte 2D et image simulés le temps du test.
+    const ctx = { clearRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), lineWidth: 0, lineCap: '', lineJoin: '', strokeStyle: '' };
+    const g = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    const u = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AAAA');
+    onTestFinished(() => { g.mockRestore(); u.mockRestore(); });
+    fiche({ etat: 'en_cours', en_pause: 0, actions: ['terminee'], signature: { exigee: 1, donnee: 0, signataire: null, le: null, possible: 1 } });
+    rendre();
+    const v = await volet();
+    const bloc = v.querySelector('.journee-signature') as HTMLElement;
+    expect(within(bloc).getByText('Cette catégorie exige la signature du responsable du local avant de terminer.')).toBeInTheDocument();
+    fireEvent.click(within(v).getByRole('button', { name: /^check Terminer$|^Terminer$/ }));
+    const zone = await screen.findByRole('img', { name: 'Zone de signature' });
+    const boite = zone.closest('.ant-modal') as HTMLElement;
+    expect(screen.queryByText('Terminer cette tâche ?')).toBeNull();
+    const ok = within(boite).getByRole('button', { name: /Enregistrer/ });
+    expect(ok).toBeDisabled();
+    fireEvent.pointerDown(zone, { clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(zone, { clientX: 60, clientY: 40, pointerId: 1 });
+    fireEvent.pointerUp(zone, { pointerId: 1 });
+    await waitFor(() => expect(ok).not.toBeDisabled());
+    fireEvent.click(ok);
+    expect(await within(boite).findByText('Le nom du signataire (2 caractères au moins).')).toBeInTheDocument();
+    expect(envois()).toEqual([]);
+    fireEvent.change(within(boite).getByLabelText('Nom du signataire'), { target: { value: ' Rita Responsable ' } });
+    fireEvent.click(ok);
+    await waitFor(() => expect(envois()).toEqual(['POST /api/taches/5/signature {"signataire":"Rita Responsable","image":"data:image/png;base64,AAAA"}']));
+  });
+
+  it('0.23.0 (point 4 ; OUV-09) : signature donnée : nom, date, image, « Signer de nouveau » ; « Terminer » confirme ; non exigée et impossible : aucun bloc ; axe-core', async () => {
+    fiche({ etat: 'en_cours', en_pause: 0, actions: ['terminee'], signature: { exigee: 1, donnee: 1, signataire: 'Rita Responsable', le: '2026-11-30 09:00:00', possible: 1 } });
+    const rr = rendre();
+    const v = await volet();
+    const bloc = v.querySelector('.journee-signature') as HTMLElement;
+    expect(within(bloc).getByText('Signée par Rita Responsable')).toBeInTheDocument();
+    expect(within(bloc).getByAltText('Signature de Rita Responsable')).toBeInTheDocument();
+    expect(within(bloc).getByRole('button', { name: /Signer de nouveau/ })).toBeInTheDocument();
+    const r = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+    fireEvent.click(within(v).getByRole('button', { name: /^check Terminer$|^Terminer$/ }));
+    expect(await screen.findByText('Terminer cette tâche ?')).toBeInTheDocument();
+    rr.unmount();
+    fiche({ etat: 'terminee', en_pause: 0, actions: [], signature: { exigee: 0, donnee: 0, signataire: null, le: null, possible: 0 } });
+    rendre();
+    const v2 = await volet();
+    expect(v2.querySelector('.journee-signature')).toBeNull();
   });
 
   it('« Je l’ai déjà faite » : fin avant le début refusée sans envoi ; sinon début et fin du jour envoyés', async () => {

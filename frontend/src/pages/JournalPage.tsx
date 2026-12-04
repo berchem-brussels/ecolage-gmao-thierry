@@ -53,7 +53,7 @@ const PAGE = 50;
 // 0.9.0 : qualification d'une demande (première, priorité confirmée, photos visibles ; motif et consignes notés par 1).
 // 0.13.0 : validation d'une catégorie, comptes (mot de passe à changer, accès de secours), motif d'un ticket donné (D8).
 // 0.14.0 : commentaire et compte rendu donnés lors d'un changement d'état d'une demande (le texte reste sur la fiche).
-export const BOOLEENS = new Set(['commentaire_donne', 'compte_rendu_donne', 'suspendu', 'danger', 'beneficiaire_texte', 'is_active', 'obligatoire', 'remarque', 'brouillon', 'premiere', 'priorite_confirmee', 'photos_visibles', 'motif_priorite', 'consignes', 'internal', 'interne',
+export const BOOLEENS = new Set(['icone_remplacee', 'commentaire_donne', 'compte_rendu_donne', 'remplacee', 'suspendu', 'danger', 'beneficiaire_texte', 'is_active', 'obligatoire', 'remarque', 'brouillon', 'premiere', 'priorite_confirmee', 'photos_visibles', 'motif_priorite', 'consignes', 'internal', 'interne',
   'validation', 'must_change_password', 'is_admin_local', 'motif_donne',
   // 0.22.0 (étape 18, point 2 ; DV-210) : téléphone du profil, accès et clé d'un lieu (jamais le texte).
   'telephone_donne', 'acces_donne', 'acces_modifie',
@@ -78,6 +78,9 @@ export const CODES_ACTION: Record<string, Record<string, string>> = {
   'demande.transition': { de: 'demande.etat_service', vers: 'demande.etat_service', auto: 'audit.auto' },
   // 0.20.0 (point 1) : passage d'une tâche ; annulation automatique avec l'état de la demande qui se ferme.
   'tache.etat': { de: 'tache.etat', vers: 'tache.etat', auto: 'demande.etat_service' },
+  // 0.23.0 (point 3 ; OUV-08) : demande signalée sur place, qualifiée d'office ; tâche créée pour son auteur.
+  'demande.qualifier': { auto: 'audit.auto' },
+  'tache.create': { auto: 'audit.auto' },
   'etat_demande.update': { code: 'demande.etat_service' },
   // 0.15.0 (point 5) : façon de suivre une demande.
   'demande.suivre': { source: 'suivi.source' },

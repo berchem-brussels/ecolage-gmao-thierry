@@ -42,6 +42,18 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'La ligne « Enregistré le … par … » le confirme ; un refus de Microsoft s’inscrit au journal avec son code.', nl: 'De regel « Opgeslagen op … door … » bevestigt het; een weigering van Microsoft komt in het logboek met haar code.' },
     },
+    // 0.24.0 (étape 20, point 0 ; ERG-10) : icône de l'application installable.
+    {
+      title: { fr: 'Changer l’icône de l’application', nl: 'Het pictogram van de toepassing wijzigen' },
+      when: { fr: 'Pour montrer le logo de l’institution sur l’écran d’accueil des téléphones et des PC où l’application est installée.', nl: 'Om het logo van de instelling te tonen op het startscherm van de telefoons en pc’s waarop de toepassing geïnstalleerd is.' },
+      steps: [
+        { fr: 'Onglet {{parametres.tab.general}}, bloc {{parametres.icone.titre}} : cliquez sur {{parametres.icone.choisir}} et choisissez une image carrée, PNG ou JPEG, simple et lisible en petit.', nl: 'Tabblad {{parametres.tab.general}}, blok {{parametres.icone.titre}}: klik op {{parametres.icone.choisir}} en kies een vierkante afbeelding, PNG of JPEG, eenvoudig en klein leesbaar.' },
+        { fr: 'Vérifiez l’aperçu ; {{parametres.icone.retirer}} rend l’icône d’origine.', nl: 'Controleer het voorbeeld; {{parametres.icone.retirer}} geeft het oorspronkelijke pictogram terug.' },
+      ],
+      result: { fr: 'L’image est recadrée au centre et réduite en trois tailles sur votre ordinateur. Les appareils la prennent à leur prochaine ouverture avec du réseau ; certains demandent de réinstaller l’application. Le journal note le dépôt, jamais l’image.', nl: 'De afbeelding wordt in het midden bijgesneden en op uw computer in drie groottes verkleind. De toestellen nemen ze over bij hun volgende opening met netwerk; sommige vragen om de toepassing opnieuw te installeren. Het logboek noteert het opladen, nooit de afbeelding.' },
+      shots: ['parametres-icone'],
+      errors: [{ problem: { fr: 'L’icône est refusée.', nl: 'Het pictogram wordt geweigerd.' }, solution: { fr: 'L’image ne se lit pas ou est trop détaillée (512 Ko au plus par taille) : choisissez un logo plus simple, sur fond uni.', nl: 'De afbeelding is onleesbaar of te gedetailleerd (maximaal 512 kB per grootte): kies een eenvoudiger logo, op een effen achtergrond.' } }],
+    },
     // 0.17.0 (étape 13, points 2 et 3) : courriel et modèles de courriel.
     {
       title: { fr: 'Régler le courriel et envoyer un essai', nl: 'De e-mail instellen en een test versturen' },
@@ -69,6 +81,9 @@ const topic: HelpTopic = {
     { q: { fr: 'Les agents ne reçoivent aucun courriel.', nl: 'De medewerkers ontvangen geen e-mails.' }, a: { fr: 'En mode {{courriel.mode.test}}, rien ne part : les courriels sont retenus et se lisent dans {{courriel.journal}}. Passez en {{courriel.mode.smtp}} quand le serveur est réglé et l’essai réussi.', nl: 'In de modus {{courriel.mode.test}} vertrekt er niets: de e-mails worden bijgehouden en staan in {{courriel.journal}}. Kies {{courriel.mode.smtp}} wanneer de server is ingesteld en de test gelukt is.' } },
   ],
   seeAlso: ['users', 'journal'],
-  shots: [{ id: 'parametres-overview', path: '/parametres', marks: [{ sel: '.ant-tabs-nav' }, { sel: '.ant-card' }], caption: { fr: 'Paramètres', nl: 'Parameters' } }],
+  shots: [
+    { id: 'parametres-overview', path: '/parametres', marks: [{ sel: '.ant-tabs-nav' }, { sel: '.ant-card' }], caption: { fr: 'Paramètres', nl: 'Parameters' } },
+    { id: 'parametres-icone', path: '/parametres', actions: [{ scrollSel: '[data-testid="icone-panel"]' }, { wait: 400 }], marks: [{ sel: '[data-testid="icone-panel"] img' }, { sel: '[data-testid="icone-panel"] .ant-btn-primary' }], caption: { fr: 'L’icône de l’application', nl: 'Het pictogram van de toepassing' } },
+  ],
 };
 export default topic;

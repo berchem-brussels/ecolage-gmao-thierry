@@ -2,6 +2,14 @@
 
 The French text (`docs/fr/SECURITE.md`) prevails and holds the full grid per version.
 
+## 0.24.0 (03/12/2026)
+
+Step 20: installable application, offline work for the worker, data on the device limited to the day and open sheets, wiped at logout (SEC-06), application icon. Installed directly on 0.22.1 (DV-217). Kept response of an action bound to the person; time of the gesture 72 h back and 2 min ahead, never before the start, the pause or the waiting; an action is played once. Never on the device: anti-CSRF token, « Upcoming », requests, messages, images; API responses never kept by the service worker. Icon: PNG, exact sizes, 512 KB, no metadata, administrator only (right checked before reading the file). nginx: `/sw.js` and `/index.html` with `expires -1`, checked with the `docker-compose.yml` images. 49 protections removed one at a time, each caught by a test or check. Not tried: Safari on a real iPhone, offline signature in a real browser, `certutil` on Windows. Full grid: French text.
+
+## 0.23.0 (01/12/2026)
+
+Step 19: worker's report, waiting with a reason, request reported on site, distribution by the team leader, signature of the room manager, worker shown to the requester, « after » photos only for the requester; nginx 1 MB limit fixed on four upload routes. Partition between entities tested through API and MCP (129 cases). Never shown to the requester, in a notification or an email: report, waiting comment, signature and signer's name; audit log without text, name or image. Signature image: PNG, 150,000 bytes, checked and stripped of metadata. Four new MCP tools (198), two more routes outside MCP (E-17, fifteen). No new dependency. Proof of failure: nineteen checks, each removed in turn, make at least one test fail (list in the French text).
+
 ## 0.22.1 (01/12/2026)
 
 Fix after the 0.22.0 acceptance test: the instructions written at qualification are shown on the work sheet (the server already returned them); help text for a document's roles clarified; the guided tour waits until a sheet or window is closed; CodeQL alert in a test fixed. No new route, data, permission or dependency. Full grid: French text.

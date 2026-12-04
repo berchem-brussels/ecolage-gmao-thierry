@@ -73,9 +73,38 @@ async function telecharger(path: string): Promise<{ blob: Blob; fichier: string 
   return { blob: await res.blob(), fichier: nom ? nom[1] : 'export' };
 }
 
+/**
+ * 0.24.0 (étape 20, point 2 ; OUV-07) : action de l'intervenant envoyée avec son identifiant (X-Action-Id : le serveur ne
+ * la refait jamais si elle revient) et l'heure du geste (X-Fait-Le). Corps JSON, ou fichier au champ « fichier »
+ * (photo). Même cookie, même jeton anti-CSRF, même enveloppe ; l'absence de réseau laisse passer l'erreur du navigateur
+ * (TypeError), que la file d'envoi reconnaît.
+ */
+async function action<T>(a: { methode: 'POST' | 'PUT'; chemin: string; corps?: unknown; fichier?: Blob; nom_fichier?: string; id: string; fait_le: string }): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Action-Id': a.id, 'X-Fait-Le': a.fait_le };
+  if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+  let body: BodyInit;
+  if (a.fichier) {
+    const f = new FormData();
+    f.append('fichier', a.fichier, a.nom_fichier || 'fichier');
+    body = f;
+  } else {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(a.corps ?? {});
+  }
+  const res = await fetch(`/api${a.chemin}`, { method: a.methode, headers, credentials: 'same-origin', body });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.error) {
+    if (res.status === 401) window.dispatchEvent(new Event('app-unauthorized'));
+    noterErreur(res.status, a.methode, a.chemin, json, res.statusText);
+    throw new ApiError(res.status, json?.code || 'INTERNAL', json?.message || res.statusText, json?.details);
+  }
+  return json.data as T;
+}
+
 export const api = {
   upload,
   telecharger,
+  action,
   get: <T>(path: string) => request<T>('GET', path).then((r) => r.data),
   page: <T>(path: string) => request<T[]>('GET', path).then((r): Page<T> => ({ data: r.data, pagination: r.pagination!, meta: r.meta })),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body).then((r) => r.data),

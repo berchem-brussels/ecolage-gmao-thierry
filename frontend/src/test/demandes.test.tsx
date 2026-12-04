@@ -1410,6 +1410,61 @@ describe('tâches d’une demande, fiche du service technique (0.20.0, point 1 ;
     expect(within(within(s2).getByRole('group', { name: 'Tâche 1' })).getByRole('button', { name: 'Démarrer' })).toBeInTheDocument();
   });
 
+  it('0.23.0 (point 1 ; CLO-01) : compte rendu sous la tâche avec son auteur ; corrigé par le service même « Travaux terminés »', async () => {
+    ficheData = fiche({ etat: 'terminee', taches_modifiables: 0, taches: [tache(5, 1, 'terminee', { compte_rendu: 'Starter remplacé.', compte_rendu_le: '2026-11-30 09:00:00',
+      compte_rendu_par: 22, compte_rendu_par_prenom: 'Oscar', compte_rendu_par_nom: 'Ouvrier', compte_rendu_service: 0, compte_rendu_modifiable: 1 })] });
+    const d = await ouvrir();
+    const section = await within(d).findByRole('region', { name: 'Tâches (1)' });
+    expect(within(section).getByText('Starter remplacé.')).toBeInTheDocument();
+    expect(within(section).getByText(/^Écrit le .* par Oscar Ouvrier$/)).toBeInTheDocument();
+    await audit(d as HTMLElement);
+    fireEvent.click(within(section).getByRole('button', { name: 'Compte rendu' }));
+    const champ = await within(section).findByLabelText('Compte rendu');
+    expect((champ as HTMLTextAreaElement).value).toBe('Starter remplacé.');
+    fireEvent.change(champ, { target: { value: 'Starter remplacé ; ballast à surveiller.' } });
+    fireEvent.click(within(section).getByRole('button', { name: /Enregistrer/ }));
+    await waitFor(() => expect(puts.find((p) => p.url === '/api/taches/5/compte-rendu')?.body).toEqual({ compte_rendu: 'Starter remplacé ; ballast à surveiller.' }));
+    cleanupAll();
+    // Sans droit (demande fermée, ou lecteur) : le texte se lit, aucun bouton.
+    ficheData = fiche({ etat: 'cloturee', taches_modifiables: 0, taches: [tache(5, 1, 'terminee', { compte_rendu: 'Fait.', compte_rendu_le: '2026-11-30 09:00:00', compte_rendu_modifiable: 0 })] });
+    const f = await ouvrir();
+    const s2 = await within(f).findByRole('region', { name: 'Tâches (1)' });
+    expect(within(s2).getByText('Fait.')).toBeInTheDocument();
+    expect(within(s2).queryByRole('button', { name: 'Compte rendu' })).toBeNull();
+  });
+
+  it('0.23.0 (point 2 ; OUV-05) : tâche en attente : motif, depuis quand, précision ; « Lever l’attente »', async () => {
+    ficheData = fiche({ etat: 'en_attente', taches: [tache(5, 1, 'en_cours', { en_attente: 1, attente_motif: { id: 3, code: 'acces', libelle_fr: 'Accès impossible', libelle_nl: 'Toegang onmogelijk' },
+      attente_depuis: '2026-11-30 09:00:00', attente_commentaire: 'Porte fermée.' })] });
+    reponsePost = { status: 200, json: { data: { ...tache(5, 1, 'en_cours'), demande_etat: 'en_cours', demande_passage_auto: 'en_cours' }, meta: { envelope: 1 } } };
+    const d = await ouvrir();
+    const section = await within(d).findByRole('region', { name: 'Tâches (1)' });
+    expect(within(section).getByText(/^En attente : Accès impossible \(depuis /)).toBeInTheDocument();
+    expect(within(section).getByText('Porte fermée.')).toBeInTheDocument();
+    await audit(d as HTMLElement);
+    fireEvent.click(within(section).getByRole('button', { name: /Lever l’attente/ }));
+    await waitFor(() => expect(posts.find((p) => p.url === '/api/taches/5/fin-attente')?.body).toEqual({}));
+  });
+
+  it('0.23.0 (point 4 ; OUV-09) : signature sous la tâche : signataire, date, qui l’a recueillie, image ; exigée et absente : dit', async () => {
+    ficheData = fiche({ etat: 'terminee', taches_modifiables: 0, taches: [tache(5, 1, 'terminee', { signature: { exigee: 1, donnee: 1, signataire: 'Rita Responsable', le: '2026-11-30 09:00:00',
+      possible: 0, auteur_prenom: 'Oscar', auteur_nom: 'Ouvrier' } }), tache(6, 2, 'a_faire', { signature: { exigee: 1, donnee: 0, signataire: null, le: null, possible: 1 } })] });
+    const d = await ouvrir();
+    const section = await within(d).findByRole('region', { name: 'Tâches (2)' });
+    const quand = dayjs('2026-11-30T09:00:00Z').format('DD/MM/YYYY HH:mm');
+    expect(within(section).getByText(`Signée par Rita Responsable, le ${quand} (recueillie par Oscar Ouvrier)`)).toBeInTheDocument();
+    expect(within(section).getByAltText('Signature de Rita Responsable').getAttribute('src')).toMatch(/^\/api\/taches\/5\/signature\/fichier/);
+    expect(within(section).getByText('Signature du responsable du local exigée, pas encore donnée.')).toBeInTheDocument();
+    await audit(d as HTMLElement);
+  });
+
+  it('0.23.0 (point 3 ; OUV-08) : demande signalée sur place : tâche et demande d’origine sur la fiche du service', async () => {
+    ficheData = fiche({ taches: [], origine: { tache_id: 9, rang: 2, demande_id: 7, numero: 'AA-DI-2026-00007' } });
+    const d = await ouvrir();
+    expect(await within(d).findByText('Signalée sur place')).toBeInTheDocument();
+    expect(within(d).getByRole('link', { name: 'AA-DI-2026-00007' })).toBeInTheDocument();
+  });
+
   it('ajouter : corps de métier de la demande proposé, durée en heures envoyée en minutes ; titre exigé', async () => {
     ficheData = fiche({ taches: [] });
     reponsePost = { status: 201, json: { data: tache(8, 1, 'a_faire'), meta: { envelope: 1 } } };
@@ -1562,6 +1617,24 @@ describe('tâches d’une demande, fiche du service technique (0.20.0, point 1 ;
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByText('Intervention prévue le')).toBeInTheDocument();
     expect(within(d).getByText(/jeudi 26 novembre 2026/)).toBeInTheDocument();
+  });
+
+  it('0.23.0 (point 4, SUI-07) : le demandeur lit qui intervient (équipe ou prénom, FR et NL) ; rien sans intervenant', async () => {
+    ficheData = demande(2, 'AA-DI-2026-00002', 'planifiee', { intervention_prevue_le: '2026-11-26', intervenants: [{ fr: 'Électriciens', nl: 'Elektriciens' }] });
+    render(wrap(MesDemandes, 'fr', ['/demandes?demande=2']));
+    const d = await screen.findByRole('dialog');
+    expect(await within(d).findByText('Intervenant')).toBeInTheDocument();
+    expect(within(d).getByText('Électriciens')).toBeInTheDocument();
+    cleanupAll();
+    render(wrap(MesDemandes, 'nl', ['/demandes?demande=2']));
+    const n = await screen.findByRole('dialog');
+    expect(await within(n).findByText('Elektriciens')).toBeInTheDocument();
+    cleanupAll();
+    ficheData = demande(2, 'AA-DI-2026-00002', 'planifiee', { intervention_prevue_le: '2026-11-26', intervenants: [] });
+    render(wrap(MesDemandes, 'fr', ['/demandes?demande=2']));
+    const v = await screen.findByRole('dialog');
+    await within(v).findByText('Intervention prévue le');
+    expect(within(v).queryByText('Intervenant')).toBeNull();
   });
 
   it('0.21.0 (point 5, SUI-03) : le demandeur lit la date changée, la date d’avant et le moment du changement (FR et NL)', async () => {

@@ -1,6 +1,34 @@
 # Journal des versions
 
-Version de l'application : **0.22.1** · Mis à jour le 01/12/2026
+Version de l'application : **0.24.0** · Mis à jour le 03/12/2026
+
+## 0.24.0 (03/12/2026)
+
+Étape 20 : application installable (ERG-10), travail sans réseau de l'ouvrier (OUV-07), données de l'appareil limitées et effacées (SEC-06). Migration `022_etape20`, un outil MCP (199), une route de plus hors MCP (E-17, seize), manifeste hors enveloppe (E-61). Part sur GitHub et NIXUS avec la 0.23.0 ; s'installe directement sur la 0.22.1 (DV-217).
+
+- Point 0 : passage 0.22.1 → 0.23.0 vérifié ; manifeste `GET /api/manifest.webmanifest` et icône `GET /api/icone/:taille` sans session ; dépôt de l'icône par l'administrateur (`POST /api/parametres/icone/:taille`, PNG exact, 512 Ko, sans métadonnées), retour à l'icône livrée (`DELETE /api/parametres/icone`, `reset_icone`) ; panneau « Icône de l'application » (Paramètres, Identité et affichage) ; service worker écrit à la main (`service-worker/sw.js`, liste des fichiers écrite à la construction par `construire.ts`) ; page « Hors connexion » ; bandeau « Pas de réseau » ; nginx : `/sw.js` et `/index.html` jamais gardés par le navigateur.
+- Point 1 (SEC-06) : `horsLigne.ts` (IndexedDB) : session réduite, « Aujourd'hui » et « En retard », fiches des tâches ouvertes, paramètres publics ; effacement à la déconnexion, à la connexion d'une autre personne, au retrait du droit, au changement de jour ; sans réseau, seul « Ma journée » s'ouvre. Défaut existant corrigé : « 1 tâches en retard ».
+- Point 2 (OUV-07) : file d'envoi (`fileEnvoi.ts`, `AEnvoyer.tsx`, `SynchroFile.tsx`) pour démarrer, pause, reprise, terminer, heures, attente, compte rendu, photo, signature, autre problème ; serveur : `X-Action-Id` (une action jouée une seule fois, réponse gardée 7 jours par personne) et `X-Fait-Le` (heure du geste, 72 h en arrière, jamais avant le début, la pause ou l'attente) ; avertissement à la déconnexion.
+- Point 3 : aide (« Travailler sans réseau », « Mettre l'application sur l'écran d'accueil du téléphone », deux questions ; « Changer l'icône de l'application », capture `parametres-icone`), assistant (deux intentions), `mobile:check` (mode avion, bandeau « À envoyer »), `recette.sh` (contrôle 2b, contrôles 5 et 6 mis à jour) ; essai d'installation directe sur la 0.22.1 et de retour arrière en conteneurs ; défaut trouvé à l'essai et corrigé : après un retour arrière, l'interface 0.24.0 restait en cache sur l'appareil, d'où `service-worker/sw-retrait.js` ; défaut existant depuis la 0.21.5 trouvé par `mobile:check` (compte au nom long) et corrigé : en-tête plus large que l'écran de 17 px à 1280 px (29 px en NL), nom coupé à 160 px avec le nom complet en infobulle ; `mobile:check` : fenêtre « Nouveautés » retirée aussi dans une page tenue par le service worker (WebKit) ; `notes-version.test.js` aligné et test de la note.
+- Alerte CodeQL « Incomplete string escaping » sur `frontend/src/test/installation.test.tsx` (demande de fusion #42) : version comparée comme texte, sans expression régulière construite ; test seul, application inchangée ; second commit sur la même branche, archive refaite.
+- Note de version : cinq lignes (tous ; ouvrier deux ; service technique ; administrateur).
+- Tests : serveur 834, interface 532 (+1).
+
+## 0.23.0 (01/12/2026)
+
+Étape 19 : ce que l'ouvrier note sur place et ce que voit le demandeur (OUV-04, OUV-05, OUV-08, OUV-09, OUV-10, SUI-07, SUI-08 ; DV-214 à DV-216). Migration `021_etape19`, quatre outils MCP (198), deux routes de plus hors MCP (E-17, quinze), deux réglages de l'entité, un avis ; aucune dépendance ni permission nouvelle. Livrée en archive seulement (cadence accélérée, E-60) : GitHub et NIXUS avec la 0.24.0.
+
+- Point 0 : limite de nginx portée à 11 Mo pour le complément d'une demande, la pièce d'un message, la photo d'un lieu et la photo d'une tâche (bloc `location ~` avant `/api/`), pour que le refus d'un fichier trop lourd vienne de l'API ; E-58 et E-59 acceptés ; R5 confirmé.
+- Compte rendu (OUV-04, CLO-01) : écrit ou dicté par l'intervenant (2 000 caractères), avec « Terminer » ou à part, le jour même après la fin ; corrigé par le service avant la clôture ; jamais au demandeur ; `PUT /api/taches/:id/compte-rendu`, `set_compte_rendu_tache`.
+- Mise en attente (OUV-05) : motif de la liste « Motifs d'attente » en gros boutons, précision facultative (service seulement) ; la demande passe « En attente » avec le motif ; avis `tache.attente` au service ; « Reprendre le travail », « Lever l'attente » ; `POST /api/taches/:id/attente` et `/fin-attente`.
+- Autre problème vu sur place (OUV-08) : « Signaler un autre problème » crée la demande de l'ouvrier au lieu de l'intervention (`POST /api/taches/:id/demande`, `signaler_depuis_tache`) ; réglage `demandes.terrain_qualifiee` ; origine lue par le service.
+- Répartition par le chef d'équipe (OUV-10) : « Répartir » sur la fiche d'intervention et « Déplacer » dans le planning, pour les tâches de ses équipes seulement.
+- Signature du responsable du local (OUV-09) : case « Signature exigée » des catégories ; « Terminer » ouvre d'abord « Faire signer » (nom, canevas natif, « Effacer ») ; image PNG contrôlée, une par tâche, figée après la fin ; lue par le service et l'intervenant, jamais par le demandeur ; `services/signatures-taches.js`, `SignatureTache.tsx`.
+- Demandeur (SUI-07, SUI-08) : ligne « Intervenant » (nom de l'équipe, ou prénom selon le réglage `demandes.intervenant_montre`) ; seulement les photos « après ».
+- Aide (« Ma journée » : cinq procédures, trois captures nouvelles ; « Demandes de l'entité », « Mes demandes », « Catégories et délais »), assistant (cinq intentions), visite de l'ouvrier, `mobile:check` (fenêtres « Mettre en attente » et « Faire signer »), `recette-api.js` (contrôle 5 : `021_etape19`), documentation FR, NL, EN, registre des données (`docs/fonctionnel/interventions.md`).
+- Défaut trouvé à la relecture des captures et corrigé : compteur « 0 / 500 » posé sur le texte d'aide de trois fenêtres.
+- Note de version : cinq lignes (tous ; ouvrier ; chef d'équipe ; service technique ; responsable).
+- Tests : serveur 809, interface 466 (+1).
 
 ## 0.22.1 (01/12/2026)
 

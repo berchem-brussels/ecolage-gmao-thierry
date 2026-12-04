@@ -1,6 +1,14 @@
 # MCP-server
 
-Versie van de toepassing: **0.22.0** · Bijgewerkt op 30/11/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.24.0** · Bijgewerkt op 03/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.24.0
+
+Eén nieuwe tool (stap 20; 199 tools): `reset_icone`, in twee oproepen (`prepare_reset_icone`, `confirm_reset_icone`), terug naar het geleverde pictogram (beheerder). Het opladen van het pictogram blijft buiten de MCP (E-17, zestien routes). Manifest en pictogram zijn publiek en geen tools. De headers `X-Action-Id` en `X-Fait-Le` van de wachtrij van de telefoons horen bij de API: een MCP-tool handelt altijd op het uur van zijn oproep.
+
+## 0.23.0
+
+Vier nieuwe tools (stap 19; 198 tools): `set_compte_rendu_tache` (verslag van de taak, nooit aan de aanvrager), `mettre_en_attente_tache` (reden uit de lijst `motif_attente`, toelichting; de aanvraag gaat naar « In wacht »), `reprendre_apres_attente_tache`, `signaler_depuis_tache` (nieuwe aanvraag ter plaatse gemeld). Gewijzigd: `change_etat_tache` (`compte_rendu`, `SIGNATURE_REQUISE`), `affecter_tache` (ploegbaas voor zijn ploegen), `get_intervention` (verslag, wachten, verdeling, handtekening), `get_demande` (`intervenants`, `origine`), `list_photos_demande` (aanvrager: enkel foto's „na”), `create_categorie` en `update_categorie` (`signature`). Twee routes meer buiten de MCP (E-17, vijftien): de handtekening en haar afbeelding.
 
 ## 0.22.0
 

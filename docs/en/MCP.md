@@ -1,6 +1,14 @@
 # MCP server
 
-Application version: **0.22.0** · Updated on 30/11/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.24.0** · Updated on 03/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.24.0
+
+One new tool (step 20; 199 tools): `reset_icone`, in two calls (`prepare_reset_icone`, `confirm_reset_icone`), back to the delivered icon (administrator). Uploading the icon stays outside the MCP (E-17, sixteen routes). Manifest and icon are public and are not tools. The `X-Action-Id` and `X-Fait-Le` headers of the phones' queue belong to the API: an MCP tool always acts at the time of its call.
+
+## 0.23.0
+
+Four new tools (step 19; 198 tools): `set_compte_rendu_tache` (task report, never shown to the requester), `mettre_en_attente_tache` (reason from the `motif_attente` list, comment; the request goes « En attente »), `reprendre_apres_attente_tache`, `signaler_depuis_tache` (new request reported on site). Changed: `change_etat_tache` (`compte_rendu`, `SIGNATURE_REQUISE`), `affecter_tache` (team leader for his teams), `get_intervention` (report, waiting, distribution, signature), `get_demande` (`intervenants`, `origine`), `list_photos_demande` (requester: « after » photos only), `create_categorie` and `update_categorie` (`signature`). Two more routes outside MCP (E-17, fifteen): the signature and its image.
 
 ## 0.22.0
 

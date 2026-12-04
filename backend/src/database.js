@@ -1149,6 +1149,55 @@ const MIGRATIONS = [
     );
     CREATE INDEX idx_document_fichiers_doc ON document_fichiers(document_id, langue, id)
   `],
+  // Version 0.23.0 (étape 19, point 1 ; OUV-04, CLO-01) : compte rendu de l'intervenant sur la tâche (texte libre, jamais au
+  // demandeur), qui l'a écrit en dernier, quand, et s'il agissait comme service technique (correction du gestionnaire).
+  // Point 2 (OUV-05) : tâche mise en attente par l'intervenant, motif (liste « motif_attente »), depuis quand, commentaire.
+  // Point 3 (OUV-08) : demande signalée sur place pendant une tâche (origine_tache_id).
+  // Point 4 (OUV-09) : signature exigée par catégorie (NULL pour une nature : celle de son domaine ; un domaine la porte) ;
+  // signature du responsable du local sur une tâche (une par tâche, image PNG sous un nom généré, nom du signataire).
+  ['021_etape19', `
+    ALTER TABLE demande_taches ADD COLUMN compte_rendu TEXT CHECK (compte_rendu IS NULL OR length(compte_rendu) BETWEEN 1 AND 2000);
+    ALTER TABLE demande_taches ADD COLUMN compte_rendu_le TEXT;
+    ALTER TABLE demande_taches ADD COLUMN compte_rendu_par INTEGER REFERENCES users(id) ON DELETE SET NULL;
+    ALTER TABLE demande_taches ADD COLUMN compte_rendu_service INTEGER NOT NULL DEFAULT 0 CHECK (compte_rendu_service IN (0, 1));
+    ALTER TABLE demande_taches ADD COLUMN attente_motif_id INTEGER REFERENCES listes_valeurs(id) ON DELETE RESTRICT;
+    ALTER TABLE demande_taches ADD COLUMN attente_depuis TEXT;
+    ALTER TABLE demande_taches ADD COLUMN attente_commentaire TEXT CHECK (attente_commentaire IS NULL OR length(attente_commentaire) BETWEEN 1 AND 500);
+    ALTER TABLE demandes ADD COLUMN origine_tache_id INTEGER REFERENCES demande_taches(id) ON DELETE SET NULL;
+    ALTER TABLE categories ADD COLUMN signature INTEGER CHECK (signature IS NULL OR signature IN (0, 1));
+    UPDATE categories SET signature = 0 WHERE parent_id IS NULL;
+    CREATE TABLE tache_signatures (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      tache_id INTEGER NOT NULL UNIQUE REFERENCES demande_taches(id) ON DELETE RESTRICT,
+      demande_id INTEGER NOT NULL REFERENCES demandes(id) ON DELETE RESTRICT,
+      signataire TEXT NOT NULL CHECK (length(signataire) BETWEEN 2 AND 120),
+      auteur_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      fichier TEXT NOT NULL UNIQUE CHECK (length(fichier) BETWEEN 36 AND 40),
+      octets INTEGER NOT NULL CHECK (octets > 0),
+      largeur INTEGER CHECK (largeur IS NULL OR largeur > 0),
+      hauteur INTEGER CHECK (hauteur IS NULL OR hauteur > 0),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_tache_signatures_demande ON tache_signatures(demande_id)
+  `],
+  // Version 0.24.0 (étape 20, point 2 ; OUV-07) : actions faites sans réseau sur le téléphone et envoyées plus tard ; une
+  // ligne par personne et par identifiant d'action (X-Action-Id) avec la réponse rendue, pour qu'une action renvoyée ne
+  // soit jamais refaite. Statut NULL pendant le traitement. Lignes effacées après 7 jours (routes/actions-appareil.js).
+  ['022_etape20', `
+    CREATE TABLE actions_appareil (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      cle TEXT NOT NULL CHECK (length(cle) = 36),
+      route TEXT NOT NULL CHECK (length(route) BETWEEN 1 AND 200),
+      fait_le TEXT,
+      statut INTEGER CHECK (statut IS NULL OR statut BETWEEN 100 AND 599),
+      reponse_json TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (user_id, cle)
+    );
+    CREATE INDEX idx_actions_appareil_date ON actions_appareil(created_at)
+  `],
 ];
 
 function migrate() {

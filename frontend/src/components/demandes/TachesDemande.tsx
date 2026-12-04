@@ -20,6 +20,12 @@
  *   un encodage après coup. Les heures réelles s'affichent sur la tâche ; une tâche terminée sans heure le dit.
  * - 0.21.3 (M-01 de l'audit, CYC-03, DV-181) : sur une demande « À qualifier », « Démarrer » et « Terminer » sont retirés
  *   et un bandeau dit de qualifier d'abord (le serveur refuse : DEMANDE_A_QUALIFIER) ; préparer, affecter, annuler restent.
+ * - 0.23.0 (étape 19, point 1 ; OUV-04, CLO-01) : compte rendu de l'ouvrier sous chaque tâche, avec qui l'a écrit et quand ;
+ *   « Compte rendu » l'écrit ou le corrige tant que le serveur le permet (compte_rendu_modifiable : demande non fermée,
+ *   tâche non annulée), même quand la demande est « Travaux terminés » ; vide le retire. Jamais lu par le demandeur.
+ * - 0.23.0 (étape 19, point 2 ; OUV-05) : une tâche en attente dit son motif, depuis quand et la précision de l'ouvrier ;
+ *   « Lever l'attente » la reprend (la demande quitte « En attente » quand plus aucune tâche n'attend, règle 19).
+ * - 0.23.0 (point 4 ; OUV-09) : signature du responsable du local, en lecture (SignatureTache.tsx).
  * Boutons qui passent à la ligne et champs en 16 px sur téléphone (DV-102) ; rien n'est montré au demandeur.
  */
 import { useEffect, useState } from 'react';
@@ -33,10 +39,12 @@ import { COULEUR_TACHE, type Demande, type EtatTache, type Tache, dateSouhaitee,
 import { texteNonRetenu } from '../../saisieDate';
 import { ChampDate, ChampHeure, useSaisieRetenue } from '../ChampDate';
 import { type ConflitAffectation, texteConflits } from '../../planning';
+import { SignatureService } from './SignatureTache';
 
 interface ValeurListe { id: number; libelle_fr: string; libelle_nl: string; is_active: number }
 interface Saisie { titre: string; consignes?: string; corps_metier_id?: number | null; duree_heures?: number | null }
-type Edition = { mode: 'ajout' } | { mode: 'modifier'; tache: Tache } | { mode: 'annuler'; tache: Tache } | { mode: 'affecter'; tache: Tache } | null;
+type Edition = { mode: 'ajout' } | { mode: 'modifier'; tache: Tache } | { mode: 'annuler'; tache: Tache } | { mode: 'affecter'; tache: Tache }
+  | { mode: 'compte_rendu'; tache: Tache } | null;
 interface Ouvrier { id: number; prenom: string; nom: string }
 interface Equipe { id: number; code: string; nom_fr: string; nom_nl: string }
 interface Propose { id: number; prenom: string; nom: string; corps_metier: { libelle_fr: string; libelle_nl: string } | null; meme_corps: 0 | 1; disponible: 0 | 1; indisponible?: 'journee' | 'matin' | 'apres_midi' | null; charge_min: number; nb_taches: number }
@@ -59,6 +67,7 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
   const [erreur, setErreur] = useState<string | null>(null);
   const [form] = Form.useForm<Saisie>();
   const [motif, setMotif] = useState('');
+  const [compteRendu, setCompteRendu] = useState('');
   const [formAff] = Form.useForm<SaisieAffectation>();
   const [formHeures] = Form.useForm<SaisieHeures>();
   const [aTerminer, setATerminer] = useState<Tache | null>(null);
@@ -95,6 +104,7 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
     setErreur(null);
     setMotif('');
     setEdition(e);
+    if (e?.mode === 'compte_rendu') setCompteRendu(e.tache.compte_rendu || '');
     if (e?.mode === 'ajout') form.setFieldsValue({ titre: '', consignes: '', corps_metier_id: d.corps_metier_id ?? null, duree_heures: null });
     if (e?.mode === 'affecter') {
       const x = e.tache;
@@ -138,6 +148,34 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
       setATerminer(null);
       onChange();
     } catch (e) { echec(e); } finally { setEnvoi(false); }
+  };
+
+  /** 0.23.0 (point 2 ; OUV-05) : reprise d'une tâche en attente par le service. */
+  const leverAttente = async (x: Tache) => {
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      const r = await api.post<Tache & { demande_passage_auto: string | null }>(`/taches/${x.id}/fin-attente`, {});
+      message.success(r.demande_passage_auto ? `${t('journee.fait.fin_attente')} ${t('tache.demande_passee')} « ${t(`demande.etat_service.${r.demande_passage_auto}`)} »` : t('journee.fait.fin_attente'));
+      onChange();
+    } catch (e) { echec(e); } finally { setEnvoi(false); }
+  };
+
+  /** 0.23.0 (point 1 ; CLO-01) : compte rendu écrit ou corrigé par le service ; vide le retire. */
+  const enregistrerCompteRendu = async (x: Tache) => {
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      await api.put(`/taches/${x.id}/compte-rendu`, { compte_rendu: compteRendu });
+      message.success(t('journee.fait.compte_rendu'));
+      setEdition(null);
+      onChange();
+    } catch (e) { echec(e); } finally { setEnvoi(false); }
+  };
+  const auteurCompteRendu = (x: Tache) => {
+    if (!x.compte_rendu_le) return '';
+    const nom = `${x.compte_rendu_par_prenom || ''} ${x.compte_rendu_par_nom || ''}`.trim();
+    return `${t('tache.compte_rendu.le')} ${instant(x.compte_rendu_le)}${nom ? ` ${t('tache.compte_rendu.par')} ${nom}` : ''}`;
   };
 
   /** 0.21.0 (R5) : « Terminer » une tâche à faire demande les heures ; une tâche en cours se termine tout de suite. */
@@ -340,9 +378,35 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
                 {x.corps_metier_id && <Tag>{lbl({ libelle_fr: x.corps_metier_libelle_fr, libelle_nl: x.corps_metier_libelle_nl })}</Tag>}
                 {x.duree_estimee_min && <Typography.Text type="secondary">{`${t('qualif.duree')} : ${duree(x.duree_estimee_min)}`}</Typography.Text>}
               </Space>
+              {x.en_attente === 1 && (
+                <Alert type="warning" showIcon className="tache-attente" style={{ padding: '4px 8px' }}
+                  message={`${t('tache.attente')} : ${x.attente_motif ? lbl(x.attente_motif) : ''}${x.attente_depuis ? ` (${t('journee.attente.depuis')} ${instant(x.attente_depuis)})` : ''}`}
+                  description={x.attente_commentaire || undefined}
+                  action={<Button size="small" disabled={envoi} onClick={() => leverAttente(x)} style={{ whiteSpace: 'normal', height: 'auto' }}>{t('tache.attente.lever')}</Button>} />
+              )}
               {heuresReelles(x) && <Typography.Text type="secondary" className="tache-heures-reelles" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{heuresReelles(x)}</Typography.Text>}
               {resumeAffectation(x)}
               {x.consignes && <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{x.consignes}</Typography.Paragraph>}
+              {x.compte_rendu && !(edition?.mode === 'compte_rendu' && enEdition(x)) && (
+                <div className="tache-compte-rendu">
+                  <Typography.Text strong style={{ fontSize: 13 }}>{t('tache.compte_rendu')}</Typography.Text>
+                  <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{x.compte_rendu}</Typography.Paragraph>
+                  <Typography.Text type="secondary" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{auteurCompteRendu(x)}</Typography.Text>
+                </div>
+              )}
+              {/* 0.23.0 (point 4 ; OUV-09) : signature du responsable du local (nom, date, qui l'a recueillie, image). */}
+              <SignatureService tacheId={x.id} s={x.signature} />
+              {edition?.mode === 'compte_rendu' && enEdition(x) && (
+                <div className="tache-compte-rendu-saisie">
+                  <label htmlFor={`compte-rendu-${x.id}`} style={{ display: 'block', marginBottom: 4 }}>{t('tache.compte_rendu')}</label>
+                  <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>{hint('tache.compte_rendu')}</Typography.Text>
+                  <Input.TextArea id={`compte-rendu-${x.id}`} rows={4} maxLength={2000} showCount value={compteRendu} onChange={(e) => setCompteRendu(e.target.value)} />
+                  <Space wrap style={{ marginTop: 8 }}>
+                    <Button type="primary" loading={envoi} onClick={() => enregistrerCompteRendu(x)}>{t('common.save')}</Button>
+                    <Button onClick={() => setEdition(null)} disabled={envoi}>{t('common.cancel')}</Button>
+                  </Space>
+                </div>
+              )}
               {x.etat === 'annulee' && (
                 <Typography.Text type="secondary" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>
                   {x.annulation_auto ? `${t('tache.annulee_avec')} « ${t(`demande.etat_service.${x.annulation_auto}`)} »` : `${t('tache.motif')} : ${x.motif_annulation}`}
@@ -376,6 +440,15 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
                   {x.passages.includes('annulee') && (
                     <Button size="small" danger disabled={envoi} onClick={() => ouvrir({ mode: 'annuler', tache: x })}>{t('tache.action.annulee')}</Button>
                   )}
+                  {x.compte_rendu_modifiable === 1 && (
+                    <Button size="small" className="tache-compte-rendu-bouton" disabled={envoi} onClick={() => ouvrir({ mode: 'compte_rendu', tache: x })}>{t('tache.compte_rendu.corriger')}</Button>
+                  )}
+                </Space>
+              )}
+              {/* 0.23.0 (point 1) : demande « Travaux terminés » : les tâches sont figées, le compte rendu se corrige encore. */}
+              {!modifiables && x.compte_rendu_modifiable === 1 && !enEdition(x) && (
+                <Space wrap size={8}>
+                  <Button size="small" className="tache-compte-rendu-bouton" disabled={envoi} onClick={() => ouvrir({ mode: 'compte_rendu', tache: x })}>{t('tache.compte_rendu.corriger')}</Button>
                 </Space>
               )}
             </Space>

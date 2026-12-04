@@ -7,6 +7,8 @@ export interface InstanceSettings {
   auth: { mode: 'local' | 'sso' | 'sso_optional' };
   installed: boolean;
   version: string;
+  /** 0.24.0 (ERG-10) : icône de l'application installable ; « livree » tant qu'aucune icône n'est déposée. */
+  icone?: { personnalisee: boolean; tailles_deposees: number[]; version: string };
   /** Avant l'installation seulement : modules que l'assistant peut activer ou laisser éteints. */
   modules_installables?: { code: string; libelle_fr: string; libelle_nl: string; description_fr: string; description_nl: string; actif_defaut: boolean }[];
 }

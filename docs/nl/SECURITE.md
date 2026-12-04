@@ -2,6 +2,14 @@
 
 De Franse tekst (`docs/fr/SECURITE.md`) is rechtsgeldig en bevat het volledige rooster per versie.
 
+## 0.24.0 (03/12/2026)
+
+Stap 20: installeerbare toepassing, werken zonder netwerk voor de arbeider, gegevens op het toestel beperkt tot de dag en de open fiches, gewist bij het afmelden (SEC-06), pictogram van de toepassing. Rechtstreeks op 0.22.1 geïnstalleerd (DV-217). Bewaard antwoord van een handeling gebonden aan de persoon; uur van de handeling 72 u terug en 2 min vooruit, nooit vóór het begin, de pauze of het wachten; een handeling wordt één keer uitgevoerd. Nooit op het toestel: anti-CSRF-token, « Komend », aanvragen, berichten, afbeeldingen; API-antwoorden nooit door de service worker bewaard. Pictogram: PNG, exacte afmetingen, 512 KB, zonder metadata, enkel de beheerder (recht gecontroleerd vóór het lezen van het bestand). nginx: `/sw.js` en `/index.html` met `expires -1`, gecontroleerd met de images van `docker-compose.yml`. 49 weggenomen beschermingen, elk door een test of controle opgemerkt. Niet geprobeerd: Safari op een echte iPhone, handtekening zonder netwerk in een echte browser, `certutil` op Windows. Volledig rooster: Franse tekst.
+
+## 0.23.0 (01/12/2026)
+
+Stap 19: verslag van de arbeider, in wacht zetten met een reden, aanvraag ter plaatse gemeld, verdeling door de ploegbaas, handtekening van de verantwoordelijke van het lokaal, uitvoerder getoond aan de aanvrager, enkel foto's „na” voor de aanvrager; nginx-grens van 1 MB verbeterd op vier uploadroutes. Scheiding tussen entiteiten getest via API en MCP (129 gevallen). Nooit aan de aanvrager, in een bericht of een e-mail: verslag, toelichting bij een wachttijd, handtekening en naam van de ondertekenaar; journaal zonder tekst, naam of afbeelding. Afbeelding van de handtekening: PNG, 150 000 bytes, gecontroleerd en zonder metagegevens. Vier nieuwe MCP-tools (198), twee routes meer buiten de MCP (E-17, vijftien). Geen nieuwe afhankelijkheid. Bewijs van falen: negentien controles, elk afzonderlijk verwijderd, doen minstens één test falen (lijst in de Franse tekst).
+
 ## 0.22.1 (01/12/2026)
 
 Correctie na de acceptatietest van 0.22.0: de instructies van de kwalificatie verschijnen op de interventiefiche (de server gaf ze al door); hulptekst bij de rollen van een document verduidelijkt; de rondleiding wacht tot een fiche of venster gesloten is; CodeQL-melding in een test verholpen. Geen nieuwe route, gegevens, rechten of afhankelijkheden. Volledig rooster: Franse tekst.

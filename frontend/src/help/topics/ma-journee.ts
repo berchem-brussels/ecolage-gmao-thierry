@@ -2,6 +2,9 @@
  * Fiche d'aide « Ma journée » (OUV-01, OUV-14, DV-209 ; 0.22.0, étape 18, point 4).
  * Point 8 : boutons de la fiche d'intervention (OUV-02, OUV-03), « Je l'ai déjà faite » et correction des heures du jour
  * (DV-210), photos avant et après (OUV-04, DV-211), langue en un appui (OUV-15), position jamais suivie (RGPD-05, RGPD-06).
+ * 0.23.0 (étape 19) : compte rendu (OUV-04), mise en attente (OUV-05), autre problème signalé sur place (OUV-08), signature
+ * du responsable du local (OUV-09), répartition par le chef d'équipe (OUV-10).
+ * 0.24.0 (étape 20) : travail sans réseau (OUV-07, SEC-06), actions à envoyer, application installée (ERG-10).
  */
 import type { HelpTopic } from '../types';
 
@@ -71,8 +74,59 @@ const topic: HelpTopic = {
         { fr: 'Touchez {{photo.prendre.avant}} ou {{photo.prendre.apres}} : prenez la photo, ou choisissez un fichier sur un ordinateur. Ni personne ni plaque lisible.', nl: 'Tik op {{photo.prendre.avant}} of {{photo.prendre.apres}}: neem de foto, of kies een bestand op een computer. Geen personen, geen leesbare nummerplaat.' },
         { fr: 'Pour retirer une photo, touchez la corbeille sous la vignette et confirmez.', nl: 'Om een foto te verwijderen, tik op de prullenbak onder de miniatuur en bevestig.' },
       ],
-      result: { fr: 'La photo est réduite et débarrassée de ses informations cachées (lieu GPS, appareil) avant l’envoi. Le service technique la voit sur la demande ; le demandeur aussi, si le service l’a permis. Vous ajoutez ou retirez des photos jusqu’au jour où la tâche est terminée.', nl: 'De foto wordt verkleind en ontdaan van haar verborgen informatie (gps-locatie, toestel) voor het verzenden. De technische dienst ziet ze bij de aanvraag; de aanvrager ook, als de dienst het toegelaten heeft. U voegt foto’s toe of verwijdert ze tot de dag waarop de taak beëindigd is.' },
+      result: { fr: 'La photo est réduite et débarrassée de ses informations cachées (lieu GPS, appareil) avant l’envoi. Le service technique la voit sur la demande ; le demandeur voit les photos « après », si le service l’a permis, jamais les photos « avant ». Vous ajoutez ou retirez des photos jusqu’au jour où la tâche est terminée.', nl: 'De foto wordt verkleind en ontdaan van haar verborgen informatie (gps-locatie, toestel) voor het verzenden. De technische dienst ziet ze bij de aanvraag; de aanvrager ziet de foto’s „na”, als de dienst het toegelaten heeft, nooit de foto’s „voor”. U voegt foto’s toe of verwijdert ze tot de dag waarop de taak beëindigd is.' },
       shots: ['ma-journee-photos'],
+    },
+    {
+      title: { fr: 'Écrire le compte rendu', nl: 'Het verslag schrijven' },
+      when: { fr: 'Pour dire ce que vous avez fait et constaté : pièce changée, autre défaut vu, travail à prévoir.', nl: 'Om te zeggen wat u gedaan en vastgesteld hebt: vervangen onderdeel, ander gebrek gezien, te plannen werk.' },
+      steps: [
+        { fr: 'Dans la fiche de la tâche, touchez {{journee.compte_rendu.ecrire}}, ou écrivez-le dans la fenêtre de {{tache.action.terminee}}.', nl: 'Tik in de fiche van de taak op {{journee.compte_rendu.ecrire}}, of schrijf het in het venster van {{tache.action.terminee}}.' },
+        { fr: 'Tapez ou dictez avec le micro du clavier, puis {{common.save}}.', nl: 'Typ of dicteer met de microfoon van het toetsenbord, en daarna {{common.save}}.' },
+      ],
+      result: { fr: 'Le service technique le lit sous la tâche et peut le corriger avant la clôture ; le demandeur ne le voit jamais. Vous le modifiez tant que la tâche est ouverte, et le jour même après l’avoir terminée.', nl: 'De technische dienst leest het onder de taak en kan het verbeteren vóór de afsluiting; de aanvrager ziet het nooit. U wijzigt het zolang de taak open is, en dezelfde dag nadat u ze beëindigd hebt.' },
+      shots: ['ma-journee-compte-rendu'],
+    },
+    {
+      title: { fr: 'Mettre une tâche en attente', nl: 'Een taak in wacht zetten' },
+      when: { fr: 'Vous ne pouvez pas continuer : pièce manquante, accès impossible, prestataire nécessaire, demandeur absent.', nl: 'U kunt niet verder: ontbrekend onderdeel, toegang onmogelijk, dienstverlener nodig, aanvrager afwezig.' },
+      steps: [
+        { fr: 'Touchez {{journee.attente.mettre}}.', nl: 'Tik op {{journee.attente.mettre}}.' },
+        { fr: 'Touchez le motif ; ajoutez une précision si elle aide le service, puis confirmez.', nl: 'Tik op de reden; voeg een verduidelijking toe als die de dienst helpt, en bevestig.' },
+        { fr: 'Quand vous pouvez reprendre, touchez {{journee.attente.reprendre}}.', nl: 'Wanneer u kunt hervatten, tik op {{journee.attente.reprendre}}.' },
+      ],
+      result: { fr: 'Le service technique est prévenu ; la demande passe « En attente » avec le motif, que le demandeur lit. Votre précision reste au service. Pendant l’attente, la tâche ne se démarre ni ne se termine.', nl: 'De technische dienst wordt verwittigd; de aanvraag gaat naar « In wacht » met de reden, die de aanvrager leest. Uw verduidelijking blijft bij de dienst. Tijdens het wachten kan de taak niet gestart of beëindigd worden.' },
+      shots: ['ma-journee-attente'],
+    },
+    {
+      title: { fr: 'Faire signer le responsable du local', nl: 'De verantwoordelijke van het lokaal laten tekenen' },
+      when: { fr: 'Quand la fiche dit que la catégorie exige la signature, avant de terminer.', nl: 'Wanneer de fiche zegt dat de categorie de handtekening vereist, vóór het beëindigen.' },
+      steps: [
+        { fr: 'Touchez {{signature.faire}} (ou {{tache.action.terminee}} : la signature s’ouvre d’abord).', nl: 'Tik op {{signature.faire}} (of {{tache.action.terminee}}: de handtekening opent eerst).' },
+        { fr: 'Le responsable écrit son nom et signe dans le cadre, au doigt ; {{signature.effacer}} recommence.', nl: 'De verantwoordelijke schrijft zijn naam en tekent in het kader, met de vinger; {{signature.effacer}} begint opnieuw.' },
+        { fr: 'Touchez {{common.save}}, puis terminez la tâche.', nl: 'Tik op {{common.save}}, en beëindig daarna de taak.' },
+      ],
+      result: { fr: 'La signature est gardée en image avec le nom et l’heure ; le service technique la lit, jamais le demandeur. Elle se refait tant que la tâche est ouverte, plus après.', nl: 'De handtekening wordt als afbeelding bewaard met de naam en het uur; de technische dienst leest ze, nooit de aanvrager. Ze kan opnieuw zolang de taak open is, daarna niet meer.' },
+      shots: ['ma-journee-signature'],
+    },
+    {
+      title: { fr: 'Signaler un autre problème vu sur place', nl: 'Een ander probleem melden dat ter plaatse gezien werd' },
+      when: { fr: 'Pendant une intervention, vous voyez un autre défaut (prise cassée, fuite).', nl: 'Tijdens een interventie ziet u een ander gebrek (kapotte stekker, lek).' },
+      steps: [
+        { fr: 'Touchez {{journee.signaler}}.', nl: 'Tik op {{journee.signaler}}.' },
+        { fr: 'Choisissez la catégorie, décrivez le problème, puis envoyez.', nl: 'Kies de categorie, beschrijf het probleem, en verstuur.' },
+      ],
+      result: { fr: 'Une nouvelle demande est créée à votre nom, au lieu de l’intervention ; le service technique voit d’où elle vient. Selon le réglage de l’entité, elle arrive à qualifier, ou déjà qualifiée avec une tâche pour vous aujourd’hui.', nl: 'Er wordt een nieuwe aanvraag op uw naam gemaakt, op de plaats van de interventie; de technische dienst ziet waar ze vandaan komt. Volgens de instelling van de entiteit komt ze binnen als te kwalificeren, of al gekwalificeerd met een taak voor u vandaag.' },
+    },
+    {
+      title: { fr: 'Répartir une tâche de mon équipe', nl: 'Een taak van mijn ploeg verdelen' },
+      when: { fr: 'Pour le chef d’équipe, qui confie le travail à un membre ou change le jour.', nl: 'Voor de ploegbaas, die het werk aan een lid toevertrouwt of de dag wijzigt.' },
+      acces: { permission: 'equipes:diriger' },
+      steps: [
+        { fr: 'Dans la fiche de la tâche, touchez {{journee.repartir}}.', nl: 'Tik in de fiche van de taak op {{journee.repartir}}.' },
+        { fr: 'Cochez les membres, ou choisissez l’équipe entière ; changez le jour et l’heure si besoin, puis {{common.save}}.', nl: 'Vink de leden aan, of kies de hele ploeg; wijzig zo nodig de dag en het uur, en daarna {{common.save}}.' },
+      ],
+      result: { fr: 'La tâche est confiée et les ouvriers sont prévenus. Vous ne répartissez qu’entre les membres de vos équipes ; la durée prévue reste celle du service. Dans {{nav.planning}}, vous déplacez aussi les tâches de vos équipes.', nl: 'De taak is toevertrouwd en de arbeiders worden verwittigd. U verdeelt enkel tussen de leden van uw ploegen; de geplande duur blijft die van de dienst. In {{nav.planning}} verplaatst u ook de taken van uw ploegen.' },
     },
     {
       title: { fr: 'Passer l’écran dans l’autre langue', nl: 'Het scherm in de andere taal zetten' },
@@ -92,8 +146,45 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'Une tâche qui n’est pas à vous indique pour qui elle est. Vous pouvez la démarrer et la terminer pour votre équipe ; le journal le note.', nl: 'Een taak die niet van u is, vermeldt voor wie ze is. U kunt ze voor uw ploeg starten en beëindigen; het logboek noteert het.' },
     },
+    // 0.24.0 (étape 20 ; OUV-07, SEC-06, ERG-10).
+    {
+      title: { fr: 'Travailler sans réseau', nl: 'Werken zonder netwerk' },
+      when: { fr: 'Dans une cave, un local technique ou un bâtiment où le téléphone ne capte pas.', nl: 'In een kelder, een technisch lokaal of een gebouw waar de telefoon geen bereik heeft.' },
+      steps: [
+        { fr: 'Le matin, avec du réseau, ouvrez {{nav.journee}} une fois : la journée et les fiches des tâches ouvertes sont gardées sur le téléphone.', nl: 'Open ’s morgens, met netwerk, één keer {{nav.journee}}: de dag en de fiches van de open taken worden op de telefoon bewaard.' },
+        { fr: 'Sans réseau, ouvrez l’application comme d’habitude : {{nav.journee}} s’ouvre et dit à quelle heure la journée a été gardée.', nl: 'Open zonder netwerk de toepassing zoals gewoonlijk: {{nav.journee}} opent en zegt om welk uur de dag bewaard werd.' },
+        { fr: 'Travaillez normalement : démarrer, pause, terminer, attente, compte rendu, photos, signature, autre problème. Chaque geste est gardé avec son heure ; la carte de la tâche dit {{envoi.a_envoyer}}.', nl: 'Werk gewoon verder: starten, pauze, beëindigen, wachten, verslag, foto’s, handtekening, ander probleem. Elke handeling wordt met haar uur bewaard; de kaart van de taak zegt {{envoi.a_envoyer}}.' },
+      ],
+      result: { fr: 'Au retour du réseau, tout part de soi-même, dans l’ordre où vous l’avez fait, et le service voit les heures réelles de vos gestes, pas l’heure du retour du réseau. Le bandeau en haut de {{nav.journee}} disparaît quand tout est parti.', nl: 'Zodra er weer netwerk is, vertrekt alles vanzelf, in de volgorde waarin u het deed, en de dienst ziet de echte uren van uw handelingen, niet het uur waarop het netwerk terugkwam. De strook bovenaan {{nav.journee}} verdwijnt wanneer alles vertrokken is.' },
+      errors: [
+        { problem: { fr: 'Le bandeau dit que le serveur a refusé une action.', nl: 'De strook zegt dat de server een handeling geweigerd heeft.' },
+          solution: { fr: 'Touchez {{envoi.voir}} : la raison est écrite sous l’action (par exemple, la tâche a été confiée à quelqu’un d’autre pendant ce temps). Touchez {{envoi.retirer}} sur l’action refusée ; les actions suivantes de la même tâche partent ensuite. Prévenez le gestionnaire si le travail a quand même été fait.', nl: 'Tik op {{envoi.voir}}: de reden staat onder de handeling (bijvoorbeeld: de taak werd intussen aan iemand anders toevertrouwd). Tik op {{envoi.retirer}} bij de geweigerde handeling; de volgende handelingen van dezelfde taak vertrekken daarna. Verwittig de beheerder als het werk toch gedaan werd.' } },
+        { problem: { fr: '{{journee.repartir}} dit qu’il faut du réseau.', nl: '{{journee.repartir}} zegt dat er netwerk nodig is.' },
+          solution: { fr: 'La répartition change le planning de plusieurs personnes : faites-la quand le réseau revient.', nl: 'De verdeling wijzigt de planning van meerdere personen: doe ze zodra het netwerk terug is.' } },
+        { problem: { fr: 'Sans réseau, l’application ne s’ouvre pas.', nl: 'Zonder netwerk opent de toepassing niet.' },
+          solution: { fr: 'Elle n’a pas encore été ouverte avec du réseau sur ce téléphone, ou le téléphone ne reconnaît pas le certificat de l’adresse de l’application : demandez au service informatique de le faire reconnaître.', nl: 'Ze werd op deze telefoon nog niet met netwerk geopend, of de telefoon herkent het certificaat van het adres van de toepassing niet: vraag de informaticadienst om het te laten herkennen.' } },
+      ],
+    },
+    {
+      title: { fr: 'Mettre l’application sur l’écran d’accueil du téléphone', nl: 'De toepassing op het startscherm van de telefoon zetten' },
+      when: { fr: 'Une fois, pour ouvrir {{nav.journee}} d’un appui, comme une application.', nl: 'Eén keer, om {{nav.journee}} met één tik te openen, zoals een app.' },
+      steps: [
+        { fr: 'iPhone : ouvrez l’adresse de l’application dans Safari ou Edge, touchez le bouton de partage, puis « Sur l’écran d’accueil ».', nl: 'iPhone: open het adres van de toepassing in Safari of Edge, tik op de deelknop en daarna op « Zet op beginscherm ».' },
+        { fr: 'Android : ouvrez l’adresse dans Chrome ou Samsung Internet, touchez le menu (trois points), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».', nl: 'Android: open het adres in Chrome of Samsung Internet, tik op het menu (drie puntjes) en daarna op « App installeren » of « Toevoegen aan startscherm ».' },
+      ],
+      result: { fr: 'L’icône de l’application est sur l’écran d’accueil ; elle s’ouvre sans barre d’adresse, avec ou sans réseau.', nl: 'Het pictogram van de toepassing staat op het startscherm; ze opent zonder adresbalk, met of zonder netwerk.' },
+    },
   ],
   faq: [
+    // 0.24.0 (étape 20 ; SEC-06).
+    {
+      q: { fr: 'Que reste-t-il sur mon téléphone, et jusqu’à quand ?', nl: 'Wat blijft er op mijn telefoon, en tot wanneer?' },
+      a: { fr: 'La journée (« Aujourd’hui » et « En retard ») et les fiches de vos tâches ouvertes, rien d’autre. Tout s’efface quand vous vous déconnectez, quand quelqu’un d’autre se connecte sur le téléphone, et le lendemain. Les actions pas encore envoyées restent jusqu’à leur envoi.', nl: 'De dag (« Vandaag » en « Te laat ») en de fiches van uw open taken, niets anders. Alles wordt gewist wanneer u zich afmeldt, wanneer iemand anders zich op de telefoon aanmeldt, en de volgende dag. Nog niet verzonden handelingen blijven tot ze verzonden zijn.' },
+    },
+    {
+      q: { fr: 'Je me déconnecte alors que des actions ne sont pas parties.', nl: 'Ik meld me af terwijl handelingen nog niet vertrokken zijn.' },
+      a: { fr: 'L’application vous prévient avec leur nombre. {{envoi.sortie.ok}} les efface du téléphone : elles sont perdues. Si vous le pouvez, attendez le réseau. Un collègue qui se connecte sur votre téléphone efface aussi vos actions pas encore parties.', nl: 'De toepassing verwittigt u met hun aantal. {{envoi.sortie.ok}} wist ze van de telefoon: ze gaan verloren. Wacht zo mogelijk op het netwerk. Een collega die zich op uw telefoon aanmeldt, wist ook uw nog niet vertrokken handelingen.' },
+    },
     {
       q: { fr: 'Pourquoi une tâche terminée reste-t-elle dans « Aujourd’hui » ?', nl: 'Waarom blijft een beëindigde taak in « Vandaag »?' },
       a: { fr: 'Pour que vous voyiez votre journée entière. Elle disparaît le lendemain. Une tâche commencée un autre jour et pas encore terminée reste en tête.', nl: 'Zodat u uw hele dag ziet. Ze verdwijnt de volgende dag. Een taak die een andere dag begonnen en nog niet beëindigd is, blijft bovenaan.' },
@@ -116,6 +207,9 @@ const topic: HelpTopic = {
     { id: 'ma-journee-overview', path: '/ma-journee', compte: 'ouvrier', marks: [{ sel: '.journee-onglets' }, { sel: '.journee-carte' }, { sel: '.journee-langue' }], caption: { fr: 'Ma journée', nl: 'Mijn dag' } },
     { id: 'ma-journee-fiche', path: '/ma-journee', compte: 'ouvrier', actions: [{ clickSel: '.journee-ouvrir' }, { wait: 800 }], clip: 'drawer', marks: [{ sel: '.journee-fiche .ant-descriptions' }], caption: { fr: 'La fiche d’une intervention', nl: 'De fiche van een interventie' } },
     { id: 'ma-journee-boutons', path: '/ma-journee', compte: 'ouvrier', actions: [{ clickSel: '.journee-ouvrir' }, { wait: 800 }, { scrollSel: '.journee-actions' }], clip: 'drawer', marks: [{ sel: '.journee-actions' }], caption: { fr: 'Les boutons d’une intervention', nl: 'De knoppen van een interventie' } },
+    { id: 'ma-journee-compte-rendu', path: '/ma-journee', compte: 'ouvrier', actions: [{ clickSel: '.journee-ouvrir' }, { wait: 800 }, { scrollSel: '.journee-compte-rendu-bloc' }], clip: 'drawer', marks: [{ sel: '.journee-compte-rendu-bloc' }], caption: { fr: 'Le compte rendu', nl: 'Het verslag' } },
+    { id: 'ma-journee-attente', path: '/ma-journee', compte: 'ouvrier', actions: [{ clickSel: '.journee-ouvrir' }, { wait: 800 }, { click: 'journee.attente.mettre' }, { wait: 800 }], clip: 'modal', marks: [{ sel: '.journee-motifs' }], caption: { fr: 'Mettre une tâche en attente', nl: 'Een taak in wacht zetten' } },
+    { id: 'ma-journee-signature', path: '/ma-journee', compte: 'ouvrier', actions: [{ clickSel: '.journee-ouvrir' }, { wait: 800 }, { clickSel: '.journee-signature .journee-action' }, { wait: 800 }], clip: 'modal', marks: [{ sel: '.ant-modal .ant-form-item' }, { sel: '.signature-canevas' }], caption: { fr: 'La signature du responsable du local', nl: 'De handtekening van de verantwoordelijke van het lokaal' } },
     { id: 'ma-journee-photos', path: '/ma-journee', compte: 'ouvrier', actions: [{ clickSel: '.journee-ouvrir' }, { wait: 800 }, { scrollSel: '.photos-tache' }], clip: 'drawer', marks: [{ sel: '.photos-tache .ant-segmented' }, { sel: '.photos-tache .journee-action' }, { sel: '.photos-tache .photos-moment' }], caption: { fr: 'Les photos avant et après', nl: 'De foto’s voor en na' } },
   ],
 };

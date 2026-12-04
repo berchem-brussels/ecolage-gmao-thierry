@@ -29,6 +29,8 @@ export interface Categorie {
   libelle_fr: string; libelle_nl: string; icone: string;
   priorite_defaut: Priorite | null; validation: 0 | 1 | null; delai_fin_jours: number | null; ordre: number;
   priorite_effective: Priorite; validation_effective: 0 | 1; delai_fin_jours_effectif: number | null;
+  /** 0.23.0 (point 4, OUV-09) : signature du responsable du local exigée ; null pour une nature : celle du domaine. */
+  signature?: 0 | 1 | null; signature_effective?: 0 | 1;
   /** 0.19.0 (REF-06) : corps de métier propre (ou null) et celui en vigueur, repris du domaine pour une nature. */
   corps_metier_id?: number | null; corps_metier_effectif_id?: number | null; corps_metier_code?: string | null;
   corps_metier_libelle_fr?: string | null; corps_metier_libelle_nl?: string | null;

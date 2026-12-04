@@ -205,6 +205,8 @@ function ecrire(db, { demandeId, entiteId, de, vers, userId, motifId = null, com
   if (de) require('./avis').changement(db, { demandeId, de, vers, auteurId: userId || null });
   // 0.20.0 (point 1, CYC-03, DV-160) : une demande fermée (annulée, refusée, regroupée…) annule ses tâches encore ouvertes.
   if (de && FERMES.includes(vers)) require('./taches').annulerOuvertes(db, { demandeId, entiteId, userId, vers, channel });
+  // 0.23.0 (étape 19, point 2 ; OUV-05) : une demande qui sort de « En attente » lève l'attente de ses tâches.
+  if (de === 'en_attente' && vers !== 'en_attente') require('./taches').leverAttentes(db, demandeId);
 }
 
 /** Demande de l'entité active, pour un passage : 404 inconnue, 403 autre entité. */
@@ -347,17 +349,20 @@ function executer(db, user, d, t, { motifId = null, commentaire = null, compteRe
  * passages le permet depuis l'état courant (passage du service, actif) et que la personne en a la permission ; sinon
  * rien ne change. Sans commentaire ni motif ; le journal note auto = « taches ». Rend l'état d'arrivée ou null.
  */
-function passageAuto(db, user, demandeId, vers, channel = 'api', { seulementDepuis, parIntervenant = false } = {}) {
+function passageAuto(db, user, demandeId, vers, channel = 'api', { seulementDepuis, parIntervenant = false, motifId = null } = {}) {
   const d = db.prepare(`SELECT id, entite_id, numero, etat, demandeur_id, beneficiaire_id, priorite, categorie_id, prise_en_charge_le,
     echeance_le, date_convenue, etat_depuis, attente_suspend, service_id FROM demandes WHERE id = ?`).get(demandeId);
   if (!d || d.etat === vers || (seulementDepuis && d.etat !== seulementDepuis)) return null;
   // 0.20.0 (point 2, DV-161) : les passages « via affecter » (Qualifiée ↔ Planifiée) ne se font que par ici.
+  // 0.23.0 (étape 19, point 2 ; OUV-05) : avec un motif (mise en attente par l'intervenant), un passage à motif est admis,
+  // le motif contrôlé dans la liste du passage.
   const t = db.prepare(`SELECT ${COLONNES_TRANSITION} FROM demande_transitions WHERE de_etat = ? AND vers_etat = ? AND acteur = 'service' AND is_active = 1
-    AND (via IS NULL OR via = 'affecter') AND motif_liste IS NULL AND (commentaire IS NULL OR commentaire <> 'obligatoire')`).get(d.etat, vers);
+    AND (via IS NULL OR via = 'affecter') AND (motif_liste IS NULL OR ? = 1) AND (commentaire IS NULL OR commentaire <> 'obligatoire')`).get(d.etat, vers, motifId ? 1 : 0);
   // 0.22.0 (étape 18, point 1 ; DV-209) : l'ouvrier ou le chef d'équipe qui démarre ou termine une tâche qui lui
   // revient fait le passage automatique sans la permission du service ; la table des passages décide toujours.
   if (!t || (!parIntervenant && !peut(user, t.permission))) return null;
-  executer(db, user, d, t, { auto: 'taches' }, channel);
+  if (t.motif_liste) require('./listes-valeurs').assertUsable(d.entite_id, t.motif_liste, motifId);
+  executer(db, user, d, t, { auto: 'taches', motifId: t.motif_liste ? motifId : null }, channel);
   return vers;
 }
 

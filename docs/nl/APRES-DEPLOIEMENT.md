@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.22.0** · Bijgewerkt op 30/11/2026
+Versie van de toepassing: **0.24.0** · Bijgewerkt op 03/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.24.0 (03/12/2026)
+
+Installeerbare toepassing, « Mijn dag » zonder netwerk, pictogram van de toepassing; bevat ook 0.23.0 (verslag, wachten, handtekening, verdeling), die niet apart geïnstalleerd werd. **Rechtstreeks op 0.22.1** (DV-217): `[DB] Migration 021_etape19 appliquée`, `[DB] Migration 022_etape20 appliquée`, `[APP] API 0.24.0`. Zonder nieuwe afhankelijkheid, zonder `demo.js`; beide images worden opnieuw gebouwd (`nginx.conf` verandert). `sudo bash recette.sh`: 10/10 (controle 2b: service worker; controle 5: `022_etape20`, zestien tabellen). Werken zonder netwerk enkel met een certificaat dat het toestel erkent. Terugkeer naar 0.23.0 of ouder: eerst de arbeiders laten verbinden; na het uitpakken van het oude archief `sudo tar xzf gmao-v0_24_0.tar.gz --strip-components=1 gmao/frontend/service-worker/sw-retrait.js` en `sudo cp frontend/service-worker/sw-retrait.js frontend/dist/sw.js`, vóór `docker compose build`; geprobeerd op 03/12/2026 in containers.
 
 ## 0.22.0 (30/11/2026)
 

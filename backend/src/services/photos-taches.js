@@ -10,7 +10,8 @@
  *      Le nombre et le droit sont contrôlés avant la lecture du fichier.
  *   3. Lecture (liste et fichier) : le service technique de l'entité (« demandes:entite »), l'intervenant de la tâche,
  *      et le demandeur ou le bénéficiaire de la demande si la qualification a laissé « photos_visibles » (photos du
- *      service visibles par le demandeur). Le demandeur ne voit pas qui a pris la photo. Autre entité : 403.
+ *      service visibles par le demandeur), photos « après » seulement (SUI-08, 0.23.0) ; une photo « avant » lui rend
+ *      403. Le demandeur ne voit pas qui a pris la photo. Autre entité : 403.
  *   4. Suppression réelle (RGPD-02) : fichier effacé, ligne supprimée. L'auteur tant qu'il pourrait encore déposer
  *      (règle 1) ; le gestionnaire et le responsable (« pieces:supprimer ») à tout moment.
  *   5. Journal : tache.photo et tache.photo_supprimee, avec le numéro, le rang, le moment et la taille ; jamais le
@@ -187,7 +188,9 @@ function deDemande(user, demandeId) {
     return { photos: miennes.map((x) => ligne(x, { avecAuteur: true, peutSupprimer: (y) => droitSuppression(user, y) })), visibles_demandeur: d.photos_visibles };
   }
   if (d.demandeur_id === user.id || d.beneficiaire_id === user.id) {
-    return { photos: d.photos_visibles ? rows.map((x) => ligne(x, { avecAuteur: false, peutSupprimer: () => false })) : [], visibles_demandeur: d.photos_visibles };
+    // SUI-08 : le demandeur ne voit que les photos « après », jamais les photos « avant ».
+    const apres = d.photos_visibles ? rows.filter((x) => x.moment === 'apres') : [];
+    return { photos: apres.map((x) => ligne(x, { avecAuteur: false, peutSupprimer: () => false })), visibles_demandeur: d.photos_visibles };
   }
   throw new AppError(403, 'FORBIDDEN');
 }
@@ -200,7 +203,7 @@ function charger(user, id) {
   if (p.entite_id !== user.entiteId) throw new AppError(403, 'FORBIDDEN');
   if (peut(user, 'demandes:entite') || estIntervenant(user, p.tache_id)) return p;
   const d = getDb().prepare('SELECT demandeur_id, beneficiaire_id, photos_visibles FROM demandes WHERE id = ?').get(p.demande_id);
-  if (d.photos_visibles && (d.demandeur_id === user.id || d.beneficiaire_id === user.id)) return p;
+  if (d.photos_visibles && p.moment === 'apres' && (d.demandeur_id === user.id || d.beneficiaire_id === user.id)) return p;
   throw new AppError(403, 'FORBIDDEN');
 }
 

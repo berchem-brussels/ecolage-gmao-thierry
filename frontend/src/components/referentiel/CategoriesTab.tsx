@@ -8,6 +8,7 @@
  * d'un domaine sans nature) montre les questions telles que le demandeur les verra.
  * 0.19.0 (REF-06) : corps de métier par défaut, choisi dans la liste « Corps de métier » de l'entité ; vide, une nature
  * prend celui de son domaine. Il est proposé à la qualification d'une demande (GES-04).
+ * 0.23.0 (étape 19, point 4 ; OUV-09) : « Signature exigée » : l'ouvrier fait signer le responsable du local avant de terminer.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, Descriptions, Drawer, Form, Input, InputNumber, Popconfirm, Radio, Select, Space, Switch, Table, Tag, Typography, message } from 'antd';
@@ -26,7 +27,7 @@ import { seulementEspaces, texteObligatoire } from '../../validation';
 
 interface FormValues {
   libelle_fr: string; libelle_nl: string; code?: string; icone: string; parent_id?: number;
-  priorite_defaut: string; validation: string; delai_fin_jours?: number | null; ordre?: number; corps_metier_id?: number | null;
+  priorite_defaut: string; validation: string; signature: string; delai_fin_jours?: number | null; ordre?: number; corps_metier_id?: number | null;
 }
 interface ValeurListe { id: number; libelle_fr: string; libelle_nl: string; is_active: number }
 
@@ -114,16 +115,18 @@ export default function CategoriesTab({ priorites }: { priorites: PrioriteFiche[
   const valeurs = (c: Categorie | null, parent: Categorie | null): FormValues => (c ? {
     libelle_fr: c.libelle_fr, libelle_nl: c.libelle_nl, icone: c.icone, parent_id: c.parent_id ?? undefined,
     priorite_defaut: c.priorite_defaut || HERITE, validation: c.validation === null ? HERITE : String(c.validation),
+    signature: c.signature === null || c.signature === undefined ? (c.parent_id ? HERITE : '0') : String(c.signature),
     delai_fin_jours: c.delai_fin_jours, ordre: c.ordre, corps_metier_id: c.corps_metier_id ?? null,
   } : {
     libelle_fr: '', libelle_nl: '', icone: parent ? parent.icone : 'autre', parent_id: parent?.id,
-    priorite_defaut: parent ? HERITE : 'P3', validation: parent ? HERITE : '0', delai_fin_jours: null, corps_metier_id: null,
+    priorite_defaut: parent ? HERITE : 'P3', validation: parent ? HERITE : '0', signature: parent ? HERITE : '0', delai_fin_jours: null, corps_metier_id: null,
   });
 
   const corps = (v: FormValues, nature: boolean) => ({
     libelle_fr: v.libelle_fr, libelle_nl: v.libelle_nl, icone: v.icone,
     priorite_defaut: v.priorite_defaut === HERITE ? null : v.priorite_defaut,
     validation: v.validation === HERITE ? null : Number(v.validation),
+    signature: v.signature === HERITE ? null : Number(v.signature),
     delai_fin_jours: v.delai_fin_jours ?? null,
     corps_metier_id: v.corps_metier_id ?? null,
     ...(v.ordre !== undefined && v.ordre !== null ? { ordre: v.ordre } : {}),
@@ -202,6 +205,7 @@ export default function CategoriesTab({ priorites }: { priorites: PrioriteFiche[
             <Descriptions.Item label={t('common.status')}>{statut(current)}</Descriptions.Item>
             <Descriptions.Item label={t('ref.cat.en_vigueur')}>
               <Space wrap><PrioriteTag code={current.priorite_effective} priorites={priorites} />{validationTag(current.validation_effective)}
+                {current.signature_effective === 1 && <Tag style={ALaLigne}>{t('ref.cat.signature.tag')}</Tag>}
                 {corpsDe(current) && <Tag>{corpsDe(current)}</Tag>}</Space>
             </Descriptions.Item>
             <Descriptions.Item label={t('ref.cat.code')}>{current.code}</Descriptions.Item>
@@ -240,6 +244,11 @@ export default function CategoriesTab({ priorites }: { priorites: PrioriteFiche[
               <Radio.Group optionType="button" aria-label={t('ref.cat.validation')}
                 options={[...(nature ? [{ value: HERITE, label: t('ref.cat.herite') }] : []),
                   { value: '0', label: t('ref.cat.validation.directe') }, { value: '1', label: t('ref.cat.validation.chef') }]} />
+            </Form.Item>
+            <Form.Item name="signature" label={t('ref.cat.signature')} tooltip={hint('ref.cat.signature')} extra={t('ref.cat.signature.help')}>
+              <Radio.Group optionType="button" aria-label={t('ref.cat.signature')}
+                options={[...(nature ? [{ value: HERITE, label: t('ref.cat.herite') }] : []),
+                  { value: '0', label: t('ref.cat.signature.non') }, { value: '1', label: t('ref.cat.signature.oui') }]} />
             </Form.Item>
             <Form.Item name="delai_fin_jours" label={t('ref.cat.delai')} tooltip={hint('ref.cat.delai')} extra={t('ref.cat.delai.help')}>
               <InputNumber min={1} max={365} style={{ width: 160 }} />

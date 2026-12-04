@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.22.0 · Le français fait foi.
+Version 0.24.0 · Le français fait foi.
 
 ## Services
 
@@ -275,6 +275,21 @@ Vues (`services/vues-demandes.js`, DV-93) : d'une personne dans une entité ; vu
 Permission nouvelle `demandes:qualifier` (gestionnaire et responsable) dans `config/roles.json`.
 
 Interface : `pages/GestionDemandesPage.tsx` (liste du service ; filtres dans l'adresse, repliés sous « Filtres et vues » sur téléphone ; vues ; fiche latérale et « Qualifier »), `components/demandes/TableauBord.tsx` (accueil et liste), `components/demandes/QualificationForm.tsx`, `FicheDemande` de `DemandesPage.tsx` (lignes du service : priorité et motif, échéances, durée, consignes, qualifiée le). Libellés des états pour le service : `demande.etat_service.*`. `ReglagesEntitePage.tsx` affiche le groupe `pieces` (contrôle 7 de la 0.8.0) ; un test compare ses groupes au catalogue.
+
+## Application installable et travail sans réseau (0.24.0)
+
+- Migration `022_etape20` : table `actions_appareil` (`user_id`, `cle` = identifiant de l'action, `statut`, `reponse` JSON, `created_at` ; `UNIQUE(user_id, cle)`, index sur `created_at`).
+- Serveur : `src/horloge.js` (`maintenant()`, `geste()`, `avec()` : heure du geste portée par `AsyncLocalStorage`, module de Node) ; `src/routes/actions-appareil.js`, monté sur `/api/taches` après `authMiddleware` : `X-Action-Id` (UUID ; réponse gardée par personne, rendue de nouveau avec `X-Action-Rejouee: 1` ; 409 `ACTION_EN_COURS` ; 5xx jamais gardé ; lignes de plus de 7 jours effacées) et `X-Fait-Le` (ISO, 72 h en arrière, 2 min en avant, sinon 400 `FAIT_LE`), POST et PUT seulement. `services/taches.js` : démarrer, terminer, pause, reprise, attente, reprise après attente et compte rendu à `horloge.maintenant()` ; `pasAvant()` : 409 `GESTE_AVANT` pour un geste antérieur au début, à la pause ou à l'attente. `services/icone.js` (tailles 180, 192, 512 ; PNG aux dimensions exactes, 512 Ko ; `cleanPhoto` ; `manifeste()`, `nomCourt()`). Routes : `GET /api/manifest.webmanifest`, `GET /api/icone/:taille` (publiques, hors enveloppe), `POST /api/parametres/icone/:taille`, `DELETE /api/parametres/icone`. Outil MCP `reset_icone` (199) ; dépôt hors MCP (E-17, seize routes).
+- Interface : `service-worker/sw.js` (cache de l'application ; navigation réseau d'abord ; `/assets/` cache d'abord ; `/api/` jamais touché) et `service-worker/construire.ts` (greffon de `vite.config.ts`, liste des fichiers et version écrites à la construction) ; `service-worker/sw-retrait.js` (retour arrière seulement) ; `src/installation.ts` (enregistrement, couleur du thème) ; `src/horsLigne.ts` (IndexedDB « gmao-hors-ligne », règles de garde et d'effacement, SEC-06) ; `src/fileEnvoi.ts` (file des actions, ordre des gestes, envoi une à une, refus gardés) ; `components/BandeauConnexion.tsx`, `AEnvoyer.tsx`, `SynchroFile.tsx`, `IconePanel.tsx` ; `AuthContext.tsx` (session rouverte de l'appareil sur une absence de réseau seulement ; effacement à la déconnexion) ; `MaJourneePage.tsx`, `PhotosTache.tsx`, `SignatureTache.tsx` passent par `executer()`. `api.action()` envoie `X-Action-Id` et `X-Fait-Le`.
+- Fichiers servis : `public/hors-connexion.html` (FR et NL, sans script) ; `index.html` (manifeste, `apple-touch-icon`, `theme-color`). nginx : `/sw.js` et `/index.html` en `expires -1`.
+
+## Compte rendu, attente, terrain, répartition et signature (0.23.0)
+
+- Migration `021_etape19` : `demande_taches.compte_rendu`, `compte_rendu_le`, `compte_rendu_par`, `compte_rendu_service`, `attente_motif_id`, `attente_depuis`, `attente_commentaire` ; `demandes.origine_tache_id` ; `categories.signature` (NULL pour une nature : celle du domaine ; `signature_effective` à la lecture) ; table `tache_signatures` (une par tâche, `fichier` sous nom généré dans le dossier des pièces).
+- Serveur : `services/taches.js` règles 18 (compte rendu), 19 (attente ; `cycle.passageAuto` avec `motifId`, `leverAttentes` quand la demande sort d'« En attente »), 20 (`signaler` : `demandes.create` avec `origineTacheId`, `qualification.qualifier` avec `terrain`), 21 (chef d'équipe dans `affecter`, `repartition`, `idsRepartissables` pour le planning), 22 (signature exigée, contrôlée dans `controlerPassage`) et 23 (`intervenantsMontres`, lu par `demandes.get`) ; `services/signatures-taches.js` (dépôt, remplacement, lecture, fichier) ; `services/photos-taches.js` (demandeur : photos « après » seulement) ; `services/avis.js` (`tacheAttente`, événement `tache.attente`).
+- Routes : `PUT /api/taches/:id/compte-rendu`, `POST /api/taches/:id/attente`, `POST /api/taches/:id/fin-attente`, `POST /api/taches/:id/demande`, `POST /api/taches/:id/signature`, `GET /api/taches/:id/signature/fichier`. Quatre outils MCP (198) ; deux routes de plus hors MCP (E-17, quinze).
+- Interface : `MaJourneePage.tsx` (compte rendu, attente, « Signaler un autre problème », « Répartir ») ; `components/demandes/SignatureTache.tsx` (canevas natif à pointeurs, sans bibliothèque) ; `TachesDemande.tsx` (compte rendu, attente, signature côté service) ; `PlanningPage.tsx` (« Déplacer » du chef sur ses tâches) ; `CategoriesTab.tsx` (« Signature exigée ») ; `DemandesPage.tsx` (« Intervenant », « Signalée sur place »).
+- nginx : bloc `location ~ ^/api/(demandes/[0-9]+/(pieces|messages/pieces)|lieux/[0-9]+/photo|taches/[0-9]+/photos)$` à 11 Mo, avant `/api/` (1 Mo).
 
 ## Interventions de l'ouvrier, photos, téléphone et documents de référence (0.22.0)
 

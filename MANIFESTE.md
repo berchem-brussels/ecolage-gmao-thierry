@@ -1,8 +1,41 @@
 # Manifeste
 
-Version de l'application : **0.22.1** · Mis à jour le 01/12/2026
+Version de l'application : **0.24.0** · Mis à jour le 03/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.24.0 (03/12/2026)
+
+Fichiers comparés à l'archive 0.23.0 (`gmao-v0_23_0.tar.gz`, SHA-256 `77bef204…3e46e68c`) par `cmp` des fichiers que Git verse (hors `node_modules` et `dist`) : 26 nouveaux, 72 modifiés, aucun retiré. **Pour le contrôle du `git status` (`GITHUB.md`, section 5), le dépôt étant à `v0.22.1` : 39 lignes `A`** (13 de la 0.23.0, 26 de la 0.24.0), aucune ligne `D`, les autres `M` (114 environ). La 0.23.0 et la 0.24.0 partent ensemble (E-60, DV-217).
+
+- Nouveaux de la 0.24.0 (lignes `A`) : `NOTES_LIVRAISON_v0.24.0.md` ; serveur `config/icones/icone-180.png`, `icone-192.png`, `icone-512.png`, `src/horloge.js`, `src/routes/actions-appareil.js`, `src/services/icone.js`, `tests/actions-appareil.test.js`, `tests/icone.test.js` ; interface `service-worker/sw.js`, `service-worker/construire.ts`, `service-worker/sw-retrait.js`, `public/hors-connexion.html`, `public/aide-captures/fr/parametres-icone.jpg`, `public/aide-captures/nl/parametres-icone.jpg`, `src/horsLigne.ts`, `src/fileEnvoi.ts`, `src/installation.ts`, `src/vite-env.d.ts`, `src/components/AEnvoyer.tsx`, `BandeauConnexion.tsx`, `IconePanel.tsx`, `SynchroFile.tsx`, `src/test/installation.test.tsx`, `hors-ligne.test.tsx`, `file-envoi.test.tsx`.
+- Nouveaux de la 0.23.0 (lignes `A` aussi) : voir la section 0.23.0 ci-dessous (treize).
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.24.0, script `test`) ; `config/notes-version.json` (note 0.24.0) ; `src/database.js` (migration `022_etape20`) ; `src/services/taches.js` (heure du geste, `GESTE_AVANT`) ; `src/routes/taches.js` (`actionsAppareil`), `public.js` (manifeste, icône), `parametres.js` (dépôt et retrait de l'icône) ; `src/mcp.js` (`reset_icone`) ; `src/recette-api.js` (contrôles 5 et 6) ; tests : `mcp.test.js` (E-17, seize routes), `notes-version.test.js` (listes et note 0.24.0), onze tests qui citent la dernière migration.
+- Modifiés, interface : `index.html`, `nginx.conf` (`/sw.js`, `/index.html`), `vite.config.ts`, `tsconfig.json` ; `src/main.tsx`, `App.tsx`, `api.ts` (`api.action`), `settings.ts`, `photo.ts` (`iconePng`), `useRoles.ts`, `demandes.ts`, `index.css`, `i18n.ts` ; `src/contexts/AuthContext.tsx`, `SettingsContext.tsx` ; `src/components/AppLayout.tsx` (avertissement à la déconnexion ; nom long coupé dans l'en-tête), `demandes/PhotosTache.tsx`, `demandes/SignatureTache.tsx` ; `src/pages/MaJourneePage.tsx`, `ParametresPage.tsx`, `JournalPage.tsx` ; `src/help/topics/ma-journee.ts`, `parametres.ts` ; `src/test/pages.test.tsx` ; `mobile-check/verifier-mobile.mjs` (mode avion, « À envoyer », fenêtre « Nouveautés » retirée dans la page) ; captures `parametres-overview` FR et NL.
+- Modifiés, documentation et racine : `recette.sh` (contrôle 2b) ; `docs/fr`, `docs/nl`, `docs/en` (`ARCHITECTURE.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md`, `APRES-DEPLOIEMENT.md`) ; `docs/fonctionnel/interventions.md` (règles 19 et 20, registre) ; fichiers de suivi (`ETAT.md`, `ECARTS-CDC.md`, `CHANGELOG.md`, `MANIFESTE.md`).
+- Inchangés : les deux Dockerfile, `docker-entrypoint.sh`, `docker-compose.yml`, `.env.example`, `backup.sh`, `verifier-ports.sh`, `ci.yml`, `.gitignore`. La construction n'a pas besoin de `--no-cache`.
+- Retirés : aucun fichier.
+- Dépendances : aucune nouvelle ; verrous inchangés hors numéro de version. Aucun `npm audit fix`. WebKit 2388 réinstallé dans le bac à sable (`npx playwright install webkit`), sans changement du verrou.
+- Contrôle DV-09 de la séance, avant toute modification : archive 0.23.0 conforme (15 321 068 octets, 792 entrées) ; gabarit 1.3.0 joint ; suites sous Node 20.20.2 : serveur 809/809, interface 466 (+1), construction et accessibilité 0 erreur.
+- Suites de la 0.24.0 (Node 20.20.2) : serveur 834/834 ; interface 532 (+1) ; `help:check` 11/11 ; typage, construction et accessibilité 0 erreur ; parcours `ci.yml` sur les fichiers versés (`git archive`, 564 fichiers) : serveur 834/834, audit sortie 0 (deux modérées, E-50), interface 532 (+1), construction et accessibilité 0 erreur.
+- Essai d'installation en conteneurs (images du `docker-compose.yml`, Docker 29.9.3) : 0.22.1 garnie, puis 0.24.0 posée dessus (`021_etape19` et `022_etape20` au même démarrage), `recette.sh` 10/10 ; retour arrière vers la 0.22.1 avec `sw-retrait.js`, base restaurée, 9/9.
+- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.24.0 (49 retraits).
+
+## 0.23.0 (01/12/2026)
+
+Fichiers comparés à l'archive 0.22.1 (`gmao-v0_22_1.tar.gz`, SHA-256 `34ccebef…71e1a280`) par `diff -rq` (hors `node_modules` et `dist`). Pour le contrôle du `git status` (`GITHUB.md`, section 5) : **treize lignes `A`**, aucune ligne `D`, les autres `M`. Versée sur GitHub avec la 0.24.0 (E-60) : le contrôle se fera alors contre l'archive 0.22.1, lignes de la 0.24.0 en plus.
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.23.0.md` ; serveur `src/services/signatures-taches.js`, `tests/compte-rendu.test.js`, `tests/attente-tache.test.js`, `tests/terrain-chef.test.js`, `tests/signature-tache.test.js` ; interface `src/components/demandes/SignatureTache.tsx`, `public/aide-captures/fr/` et `nl/` : `ma-journee-compte-rendu.jpg`, `ma-journee-attente.jpg`, `ma-journee-signature.jpg`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.23.0, script `test`) ; `config/notes-version.json`, `notifications.json` (`tache.attente`), `modeles-courriel.json`, `parametres-entite.json` (deux réglages) ; `src/database.js` (migration `021_etape19`) ; `src/services/taches.js` (règles 18 à 23), `cycle.js`, `avis.js`, `demandes.js`, `qualification.js`, `planning.js`, `photos-taches.js`, `categories.js` ; `src/routes/taches.js` ; `src/schemas.js` ; `src/mcp.js` ; `src/i18n-server.js` ; `src/recette-api.js` ; tests adaptés (migrations, cloison, MCP, notes, avis, notifications, catégories, interventions, paramètres, photos, pièces).
+- Modifiés, interface : `nginx.conf` (bloc à 11 Mo) ; `src/pages/MaJourneePage.tsx`, `PlanningPage.tsx`, `DemandesPage.tsx`, `JournalPage.tsx` ; `src/components/demandes/TachesDemande.tsx`, `PhotosTache.tsx` ; `src/components/referentiel/CategoriesTab.tsx` ; `src/demandes.ts`, `referentiel.ts`, `i18n.ts`, `hints.ts` ; fiches d'aide `ma-journee.ts`, `demandes-entite.ts`, `mes-demandes.ts`, `referentiel.ts` ; `mobile-check/verifier-mobile.mjs` ; tests `pages.test.tsx`, `demandes.test.tsx`, `i18n.test.ts` ; cinq captures refaites en FR et en NL.
+- Modifiés, documentation et racine : `docs/fr`, `docs/nl`, `docs/en` (`ARCHITECTURE.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md`), `docs/fr/APRES-DEPLOIEMENT.md` ; `docs/fonctionnel/interventions.md`, `demandes.md`, `referentiel-demandes.md`, `service-technique.md` ; fichiers de suivi (`ETAT.md`, `CHANGELOG.md`, `ECARTS-CDC.md`, `MANIFESTE.md`).
+- Inchangés : les deux Dockerfile, `docker-entrypoint.sh`, `docker-compose.yml`, `.env.example`, `backup.sh`, `verifier-ports.sh`, `recette.sh`, `ci.yml`, `.gitignore`. La construction n'a pas besoin de `--no-cache`.
+- Retirés : aucun fichier.
+- Dépendances : aucune nouvelle ; verrous inchangés hors numéro de version. Aucun `npm audit fix`.
+- Contrôle DV-09 de la séance, avant toute modification : archive 0.22.1 conforme à `ETAT.md` (14 893 821 octets, 772 entrées) ; gabarit 1.3.0 joint ; `ci.yml` rejoué sous Node 20.20.2 : serveur 777/777, audit sortie 0, interface 451 (+1), construction et accessibilité 0 erreur.
+- Suites de la 0.23.0 (Node 20.20.2) : serveur 809/809 ; interface 466 (+1) ; `help:check` 11/11 ; typage, construction et accessibilité 0 erreur ; parcours `ci.yml` sur les fichiers versés : serveur 809/809, audit sortie 0 (deux modérées, E-50), interface 466 (+1) sous charge (890 s), construction et accessibilité 0 erreur ; `mobile:check` ciblé : six écrans, six appareils Chromium, FR et NL, aucun défaut.
+- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.23.0 (dix-neuf protections).
+- Images Docker : non reconstruites dans le bac à sable.
 
 ## 0.22.1 (01/12/2026)
 

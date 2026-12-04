@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 // il dépasse le plafond de 60 appels MCP par minute et par personne (app.js), contrôlé à part dans mcp.test.js.
 process.env.MCP_RATE_MAX = '1000';
 const { startServer, setup, person } = require('./helpers');
-const { jpeg } = require('./fixtures');
+const { jpeg, png } = require('./fixtures');
 const { collectRoutes } = require('../src/openapi');
 
 let srv;
@@ -67,6 +67,8 @@ const RESSOURCES = [
   { route: 'GET /api/taches/:id/photos', tool: 'list_photos_tache', id: (ent) => objets[ent.code].tache },
   { route: 'GET /api/demandes/:id/photos-taches', tool: 'list_photos_demande', id: (ent) => objets[ent.code].demande },
   { route: 'GET /api/taches/photos/:id/fichier', tool: null, id: (ent) => objets[ent.code].photo },
+  // 0.23.0 (point 4, OUV-09) : image de la signature d'une tâche de l'autre entité.
+  { route: 'GET /api/taches/:id/signature/fichier', tool: null, id: (ent) => objets[ent.code].tache },
   // 0.22.0 (point 7, AID-01) : document de référence et son fichier.
   { route: 'GET /api/documents/:id', tool: 'get_document', id: (ent) => objets[ent.code].document },
   { route: 'GET /api/documents/fichiers/:id', tool: null, id: (ent) => objets[ent.code].documentFichier },
@@ -133,6 +135,14 @@ const ECRITURES = [
   { route: 'DELETE /api/documents/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_document', id: (ent) => objets[ent.code].document },
   { route: 'POST /api/documents/:id/fichiers', raw: true, query: '?langue=fr', tool: null, id: (ent) => objets[ent.code].document },
   { route: 'PUT /api/taches/:id/heures', body: { debut: '2026-01-05T08:00:00Z' }, tool: 'corriger_heures_tache', id: (ent) => objets[ent.code].tache },
+  // 0.23.0 (étape 19, point 1 ; OUV-04) : compte rendu d'une tâche de l'autre entité.
+  { route: 'PUT /api/taches/:id/compte-rendu', body: { compte_rendu: 'Piraté' }, tool: 'set_compte_rendu_tache', id: (ent) => objets[ent.code].tache },
+  // 0.23.0 (point 2 ; OUV-05) : mise en attente et reprise d'une tâche de l'autre entité.
+  { route: 'POST /api/taches/:id/attente', body: { motif_id: 1 }, tool: 'mettre_en_attente_tache', id: (ent) => objets[ent.code].tache },
+  { route: 'POST /api/taches/:id/fin-attente', body: {}, tool: 'reprendre_apres_attente_tache', id: (ent) => objets[ent.code].tache },
+  // 0.23.0 (point 3 ; OUV-08) : demande signalée depuis une tâche de l'autre entité.
+  { route: 'POST /api/taches/:id/signature', body: { signataire: 'Piraté', image: `data:image/png;base64,${png().toString('base64')}` }, tool: null, id: (ent) => objets[ent.code].tache },
+  { route: 'POST /api/taches/:id/demande', body: { description: 'Piraté depuis l’autre entité', categorie_id: 1 }, tool: 'signaler_depuis_tache', id: (ent) => objets[ent.code].tache },
   { route: 'PUT /api/indisponibilites/:id', body: { motif: 'autre' }, tool: 'update_indisponibilite', id: (ent) => objets[ent.code].indispo },
   { route: 'DELETE /api/indisponibilites/:id', tool: 'prepare_delete_indisponibilite', id: (ent) => objets[ent.code].indispo },
   { route: 'POST /api/tickets/:id/faq', body: { question_fr: 'Piraté', question_nl: 'Piraté', answer_fr: 'Piraté', answer_nl: 'Piraté' }, tool: 'create_faq_from_ticket', id: (ent) => objets[ent.code].ticket },
@@ -192,6 +202,9 @@ before(async () => {
     // 0.22.0 (point 5 bis, OUV-04) : une photo « avant » sur la tâche, déposée par le service.
     const photo = await deposerPhoto(c, tache.body.data.id);
     assert.equal(photo.status, 201, JSON.stringify(photo.body));
+    // 0.23.0 (point 4, OUV-09) : une signature sur la tâche, donnée par le service.
+    const signature = await c.post(`/api/taches/${tache.body.data.id}/signature`, { signataire: `Responsable ${ent.code}`, image: `data:image/png;base64,${png().toString('base64')}` });
+    assert.equal(signature.status, 200, JSON.stringify(signature.body));
     // 0.22.0 (point 7, AID-01) : un document de référence et son fichier.
     const document = await c.post('/api/documents', { titre_fr: `Procédure ${ent.code}`, titre_nl: `Procedure ${ent.code}`, roles: ['gestionnaire'] });
     assert.equal(document.status, 201, JSON.stringify(document.body));

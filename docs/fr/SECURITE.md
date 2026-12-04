@@ -2,6 +2,91 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.24.0 (03/12/2026)
+
+Étape 20 : application installable (ERG-10), travail sans réseau de l'ouvrier (OUV-07), données gardées sur l'appareil limitées à la journée et aux fiches ouvertes, effacées à la déconnexion (SEC-06), icône de l'application. Installée directement sur la 0.22.1 (DV-217).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | File d'envoi : la réponse gardée d'une action est liée à la personne (`UNIQUE(user_id, cle)`) : le même identifiant envoyé par une autre personne fait l'action pour elle, jamais ne lui rend la réponse d'autrui ; en-têtes acceptés seulement après la session, sur `/api/taches`, en POST et PUT ; une action rejouée repasse par la session et le jeton anti-CSRF. Icône : dépôt et retrait par l'administrateur seul, droit vérifié avant la lecture du fichier | Conforme (`actions-appareil.test.js`, `icone.test.js`) |
+| Autorisation (cloison) | Aucune route de données nouvelle ; les actions envoyées plus tard passent par les mêmes routes et services que l'envoi direct, donc par la même cloison | Conforme (`cloison.test.js` inchangé et vert) |
+| Données (RGPD, SEC-06) | Sur l'appareil, seulement pour qui a `interventions:realiser` : session réduite (jamais le jeton anti-CSRF, les mentions, les lieux récents, le téléphone), onglets « Aujourd'hui » et « En retard », fiches des tâches ouvertes de ces onglets (30 au plus) ; jamais « À venir », les demandes, les messages ni les images ; effacé à la déconnexion (même sans réseau), à la connexion d'une autre personne, au retrait du droit, au premier lancement d'un autre jour (sauf les actions à envoyer) ; les réponses de l'API ne sont jamais gardées par le service worker. Serveur : `actions_appareil` garde la réponse de l'action (déjà rendue à la personne) 7 jours, puis l'efface. Registre complété (`docs/fonctionnel/interventions.md`) | Conforme (`hors-ligne.test.tsx`, `file-envoi.test.tsx`, `installation.test.tsx`, `actions-appareil.test.js`) |
+| Intégrité | Heure du geste : 72 h en arrière et 2 min en avant au plus (400 `FAIT_LE`), jamais avant le début, la pause ou l'attente de la tâche (409 `GESTE_AVANT`) ; l'heure d'arrivée reste celle du journal d'audit et de l'historique de la demande ; une action n'est jouée qu'une fois (rejeu de la réponse gardée, 409 `ACTION_EN_COURS` pendant le premier passage, 5xx jamais gardé) | Conforme (`actions-appareil.test.js`) |
+| Validation | `X-Action-Id` : UUID ; `X-Fait-Le` : date ISO ; icône : PNG lu sur ses premiers octets, carré aux dimensions exactes (180, 192, 512), 512 Ko, réencodé sans métadonnées (`cleanPhoto`) ; taille de l'adresse contrôlée (`GET /api/icone/:taille`) | Conforme (`icone.test.js`, `actions-appareil.test.js`) |
+| Injections | Requêtes à colonnes constantes ; manifeste construit en JSON depuis les paramètres, servi en `application/manifest+json` ; nom court coupé à la fin d'un mot | Conforme (`icone.test.js`, `securite.test.js`) |
+| LLM et MCP | Un outil nouveau (199), `reset_icone` en deux appels ; dépôt de l'icône hors MCP (E-17, seize routes) ; les en-têtes de la file d'envoi ne passent pas par le MCP | Conforme (`mcp.test.js`) |
+| Interface | Service worker sans dépendance : `/api/` jamais touché ; navigation réseau d'abord ; caches des versions précédentes effacés ; enregistré seulement dans la version construite. Session rouverte depuis l'appareil sur une absence de réseau seulement, jamais sur un refus du serveur (401). Déconnexion avec des actions non envoyées : avertissement avec leur nombre. Défaut existant depuis la 0.21.5, trouvé par `mobile:check` et corrigé : un nom de compte long élargissait l'en-tête à 1280 px (nom coupé à 160 px, nom complet en infobulle) | Conforme (`installation.test.tsx`, `hors-ligne.test.tsx`, `file-envoi.test.tsx`, `mobile:check`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; icônes livrées dessinées ; captures sur une base de démonstration | Conforme |
+| Infrastructure | `nginx.conf` : `/sw.js` et `/index.html` en `expires -1` (`expires` et non `add_header`, qui effacerait les en-têtes de sécurité) ; vérifié avec les images du `docker-compose.yml` (nginx 1.27.5) : `/sw.js` en `application/javascript`, `Cache-Control: no-cache` (contrôle 2b de `recette.sh`), en-têtes `X-Action-Id` et `X-Fait-Le` transmis par nginx (rejeu constaté au travers de nginx). Certificat : un service worker est refusé sur un certificat non reconnu (constaté dans Chromium contre nginx) ; voir EXPLOITATION.md. Dockerfile, compose, `backup.sh`, `.env` inchangés | Conforme |
+| Dépendances | Aucune dépendance nouvelle (IndexedDB, AsyncLocalStorage et service worker sont des fonctions du navigateur et de Node) | E-50 et E-09 inchangés |
+| Migration | `022_etape20` : une table ajoutée, rien de retiré. Installation directe sur la 0.22.1 essayée en conteneurs (021 puis 022 au même démarrage, `recette.sh` 10/10) ; retour arrière vers la 0.22.1 essayé : démarre sur la base migrée ; base restaurée par la sauvegarde : 9/9 ; `sw-retrait.js` retire le service worker et les données de l'appareil | Conforme |
+
+Preuves d'échec : 49 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test ou un contrôle (12 au point 0, 14 au point 1, 16 au point 2 ; au point 3 : 5 sur le retrait du service worker, 1 sur le contrôle des téléphones, et la réponse gardée liée à la personne rejouée). Les principales :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Droit d'administrateur vérifié avant la lecture du fichier de l'icône | `icone.test.js` |
+| Icône : PNG seulement (JPEG refusé même sans type annoncé), dimensions exactes, 512 Ko | `icone.test.js` |
+| Service worker : `/api/` jamais intercepté ; anciens caches effacés ; navigation réseau d'abord | `installation.test.tsx` |
+| Jeton anti-CSRF jamais gardé sur l'appareil | `hors-ligne.test.tsx` |
+| Effacement à la déconnexion, à la connexion d'une autre personne, au changement de jour, au retrait du droit | `hors-ligne.test.tsx` |
+| Session rouverte depuis l'appareil sur une absence de réseau seulement | `hors-ligne.test.tsx` |
+| « À venir » jamais gardé ; 30 fiches au plus | `hors-ligne.test.tsx` |
+| Réponse gardée liée à la personne | `actions-appareil.test.js` |
+| 5xx jamais gardé ; 409 pendant le premier passage | `actions-appareil.test.js` |
+| Fenêtre de l'heure du geste (72 h, 2 min) ; geste antérieur au début ou à la pause refusé | `actions-appareil.test.js` |
+| Ordre des gestes : rien n'est envoyé devant une action plus ancienne en attente | `file-envoi.test.tsx` |
+| Suite de la même tâche retenue après un refus ; arrêt de l'envoi sur 5xx, 401 ou absence de réseau | `file-envoi.test.tsx` |
+| Même identifiant au renvoi d'une action | `file-envoi.test.tsx` |
+| Retrait (retour arrière) : caches, base de l'appareil, `unregister`, prise immédiate, blocage de la base sans attente sans fin | `installation.test.tsx` |
+| Contrôle des téléphones : service worker absent détecté (« Ma journée » sans réseau en défaut) | `mobile:check`, essai du 03/12/2026 |
+
+Tests : serveur 834/834, interface 532 (+1 sauté) ; `tsc -b` et `a11y` à 0 ; sous Node 20.20.2. Non essayé : Safari sur un iPhone réel (WebKit de Playwright sous Linux seulement) ; signature sans réseau dans un vrai navigateur (tests unitaires seulement) ; import du certificat par `certutil` sur un poste Windows (l'effet d'un certificat reconnu est essayé dans Chromium par l'empreinte admise).
+
+## 0.23.0 (01/12/2026)
+
+Étape 19 : compte rendu de l'ouvrier, mise en attente motivée, demande signalée sur place, répartition par le chef d'équipe, signature du responsable du local, intervenant montré au demandeur, photos « après » seulement pour le demandeur ; limite nginx de 1 Mo corrigée sur quatre routes de dépôt.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation (cloison) | Compte rendu, attente, reprise, demande signalée, signature et son image d'une tâche d'une autre entité refusés (403), par l'API et par le MCP | Conforme (`cloison.test.js`, 129 cas) |
+| Autorisation | Compte rendu : l'intervenant tant que la tâche est ouverte et le jour de sa fin, le service tant que la demande n'est pas fermée ; attente : intervenant ou service, tâche ouverte, demande dans un état qui le permet ; chef d'équipe : tâches de ses équipes seulement (404 sinon), entre leurs membres, jamais la durée ; signature : intervenant ou service, tâche ouverte, hors attente pour l'intervenant ; lue par le service et l'intervenant, jamais par le demandeur (403) ; un autre ouvrier : 404 | Conforme (`compte-rendu.test.js`, `attente-tache.test.js`, `terrain-chef.test.js`, `signature-tache.test.js`) |
+| Données (RGPD) | Jamais au demandeur ni dans un avis ou un courriel : compte rendu, précision d'une attente, signature et nom du signataire ; demandeur : prénom de l'ouvrier seulement si l'entité le règle, jamais son nom de famille ; photos « avant » jamais au demandeur ; journal : longueur du compte rendu, jamais son texte ; ni nom ni image de la signature ; registre complété (`docs/fonctionnel/interventions.md`) | Conforme (tests cités, `photos-taches.test.js`) |
+| Validation | Schémas `tacheCompteRendu`, `tacheAttente`, `tacheSignalement`, `tacheSignature`, `signature` des catégories ; image de signature : adresse de données PNG, 150 000 octets, type lu sur les premiers octets, réencodée sans métadonnées (`fichiers.js`) | Conforme (`signature-tache.test.js`) |
+| Injections | Requêtes à colonnes constantes ; portée du chef par une constante interpolée (contrôle statique de `securite.test.js`) | Conforme |
+| LLM et MCP | Quatre outils nouveaux (198), mêmes fonctions de service ; deux routes de plus hors MCP (E-17, quinze) : la signature, geste fait à l'écran, et son image | Conforme (`mcp.test.js`) |
+| Interface | Défaut trouvé à la relecture des captures et corrigé : compteur « 0 / 500 » posé sur le texte d'aide des fenêtres « Mettre en attente », « Terminer » et du compte rendu ; encre de la signature noire sur fond blanc quel que soit le thème (image lisible partout) | Conforme |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; captures sur une base de démonstration, images dessinées, noms fictifs | Conforme |
+| Infrastructure | `nginx.conf` : bloc `location ~` à 11 Mo pour le complément d'une demande, la pièce d'un message, la photo d'un lieu et la photo d'une tâche (vérifié avec nginx dans le bac à sable, API factice ; refus dans l'enveloppe de l'API à vérifier sur NIXUS) ; Dockerfile, compose, `backup.sh`, `.env` inchangés | Conforme (`pieces.test.js`) |
+| Dépendances | Aucune dépendance nouvelle | E-50 et E-09 inchangés |
+| Migration | `021_etape19` : colonnes et table ajoutées, rien de retiré ; base de la 0.22.x migrée par le test ; la 0.22.1 redémarre sur une base migrée (essayé sur une copie locale) | Conforme (`compte-rendu.test.js`) |
+
+Preuves d'échec (chaque protection retirée seule, au moins un test échoue) :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Compte rendu de l'intervenant le jour de la fin seulement | `compte-rendu.test.js` |
+| Tâche en attente : ni démarrage ni fin par l'intervenant | `attente-tache.test.js` |
+| Demande « En attente » avec le motif de la tâche | `attente-tache.test.js` |
+| Portée du chef d'équipe (tâches de ses équipes) | `terrain-chef.test.js` |
+| Membre hors équipe refusé | `terrain-chef.test.js` |
+| Qualification d'office réservée à l'intervenant | `terrain-chef.test.js` |
+| Brouillon de la personne jamais touché | `terrain-chef.test.js` |
+| Signature exigée pour terminer | `signature-tache.test.js` |
+| Image de la signature refusée au demandeur | `signature-tache.test.js` |
+| Signature figée après la fin | `signature-tache.test.js` |
+| Image contrôlée par `fichiers.js` | `signature-tache.test.js` |
+| Plafond de l'image | `signature-tache.test.js` |
+| Ancienne image effacée au remplacement | `signature-tache.test.js` |
+| Nom de qui a fait signer réservé au service | `signature-tache.test.js` |
+| Signature reprise du domaine par une nature | `signature-tache.test.js` |
+| Prénom montré au demandeur selon le réglage | `signature-tache.test.js` |
+| Photos « après » seulement pour le demandeur (liste, fichier) | `photos-taches.test.js` |
+| « Terminer » ouvre d'abord la signature (écran) | `pages.test.tsx` |
+| Ligne « Intervenant » du demandeur (écran) | `demandes.test.tsx` |
+
+Protection redondante, non prouvée seule : exclusion de l'auteur dans l'avis `tache.attente` (déjà faite par la règle 4 d'`avis.js`).
+
 ## 0.22.1 (01/12/2026)
 
 Correctif de la recette de la 0.22.0 sur NIXUS (01/12/2026) : D1, les consignes écrites à la qualification, rendues par le serveur, n'étaient pas montrées sur la fiche d'intervention ; R1, texte d'aide des rôles d'un document qui se lisait comme une alerte ; visite guidée posée par-dessus une fiche ouverte par le lien d'un avis ; alerte CodeQL « Incomplete string escaping » de la demande de fusion de la 0.22.0, dans un test, corrigée avant la fusion. Aucune route, aucune donnée, aucune permission, aucune dépendance nouvelle. Environnement : bac à sable de Claude, Node 20.20.2.

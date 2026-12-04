@@ -164,6 +164,17 @@ describe('traductions', () => {
     expect(answer('numéro de téléphone du service').key).toBe('chat.intent.contact');
     expect(answer('où est le bâtiment').key).toBe('chat.intent.patrimoine');
     expect(accesEcran('/ma-journee?tache=3')).toEqual({ permission: 'interventions:realiser', module: 'demandes' });
+    // 0.23.0 (étape 19) : signature, compte rendu, attente d'une tâche, autre problème vu sur place, répartition.
+    expect(answer('comment faire signer le responsable').key).toBe('chat.intent.signature');
+    expect(answer('waar zet ik de handtekening').key).toBe('chat.intent.signature');
+    expect(answer('écrire le compte rendu').key).toBe('chat.intent.compte_rendu');
+    expect(answer('het verslag van de taak').key).toBe('chat.intent.compte_rendu');
+    expect(answer('il me manque une pièce, mettre en attente').key).toBe('chat.intent.attente_tache');
+    expect(answer('een taak in wacht zetten').key).toBe('chat.intent.attente_tache');
+    expect(answer('j’ai vu un autre problème sur place').key).toBe('chat.intent.terrain');
+    expect(answer('hoe verdelen tussen de leden').key).toBe('chat.intent.repartir');
+    expect(cle('ma demande est en attente')).toBe('chat.intent.cycleservice');
+    expect(cle('signaler une fuite')).toBe('chat.intent.demande');
     expect(answer('mon appareil photo reste noir').key).toBe('chat.intent.camera');
     expect(answer('photo sur mon Samsung').key).toBe('chat.intent.camera');
     expect(answer('camera op android').key).toBe('chat.intent.camera');

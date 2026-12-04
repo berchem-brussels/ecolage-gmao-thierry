@@ -1,13 +1,20 @@
 /** Chargement des paramètres publics de l'instance et pose des couleurs en variables CSS. */
 import { FALLBACK_SETTINGS, type InstanceSettings } from './contexts/SettingsContext';
+import { poserCouleurTheme } from './installation';
+import { garderParametres, parametresGardes } from './horsLigne';
 
+/**
+ * 0.24.0 (étape 20, point 1) : les paramètres publics reçus sont gardés sur l'appareil (nom, couleurs ; aucune donnée
+ * personnelle) ; sans réseau, l'écran reprend ceux-là plutôt que les valeurs neutres.
+ */
 export async function loadSettings(): Promise<InstanceSettings> {
   try {
     const res = await fetch('/api/settings/public', { headers: { Accept: 'application/json' } });
     const json = await res.json();
+    void garderParametres(json.data as InstanceSettings);
     return json.data as InstanceSettings;
   } catch {
-    return FALLBACK_SETTINGS;
+    return (await parametresGardes()) || FALLBACK_SETTINGS;
   }
 }
 
@@ -19,4 +26,6 @@ export function applyThemeVariables(s: InstanceSettings) {
   r.setProperty('--app-menu-bg', s.theme.menu_bg);
   r.setProperty('--app-selection', s.theme.selection);
   r.setProperty('--app-selection-dark', s.theme.selection_dark);
+  // 0.24.0 (ERG-10) : couleur de la barre d'état et de la fenêtre de l'application installée.
+  poserCouleurTheme(s.theme.primary);
 }

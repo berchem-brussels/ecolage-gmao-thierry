@@ -214,6 +214,17 @@ function tache(db, { demandeId, tacheId, date, heure, destinataires, auteurId })
     surcharge: (lang) => ({ date_prevue: quand(lang) }) });
 }
 
+/**
+ * Règle 13 (0.23.0, étape 19, point 2 ; OUV-05) : une tâche mise en attente sur le terrain avertit le gestionnaire et le
+ * responsable de l'entité (« demandes:traiter »), cloche et courriel, lien vers la fiche du service ; jamais l'auteur ;
+ * ni le motif écrit ni le commentaire (NOT-06) : ils se lisent sur la fiche.
+ */
+function tacheAttente(db, { demandeId, auteurId }) {
+  const d = charger(db, demandeId);
+  avertir(db, { evenement: 'tache.attente', d, auteurId,
+    destinataires: equipeService(db, d.entite_id).filter((userId) => userId !== auteurId).map((userId) => ({ userId, lien: lienService(d.id) })) });
+}
+
 /** Rôles de l'entité qui ont une permission (« demandes:entite »…). */
 const aLaPermission = (userId, entiteId, permission) => rolesIn(userId, entiteId).some((r) => rolesWith(permission).includes(r));
 
@@ -388,4 +399,4 @@ function demarrerAlertes() {
   setTimeout(passe, 5000).unref?.();
 }
 
-module.exports = { tache, depot, changement, datePrevue, message, filLu, ticketCree, ticketReponse, verifierEcheances, rattraper, demarrerAlertes, avertir, valeurs, miDelai, ETATS_AVIS, SUIVI, REGROUPEMENT_MIN };
+module.exports = { tache, tacheAttente, depot, changement, datePrevue, message, filLu, ticketCree, ticketReponse, verifierEcheances, rattraper, demarrerAlertes, avertir, valeurs, miDelai, ETATS_AVIS, SUIVI, REGROUPEMENT_MIN };

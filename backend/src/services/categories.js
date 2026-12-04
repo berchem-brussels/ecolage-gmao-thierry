@@ -8,6 +8,9 @@
  *      service). Une nature les reprend de son domaine quand elle n'en a pas en propre (valeur NULL) : la réponse donne
  *      la valeur propre et la valeur en vigueur (priorite_effective, validation_effective, delai_fin_jours_effectif).
  *   4. Le délai propre (delai_fin_jours, jours ouvrables) est facultatif ; sans lui, le délai de la priorité s'applique.
+ *   3 bis (0.23.0, OUV-09) : signature exigée (0 ou 1) : un domaine la porte, une nature la reprend de son domaine
+ *      (NULL) ou a la sienne (signature_effective) ; exigée, l'ouvrier fait signer le responsable du local avant de
+ *      terminer une tâche (services/signatures-taches.js).
  *   4 bis (0.19.0, REF-06) : corps de métier par défaut (valeur active de la liste « corps_metier » de l'entité, ou NULL) ;
  *      une nature sans le sien prend celui de son domaine (corps_metier_effectif_id et ses libellés). Proposé à la
  *      qualification d'une demande (GES-04).
@@ -37,6 +40,7 @@ const COLUMNS = `c.id, c.entite_id, c.parent_id, CASE WHEN c.parent_id IS NULL T
   c.code, c.libelle_fr, c.libelle_nl, c.icone, c.priorite_defaut, c.validation, c.delai_fin_jours, c.ordre,
   COALESCE(c.priorite_defaut, p.priorite_defaut) AS priorite_effective,
   COALESCE(c.validation, p.validation) AS validation_effective,
+  c.signature, COALESCE(c.signature, p.signature, 0) AS signature_effective,
   COALESCE(c.delai_fin_jours, p.delai_fin_jours) AS delai_fin_jours_effectif,
   c.corps_metier_id, COALESCE(c.corps_metier_id, p.corps_metier_id) AS corps_metier_effectif_id,
   cm.code AS corps_metier_code, cm.libelle_fr AS corps_metier_libelle_fr, cm.libelle_nl AS corps_metier_libelle_nl,
@@ -142,14 +146,15 @@ function create(user, data, channel = 'api') {
   if (parentId) assertDomaine(entiteId, parentId);
   assertCodeFree(entiteId, data.code);
   // Règle 3 : un domaine porte toujours sa priorité et sa règle de validation.
-  if (!parentId && (data.priorite_defaut === null || data.validation === null)) throw new AppError(409, 'CATEGORIE_DOMAINE');
+  if (!parentId && (data.priorite_defaut === null || data.validation === null || data.signature === null)) throw new AppError(409, 'CATEGORIE_DOMAINE');
   const priorite = data.priorite_defaut !== undefined ? data.priorite_defaut : (parentId ? null : 'P3');
   const validation = data.validation !== undefined ? data.validation : (parentId ? null : 0);
+  const signature = data.signature !== undefined ? data.signature : (parentId ? null : 0);
   const ordre = data.ordre !== undefined ? data.ordre : nextOrdre(entiteId, parentId);
   if (data.corps_metier_id) listes.assertUsable(entiteId, 'corps_metier', data.corps_metier_id);
   const r = getDb().prepare(`INSERT INTO categories (entite_id, parent_id, code, libelle_fr, libelle_nl, icone, priorite_defaut, validation,
-      delai_fin_jours, corps_metier_id, ordre, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(entiteId, parentId, data.code, data.libelle_fr, data.libelle_nl, data.icone || 'autre', priorite, validation,
+      signature, delai_fin_jours, corps_metier_id, ordre, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(entiteId, parentId, data.code, data.libelle_fr, data.libelle_nl, data.icone || 'autre', priorite, validation, signature,
       data.delai_fin_jours ?? null, data.corps_metier_id ?? null, ordre, user.id, user.id);
   logAudit(user.id, 'categorie.create', 'categorie', r.lastInsertRowid,
     { code: data.code, niveau: parentId ? 'nature' : 'domaine' }, channel, entiteId);
@@ -166,7 +171,7 @@ function update(user, id, data, channel = 'api') {
     if (c.niveau === 'domaine' || data.parent_id === id) throw new AppError(409, 'CATEGORIE_PARENT');
     assertDomaine(c.entite_id, data.parent_id);
   }
-  if (c.niveau === 'domaine' && (data.priorite_defaut === null || data.validation === null)) throw new AppError(409, 'CATEGORIE_DOMAINE');
+  if (c.niveau === 'domaine' && (data.priorite_defaut === null || data.validation === null || data.signature === null)) throw new AppError(409, 'CATEGORIE_DOMAINE');
   if (data.corps_metier_id) listes.assertUsable(c.entite_id, 'corps_metier', data.corps_metier_id, c.corps_metier_id);
   if (data.is_active === 1 && !c.is_active && c.parent_id) {
     const p = getDb().prepare('SELECT is_active FROM categories WHERE id = ?').get(data.parent_id || c.parent_id);
@@ -228,8 +233,8 @@ function seedEntite(entiteId) {
   CATALOGUE.defauts.forEach((d, i) => {
     let dom = find(d.code);
     if (!dom) {
-      const r = db.prepare(`INSERT INTO categories (entite_id, parent_id, code, libelle_fr, libelle_nl, icone, priorite_defaut, validation, corps_metier_id, ordre)
-        VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`).run(entiteId, d.code, d.libelle_fr, d.libelle_nl, d.icone, d.priorite_defaut, d.validation,
+      const r = db.prepare(`INSERT INTO categories (entite_id, parent_id, code, libelle_fr, libelle_nl, icone, priorite_defaut, validation, signature, corps_metier_id, ordre)
+        VALUES (?, NULL, ?, ?, ?, ?, ?, ?, 0, ?, ?)`).run(entiteId, d.code, d.libelle_fr, d.libelle_nl, d.icone, d.priorite_defaut, d.validation,
         corpsDuCode(entiteId, d.corps_metier), (i + 1) * 10);
       dom = { id: r.lastInsertRowid, is_active: 1 };
     }

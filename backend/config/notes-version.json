@@ -2,6 +2,68 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.24.0",
+      "date": "2026-12-03",
+      "lignes": [
+        {
+          "public": "tous",
+          "fr": "L'application s'installe sur l'écran d'accueil du téléphone ou du PC, et s'ouvre même sans réseau ; un bandeau le dit quand le réseau manque.",
+          "nl": "De toepassing kan op het startscherm van de telefoon of pc geplaatst worden en opent zelfs zonder netwerk; een strook meldt het wanneer het netwerk ontbreekt."
+        },
+        {
+          "public": "interventions:realiser",
+          "fr": "Sans réseau, « Ma journée » et les fiches de vos tâches ouvertes restent lisibles sur le téléphone ; ce que vous y faites est gardé avec son heure et part au retour du réseau.",
+          "nl": "Zonder netwerk blijven « Mijn dag » en de fiches van uw open taken leesbaar op de telefoon; wat u er doet, wordt met zijn uur bewaard en vertrekt zodra er weer netwerk is."
+        },
+        {
+          "public": "interventions:realiser",
+          "fr": "Un bandeau dit combien d'actions attendent d'être envoyées ; une action refusée par le serveur montre pourquoi et se retire. À la déconnexion, l'application vous prévient s'il en reste.",
+          "nl": "Een strook zegt hoeveel handelingen wachten om verzonden te worden; een door de server geweigerde handeling toont waarom en kan verwijderd worden. Bij het afmelden verwittigt de toepassing u als er nog zijn."
+        },
+        {
+          "public": "demandes:traiter",
+          "fr": "Les heures d'une intervention faite sans réseau sont celles des gestes de l'ouvrier, pas celles de l'arrivée des données.",
+          "nl": "De uren van een interventie zonder netwerk zijn die van de handelingen van de arbeider, niet die van de aankomst van de gegevens."
+        },
+        {
+          "public": "admin",
+          "fr": "Paramètres, onglet Identité et affichage : l'icône de l'application, montrée sur l'écran d'accueil des appareils.",
+          "nl": "Parameters, tabblad Identiteit en weergave: het pictogram van de toepassing, getoond op het startscherm van de toestellen."
+        }
+      ]
+    },
+    {
+      "version": "0.23.0",
+      "date": "2026-12-01",
+      "lignes": [
+        {
+          "public": "tous",
+          "fr": "Sur la fiche de votre demande, vous voyez qui intervient (l'équipe, ou le prénom de l'ouvrier) et les photos prises après le travail.",
+          "nl": "Op de fiche van uw aanvraag ziet u wie tussenkomt (de ploeg, of de voornaam van de arbeider) en de foto's die na het werk genomen zijn."
+        },
+        {
+          "public": "interventions:realiser",
+          "fr": "Sur la fiche d'intervention : un compte rendu, la mise en attente avec un motif, « Signaler un autre problème » et la signature du responsable du local quand elle est demandée.",
+          "nl": "Op de interventiefiche: een verslag, het in wacht zetten met een reden, « Een ander probleem melden » en de handtekening van de verantwoordelijke van het lokaal wanneer die gevraagd wordt."
+        },
+        {
+          "public": "equipes:diriger",
+          "fr": "Chef d'équipe : « Répartir » confie une tâche de votre équipe à l'un de ses membres, depuis votre téléphone.",
+          "nl": "Ploegbaas: « Verdelen » vertrouwt een taak van uw ploeg toe aan een van haar leden, vanaf uw telefoon."
+        },
+        {
+          "public": "demandes:traiter",
+          "fr": "Sous chaque tâche, vous lisez le compte rendu de l'ouvrier, sa mise en attente et la signature ; vous corrigez le compte rendu avant la clôture.",
+          "nl": "Onder elke taak leest u het verslag van de arbeider, het in wacht zetten en de handtekening; u verbetert het verslag vóór de afsluiting."
+        },
+        {
+          "public": "categories:gerer",
+          "fr": "Nouveaux choix : « Signature exigée » dans Catégories et délais ; dans Réglages de l'entité, ce que voit le demandeur de l'intervenant et le sort d'une demande signalée sur place.",
+          "nl": "Nieuwe keuzes: « Handtekening vereist » in Categorieën en termijnen; in Instellingen van de entiteit, wat de aanvrager van de uitvoerder ziet en wat er gebeurt met een ter plaatse gemelde aanvraag."
+        }
+      ]
+    },
+    {
       "version": "0.22.1",
       "date": "2026-12-01",
       "lignes": [

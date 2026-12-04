@@ -53,6 +53,14 @@
  *   (GET /api/taches, la plus garnie : boutons, accès et clé, photos), bloc des photos amené à l'écran, fenêtre « Corriger
  *   les heures » ou « Je l'ai déjà faite » ouverte (rien n'est envoyé), « Mon téléphone » et documents de référence ;
  *   service technique : documents de référence, fenêtre d'un document ouverte, « Mon téléphone » (rien n'est envoyé).
+ * 0.23.0 (étape 19, point 5) : ouvrier, fenêtres « Mettre en attente » et « Faire signer » ouvertes (rien n'est envoyé) ;
+ *   la tâche choisie préfère une tâche ouverte dont la catégorie exige la signature.
+ * 0.24.0 (étape 20, point 3) : ouvrier, « Ma journée » rouverte en mode avion (journée gardée sur l'appareil, bandeau
+ *   « Pas de réseau ») et bandeau « À envoyer » avec son détail ouvert, sur une action fictive marquée « refusée » posée dans
+ *   la base du navigateur (une action refusée n'est jamais envoyée : rien n'est écrit au serveur) ; le réseau est rendu et
+ *   l'action fictive retirée avant l'écran suivant. Les erreurs de la console dues à l'absence de réseau ne comptent pas
+ *   pendant ces deux écrans. Demande le service worker : contre une adresse dont le certificat n'est pas reconnu par le
+ *   navigateur, ces deux écrans sont signalés en défaut (l'application ne s'ouvre pas sans réseau).
  * 0.17.0 (point 7) : volet de la cloche ouvert (service technique et chef de service), onglet Courriel de Paramètres et
  *   fiche d'un modèle de courriel avec son aperçu (administrateur) : 45 écrans avec les trois comptes.
  */
@@ -127,7 +135,11 @@ const COMPTES = [
   { nom: 'ouvrier', user: process.env.MOBILE_OUVRIER_USER, password: process.env.MOBILE_OUVRIER_PASSWORD || PASSWORD,
     routes: (f) => ['/', '/ma-journee', '/ma-journee?vue=a_venir', '/ma-journee?vue=en_retard', '/help?onglet=documents', '/#telephone',
       ...(f.tache ? [`/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}`, `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#photos`,
-        `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#heures`] : [])] },
+        `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#heures`,
+        // 0.23.0 (étape 19) : fenêtres « Mettre en attente » et « Faire signer » ouvertes (rien n'est envoyé).
+        `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#attente`, `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#signature`] : []),
+      // 0.24.0 (étape 20) : mode avion, puis actions à envoyer (action fictive « refusée », jamais envoyée).
+      '/ma-journee#hors-ligne', '/ma-journee#a-envoyer'] },
   { nom: 'administrateur', user: process.env.MOBILE_ADMIN_USER, password: process.env.MOBILE_ADMIN_PASSWORD || PASSWORD,
     // 0.17.0 (point 2) : onglet Courriel de Paramètres (réglages, essai, journal des courriels retenus).
     routes: () => ['/services', '/services#ouvrir', '/users#ouvrir', '/parametres?onglet=courriel', '/parametres?onglet=courriel#modele'] },
@@ -157,6 +169,37 @@ const mesurer = () => {
 };
 
 /** Action avant la mesure ; rend un texte si l'élément attendu manque (signalé comme défaut). */
+/** 0.24.0 : clé de l'action fictive posée par l'écran « À envoyer » (jamais envoyée : marquée « refusée »). */
+const CLE_FICTIVE = 'envoi:000000000000000-mobilecheck';
+
+/** 0.24.0 : réseau rendu et action fictive retirée après un écran « mode avion ». */
+async function retablirReseau(page) {
+  await page.context().setOffline(false);
+  page.horsLigneMesure = false;
+  await page.evaluate((cle) => new Promise((ok) => {
+    const r = indexedDB.open('gmao-hors-ligne', 1);
+    r.onsuccess = () => { try { const tx = r.result.transaction('donnees', 'readwrite'); tx.objectStore('donnees').delete(cle); tx.oncomplete = () => { r.result.close(); ok(); }; } catch { ok(); } };
+    r.onerror = () => ok();
+  }), CLE_FICTIVE).catch(() => {});
+}
+
+/** 0.24.0 : attend que la journée soit gardée sur l'appareil, puis coupe le réseau et recharge « Ma journée ». */
+async function sansReseau(page) {
+  const gardee = await page.waitForFunction(() => new Promise((ok) => {
+    const r = indexedDB.open('gmao-hors-ligne', 1);
+    r.onsuccess = () => { try { const q = r.result.transaction('donnees', 'readonly').objectStore('donnees').getAllKeys(); q.onsuccess = () => { r.result.close(); ok(q.result.some((k) => String(k).startsWith('journee:jour'))); }; } catch { ok(false); } };
+    r.onerror = () => ok(false);
+  }), null, { timeout: 15000, polling: 500 }).then(() => true).catch(() => false);
+  if (!gardee) return 'journée non gardée sur l’appareil';
+  try { await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 10000 }); } catch { return 'service worker inactif (certificat non reconnu ?) : pas de travail sans réseau'; }
+  page.horsLigneMesure = true;
+  await page.context().setOffline(true);
+  try { await page.reload({ waitUntil: 'domcontentloaded' }); } catch { return 'page non rouverte sans réseau'; }
+  try { await page.locator('[data-testid="journee-gardee"]').first().waitFor({ timeout: 10000 }); } catch { return 'journée gardée non montrée sans réseau'; }
+  if (!(await page.locator('.bandeau-hors-ligne').count())) return 'bandeau « Pas de réseau » absent';
+  return null;
+}
+
 async function agir(page, action) {
   const cliquer = async (loc, quoi) => {
     if (!(await loc.count())) return `${quoi} introuvable`;
@@ -372,6 +415,32 @@ async function agir(page, action) {
       return null;
     }
     // Fiche d'intervention ouverte par l'adresse : bloc des photos amené à l'écran.
+    // 0.24.0 (étape 20) : « Ma journée » rouverte sans réseau.
+    case 'hors-ligne': return sansReseau(page);
+    // 0.24.0 : bandeau « À envoyer » et son détail, sur une action fictive refusée (jamais envoyée).
+    case 'a-envoyer': {
+      const e = await sansReseau(page);
+      if (e) return e;
+      await page.evaluate((cle) => new Promise((ok) => {
+        const r = indexedDB.open('gmao-hors-ligne', 1);
+        r.onsuccess = () => {
+          const st = r.result.transaction('donnees', 'readwrite').objectStore('donnees');
+          const q = st.get('session');
+          q.onsuccess = () => {
+            st.put({ cle, id: '00000000-0000-4000-8000-000000000000', user_id: q.result.user_id, tache_id: 0, demande_numero: 'AA-DI-0000-00000', type: 'terminer',
+              methode: 'POST', chemin: '/taches/0/etat', corps: {}, fait_le: new Date().toISOString(), statut: 'refusee', code: 'CONTROLE',
+              erreur: 'Contrôle des téléphones : action fictive, jamais envoyée. / Controle van de telefoons: fictieve handeling, nooit verzonden.' }, cle);
+            st.transaction.oncomplete = () => { r.result.close(); ok(); };
+          };
+        };
+      }), CLE_FICTIVE);
+      try { await page.reload({ waitUntil: 'domcontentloaded' }); } catch { return 'page non rouverte sans réseau'; }
+      try { await page.locator('[data-testid="a-envoyer"]').first().waitFor({ timeout: 10000 }); } catch { return 'bandeau « À envoyer » absent'; }
+      const ouvrirDetail = await cliquer(page.locator('[data-testid="a-envoyer"] button'), '« Voir le détail »');
+      if (ouvrirDetail) return ouvrirDetail;
+      try { await page.locator('.ant-drawer-open .ant-list-item').first().waitFor({ timeout: 5000 }); } catch { return 'détail des actions non ouvert'; }
+      return null;
+    }
     case 'photos': {
       try { await page.locator('.ant-drawer-open .journee-fiche').first().waitFor({ timeout: 8000 }); } catch { return 'fiche d’intervention non ouverte'; }
       const sec = page.locator('.ant-drawer-open .photos-tache');
@@ -384,6 +453,22 @@ async function agir(page, action) {
       const e = await cliquer(page.locator('.ant-drawer-open .journee-actions button').filter({ hasText: /Corriger les heures|De uren verbeteren|Je l'ai déjà faite|Ik heb ze al gedaan/ }), '« Corriger les heures » ou « Je l’ai déjà faite »');
       if (e) return e;
       try { await page.locator('.ant-modal-content').filter({ hasText: /Heures du|Uren van/ }).first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre des heures non ouverte'; }
+      return null;
+    }
+    // 0.23.0 (point 5) : fenêtre « Mettre en attente » (motifs en gros boutons) ; tâche ouverte attendue.
+    case 'attente': {
+      try { await page.locator('.ant-drawer-open .journee-fiche').first().waitFor({ timeout: 8000 }); } catch { return 'fiche d’intervention non ouverte'; }
+      const e = await cliquer(page.locator('.ant-drawer-open .journee-actions button').filter({ hasText: /Mettre en attente|In wacht zetten/ }), '« Mettre en attente »');
+      if (e) return e;
+      try { await page.locator('.ant-modal-content .journee-motifs').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre de mise en attente non ouverte'; }
+      return null;
+    }
+    // 0.23.0 (point 5) : fenêtre « Faire signer » (nom, canevas) ; la base doit donner une tâche dont la catégorie l'exige.
+    case 'signature': {
+      try { await page.locator('.ant-drawer-open .journee-fiche').first().waitFor({ timeout: 8000 }); } catch { return 'fiche d’intervention non ouverte'; }
+      const e = await cliquer(page.locator('.ant-drawer-open .journee-signature button'), '« Faire signer »');
+      if (e) return e;
+      try { await page.locator('.ant-modal-content .signature-canevas').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre de signature non ouverte'; }
       return null;
     }
     default: return null;
@@ -433,6 +518,21 @@ async function connecter(navigateur, appareil, user, password) {
   const ctx = await navigateur.newContext({ ...appareil, ignoreHTTPSErrors: true, ...(sessions.has(user) ? { storageState: sessions.get(user) } : {}) });
   // 0.18.0 (point 4) : pas de visite guidée automatique (elle couvrirait les écrans) ; l'écran #visite l'ouvre à la demande.
   await ctx.addInitScript(() => window.localStorage.setItem('gmao.visite.auto', '0'));
+  // 0.24.0 : une page tenue par le service worker de l'application échappe à page.route dans WebKit ; la fenêtre
+  // « Nouveautés » est donc aussi retirée dans la page même (réponse de /api/auth/me relue par fetch), dès que le
+  // drapeau de l'onglet est posé (même règle que la route ci-dessous : rien n'est marqué lu).
+  await ctx.addInitScript(() => {
+    const f = window.fetch.bind(window);
+    window.fetch = async (entree, init) => {
+      const r = await f(entree, init);
+      const url = typeof entree === 'string' ? entree : entree?.url || '';
+      if (!/\/api\/auth\/me(\?|$)/.test(url) || window.sessionStorage.getItem('mc.sansNouveautes') !== '1') return r;
+      const j = await r.clone().json().catch(() => null);
+      if (!j?.data) return r;
+      j.data.nouveautes = [];
+      return new Response(JSON.stringify(j), { status: r.status, statusText: r.statusText, headers: r.headers });
+    };
+  });
   const page = await ctx.newPage();
   const erreurs = [];
   const suivi = { connecte: false, sansNouveautes: false };
@@ -445,7 +545,8 @@ async function connecter(navigateur, appareil, user, password) {
     if (j?.data) j.data.nouveautes = [];
     return route.fulfill({ response: r, json: j });
   });
-  page.on('console', (m) => { if (suivi.connecte && m.type() === 'error') erreurs.push(m.text().slice(0, 140)); });
+  // 0.24.0 : pendant les écrans « mode avion », les ressources refusées faute de réseau ne sont pas des erreurs.
+  page.on('console', (m) => { if (suivi.connecte && m.type() === 'error' && !(page.horsLigneMesure && /ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource/.test(m.text()))) erreurs.push(m.text().slice(0, 140)); });
   page.on('response', (r) => { if (suivi.connecte && r.url().includes('/api/') && r.status() >= 400) erreurs.push(`${r.status()} ${r.url().replace(B, '')}`); });
   if (sessions.has(user)) await ouvrir(page, `${B}/`);
   else {
@@ -517,7 +618,8 @@ for (const compte of COMPTES.filter((c) => c.user && ECRANS)) {
                 const d = (await f.json()).data || {};
                 const p = await fetch(`/api/taches/${x.id}/photos`);
                 const n = p.ok ? (((await p.json()).data || {}).photos || []).length : 0;
-                const sc = (d.demande?.acces ? 2 : 0) + (d.demande?.demandeur?.telephone ? 1 : 0) + n + (x.etat !== 'annulee' ? 1 : 0);
+                const sc = (d.demande?.acces ? 2 : 0) + (d.demande?.demandeur?.telephone ? 1 : 0) + n + (x.etat !== 'annulee' ? 1 : 0)
+                + (d.tache?.signature?.possible ? 3 : 0) + (d.tache?.attente_possible ? 3 : 0);
                 if (sc > max) { max = sc; best = x.id; }
               }
               if (best) return { id: best, vue };
@@ -533,6 +635,7 @@ for (const compte of COMPTES.filter((c) => c.user && ECRANS)) {
       if (nom === APPAREILS[0][0] && lang === 'fr') nbEcrans += routes.length;
       for (const r of routes) {
         const [adresse, action] = r.split('#');
+        if (page.horsLigneMesure) await retablirReseau(page);
         await ouvrir(page, B + adresse);
         await page.waitForTimeout(1200);
         // 0.19.0 (point 1) : un écran refusé au compte renvoie ailleurs (accueil) ; il n'est pas compté comme contrôlé.
@@ -545,7 +648,10 @@ for (const compte of COMPTES.filter((c) => c.user && ECRANS)) {
         const pb = [...(manque ? [manque] : []), ...(fige ? [fige] : []), ...problemes(m, options)];
         if (pb.length) defauts.push(`${quoi} · ${r} : ${pb.join(' ; ')}`);
         suivi.sansNouveautes = true;
+        await page.evaluate(() => window.sessionStorage.setItem('mc.sansNouveautes', '1')).catch(() => {});
       }
+      // 0.24.0 : le dernier écran peut être en mode avion ; réseau rendu avant de remettre la langue.
+      if (page.horsLigneMesure) await retablirReseau(page);
       if (erreurs.length) defauts.push(`${quoi} · erreurs : ${[...new Set(erreurs)].join(' ; ')}`);
       if (nom === APPAREILS.at(-1)[0] && lang === 'nl' && langueInitiale) await preferer(page, langueInitiale);
       await ctx.close();

@@ -6,6 +6,15 @@
  */
 import dayjs from 'dayjs';
 
+/** 0.23.0 (point 4 ; OUV-09) : signature du responsable du local d'une tâche, telle que le serveur la rend. */
+export interface SignatureEtat {
+  exigee: 0 | 1; donnee: 0 | 1; signataire: string | null; le: string | null; possible: 0 | 1;
+  /** 0.24.0 (point 2) : signature faite sans réseau, montrée depuis l'appareil (adresse data:) jusqu'à l'envoi. */
+  apercu?: string;
+  /** Service technique seulement : qui a fait signer. */
+  auteur_prenom?: string | null; auteur_nom?: string | null;
+}
+
 export type Etat = 'brouillon' | 'en_validation' | 'refusee_validation' | 'a_qualifier' | 'qualifiee' | 'planifiee' | 'en_cours'
   | 'en_attente' | 'externe' | 'terminee' | 'cloturee' | 'rouverte' | 'refusee' | 'fusionnee' | 'annulee';
 
@@ -50,6 +59,8 @@ export interface Demande {
   taches?: Tache[]; taches_modifiables?: 0 | 1;
   /** 0.20.0 (point 2, DV-161) : première date prévue des tâches ouvertes (« Prévue le »), lue par tous ceux qui lisent la demande. */
   intervention_prevue_le?: string | null;
+  /** 0.23.0 (point 4, SUI-07) : qui intervient, selon le réglage de l'entité (nom de l'équipe ou prénom ; jamais le nom). */
+  intervenants?: { fr: string; nl: string }[];
   /** 0.21.0 (point 5, SUI-03) : date annoncée avant le dernier changement et moment de ce changement (UTC). */
   intervention_prevue_avant?: string | null; intervention_modifiee_le?: string | null;
   domaine_libelle_fr: string | null; domaine_libelle_nl: string | null;
@@ -94,6 +105,8 @@ export interface Demande {
   fusionnee_dans?: number | null; fusionnee_dans_numero?: string | null; issue_de?: number | null; issue_de_numero?: string | null;
   /** Demandes regroupées dans celle-ci (service technique). */
   regroupees?: { id: number; numero: string; created_at: string; demandeur_prenom: string; demandeur_nom: string }[];
+  /** 0.23.0 (point 3 ; OUV-08) : demande signalée sur place pendant une tâche d'une autre demande (service seulement). */
+  origine?: { tache_id: number; rang: number; demande_id: number; numero: string } | null;
   /** 0.16.0 (GES-06) : demandes issues de celle-ci par découpage ; 1 si la personne peut la découper. */
   issues?: { id: number; numero: string; etat: Etat }[]; decoupable?: 0 | 1;
   cause_id?: number | null; cause_code?: string | null; cause_libelle_fr?: string | null; cause_libelle_nl?: string | null; compte_rendu?: string | null;
@@ -244,7 +257,16 @@ export interface Tache {
   ouvriers: { id: number; prenom: string; nom: string }[]; date_prevue: string | null; heure_debut: string | null;
   /** 0.21.0 (point 1, R5) : heures réelles en UTC (« AAAA-MM-JJ HH:MM:SS ») ; absentes d'une tâche terminée avant la 0.21.0. */
   debut_reel?: string | null; fin_reelle?: string | null;
+  /** 0.23.0 (point 1 ; OUV-04, CLO-01) : compte rendu de l'intervenant, qui l'a écrit en dernier et quand ; jamais au demandeur. */
+  compte_rendu?: string | null; compte_rendu_le?: string | null; compte_rendu_par?: number | null; compte_rendu_service?: 0 | 1;
+  compte_rendu_par_prenom?: string | null; compte_rendu_par_nom?: string | null; compte_rendu_modifiable?: 0 | 1;
+  /** 0.23.0 (point 2 ; OUV-05) : tâche en attente, son motif, depuis quand, commentaire interne ; attente possible pour la personne. */
+  en_attente?: 0 | 1; attente_motif?: MotifAttente | null; attente_depuis?: string | null; attente_commentaire?: string | null; attente_possible?: 0 | 1;
+  /** 0.23.0 (point 4 ; OUV-09) : signature du responsable du local (service et intervenant ; jamais le demandeur). */
+  signature?: SignatureEtat | null;
 }
+/** 0.23.0 (point 2 ; OUV-05) : motif d'attente (liste « motif_attente » de l'entité). */
+export interface MotifAttente { id: number; code: string; libelle_fr: string; libelle_nl: string }
 export const COULEUR_TACHE: Record<EtatTache, string> = { a_faire: 'default', en_cours: 'processing', terminee: 'success', annulee: 'error' };
 
 /** 0.22.0 (point 4, OUV-01) : vue de « Ma journée » (GET /api/taches?vue=…). */
@@ -257,11 +279,24 @@ export interface TacheJournee {
   priorite: string | null; danger: 0 | 1; categorie_libelle_fr: string | null; categorie_libelle_nl: string | null; lieu_chemin: Etape[];
   equipe_id: number | null; equipe_nom_fr: string | null; equipe_nom_nl: string | null; ouvriers: { id: number; prenom: string; nom: string }[];
   a_moi: 0 | 1; actions: EtatTache[]; en_pause: 0 | 1; duree_travail_min: number | null;
+  /** 0.23.0 (point 2 ; OUV-05). */
+  en_attente?: 0 | 1; attente_motif?: MotifAttente | null;
 }
 
 /** 0.22.0 (point 4, OUV-02) : fiche d'intervention (GET /api/taches/:id/intervention). */
 export interface Intervention {
-  tache: TacheJournee & { consignes: string | null; corps_metier_libelle_fr: string | null; corps_metier_libelle_nl: string | null };
+  tache: TacheJournee & {
+    consignes: string | null; corps_metier_libelle_fr: string | null; corps_metier_libelle_nl: string | null;
+    /** 0.23.0 (point 1 ; OUV-04) : compte rendu ; compte_rendu_service = 1 : corrigé par le service (sans son nom). */
+    compte_rendu: string | null; compte_rendu_le: string | null; compte_rendu_service: 0 | 1; compte_rendu_modifiable: 0 | 1;
+    /** 0.23.0 (point 2 ; OUV-05) : attente de la tâche et motifs proposés. */
+    en_attente: 0 | 1; attente_motif: MotifAttente | null; attente_depuis: string | null; attente_commentaire: string | null;
+    attente_possible: 0 | 1; motifs_attente: MotifAttente[];
+    /** 0.23.0 (point 3 ; OUV-10) : équipes et membres entre lesquels le chef d'équipe répartit la tâche ; null sinon. */
+    repartition?: { equipes: { id: number; code: string; nom_fr: string; nom_nl: string }[]; membres: { id: number; prenom: string; nom: string }[] } | null;
+    /** 0.23.0 (point 4 ; OUV-09) : signature exigée, donnée, signataire, possible. */
+    signature?: SignatureEtat | null;
+  };
   demande: {
     id: number; numero: string; etat: Etat; priorite: string | null; danger: 0 | 1;
     categorie_libelle_fr: string | null; categorie_libelle_nl: string | null; description: string; consignes: string | null;

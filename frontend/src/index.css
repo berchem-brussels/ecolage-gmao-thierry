@@ -281,3 +281,7 @@ body.app-dark .fil-bulle-interne { border-color: #ffa940; }
 .home-tache { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; min-height: 48px; padding: 8px 0; font-size: 16px; }
 .home-tache-titre { flex-basis: 100%; color: var(--app-text-secondary, inherit); }
 .journee-langue.ant-btn { min-height: 44px; min-width: 44px; font-size: 16px; }
+
+/* 0.24.0 (étape 20, point 0) : bandeau « Pas de réseau » fixé en bas ; la page garde une zone libre de même hauteur. */
+.bandeau-hors-ligne { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); font-size: 15px; line-height: 1.4; }
+body.app-hors-ligne { padding-bottom: 96px; }

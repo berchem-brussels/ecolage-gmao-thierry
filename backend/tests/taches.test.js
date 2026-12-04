@@ -599,7 +599,7 @@ test('migration 017 sur une base de la 0.19.0 : table des tâches créée, deman
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /\[DB\] Migration 017_taches appliquée/);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migrations.at(-1), '020_documents', 'la 018 suit (0.21.0), puis la 019 (0.22.0)');
+  assert.equal(r.migrations.at(-1), '022_etape20', 'la 018 suit (0.21.0), puis la 019 (0.22.0)');
   for (const c of ['demande_id', 'entite_id', 'rang', 'titre', 'consignes', 'corps_metier_id', 'duree_estimee_min', 'etat', 'motif_annulation', 'annulation_auto',
     'equipe_id', 'date_prevue', 'heure_debut']) assert.ok(r.colonnes.includes(c), c);
   assert.ok(r.ouvriers, 'table des ouvriers d’une tâche');

@@ -246,6 +246,8 @@ function get(user, id) {
     const taches = require('./taches');
     f.taches = taches.list(user, d.id);
     f.taches_modifiables = peut(user, 'demandes:traiter') && taches.DEMANDE_MODIFIABLE.includes(d.etat) ? 1 : 0;
+    // 0.23.0 (OUV-08) : demande signalée sur place pendant une tâche d'une autre demande (service seulement).
+    f.origine = taches.origineDe(d.id);
     // Règle 6 des tâches : « Travaux terminés » n'est pas proposé tant qu'une tâche est ouverte (le serveur le refuse).
     if (f.taches.some((t) => taches.OUVERTS.includes(t.etat))) f.transitions = f.transitions.filter((t) => t.vers !== 'terminee');
   }
@@ -263,6 +265,8 @@ function get(user, id) {
   // 0.20.0 (point 2, PLA-01, DV-161) : première date prévue des tâches ouvertes, lue par qui lit la demande (« Prévue le »),
   // sans le nom des ouvriers.
   f.intervention_prevue_le = require('./taches').interventionPrevue(d.id);
+  // 0.23.0 (point 4, SUI-07) : qui intervient, selon le réglage de l'entité (nom de l'équipe ou prénom ; jamais le nom).
+  f.intervenants = require('./taches').intervenantsMontres(d.id);
   // 0.21.0 (point 5, SUI-03) : mention d'un changement de la date annoncée (date d'avant et moment du changement).
   const dp = getDb().prepare('SELECT date_prevue_avant, date_prevue_modifiee_le FROM demandes WHERE id = ?').get(d.id);
   // Une date retirée efface la mention en base (taches.js, règle 14) : rien à filtrer ici.
@@ -534,7 +538,7 @@ function controlerDateSouhaitee(jour, maintenant) {
   if (jour < aujourdhui || jour > dansUnAn) throw new AppError(409, 'DATE_SOUHAITEE_INVALIDE');
 }
 
-function create(user, data, channel = 'api') {
+function create(user, data, channel = 'api', { origineTacheId = null } = {}) {
   const entiteId = entiteActive(user);
   if (!peut(user, 'demandes:creer')) throw new AppError(403, 'FORBIDDEN');
   assertActif('demandes');
@@ -582,11 +586,11 @@ function create(user, data, channel = 'api') {
     const n = numerotation.attribuer(entiteId, 'demande', maintenant);
     const r = db.prepare(`INSERT INTO demandes (entite_id, numero, annee, sequence, lieu_id, categorie_id, description, langue, etat,
       priorite, danger, canal, demandeur_id, beneficiaire_id, beneficiaire_texte, date_souhaitee, creneau,
-      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(entiteId, n.numero, n.annee, n.sequence, data.lieu_id, data.categorie_id, data.description, langue, etat,
         priorite, danger, encodage ? data.canal : CANAUX[channel] || 'api', demandeurId, beneficiaireId, beneficiaireTexte, dateSouhaitee, data.creneau || null,
-        priorite, ech.prise_en_charge_le, ech.echeance_le, user.id, user.id, versSql(maintenant), versSql(maintenant), versSql(maintenant), serviceId);
+        priorite, ech.prise_en_charge_le, ech.echeance_le, user.id, user.id, versSql(maintenant), versSql(maintenant), versSql(maintenant), serviceId, origineTacheId);
     questions.enregistrer(r.lastInsertRowid, reponses);
     // Historique de la fiche (0.14.0, CYC-02) : la réception est sa première étape.
     require('./cycle').ecrire(db, { demandeId: r.lastInsertRowid, entiteId, de: null, vers: etat, userId: user.id, channel, quand: versSql(maintenant) });
@@ -596,15 +600,18 @@ function create(user, data, channel = 'api') {
     require('./avis').depot(db, { demandeId: r.lastInsertRowid, validation, auteurId: user.id });
     // Les pièces jointes du brouillon passent à la demande (DV-85, 0.8.0), avant l'effacement du brouillon.
     // Règle 15 : le brouillon et ses pièces restent à qui encode une demande pour un agent.
-    const nbPieces = encodage ? 0 : require('./pieces').rattacher(user.id, entiteId, r.lastInsertRowid);
+    // 0.23.0 (OUV-08) : une demande signalée sur place ne touche pas le brouillon du formulaire de son auteur.
+    const terrain = !!origineTacheId;
+    const nbPieces = encodage || terrain ? 0 : require('./pieces').rattacher(user.id, entiteId, r.lastInsertRowid);
     // Le brouillon du formulaire n'a plus lieu d'être (DEM-11, 0.7.0).
-    if (!encodage) require('./brouillons').effacerApresEnvoi(user.id, entiteId);
+    if (!encodage && !terrain) require('./brouillons').effacerApresEnvoi(user.id, entiteId);
     // Le journal garde le numéro, le lieu et la catégorie ; la description reste sur la fiche.
     logAudit(user.id, 'demande.create', 'demande', r.lastInsertRowid,
       // Ni le texte du bénéficiaire ni le créneau : textes libres, ils restent sur la fiche.
       { numero: n.numero, lieu_id: data.lieu_id, categorie_id: data.categorie_id, priorite, danger,
         beneficiaire_id: beneficiaireId, beneficiaire_texte: beneficiaireTexte ? 1 : 0, date_souhaitee: dateSouhaitee,
-        reponses: reponses.length, pieces: nbPieces, ...(encodage ? { demandeur_id: demandeurId, canal: data.canal } : {}), ...(validation ? { validation, service_id: serviceId } : {}) }, channel, entiteId);
+        reponses: reponses.length, pieces: nbPieces, ...(encodage ? { demandeur_id: demandeurId, canal: data.canal } : {}), ...(validation ? { validation, service_id: serviceId } : {}),
+        ...(terrain ? { origine_tache_id: origineTacheId } : {}) }, channel, entiteId);
     return r.lastInsertRowid;
   })();
   return get(user, id);

@@ -92,8 +92,49 @@
  *      membres et chef de l'équipe) reçoivent « tâche confiée », celles qui ne l'ont plus « retirée », les autres
  *      « modifiée » quand la date ou l'heure change ; une tâche annulée, à la main ou par la fermeture de sa demande,
  *      prévient ses personnes. Cloche et courriel (services/avis.js, tache) ; jamais l'auteur de l'action.
+ *  18. Compte rendu (0.23.0, étape 19, point 1 ; OUV-04, CLO-01) : texte libre facultatif de 2 000 caractères au plus sur la
+ *      tâche, écrit ou dicté par l'intervenant (règle 15) ; vide le retire. L'intervenant l'écrit sur une tâche à faire ou en
+ *      cours, et sur une tâche terminée le jour même (jour de Bruxelles de la fin ; sinon 403 COMPTE_RENDU_JOUR_MEME) ; le
+ *      service (« demandes:traiter ») le lit et le corrige à tout moment. Jamais sur une tâche annulée (409 TACHE_FERMEE) ni
+ *      sur une demande fermée (409 COMPTE_RENDU_FIGE). Il peut aussi partir avec « Terminer » (compte_rendu du passage vers
+ *      terminee ; 409 TACHE_COMPTE_RENDU_INUTILE avec un autre passage). La tâche garde qui l'a écrit en dernier, quand, et s'il
+ *      agissait comme service (compte_rendu_service : « corrigé par le service » sur la fiche d'intervention). Lu par le
+ *      service et l'intervenant seulement : jamais par le demandeur, ni dans une notification, un courriel ou la GRC ; le
+ *      journal note sa longueur (0 : retiré), jamais le texte, avec « pour » comme au passage.
+ *  19. Mise en attente (0.23.0, étape 19, point 2 ; OUV-05) : l'intervenant (règle 15) ou le service met une tâche ouverte
+ *      en attente avec un motif de la liste « motif_attente » de l'entité (valeur active) et un commentaire facultatif
+ *      (500 caractères, lu par le service et l'intervenant, jamais par le demandeur ni au journal), sur une demande
+ *      qualifiée, planifiée, en cours ou déjà en attente (409 ATTENTE_IMPOSSIBLE ; « À qualifier » : DEMANDE_A_QUALIFIER) ;
+ *      une seule fois (409 TACHE_DEJA_EN_ATTENTE). Une tâche en cours garde une pause ouverte pendant l'attente : le temps
+ *      d'attente n'est pas du travail (règle 16). La demande passe « En attente » avec le même motif, faite pour
+ *      l'intervenant (passage de la table, cycle.passageAuto avec motif : suspension du délai selon le motif, avis au
+ *      demandeur par le changement d'état) ; le gestionnaire et le responsable reçoivent « tache.attente » (cloche,
+ *      courriel ; jamais l'auteur). Reprise (fin-attente) par l'intervenant ou le service : la tâche reprend (pause
+ *      fermée) ; si plus aucune tâche de la demande n'attend, la demande quitte « En attente » (« En cours » si la tâche est
+ *      en cours, sinon « Qualifiée » puis « Planifiée » selon les dates). Tant que la tâche attend, l'intervenant ne la
+ *      démarre, ne la met en pause ni ne la termine (409 TACHE_EN_ATTENTE) ; un passage par le service lève son attente.
+ *      Une demande qui quitte « En attente » par un autre chemin (gestionnaire) lève l'attente de toutes ses tâches.
+ *      Journal : tache.attente (motif_id, commentaire_donne, « pour ») et tache.fin_attente.
+ *  20. Demande signalée sur place (0.23.0, étape 19, point 3 ; OUV-08) : l'intervenant d'une tâche non annulée (ou le
+ *      service) crée une demande pour un autre problème vu sur place ; elle est la sienne (demandeur), part du lieu de
+ *      l'intervention (ou d'un autre lieu de l'entité), passe par services/demandes.js et son circuit (validation du chef
+ *      de service selon la catégorie, avis au service), garde la tâche d'origine (origine_tache_id, lue par le service)
+ *      et ne touche jamais au brouillon du formulaire de son auteur. Réglage de l'entité « demandes.terrain_qualifiee » :
+ *      « qualifiee » qualifie d'office la demande arrivée « À qualifier » à la priorité proposée (journal auto = terrain)
+ *      et confie à son auteur une tâche du jour (titre : début de la description), qui la fait passer « Planifiée ».
+ *  21. Répartition par le chef d'équipe (0.23.0, étape 19, point 3 ; OUV-10) : le chef (« equipes:diriger ») affecte et
+ *      déplace (date, heure) les tâches ouvertes de ses équipes actives (confiées à l'une d'elles ou à un de leurs
+ *      membres), par la même affectation que le service (règles 10, 11, 17), entre les membres de ses équipes, lui-même ou
+ *      une de ses équipes ; jamais « personne » (409 AFFECTATION_REQUISE), ni hors de ses équipes (409 OUVRIER_HORS_EQUIPE,
+ *      EQUIPE_INVALIDE), ni la durée estimée (gardée) ; une tâche hors de ses équipes : 404.
+ *  22. Signature du responsable du local (0.23.0, étape 19, point 4 ; OUV-09) : quand la catégorie de la demande l'exige,
+ *      l'intervenant ne termine pas la tâche sans elle (409 SIGNATURE_REQUISE) ; le service technique n'est pas bloqué.
+ *      Dépôt, lecture et fichier dans services/signatures-taches.js.
+ *  23. Intervenant montré au demandeur (0.23.0, point 4 ; SUI-07) : réglage de l'entité « demandes.intervenant_montre »
+ *      (« equipe » par défaut : nom de l'équipe ; « prenom » : prénom des ouvriers) ; jamais le nom de famille.
  */
 const { getDb } = require('../database');
+const horloge = require('../horloge');
 const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { rolesWith } = require('../roles');
@@ -206,15 +247,50 @@ function modifiable(d) {
 const COLUMNS = `t.id, t.demande_id, t.entite_id, t.rang, t.titre, t.consignes, t.corps_metier_id, t.duree_estimee_min, t.etat,
   t.motif_annulation, t.annulation_auto, t.etat_depuis, t.debut_reel, t.fin_reelle, t.created_by, t.updated_by, t.created_at, t.updated_at,
   v.code AS corps_metier_code, v.libelle_fr AS corps_metier_libelle_fr, v.libelle_nl AS corps_metier_libelle_nl,
-  t.equipe_id, t.date_prevue, t.heure_debut, q.code AS equipe_code, q.nom_fr AS equipe_nom_fr, q.nom_nl AS equipe_nom_nl`;
-const FROM = 'FROM demande_taches t LEFT JOIN listes_valeurs v ON v.id = t.corps_metier_id LEFT JOIN equipes q ON q.id = t.equipe_id';
+  t.equipe_id, t.date_prevue, t.heure_debut, q.code AS equipe_code, q.nom_fr AS equipe_nom_fr, q.nom_nl AS equipe_nom_nl,
+  t.compte_rendu, t.compte_rendu_le, t.compte_rendu_par, t.compte_rendu_service,
+  cr.first_name AS compte_rendu_par_prenom, cr.last_name AS compte_rendu_par_nom,
+  t.attente_motif_id, t.attente_depuis, t.attente_commentaire, am.code AS attente_motif_code, am.libelle_fr AS attente_motif_libelle_fr,
+  am.libelle_nl AS attente_motif_libelle_nl`;
+const FROM = `FROM demande_taches t LEFT JOIN listes_valeurs v ON v.id = t.corps_metier_id LEFT JOIN equipes q ON q.id = t.equipe_id
+  LEFT JOIN users cr ON cr.id = t.compte_rendu_par LEFT JOIN listes_valeurs am ON am.id = t.attente_motif_id`;
 
 /** Ouvriers d'une tâche (règle 10), par nom. */
 const ouvriersDe = (tacheId) => getDb().prepare(`SELECT u.id, u.first_name AS prenom, u.last_name AS nom FROM tache_ouvriers o
   JOIN users u ON u.id = o.user_id WHERE o.tache_id = ? ORDER BY u.last_name, u.first_name`).all(tacheId);
 
 function fiche(user, t) {
-  return { ...avecTrace(user, t), passages: PASSAGES[t.etat], ouvriers: ouvriersDe(t.id), ...temps(t) };
+  const demandeEtat = getDb().prepare('SELECT etat FROM demandes WHERE id = ?').get(t.demande_id)?.etat;
+  return { ...avecTrace(user, t), passages: PASSAGES[t.etat], ouvriers: ouvriersDe(t.id), ...temps(t),
+    compte_rendu_modifiable: compteRenduModifiable(user, t, demandeEtat), ...attenteDe(user, t, demandeEtat),
+    signature: require('./signatures-taches').deTache(user, t) };
+}
+
+/** Règle 19 : états de la demande où une tâche se met en attente. */
+const ATTENTE_DEPUIS = ['qualifiee', 'planifiee', 'en_cours', 'en_attente'];
+
+/** Règle 19 : attente de la tâche, pour l'écran (en_attente 0 ou 1, motif, depuis ; attente_possible 0 ou 1). */
+function attenteDe(user, t, demandeEtat) {
+  const enAttente = t.attente_motif_id ? 1 : 0;
+  const agit = peut(user, 'demandes:traiter') || peut(user, 'interventions:realiser') || peut(user, 'equipes:diriger');
+  return {
+    en_attente: enAttente,
+    attente_motif: enAttente ? { id: t.attente_motif_id, code: t.attente_motif_code, libelle_fr: t.attente_motif_libelle_fr, libelle_nl: t.attente_motif_libelle_nl } : null,
+    attente_depuis: t.attente_depuis || null, attente_commentaire: t.attente_commentaire || null,
+    attente_possible: !enAttente && agit && OUVERTS.includes(t.etat) && ATTENTE_DEPUIS.includes(demandeEtat) ? 1 : 0,
+  };
+}
+
+/** Règle 18 : états fermés de la demande (configuration du cycle de vie). */
+const fermee = (etat) => require('./cycle').FERMES.includes(etat);
+
+/** Règle 18 : la personne peut-elle écrire le compte rendu de cette tâche ? 0 ou 1, pour l'écran (le serveur refait tout). */
+function compteRenduModifiable(user, t, demandeEtat) {
+  if (fermee(demandeEtat) || t.etat === 'annulee') return 0;
+  if (peut(user, 'demandes:traiter')) return 1;
+  if (!peut(user, 'interventions:realiser') && !peut(user, 'equipes:diriger')) return 0;
+  if (t.etat === 'terminee') return t.fin_reelle && jourBruxelles(new Date(instant(t.fin_reelle))) === jourBruxelles() ? 1 : 0;
+  return 1;
 }
 
 /** Règle 16 : pauses d'une tâche, par début. */
@@ -329,9 +405,13 @@ function update(user, id, data, channel = 'api') {
 const PASSAGES_INTERVENANT = ['en_cours', 'terminee'];
 
 /** Contrôles d'un passage de tâche (règles 2 à 4 ; règle 15 pour l'intervenant), sans rien écrire. */
-function controlerPassage(user, id, { etat, motif, debut, fin }) {
+function controlerPassage(user, id, { etat, motif, debut, fin, compte_rendu: compteRendu }) {
   const { t, d, parIntervenant, pour } = controlerIntervenant(user, id);
+  // Règle 18 : un compte rendu ne part qu'avec « Terminer ».
+  if (compteRendu !== undefined && etat !== 'terminee') throw new AppError(409, 'TACHE_COMPTE_RENDU_INUTILE');
   if (parIntervenant && !PASSAGES_INTERVENANT.includes(etat)) throw new AppError(403, 'FORBIDDEN');
+  // Règle 19 : une tâche en attente reprend d'abord (fin-attente) ; le service, lui, lève l'attente par son passage.
+  if (parIntervenant && t.attente_motif_id) throw new AppError(409, 'TACHE_EN_ATTENTE');
   modifiable(d);
   if (!(PASSAGES[t.etat] || []).includes(etat)) throw new AppError(409, 'TACHE_PASSAGE_INTERDIT', { de: t.etat, vers: etat });
   // 0.21.3 (M-01 de l'audit, CYC-03, DV-181) : la qualification vient avant les travaux.
@@ -339,7 +419,10 @@ function controlerPassage(user, id, { etat, motif, debut, fin }) {
   const m = (motif || '').trim();
   if (etat === 'annulee' && !m) throw new AppError(409, 'TACHE_MOTIF_REQUIS');
   if (etat !== 'annulee' && m) throw new AppError(409, 'TACHE_MOTIF_INUTILE');
-  return { t, d, motif: m || null, heures: controlerHeures(t, etat, debut, fin), parIntervenant, pour };
+  // Règle 22 : signature exigée par la catégorie ; l'intervenant ne termine pas sans elle, le service n'est pas bloqué.
+  if (parIntervenant && etat === 'terminee' && require('./signatures-taches').manque(t)) throw new AppError(409, 'SIGNATURE_REQUISE');
+  return { t, d, motif: m || null, heures: controlerHeures(t, etat, debut, fin), parIntervenant, pour,
+    compteRendu: compteRendu === undefined ? undefined : texteCompteRendu(compteRendu) };
 }
 
 /** Règle 13 : heures saisies pour terminer une tâche à faire, rendues en UTC « AAAA-MM-JJ HH:MM:SS » ; null sinon. */
@@ -356,6 +439,18 @@ function controlerHeures(t, etat, debut, fin) {
   if (d0.getTime() > Date.now() + 60000 || d1.getTime() > Date.now() + 60000) throw new AppError(409, 'TACHE_HEURE_FUTURE');
   if (d1.getTime() <= d0.getTime()) throw new AppError(409, 'TACHE_FIN_AVANT_DEBUT');
   return { debut: versSql(d0), fin: versSql(d1) };
+}
+
+/**
+ * 0.24.0 (étape 20, point 2 ; OUV-07) : un geste fait sans réseau porte son heure (horloge.js). Il ne peut pas précéder
+ * le début de la tâche, de sa pause ou de son attente : l'écart viendrait d'une horloge de téléphone fausse ou d'une
+ * action rejouée dans le désordre ; le serveur le refuse plutôt que d'écrire une durée négative.
+ */
+function pasAvant(instant, reference) {
+  if (horloge.geste() && reference && instant < reference) {
+    throw new AppError(409, 'GESTE_AVANT', { reference }, { fr: "L'heure de ce geste précède le début de la tâche ou de sa pause : vérifiez l'heure du téléphone.",
+      nl: 'Het tijdstip van deze handeling ligt vóór het begin van de taak of van haar pauze: controleer het uur van de telefoon.' });
+  }
 }
 
 /** Règle 13 : heures réelles après le passage. */
@@ -382,15 +477,16 @@ function decrirePassage(user, id, data) {
  */
 function passer(user, id, data, channel = 'api') {
   // Règle 15 : le chef qui agit sur une tâche qui n'est pas la sienne agit « pour » ses ouvriers ou son équipe (pour).
-  const { t, d, motif, heures, parIntervenant, pour } = controlerPassage(user, id, data);
+  const { t, d, motif, heures, parIntervenant, pour, compteRendu } = controlerPassage(user, id, data);
   const opts = { parIntervenant };
   const db = getDb();
-  const maintenant = versSql(new Date());
+  const maintenant = versSql(horloge.maintenant());
+  if (data.etat === 'terminee' && !heures) pasAvant(maintenant, t.debut_reel);
   const h = heuresApres(t, data.etat, heures, maintenant);
   let demandeVers = null;
   db.transaction(() => {
     db.prepare(`UPDATE demande_taches SET etat = ?, etat_depuis = ?, motif_annulation = ?, annulation_auto = NULL, debut_reel = ?, fin_reelle = ?,
-      updated_by = ?, updated_at = ? WHERE id = ?`)
+      attente_motif_id = NULL, attente_depuis = NULL, attente_commentaire = NULL, updated_by = ?, updated_at = ? WHERE id = ?`)
       .run(data.etat, maintenant, data.etat === 'annulee' ? motif : null, h.debut, h.fin, user.id, maintenant, t.id);
     // Règle 16 : terminer ou annuler ferme la pause ouverte ; remettre à faire ou rouvrir efface les pauses avec les heures.
     if (data.etat === 'a_faire') db.prepare('DELETE FROM tache_pauses WHERE tache_id = ?').run(t.id);
@@ -400,6 +496,8 @@ function passer(user, id, data, channel = 'api') {
     // Règle 13 : heures nommées au journal quand le passage les note (démarrer, terminer).
     const notees = data.etat === 'en_cours' ? { debut_reel: h.debut } : data.etat === 'terminee' ? { debut_reel: h.debut, fin_reelle: h.fin } : {};
     logAudit(user.id, 'tache.etat', 'tache', t.id, { numero: d.numero, rang: t.rang, de: t.etat, vers: data.etat, motif_donne: motif ? 1 : 0, ...notees, ...pour }, channel, d.entite_id);
+    // Règle 18 : compte rendu écrit avec « Terminer », dans la même transaction.
+    if (compteRendu !== undefined && compteRendu !== (t.compte_rendu ?? null)) ecrireCompteRendu(db, user, t, d, compteRendu, { parIntervenant, pour, channel });
     const cycle = require('./cycle');
     if (data.etat === 'en_cours') demandeVers = cycle.passageAuto(db, user, d.id, 'en_cours', channel, opts);
     else if (!OUVERTS.includes(data.etat)) {
@@ -454,16 +552,55 @@ function suivreDate(db, user, demandeId, channel) {
 const interventionPrevue = (demandeId) => getDb().prepare(`SELECT MIN(date_prevue) AS d FROM demande_taches WHERE demande_id = ?
   AND etat IN ('a_faire', 'en_cours') AND date_prevue IS NOT NULL`).get(demandeId).d || null;
 
+/**
+ * Règle 23 (SUI-07) : qui intervient, tel que montré au demandeur, selon le réglage de l'entité : nom de l'équipe de la tâche
+ * (ou, pour une tâche confiée à des ouvriers, d'une équipe active de chacun d'eux) ; ou prénom des ouvriers (l'équipe quand
+ * la tâche n'a qu'une équipe). Tâches non annulées. Rend une liste sans doublon de { fr, nl } ; vide si personne.
+ */
+function intervenantsMontres(demandeId) {
+  const db = getDb();
+  const d = db.prepare('SELECT entite_id FROM demandes WHERE id = ?').get(demandeId);
+  if (!d) return [];
+  const prenom = require('./parametres-entite').valeur(d.entite_id, 'demandes.intervenant_montre') === 'prenom';
+  const vus = new Map();
+  const ajouter = (fr, nl) => { if (fr && !vus.has(`${fr}|${nl}`)) vus.set(`${fr}|${nl}`, { fr, nl }); };
+  const equipeDe = (uid) => db.prepare(`SELECT e.nom_fr, e.nom_nl FROM equipe_membres m JOIN equipes e ON e.id = m.equipe_id
+    WHERE m.user_id = ? AND e.entite_id = ? AND e.is_active = 1 ORDER BY e.ordre, e.nom_fr LIMIT 1`).get(uid, d.entite_id);
+  for (const t of db.prepare(`SELECT t.id, q.nom_fr, q.nom_nl FROM demande_taches t LEFT JOIN equipes q ON q.id = t.equipe_id
+    WHERE t.demande_id = ? AND t.etat <> 'annulee' ORDER BY t.rang`).all(demandeId)) {
+    const ouvriers = ouvriersDe(t.id);
+    if (prenom && ouvriers.length) { for (const o of ouvriers) ajouter(o.prenom, o.prenom); continue; }
+    if (t.nom_fr) { ajouter(t.nom_fr, t.nom_nl); continue; }
+    for (const o of ouvriers) { const e = equipeDe(o.id); if (e) ajouter(e.nom_fr, e.nom_nl); }
+  }
+  return [...vus.values()];
+}
+
 /** Affectation d'une tâche (règles 10 et 11). data : ouvriers, equipe_id, date_prevue, heure_debut, duree_estimee_min. */
 function affecter(user, id, data, channel = 'api') {
-  gestion(user);
+  // Règle 21 (0.23.0, OUV-10) : le chef d'équipe répartit les tâches de ses équipes.
+  const chef = !peut(user, 'demandes:traiter');
+  if (chef) {
+    entiteActive(user);
+    if (!peut(user, 'equipes:diriger')) throw new AppError(403, 'FORBIDDEN');
+  }
   const t = load(user, id);
+  const sql = DE_SES_EQUIPES;
+  if (chef && !getDb().prepare(`SELECT 1 FROM demande_taches t WHERE t.id = ? AND ${sql}`).get(t.id, user.id, user.id)) throw new AppError(404, 'NOT_FOUND');
   const d = demandeDe(user, t.demande_id);
   modifiable(d);
   if (!OUVERTS.includes(t.etat)) throw new AppError(409, 'TACHE_FERMEE', { etat: t.etat });
   const ouvriers = [...new Set(data.ouvriers || [])];
   const equipe = data.equipe_id ?? null;
   if (ouvriers.length && equipe) throw new AppError(409, 'AFFECTATION_DOUBLE');
+  if (chef) {
+    const r = repartition(user, d.entite_id);
+    if (!ouvriers.length && !equipe) throw new AppError(409, 'AFFECTATION_REQUISE');
+    const hors = ouvriers.find((o) => !r.membres.some((m) => m.id === o));
+    if (hors) throw new AppError(409, 'OUVRIER_HORS_EQUIPE', { user_id: hors });
+    if (equipe && !r.equipes.some((q) => q.id === equipe)) throw new AppError(409, 'EQUIPE_INVALIDE', { equipe_id: equipe });
+    if (data.duree_estimee_min !== undefined && data.duree_estimee_min !== t.duree_estimee_min) throw new AppError(403, 'FORBIDDEN');
+  }
   const admis = porteurs(d.entite_id, 'interventions:realiser');
   const fautif = ouvriers.find((o) => !admis.has(o));
   if (fautif) throw new AppError(409, 'OUVRIER_INVALIDE', { user_id: fautif });
@@ -492,7 +629,7 @@ function affecter(user, id, data, channel = 'api') {
       numero: d.numero, rang: t.rang,
       avant: Object.fromEntries(changes.map((k) => [k, avant[k]])), apres: Object.fromEntries(changes.map((k) => [k, apres[k]])),
     }, channel, d.entite_id);
-    demandeVers = replanifier(db, user, d.id, channel);
+    demandeVers = replanifier(db, user, d.id, channel, { parIntervenant: chef });
     suivreDate(db, user, d.id, channel);
     // Règle 17 (0.22.0, OUV-13) : confiée aux personnes nouvelles, retirée à celles qui ne l'ont plus, modifiée pour les
     // autres quand la date ou l'heure change.
@@ -507,7 +644,8 @@ function affecter(user, id, data, channel = 'api') {
     require('./avis').tache(db, { demandeId: d.id, tacheId: t.id, date, heure, destinataires, auteurId: user.id });
   })();
   const etat = getDb().prepare('SELECT etat FROM demandes WHERE id = ?').get(d.id).etat;
-  const apresTache = get(user, id);
+  // Règle 21 : le chef d'équipe reçoit la fiche d'intervention (il ne lit pas la fiche du service).
+  const apresTache = chef ? intervention(user, id).tache : get(user, id);
   // 0.21.0 (point 4, PLA-06) : conflits du jour pour les personnes concernées, sans bloquer.
   return { ...apresTache, demande_etat: etat, demande_passage_auto: demandeVers, conflits: require('./planning').conflitsAffectation(d.entite_id, apresTache) };
 }
@@ -608,10 +746,13 @@ function pause(user, id, channel = 'api') {
   const { t, d, parIntervenant, pour } = controlerIntervenant(user, id);
   modifiable(d);
   if (t.etat !== 'en_cours') throw new AppError(409, 'TACHE_PAS_EN_COURS', { etat: t.etat });
+  if (t.attente_motif_id) throw new AppError(409, 'TACHE_EN_ATTENTE');
   const db = getDb();
   if (db.prepare('SELECT 1 FROM tache_pauses WHERE tache_id = ? AND fin IS NULL').get(t.id)) throw new AppError(409, 'TACHE_DEJA_EN_PAUSE');
+  const maintenant = versSql(horloge.maintenant());
+  pasAvant(maintenant, t.debut_reel);
   db.transaction(() => {
-    db.prepare('INSERT INTO tache_pauses (tache_id, debut, created_by) VALUES (?, ?, ?)').run(t.id, versSql(new Date()), user.id);
+    db.prepare('INSERT INTO tache_pauses (tache_id, debut, created_by) VALUES (?, ?, ?)').run(t.id, maintenant, user.id);
     logAudit(user.id, 'tache.pause', 'tache', t.id, { numero: d.numero, rang: t.rang, ...pour }, channel, d.entite_id);
   })();
   return reponse(user, id, parIntervenant);
@@ -622,10 +763,13 @@ function reprendre(user, id, channel = 'api') {
   const { t, d, parIntervenant, pour } = controlerIntervenant(user, id);
   modifiable(d);
   const db = getDb();
-  const p = db.prepare('SELECT id FROM tache_pauses WHERE tache_id = ? AND fin IS NULL').get(t.id);
+  const p = db.prepare('SELECT id, debut FROM tache_pauses WHERE tache_id = ? AND fin IS NULL').get(t.id);
+  if (t.attente_motif_id) throw new AppError(409, 'TACHE_EN_ATTENTE');
   if (t.etat !== 'en_cours' || !p) throw new AppError(409, 'TACHE_PAS_EN_PAUSE');
+  const maintenant = versSql(horloge.maintenant());
+  pasAvant(maintenant, p.debut);
   db.transaction(() => {
-    db.prepare('UPDATE tache_pauses SET fin = ? WHERE id = ?').run(versSql(new Date()), p.id);
+    db.prepare('UPDATE tache_pauses SET fin = ? WHERE id = ?').run(maintenant, p.id);
     logAudit(user.id, 'tache.reprise', 'tache', t.id, { numero: d.numero, rang: t.rang, ...pour }, channel, d.entite_id);
   })();
   return reponse(user, id, parIntervenant);
@@ -670,6 +814,161 @@ function corrigerHeures(user, id, { debut, fin }, channel = 'api') {
   return reponse(user, id, parIntervenant);
 }
 
+/** Règle 18 : texte du compte rendu, sans espaces aux bords ; vide ou null le retire. */
+const texteCompteRendu = (v) => {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (s.length > 2000) throw new AppError(400, 'VALIDATION');
+  return s || null;
+};
+
+/** Règle 18 : écriture du compte rendu, dans la transaction de l'appelant ; le journal note la longueur, jamais le texte. */
+function ecrireCompteRendu(db, user, t, d, texte, { parIntervenant, pour, channel }) {
+  db.prepare(`UPDATE demande_taches SET compte_rendu = ?, compte_rendu_le = ?, compte_rendu_par = ?, compte_rendu_service = ?, updated_by = ?,
+    updated_at = datetime('now') WHERE id = ?`).run(texte, texte ? versSql(horloge.maintenant()) : null, texte ? user.id : null, texte && !parIntervenant ? 1 : 0, user.id, t.id);
+  logAudit(user.id, 'tache.compte_rendu', 'tache', t.id, { numero: d.numero, rang: t.rang, compte_rendu_longueur: texte ? texte.length : 0, ...pour }, channel, d.entite_id);
+}
+
+/** Règle 18 : compte rendu d'une tâche, par l'intervenant ou le service. */
+function compteRendu(user, id, { compte_rendu: valeur }, channel = 'api') {
+  const { t, d, parIntervenant, pour } = controlerIntervenant(user, id);
+  if (t.etat === 'annulee') throw new AppError(409, 'TACHE_FERMEE', { etat: t.etat });
+  if (fermee(d.etat)) throw new AppError(409, 'COMPTE_RENDU_FIGE', { etat: d.etat });
+  if (parIntervenant && !compteRenduModifiable(user, t, d.etat)) throw new AppError(403, 'COMPTE_RENDU_JOUR_MEME');
+  const texte = texteCompteRendu(valeur);
+  if (texte === (t.compte_rendu ?? null)) return reponse(user, id, parIntervenant);
+  const db = getDb();
+  db.transaction(() => ecrireCompteRendu(db, user, t, d, texte, { parIntervenant, pour, channel }))();
+  return reponse(user, id, parIntervenant);
+}
+
+/** Règle 19 : mise en attente d'une tâche par l'intervenant ou le service. */
+function mettreEnAttente(user, id, { motif_id: motifId, commentaire }, channel = 'api') {
+  const { t, d, parIntervenant, pour } = controlerIntervenant(user, id);
+  if (!OUVERTS.includes(t.etat)) throw new AppError(409, 'TACHE_FERMEE', { etat: t.etat });
+  if (d.etat === 'a_qualifier') throw new AppError(409, 'DEMANDE_A_QUALIFIER');
+  if (!ATTENTE_DEPUIS.includes(d.etat)) throw new AppError(409, 'ATTENTE_IMPOSSIBLE', { etat: d.etat });
+  if (t.attente_motif_id) throw new AppError(409, 'TACHE_DEJA_EN_ATTENTE');
+  listes.assertUsable(d.entite_id, 'motif_attente', motifId);
+  const texte = typeof commentaire === 'string' && commentaire.trim() ? commentaire.trim() : null;
+  const db = getDb();
+  const maintenant = versSql(horloge.maintenant());
+  if (t.etat === 'en_cours') pasAvant(maintenant, t.debut_reel);
+  let demandeVers = null;
+  db.transaction(() => {
+    db.prepare(`UPDATE demande_taches SET attente_motif_id = ?, attente_depuis = ?, attente_commentaire = ?, updated_by = ?, updated_at = ? WHERE id = ?`)
+      .run(motifId, maintenant, texte, user.id, maintenant, t.id);
+    // Le temps d'attente n'est pas du travail : une tâche en cours garde une pause ouverte (règle 16).
+    if (t.etat === 'en_cours' && !db.prepare('SELECT 1 FROM tache_pauses WHERE tache_id = ? AND fin IS NULL').get(t.id)) {
+      db.prepare('INSERT INTO tache_pauses (tache_id, debut, created_by) VALUES (?, ?, ?)').run(t.id, maintenant, user.id);
+    }
+    logAudit(user.id, 'tache.attente', 'tache', t.id, { numero: d.numero, rang: t.rang, motif_id: motifId, commentaire_donne: texte ? 1 : 0, ...pour }, channel, d.entite_id);
+    if (d.etat !== 'en_attente') demandeVers = require('./cycle').passageAuto(db, user, d.id, 'en_attente', channel, { parIntervenant, motifId });
+    require('./avis').tacheAttente(db, { demandeId: d.id, auteurId: user.id });
+  })();
+  const etat = getDb().prepare('SELECT etat FROM demandes WHERE id = ?').get(d.id).etat;
+  return { ...reponse(user, id, parIntervenant), demande_etat: etat, demande_passage_auto: demandeVers };
+}
+
+/** Règle 19 : reprise d'une tâche en attente ; la demande quitte « En attente » quand plus aucune de ses tâches n'attend. */
+function reprendreApresAttente(user, id, channel = 'api') {
+  const { t, d, parIntervenant, pour } = controlerIntervenant(user, id);
+  if (!t.attente_motif_id) throw new AppError(409, 'TACHE_PAS_EN_ATTENTE');
+  const db = getDb();
+  const maintenant = versSql(horloge.maintenant());
+  pasAvant(maintenant, t.attente_depuis);
+  let demandeVers = null;
+  db.transaction(() => {
+    db.prepare(`UPDATE demande_taches SET attente_motif_id = NULL, attente_depuis = NULL, attente_commentaire = NULL, updated_by = ?, updated_at = ? WHERE id = ?`)
+      .run(user.id, maintenant, t.id);
+    db.prepare('UPDATE tache_pauses SET fin = ? WHERE tache_id = ? AND fin IS NULL').run(maintenant, t.id);
+    logAudit(user.id, 'tache.fin_attente', 'tache', t.id, { numero: d.numero, rang: t.rang, ...pour }, channel, d.entite_id);
+    const encore = db.prepare("SELECT 1 FROM demande_taches WHERE demande_id = ? AND attente_motif_id IS NOT NULL AND etat IN ('a_faire', 'en_cours')").get(d.id);
+    if (d.etat === 'en_attente' && !encore) {
+      const cycle = require('./cycle');
+      const opts = { parIntervenant };
+      demandeVers = t.etat === 'en_cours' ? cycle.passageAuto(db, user, d.id, 'en_cours', channel, opts) : cycle.passageAuto(db, user, d.id, 'qualifiee', channel, opts);
+      if (demandeVers === 'qualifiee') demandeVers = replanifier(db, user, d.id, channel, opts) || demandeVers;
+    }
+  })();
+  const etat = getDb().prepare('SELECT etat FROM demandes WHERE id = ?').get(d.id).etat;
+  return { ...reponse(user, id, parIntervenant), demande_etat: etat, demande_passage_auto: demandeVers };
+}
+
+/** Règle 19 : appelée par cycle.ecrire() quand la demande quitte « En attente » : l'attente de ses tâches est levée. */
+function leverAttentes(db, demandeId) {
+  const maintenant = versSql(new Date());
+  const ids = db.prepare('SELECT id FROM demande_taches WHERE demande_id = ? AND attente_motif_id IS NOT NULL').all(demandeId).map((x) => x.id);
+  for (const tid of ids) {
+    db.prepare('UPDATE demande_taches SET attente_motif_id = NULL, attente_depuis = NULL, attente_commentaire = NULL WHERE id = ?').run(tid);
+    db.prepare('UPDATE tache_pauses SET fin = ? WHERE tache_id = ? AND fin IS NULL').run(maintenant, tid);
+  }
+}
+
+/** Règle 21 : équipes actives que la personne dirige et leurs membres (elle comprise), pour la répartition. */
+function repartition(user, entiteId) {
+  const db = getDb();
+  const equipes = db.prepare('SELECT id, code, nom_fr, nom_nl FROM equipes WHERE chef_id = ? AND entite_id = ? AND is_active = 1 ORDER BY ordre, nom_fr').all(user.id, entiteId);
+  const ids = new Set([user.id]);
+  for (const q of equipes) for (const m of db.prepare('SELECT user_id FROM equipe_membres WHERE equipe_id = ?').all(q.id)) ids.add(m.user_id);
+  const membres = [...ids].map((uid) => db.prepare('SELECT id, first_name AS prenom, last_name AS nom FROM users WHERE id = ? AND is_active = 1').get(uid)).filter(Boolean)
+    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr') || a.prenom.localeCompare(b.prenom, 'fr'));
+  return { equipes, membres };
+}
+
+/** Règle 21 : la personne peut-elle répartir cette tâche (chef d'une de ses équipes, tâche ouverte, demande modifiable) ? */
+function repartissable(user, t, demandeEtat) {
+  if (peut(user, 'demandes:traiter') || !peut(user, 'equipes:diriger')) return false;
+  if (!OUVERTS.includes(t.etat) || !DEMANDE_MODIFIABLE.includes(demandeEtat)) return false;
+  const sql = DE_SES_EQUIPES;
+  return !!getDb().prepare(`SELECT 1 FROM demande_taches t WHERE t.id = ? AND ${sql}`).get(t.id, user.id, user.id);
+}
+
+/** Règle 21 : identifiants des tâches ouvertes que la personne peut déplacer au planning ; null pour le service, [] sans droit. */
+function idsRepartissables(user) {
+  if (peut(user, 'demandes:traiter')) return null;
+  if (!peut(user, 'equipes:diriger')) return [];
+  const inQ = DEMANDE_MODIFIABLE.map(() => '?').join(', ');
+  const sql = DE_SES_EQUIPES;
+  return getDb().prepare(`SELECT t.id FROM demande_taches t JOIN demandes d ON d.id = t.demande_id WHERE t.entite_id = ? AND t.etat IN ('a_faire', 'en_cours')
+    AND d.etat IN (${inQ}) AND ${sql}`).all(user.entiteId, ...DEMANDE_MODIFIABLE, user.id, user.id).map((x) => x.id);
+}
+
+/** Règle 20 : demande signalée sur place depuis une tâche. data : description, categorie_id, lieu_id, danger. */
+function signaler(user, id, data, channel = 'api') {
+  const { t, d, parIntervenant } = controlerIntervenant(user, id);
+  if (t.etat === 'annulee') throw new AppError(409, 'TACHE_FERMEE', { etat: t.etat });
+  const lieuId = data.lieu_id ?? getDb().prepare('SELECT lieu_id FROM demandes WHERE id = ?').get(d.id).lieu_id;
+  const demandes = require('./demandes');
+  let nouvelle = demandes.create(user, { lieu_id: lieuId, categorie_id: data.categorie_id, description: data.description, danger: data.danger === 1 ? 1 : 0 },
+    channel, { origineTacheId: t.id });
+  let tacheId = null;
+  const auto = require('./parametres-entite').valeur(d.entite_id, 'demandes.terrain_qualifiee') === 'qualifiee';
+  if (auto && parIntervenant && nouvelle.etat === 'a_qualifier') {
+    require('./qualification').qualifier(user, nouvelle.id, { categorie_id: data.categorie_id, lieu_id: lieuId, priorite: nouvelle.priorite }, channel, { terrain: true });
+    const db = getDb();
+    const n = db.prepare('SELECT id, numero, entite_id, corps_metier_id FROM demandes WHERE id = ?').get(nouvelle.id);
+    const titre = data.description.length > 200 ? `${data.description.slice(0, 199).trimEnd()}…` : data.description;
+    db.transaction(() => {
+      const r = db.prepare(`INSERT INTO demande_taches (demande_id, entite_id, rang, titre, corps_metier_id, date_prevue, created_by, updated_by)
+        VALUES (?, ?, 1, ?, ?, ?, ?, ?)`).run(n.id, n.entite_id, titre, n.corps_metier_id ?? null, jourBruxelles(), user.id, user.id);
+      tacheId = r.lastInsertRowid;
+      db.prepare('INSERT INTO tache_ouvriers (tache_id, user_id, created_by) VALUES (?, ?, ?)').run(tacheId, user.id, user.id);
+      logAudit(user.id, 'tache.create', 'tache', tacheId, { numero: n.numero, rang: 1, titre_longueur: titre.length, consignes_donnees: 0,
+        corps_metier_id: n.corps_metier_id ?? null, duree_estimee_min: null, auto: 'terrain' }, channel, n.entite_id);
+      replanifier(db, user, n.id, channel, { parIntervenant: true });
+      suivreDate(db, user, n.id, channel);
+    })();
+    nouvelle = demandes.get(user, nouvelle.id);
+  }
+  return { id: nouvelle.id, numero: nouvelle.numero, etat: nouvelle.etat, tache_id: tacheId, origine_tache_id: t.id };
+}
+
+/** Règle 20 : tâche d'origine d'une demande signalée sur place (numéro de la demande et rang), ou null. */
+function origineDe(demandeId) {
+  return getDb().prepare(`SELECT t.id AS tache_id, t.rang, o.id AS demande_id, o.numero FROM demandes n JOIN demande_taches t ON t.id = n.origine_tache_id
+    JOIN demandes o ON o.id = t.demande_id WHERE n.id = ?`).get(demandeId) || null;
+}
+
 /** Règle 15 : colonnes de la demande et du lieu pour la liste des interventions (constantes). */
 const LIST_COLUMNS = `d.numero AS demande_numero, d.etat AS demande_etat, d.priorite, d.danger, d.lieu_id,
   l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl,
@@ -700,6 +999,8 @@ function controlerOuvrier(user, ouvrierId) {
 
 /** Actions que la personne peut faire sur une tâche, pour l'écran (règle 15). */
 function actionsDe(user, t, demandeEtat) {
+  // Règle 19 : une tâche en attente ne se démarre ni ne se termine par l'intervenant avant sa reprise.
+  if (t.attente_motif_id && !peut(user, 'demandes:traiter')) return [];
   const permis = peut(user, 'demandes:traiter') ? PASSAGES[t.etat] || [] : (PASSAGES[t.etat] || []).filter((e) => PASSAGES_INTERVENANT.includes(e));
   if (!DEMANDE_MODIFIABLE.includes(demandeEtat)) return [];
   if (demandeEtat === 'a_qualifier') return permis.filter((e) => e !== 'en_cours' && e !== 'terminee');
@@ -740,9 +1041,16 @@ function listInterventions(user, { vue = 'jour', ouvrier_id: ouvrierId, limit = 
     equipe_id: t.equipe_id, equipe_nom_fr: t.equipe_nom_fr, equipe_nom_nl: t.equipe_nom_nl, ouvriers: ouvriersDe(t.id),
     a_moi: estALui(user, t.id) ? 1 : 0, actions: actionsDe(user, t, t.demande_etat),
     en_pause: temps(t).en_pause, duree_travail_min: temps(t).duree_travail_min,
+    // Règle 19 : attente de la tâche et son motif (pas le commentaire dans la liste).
+    en_attente: t.attente_motif_id ? 1 : 0,
+    attente_motif: t.attente_motif_id ? { id: t.attente_motif_id, code: t.attente_motif_code, libelle_fr: t.attente_motif_libelle_fr, libelle_nl: t.attente_motif_libelle_nl } : null,
   }));
   return { rows: out, pagination: { total, limit, offset }, vue, jour: jourBruxelles() };
 }
+
+/** Règle 19 : valeurs actives d'une liste de l'entité, par ordre (motifs d'attente proposés à l'intervenant). */
+const listesActives = (entiteId, liste) => getDb().prepare(`SELECT id, code, libelle_fr, libelle_nl FROM listes_valeurs
+  WHERE entite_id = ? AND liste = ? AND is_active = 1 ORDER BY ordre, libelle_fr`).all(entiteId, liste);
 
 /** Règle 15 : fiche d'intervention (OUV-02), lue par l'intervenant ou le service technique. */
 function intervention(user, id) {
@@ -768,6 +1076,16 @@ function intervention(user, id) {
       corps_metier_libelle_fr: t.corps_metier_libelle_fr, corps_metier_libelle_nl: t.corps_metier_libelle_nl,
       equipe_id: t.equipe_id, equipe_nom_fr: t.equipe_nom_fr, equipe_nom_nl: t.equipe_nom_nl, ouvriers: ouvriersDe(t.id),
       a_moi: estALui(user, t.id) ? 1 : 0, actions: actionsDe(user, t, d.etat), ...temps(t),
+      // Règle 18 : le compte rendu, sans le nom de qui l'a corrigé au service.
+      compte_rendu: t.compte_rendu, compte_rendu_le: t.compte_rendu_le, compte_rendu_service: t.compte_rendu_service,
+      compte_rendu_modifiable: compteRenduModifiable(user, t, d.etat),
+      // Règle 19 : attente, son motif, son commentaire ; motifs proposés (valeurs actives de la liste de l'entité).
+      ...attenteDe(user, t, d.etat),
+      motifs_attente: listesActives(t.entite_id, 'motif_attente'),
+      // Règle 21 : le chef d'équipe répartit cette tâche entre les membres de ses équipes.
+      repartition: repartissable(user, t, d.etat) ? repartition(user, t.entite_id) : null,
+      // Règle 22 : signature du responsable du local (exigée, donnée, nom du signataire, possible).
+      signature: require('./signatures-taches').deTache(user, t),
     },
     demande: {
       id: d.id, numero: d.numero, etat: d.etat, priorite: d.priorite, danger: d.danger,
@@ -781,7 +1099,8 @@ function intervention(user, id) {
 
 module.exports = {
   ETATS, OUVERTS, PASSAGES, DEMANDE_MODIFIABLE, VUES, list, get, create, update, decrirePassage, passer, affecter, suggestions, interventionPrevue, deDemande, compte,
-  assertToutesFinies, annulerOuvertes, listInterventions, intervention, intervientSur, pause, reprendre, corrigerHeures,
-  // 0.22.0 (point 5 bis) : contrôles partagés avec services/photos-taches.js.
-  controlerIntervenant, intervenant,
+  assertToutesFinies, annulerOuvertes, listInterventions, intervention, intervientSur, pause, reprendre, corrigerHeures, compteRendu,
+  mettreEnAttente, reprendreApresAttente, leverAttentes, signaler, origineDe, repartition, idsRepartissables, intervenantsMontres,
+  // 0.22.0 (point 5 bis) : contrôles partagés avec services/photos-taches.js (et signatures-taches.js, 0.23.0).
+  controlerIntervenant, intervenant, charger: load,
 };

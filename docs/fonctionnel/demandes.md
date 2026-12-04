@@ -1,6 +1,6 @@
 # Demandes d'intervention : dépôt et suivi par le demandeur
 
-Version 0.21.5 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.23.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
 
 ## Objet
 
@@ -84,6 +84,7 @@ Permettre à tout agent de l'administration communale et du CPAS de signaler un 
 | 52 | Lieu proposé à confirmer : un lieu que la personne n'a pas choisi dans le formulaire (lieu habituel, lieu de la dernière demande, brouillon repris, « Faire une autre demande ») se confirme par « Oui, c'est ici » ou se change par « Changer de lieu » ; avant, cadre en couleur d'avertissement, « il manque : la confirmation du lieu » et envoi impossible ; un lieu choisi (recherche, liste, lieux récents) vaut confirmation ; les demandes voisines s'affichent après la confirmation ; règle d'écran, l'API et le MCP reçoivent toujours un lieu explicite (0.21.5) | R2 du test orienté utilisateur du 26/11/2026, DV-201 |
 | 53 | Demandes proches : au même local, ou de la même catégorie une fois la catégorie choisie ; le résumé ne compte qu'elles (« N demandes déjà ouvertes à cet endroit », ou « … ou pour le même type de problème ») ; cinq cartes puis « Voir les autres (N) » ; les autres demandes du bâtiment sont repliées sous « N autres demandes ailleurs dans le bâtiment », lues au clic ; sans demande proche, comme la règle 18 (0.21.5) | R6, DV-202, DEM-04 |
 | 54 | « Mes demandes » : « Dernière activité », la plus récente des dates de dépôt, de changement d'état, de message (hors note interne du service) et de complément ; sur téléphone, sous la date de dépôt quand elle en diffère (0.21.5) | E-56, SUI-01 |
+| 55 | Ce que le demandeur voit de l'intervention (0.23.0) : ligne « Intervenant » (nom de l'équipe, ou prénom de l'ouvrier selon le réglage de l'entité « Intervenant montré au demandeur » ; jamais le nom de famille) ; photos « après » seulement, quand la qualification les montre ; jamais le compte rendu, la précision d'une attente ni la signature | SUI-07, SUI-08 |
 
 ## Données personnelles
 

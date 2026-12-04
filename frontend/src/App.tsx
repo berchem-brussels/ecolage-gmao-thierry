@@ -3,6 +3,8 @@
  * Patron SAGA App.tsx ; les couleurs viennent des paramètres de l'instance, jamais d'une constante.
  */
 import React, { useCallback, useMemo, useState } from 'react';
+import BandeauConnexion from './components/BandeauConnexion';
+import SynchroFile from './components/SynchroFile';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { ConfigProvider, Spin, theme as antTheme } from 'antd';
 import frFR from 'antd/locale/fr_FR';
@@ -112,8 +114,24 @@ export function AfterLogin() {
 }
 
 function AppRoutes() {
-  const { user, loading } = useAuth();
+  const { user, loading, horsLigne } = useAuth();
   if (loading) return <Loading />;
+  // 0.24.0 (étape 20, point 1 ; SEC-06) : session rouverte sans réseau depuis l'appareil : seul « Ma journée » s'ouvre ;
+  // tout autre écran y ramène (ses données ne sont pas gardées). Au retour du réseau, la session se relit au serveur.
+  if (user && horsLigne) {
+    return (
+      <React.Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route index element={<Navigate to="/ma-journee" replace />} />
+            <Route path="ma-journee" element={<MaJourneePage />} />
+            <Route path="*" element={<Navigate to="/ma-journee" replace />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/ma-journee" replace />} />
+        </Routes>
+      </React.Suspense>
+    );
+  }
   return (
     <React.Suspense fallback={<Loading />}>
       <Routes>
@@ -177,6 +195,10 @@ export default function App({ initialSettings }: { initialSettings: InstanceSett
           <AuthProvider>
             <Themed settings={settings}>
               <AppRoutes />
+              {/* 0.24.0 (étape 20, point 0) : bandeau « Pas de réseau » sur chaque écran, connexion comprise. */}
+              <BandeauConnexion />
+              {/* 0.24.0 (étape 20, point 2) : envoi des actions faites sans réseau, dès qu'il y a du réseau et une session. */}
+              <SynchroFile />
             </Themed>
           </AuthProvider>
         </I18nProvider>

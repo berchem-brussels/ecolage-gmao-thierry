@@ -192,14 +192,15 @@ const jourBruxelles = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: cal
  * Qualifie une demande (règles 3 à 5). data : categorie_id, lieu_id, priorite (obligatoires), motif_priorite,
  * duree_estimee_minutes, consignes, photos_visibles, date_convenue (facultatifs ; absents = inchangés).
  */
-function qualifier(user, id, data, channel = 'api') {
+function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
   if (!user.entiteId) throw new AppError(403, 'NO_ENTITE');
   const entiteId = user.entiteId;
   const db = getDb();
   const d = db.prepare('SELECT * FROM demandes WHERE id = ?').get(id);
   if (!d) throw new AppError(404, 'NOT_FOUND');
   if (d.entite_id !== entiteId) throw new AppError(403, 'FORBIDDEN');
-  if (!peut(user, 'demandes:qualifier')) throw new AppError(403, 'FORBIDDEN');
+  // 0.23.0 (OUV-08) : demande signalée sur place, qualifiée d'office selon le réglage de l'entité (services/taches.js, règle 20).
+  if (!terrain && !peut(user, 'demandes:qualifier')) throw new AppError(403, 'FORBIDDEN');
   assertActif('demandes');
   if (!qualifiable(db, d.etat)) throw new AppError(409, 'DEMANDE_ETAT');
   const demandes = require('./demandes');
@@ -276,7 +277,7 @@ function qualifier(user, id, data, channel = 'api') {
     const premiere = d.etat !== 'qualifiee' && d.etat !== 'planifiee';
     logAudit(user.id, 'demande.qualifier', 'demande', d.id,
       { numero: d.numero, premiere: premiere ? 1 : 0, priorite: champs.priorite, priorite_confirmee: champs.priorite === proposee ? 1 : 0,
-        ...(Object.keys(apres).length ? { avant, apres } : {}) }, channel, entiteId);
+        ...(Object.keys(apres).length ? { avant, apres } : {}), ...(terrain ? { auto: 'terrain' } : {}) }, channel, entiteId);
   })();
   return demandes.get(user, d.id);
 }

@@ -60,7 +60,9 @@ const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5
 function lire(user, query = {}) {
   lecteur(user);
   const { du, au, dates } = periode(query);
-  return { ...calculer(user.entiteId, du, au, dates), non_planifiees: nonPlanifiees(user.entiteId) };
+  // 0.23.0 (étape 19, point 3 ; OUV-10) : le chef d'équipe déplace les tâches de ses équipes (règle 21 des tâches) ;
+  // null : toutes (service technique) ; [] : aucune (lecture seule).
+  return { ...calculer(user.entiteId, du, au, dates), non_planifiees: nonPlanifiees(user.entiteId), repartissables: require('./taches').idsRepartissables(user) };
 }
 
 /** Règles 2 à 8 : jours, ouvriers, équipes et tâches datées d'une période, sans contrôle de droits. */
