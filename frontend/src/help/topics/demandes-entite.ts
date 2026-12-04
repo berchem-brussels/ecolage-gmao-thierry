@@ -182,6 +182,16 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'La demande apparaît dans {{nav.demandes}}. La fiche dit, pour chaque personne qui suit, si c’est un « Moi aussi » ou un simple suivi.', nl: 'De aanvraag verschijnt in {{nav.demandes}}. De fiche zegt, voor elke persoon die volgt, of het een « Ik ook » of gewoon volgen is.' },
     },
+    // 0.23.0 (étape 19) : ce que l'ouvrier a noté sur place.
+    {
+      title: { fr: 'Relire le travail de l’ouvrier', nl: 'Het werk van de arbeider nalezen' },
+      when: { fr: 'Avant de clôturer, ou quand une tâche est mise en attente.', nl: 'Vóór het afsluiten, of wanneer een taak in wacht gezet wordt.' },
+      steps: [
+        { fr: 'Ouvrez la fiche : sous chaque tâche, lisez le compte rendu, l’attente et son motif, et la signature du responsable du local.', nl: 'Open de fiche: lees onder elke taak het verslag, de wachttijd en haar reden, en de handtekening van de verantwoordelijke van het lokaal.' },
+        { fr: '{{tache.compte_rendu}} corrige le compte rendu ; {{tache.attente.lever}} reprend une tâche en attente.', nl: '{{tache.compte_rendu}} verbetert het verslag; {{tache.attente.lever}} hervat een taak in wacht.' },
+      ],
+      result: { fr: 'Le compte rendu et la signature ne sont jamais montrés au demandeur. Une demande signalée sur place par un ouvrier le dit sur sa fiche, avec la tâche d’origine.', nl: 'Het verslag en de handtekening worden nooit aan de aanvrager getoond. Een aanvraag die een arbeider ter plaatse meldde, zegt het op haar fiche, met de taak van oorsprong.' },
+    },
     // 0.14.0 (étape 9, point 7) : faire avancer une demande.
     {
       title: { fr: 'Faire avancer une demande jusqu’à la clôture', nl: 'Een aanvraag tot de afsluiting verder behandelen' },

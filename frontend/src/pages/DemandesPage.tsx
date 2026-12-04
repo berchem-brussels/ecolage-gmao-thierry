@@ -201,6 +201,10 @@ export function FicheDemande({ d, avecDemandeur, service = false, onChange }: { 
           )}
         </Descriptions.Item>
       )}
+      {/* 0.23.0 (point 4, SUI-07) : qui intervient, pour le demandeur (le service lit les tâches) : équipe ou prénom. */}
+      {!service && (d.intervenants || []).length > 0 && (
+        <Descriptions.Item label={t('demande.champ.intervenant')}>{(d.intervenants || []).map((x) => (lang === 'nl' ? x.nl || x.fr : x.fr)).join(', ')}</Descriptions.Item>
+      )}
       {d.creneau && <Descriptions.Item label={t('demande.champ.creneau')}>{d.creneau}</Descriptions.Item>}
       {/* 0.15.0 (R3 de la recette de la 0.14.0) : plus de délai annoncé sur une demande fermée. */}
       {/* 0.16.0 : en attente de l'accord du chef de service, les délais ne courent pas encore. */}
@@ -225,6 +229,12 @@ export function FicheDemande({ d, avecDemandeur, service = false, onChange }: { 
           <Space direction="vertical" size={2}>
             {(d.issues || []).map((r) => <span key={r.id}><Link to={`?demande=${r.id}`}>{r.numero}</Link> <EtatTag etat={r.etat} service={service} /></span>)}
           </Space>
+        </Descriptions.Item>
+      )}
+      {/* 0.23.0 (point 3 ; OUV-08) : demande signalée sur place pendant une tâche d'une autre demande. */}
+      {service && d.origine && (
+        <Descriptions.Item label={t('demande.origine')}>
+          <span>{t('demande.origine.tache')} {d.origine.rang} · <Link to={`?demande=${d.origine.demande_id}`}>{d.origine.numero}</Link></span>
         </Descriptions.Item>
       )}
       {service && (d.regroupees || []).length > 0 && (

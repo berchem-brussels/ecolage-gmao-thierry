@@ -41,6 +41,22 @@
       "libelle_fr": "Attente longue (jours ouvrables)", "libelle_nl": "Lange wachttijd (werkdagen)",
       "description_fr": "Une demande « En attente » depuis plus de ce nombre de jours ouvrables est comptée au tableau de bord du service technique, compteur « En attente depuis plus de N jours ».",
       "description_nl": "Een aanvraag die langer dan dit aantal werkdagen « In wacht » staat, wordt geteld op het dashboard van de technische dienst, teller « Langer dan N dagen in wacht »." },
+    { "cle": "demandes.terrain_qualifiee", "groupe": "demandes", "type": "choix", "defaut": "a_qualifier",
+      "choix": [
+        { "valeur": "a_qualifier", "libelle_fr": "À qualifier par le service technique", "libelle_nl": "Te kwalificeren door de technische dienst" },
+        { "valeur": "qualifiee", "libelle_fr": "Déjà qualifiée, avec une tâche au nom de l'ouvrier", "libelle_nl": "Reeds gekwalificeerd, met een taak op naam van de arbeider" }
+      ],
+      "libelle_fr": "Demande signalée sur place par un ouvrier", "libelle_nl": "Aanvraag ter plaatse gemeld door een arbeider",
+      "description_fr": "Une demande créée par un ouvrier ou un chef d'équipe depuis une intervention arrive « à qualifier » ; avec « déjà qualifiée », elle est qualifiée à la priorité de sa catégorie et une tâche du jour est confiée à son auteur. Une catégorie soumise à l'accord du chef de service passe toujours par lui.",
+      "description_nl": "Een aanvraag die een arbeider of ploegbaas vanuit een interventie aanmaakt, komt binnen als « te kwalificeren »; met « reeds gekwalificeerd » wordt ze gekwalificeerd met de prioriteit van haar categorie en krijgt de auteur een taak voor vandaag. Een categorie die het akkoord van het diensthoofd vereist, gaat altijd langs hem." },
+    { "cle": "demandes.intervenant_montre", "groupe": "demandes", "type": "choix", "defaut": "equipe",
+      "choix": [
+        { "valeur": "equipe", "libelle_fr": "Nom de l'équipe", "libelle_nl": "Naam van de ploeg" },
+        { "valeur": "prenom", "libelle_fr": "Prénom de l'ouvrier", "libelle_nl": "Voornaam van de arbeider" }
+      ],
+      "libelle_fr": "Intervenant montré au demandeur", "libelle_nl": "Uitvoerder getoond aan de aanvrager",
+      "description_fr": "Sur la fiche de sa demande, le demandeur lit qui intervient : le nom de l'équipe, ou le prénom de l'ouvrier. Le nom de famille n'est jamais montré.",
+      "description_nl": "Op de fiche van zijn aanvraag leest de aanvrager wie tussenkomt: de naam van de ploeg, of de voornaam van de arbeider. De familienaam wordt nooit getoond." },
     { "cle": "pieces.nombre_max", "groupe": "pieces", "type": "entier", "min": 0, "max": 10, "defaut": "5",
       "libelle_fr": "Nombre de pièces jointes par demande", "libelle_nl": "Aantal bijlagen per aanvraag",
       "description_fr": "Photos et documents qu'un demandeur peut joindre à une demande, de 0 à 10. 0 retire le bloc « Photos » du formulaire ; les pièces déjà jointes restent.",

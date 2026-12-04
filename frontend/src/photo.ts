@@ -43,3 +43,22 @@ export async function reduirePhoto(file: Blob): Promise<Blob> {
   }
   throw new Error('trop_lourde');
 }
+
+/**
+ * Icône de l'application (0.24.0, ERG-10) : l'image choisie est recadrée au centre en carré, réduite à `taille` pixels
+ * et réencodée en PNG par un canevas (aucune métadonnée). Le serveur contrôle à nouveau le type et les dimensions.
+ */
+export async function iconePng(file: Blob, taille: number): Promise<Blob> {
+  const img = await decode(file);
+  const cote = Math.min(img.width, img.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = taille;
+  canvas.height = taille;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, (img.width - cote) / 2, (img.height - cote) / 2, cote, cote, 0, 0, taille, taille);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('canvas');
+  return blob;
+}

@@ -1,7 +1,13 @@
-/** Session de la personne connectée (patron SAGA AuthContext.tsx, session en cookie côté serveur). */
+/**
+ * Session de la personne connectée (patron SAGA AuthContext.tsx, session en cookie côté serveur).
+ * 0.24.0 (étape 20, point 1 ; SEC-06, OUV-07) : sans réseau au lancement, la session gardée sur l'appareil d'une personne
+ * qui réalise des interventions rouvre « Ma journée » (`horsLigne` vrai) ; au retour du réseau, la session est relue au
+ * serveur. Les données gardées s'effacent à la déconnexion et quand une autre personne se connecte (horsLigne.ts).
+ */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import api, { ApiError, setCsrfToken } from '../api';
 import { redirection } from '../connexion';
+import { effacerTout, estHorsReseau, sessionGardee, verifierProprietaire } from '../horsLigne';
 import type { LieuChoisi } from '../demandes';
 
 /** Entité où la personne a au moins un rôle actif, avec ses rôles dans cette entité. */
@@ -58,6 +64,8 @@ interface AuthContextType {
   /** Entité active et rôles de la personne dans celle-ci (cahier des charges ROL-03). */
   entite: UserEntite | null;
   roles: string[];
+  /** 0.24.0 (SEC-06) : session rouverte sans réseau depuis l'appareil ; seul « Ma journée » s'ouvre. */
+  horsLigne: boolean;
 }
 
 const AuthContext = createContext<AuthContextType>(null!);
@@ -65,12 +73,31 @@ const AuthContext = createContext<AuthContextType>(null!);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [horsLigne, setHorsLigne] = useState(false);
 
   const refresh = useCallback(async () => {
-    try { setUser(await api.get<User>('/auth/me')); } catch { setUser(null); }
+    try {
+      const me = await api.get<User>('/auth/me');
+      setUser(me);
+      setHorsLigne(false);
+      void verifierProprietaire(me.id);
+    } catch (e) {
+      // Sans réseau : la session gardée sur l'appareil (ouvrier, chef d'équipe), sinon l'écran de connexion.
+      const gardee = estHorsReseau(e) ? await sessionGardee() : null;
+      setUser(gardee ? gardee.user : null);
+      setHorsLigne(!!gardee);
+    }
   }, []);
 
   useEffect(() => { refresh().finally(() => setLoading(false)); }, [refresh]);
+
+  // 0.24.0 : au retour du réseau, une session rouverte depuis l'appareil se relit au serveur (cookie encore valable ou non).
+  useEffect(() => {
+    if (!horsLigne) return undefined;
+    const h = () => { void refresh(); };
+    window.addEventListener('online', h);
+    return () => window.removeEventListener('online', h);
+  }, [horsLigne, refresh]);
 
   // 0.15.0, R1 de la recette de la 0.14.0 : un autre onglet a pu fermer la session et en ouvrir une autre (changement
   // de compte). Le cookie est commun aux onglets : cet onglet parlerait au serveur pour la nouvelle personne en
@@ -97,19 +124,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => { window.removeEventListener('focus', verifier); document.removeEventListener('visibilitychange', verifier); };
   }, []);
   useEffect(() => {
-    const h = () => setUser(null);
+    const h = () => { setUser(null); setHorsLigne(false); };
     window.addEventListener('app-unauthorized', h);
     return () => window.removeEventListener('app-unauthorized', h);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const r = await api.post<{ user: User }>('/auth/login', { email, password });
+    // Une autre personne que celle dont les données sont gardées sur l'appareil : elles s'effacent (SEC-06).
+    await verifierProprietaire(r.user.id);
     setUser(r.user);
+    setHorsLigne(false);
   }, []);
 
   const logout = useCallback(async () => {
     // Retour vers « Vous êtes déconnecté » sans redirection automatique vers Microsoft (section 8.6) ; ni Portal ni Microsoft ne sont fermés.
-    try { await api.post('/auth/logout', {}); } finally { setCsrfToken(null); setUser(null); redirection.vers('/login?deconnecte=1'); }
+    // 0.24.0 (SEC-06) : les données gardées sur l'appareil s'effacent d'abord, même sans réseau.
+    await effacerTout();
+    try { await api.post('/auth/logout', {}); } catch { /* sans réseau, la session du serveur expire d'elle-même */ } finally { setCsrfToken(null); setUser(null); setHorsLigne(false); redirection.vers('/login?deconnecte=1'); }
   }, []);
 
   /** Change l'entité active de la session ; le serveur refuse une entité où la personne n'a aucun rôle. */
@@ -129,7 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const entite = user?.entites?.find((e) => e.id === user.entite_active_id) || null;
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refresh, savePreferences, setEntite, nouveautesLues, isAdmin: user?.user_role === 'admin', entite, roles: entite?.roles || [] }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, refresh, savePreferences, setEntite, nouveautesLues, isAdmin: user?.user_role === 'admin', entite, roles: entite?.roles || [], horsLigne }}>
       {children}
     </AuthContext.Provider>
   );

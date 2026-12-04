@@ -30,6 +30,12 @@ CODE_HELP=$(curl -sk -o /tmp/recette-help.html -w '%{http_code} %{content_type}'
 echo "$CODE_HELP" | grep -q '^200 text/html' && grep -q '<div id="root">' /tmp/recette-help.html; note $? "2. écran /help servi par l'application ($CODE_HELP)"
 rm -f /tmp/recette-help.html
 
+# 2b. 0.24.0 : le service worker (travail sans réseau) est servi en JavaScript et jamais gardé en cache par le navigateur.
+SW=$(curl -sk -o /tmp/recette-sw.js -D /tmp/recette-sw.h -w '%{http_code} %{content_type}' "$BASE/sw.js")
+SW_CACHE=$(grep -i '^cache-control:' /tmp/recette-sw.h | tr -d '\r' | sed 's/^[^:]*: *//')
+echo "$SW" | grep -Eq '^200 (application|text)/javascript' && echo "$SW_CACHE" | grep -q 'no-cache' && grep -q "const VERSION = \"$VERSION-" /tmp/recette-sw.js; note $? "2b. service worker de la version $VERSION servi sans cache ($SW ; $SW_CACHE)"
+rm -f /tmp/recette-sw.js /tmp/recette-sw.h
+
 # 3. Les captures de l'aide sont servies, en français et en néerlandais.
 C_FR=$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$BASE/aide-captures/fr/accueil-overview.jpg")
 C_NL=$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$BASE/aide-captures/nl/accueil-overview.jpg")

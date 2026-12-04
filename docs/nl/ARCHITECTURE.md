@@ -1,6 +1,14 @@
 # Architectuur
 
-Versie van de toepassing: **0.22.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+Versie van de toepassing: **0.24.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+
+## Installeerbare toepassing en werken zonder netwerk (0.24.0)
+
+Migratie `022_etape20` (tabel `actions_appareil`). Server: `src/horloge.js` (uur van de handeling via `AsyncLocalStorage`), `src/routes/actions-appareil.js` (`X-Action-Id`, `X-Fait-Le`; antwoord per persoon bewaard en opnieuw gegeven, 409 `ACTION_EN_COURS`, 400 `FAIT_LE`; `GESTE_AVANT` in `services/taches.js`), `services/icone.js`; routes `GET /api/manifest.webmanifest`, `GET /api/icone/:taille` (publiek), `POST /api/parametres/icone/:taille`, `DELETE /api/parametres/icone`; MCP-tool `reset_icone` (199), opladen buiten de MCP (E-17, zestien). Interface: `service-worker/sw.js` en `construire.ts` (lijst van bestanden bij de bouw), `sw-retrait.js` (enkel bij terugkeer), `installation.ts`, `horsLigne.ts` (IndexedDB « gmao-hors-ligne », SEC-06), `fileEnvoi.ts` (wachtrij), `BandeauConnexion.tsx`, `AEnvoyer.tsx`, `SynchroFile.tsx`, `IconePanel.tsx`; `public/hors-connexion.html`.
+
+## Verslag, wachten, ter plaatse, verdeling en handtekening (0.23.0)
+
+Migratie `021_etape19` (kolommen voor verslag en wachten op `demande_taches`, `demandes.origine_tache_id`, `categories.signature`, tabel `tache_signatures`). `services/taches.js` regels 18 tot 23, nieuwe `services/signatures-taches.js`, `photos-taches.js` (aanvrager: foto's „na”), `avis.js` (`tache.attente`). Zes routes, vier MCP-tools (198), twee routes meer buiten de MCP (E-17, vijftien). Interface: `MaJourneePage.tsx`, `SignatureTache.tsx` (native canvas, geen bibliotheek), `TachesDemande.tsx`, `PlanningPage.tsx`, `CategoriesTab.tsx`, `DemandesPage.tsx`. nginx: 11 MB op vier uploadroutes.
 
 ## Interventies van de arbeider, foto's, telefoon en referentiedocumenten (0.22.0)
 

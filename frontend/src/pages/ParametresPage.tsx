@@ -6,6 +6,7 @@
  * Onglet Modules (ADM-02) : activation pour toute l'instance ; noyau et modules à venir montrés sans réglage.
  * Onglet Connexion Microsoft (0.10.0, section 8.6) : composant ConnexionPanel repris du gabarit 1.3.0.
  * L'onglet ouvert est dans l'adresse de la page (?onglet=modules, ?onglet=connexion).
+ * 0.24.0 (ERG-10) : icône de l'application installable, dans l'onglet Général (IconePanel).
  */
 import { useState } from 'react';
 import { Card, List, Popconfirm, Space, Switch, Tabs, Tag, Typography, message } from 'antd';
@@ -14,6 +15,7 @@ import api, { ApiError } from '../api';
 import ReglagesForm from '../components/ReglagesForm';
 import ConnexionPanel from '../components/ConnexionPanel';
 import CourrielPanel from '../components/CourrielPanel';
+import IconePanel from '../components/IconePanel';
 import { useI18n } from '../contexts/I18nContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { type Module, reloadModules, useModules } from '../moduleMap';
@@ -84,7 +86,8 @@ export default function ParametresPage() {
       </div>
       <Typography.Paragraph type="secondary">{t('parametres.intro')}</Typography.Paragraph>
       <Tabs activeKey={onglet} onChange={(k) => setSearch(k === 'general' ? {} : { onglet: k }, { replace: true })} items={[
-        { key: 'general', label: t('parametres.tab.general'), children: <ReglagesForm endpoint="/parametres" groupes={GROUPES} prefixe="parametres" onSaved={reload} /> },
+        // 0.24.0 (ERG-10) : icône de l'application installable, sous les réglages d'identité et d'affichage.
+        { key: 'general', label: t('parametres.tab.general'), children: <><ReglagesForm endpoint="/parametres" groupes={GROUPES} prefixe="parametres" onSaved={reload} /><IconePanel /></> },
         { key: 'modules', label: t('parametres.tab.modules'), children: <ModulesPanel /> },
         { key: 'connexion', label: t('parametres.tab.connexion'), children: <ConnexionPanel /> },
         // Tickets (0.11.0) : rôles des deux files, délai de réouverture, délais par priorité (standard, section 13.5).

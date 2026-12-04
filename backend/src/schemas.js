@@ -57,6 +57,8 @@ const horaireEquipe = {
 const categorieFields = {
   code: valeurCode, libelle_fr: T.reqStr(200), libelle_nl: T.reqStr(200), icone: T.en(...ICONES),
   priorite_defaut: { enum: [...PRIORITES, null] }, validation: { enum: [0, 1, null] },
+  // 0.23.0 (OUV-09) : signature du responsable du local exigée pour terminer ; null : celle du domaine.
+  signature: { enum: [0, 1, null] },
   delai_fin_jours: { type: ['integer', 'null'], minimum: 1, maximum: 365 }, ordre: T.int(0, 100000),
   // 0.19.0 (REF-06) : corps de métier par défaut (liste corps_metier de l'entité) ; null : celui du domaine, ou aucun.
   corps_metier_id: { type: ['integer', 'null'], minimum: 1 },
@@ -289,7 +291,20 @@ module.exports = {
   }),
   // 0.21.0 (point 1, R5) : debut et fin (date et heure ISO 8601 avec fuseau) pour terminer une tâche jamais démarrée.
   tacheEtat: obj({ etat: T.en('a_faire', 'en_cours', 'terminee', 'annulee'), motif: T.str(500),
-    debut: { type: 'string', format: 'date-time', maxLength: 40 }, fin: { type: 'string', format: 'date-time', maxLength: 40 } }, ['etat']),
+    debut: { type: 'string', format: 'date-time', maxLength: 40 }, fin: { type: 'string', format: 'date-time', maxLength: 40 },
+    // 0.23.0 (étape 19, point 1 ; OUV-04) : compte rendu facultatif, avec « Terminer » seulement.
+    compte_rendu: T.str(2000) }, ['etat']),
+  // 0.23.0 (étape 19, point 1 ; OUV-04, CLO-01) : compte rendu de la tâche ; vide ou null le retire.
+  tacheCompteRendu: obj({ compte_rendu: T.str(2000) }, ['compte_rendu']),
+  // 0.23.0 (étape 19, point 2 ; OUV-05) : mise en attente d'une tâche, motif de la liste « motif_attente », commentaire interne.
+  tacheAttente: obj({ motif_id: T.int(1), commentaire: T.str(500) }, ['motif_id']),
+  // 0.23.0 (étape 19, point 3 ; OUV-08) : demande signalée sur place depuis une tâche ; lieu de l'intervention par défaut.
+  tacheSignalement: obj({ description: { type: 'string', minLength: 10, maxLength: 5000 }, categorie_id: T.int(1), lieu_id: T.int(1), danger: flag },
+    ['description', 'categorie_id']),
+  // 0.23.0 (étape 19, point 4 ; OUV-09) : signature du responsable du local, nom et image PNG en adresse de données
+  // (150 000 octets au plus une fois décodée ; contrôle de service).
+  tacheSignature: obj({ signataire: { type: 'string', minLength: 2, maxLength: 120 }, image: { type: 'string', minLength: 30, maxLength: 210000 } },
+    ['signataire', 'image']),
   // Point 2 (PLA-01, DV-161) : affectation complète (remplace la précédente) ; une équipe ou des ouvriers, pas les deux.
   tacheAffectation: obj({
     ouvriers: { type: 'array', uniqueItems: true, maxItems: 10, items: T.int(1) }, equipe_id: { type: ['integer', 'null'], minimum: 1 },

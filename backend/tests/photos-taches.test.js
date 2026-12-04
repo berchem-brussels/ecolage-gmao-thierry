@@ -136,17 +136,19 @@ test('tâche terminée : l’ouvrier ajoute le jour même, pas le lendemain ; le
   assert.equal(fermee.body.code, 'DEMANDE_FERMEE');
 });
 
-test('demandeur : photos visibles selon la qualification, sans l’auteur ; masquées, ni liste ni fichier', async () => {
+test('demandeur : photos « après » seulement (SUI-08), sans l’auteur ; masquées, ni liste ni fichier', async () => {
   const vues = await agent.get(`/api/demandes/${demande.id}/photos-taches`);
   assert.equal(vues.status, 200);
   assert.equal(vues.body.data.visibles_demandeur, 1);
-  assert.equal(vues.body.data.photos.length, 2);
   for (const p of vues.body.data.photos) {
     assert.equal('auteur_id' in p, false);
     assert.equal('auteur_nom' in p, false);
     assert.equal(p.peut_supprimer, 0);
   }
-  assert.deepEqual(vues.body.data.photos.map((p) => p.moment), ['avant', 'apres'], 'avant d’abord');
+  assert.deepEqual(vues.body.data.photos.map((p) => p.moment), ['apres'], 'jamais la photo « avant »');
+  const service = (await gest.get(`/api/demandes/${demande.id}/photos-taches`)).body.data.photos;
+  const avant = service.find((p) => p.moment === 'avant').id;
+  assert.equal((await fetch(`${srv.base}/api/taches/photos/${avant}/fichier`, { headers: { Cookie: agent.cookie } })).status, 403, 'fichier « avant » refusé au demandeur');
   const id = vues.body.data.photos[0].id;
   assert.equal((await fetch(`${srv.base}/api/taches/photos/${id}/fichier`, { headers: { Cookie: agent.cookie } })).status, 200);
   assert.equal((await agent.get(`/api/taches/${tache.id}/photos`)).status, 403, 'la liste par tâche reste au service et aux intervenants');

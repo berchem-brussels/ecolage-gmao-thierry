@@ -270,6 +270,22 @@
       }
     },
     {
+      "code": "tache.attente",
+      "module": "demandes",
+      "disponible": true,
+      "depuis": "0.23.0",
+      "libelle_fr": "Tâche mise en attente sur le terrain",
+      "libelle_nl": "Taak op het terrein in wacht gezet",
+      "destinataires_fr": "Gestionnaires et responsables du service technique de l'entité",
+      "destinataires_nl": "Beheerders en verantwoordelijken van de technische dienst van de entiteit",
+      "variantes": {
+        "defaut": {
+          "fr": "Une tâche de la demande {numero} est mise en attente.",
+          "nl": "Een taak van de aanvraag {numero} is in wacht gezet."
+        }
+      }
+    },
+    {
       "code": "ticket.cree",
       "module": null,
       "disponible": true,

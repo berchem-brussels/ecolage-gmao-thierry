@@ -10,12 +10,15 @@ const { ok, handle } = require('../envelope');
 const S = require('../schemas');
 const taches = require('../services/taches');
 const photos = require('../services/photos-taches');
+const signatures = require('../services/signatures-taches');
 const fichiers = require('../fichiers');
 const { PIECE_MAX_OCTETS } = require('../config');
 const { disposition } = require('./pieces');
 
 const router = express.Router();
 router.use(authMiddleware);
+// 0.24.0 (étape 20, point 2 ; OUV-07) : actions faites sans réseau et envoyées plus tard (X-Action-Id, X-Fait-Le).
+router.use(require('./actions-appareil').actionsAppareil);
 
 /**
  * 0.22.0 (étape 18, point 5 bis ; OUV-04, DV-211) : photos avant et après d'une tâche. Le fichier et la suppression sont
@@ -67,6 +70,40 @@ router.post('/:id/reprise', validateParams(idParam), validate(S.tachePause), han
 }));
 router.put('/:id/heures', validateParams(idParam), validate(S.tacheHeures), handle((req, res) => {
   ok(res, taches.corrigerHeures(req.user, Number(req.params.id), req.body), { resource: 'taches' });
+}));
+
+/** 0.23.0 (étape 19, point 2 ; OUV-05) : mise en attente motivée d'une tâche et reprise ; la demande suit (règle 19). */
+router.post('/:id/attente', validateParams(idParam), validate(S.tacheAttente), handle((req, res) => {
+  ok(res, taches.mettreEnAttente(req.user, Number(req.params.id), req.body), { resource: 'taches' });
+}));
+router.post('/:id/fin-attente', validateParams(idParam), validate(S.tachePause), handle((req, res) => {
+  ok(res, taches.reprendreApresAttente(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+
+/** 0.23.0 (étape 19, point 3 ; OUV-08) : demande signalée sur place depuis une intervention (règle 20). */
+router.post('/:id/demande', validateParams(idParam), validate(S.tacheSignalement), handle((req, res) => {
+  ok(res, taches.signaler(req.user, Number(req.params.id), req.body), { resource: 'taches' }, null, 201);
+}));
+
+/** 0.23.0 (étape 19, point 1 ; OUV-04, CLO-01) : compte rendu de la tâche, par l'intervenant ou le service ; jamais au demandeur. */
+router.put('/:id/compte-rendu', validateParams(idParam), validate(S.tacheCompteRendu), handle((req, res) => {
+  ok(res, taches.compteRendu(req.user, Number(req.params.id), req.body), { resource: 'taches' });
+}));
+
+/**
+ * 0.23.0 (étape 19, point 4 ; OUV-09) : signature du responsable du local, dessinée sur l'écran (image PNG en JSON) ;
+ * fichier lu par le service technique et l'intervenant, jamais par le demandeur (hors MCP, écart E-17).
+ */
+router.post('/:id/signature', validateParams(idParam), validate(S.tacheSignature), handle((req, res) => {
+  ok(res, signatures.signer(req.user, Number(req.params.id), req.body), { resource: 'taches' });
+}));
+router.get('/:id/signature/fichier', validateParams(idParam), handle((req, res) => {
+  const { file, type, nom } = signatures.fichier(req.user, Number(req.params.id));
+  res.setHeader('Content-Type', type);
+  res.setHeader('Content-Disposition', disposition(nom));
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.sendFile(file);
 }));
 
 router.get('/:id', validateParams(idParam), handle((req, res) => {

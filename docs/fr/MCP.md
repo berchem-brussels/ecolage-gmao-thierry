@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.22.1** · Mis à jour le 01/12/2026 · Le français fait foi.
+Version de l'application : **0.24.0** · Mis à jour le 03/12/2026 · Le français fait foi.
 
 ## Accès
 
@@ -12,13 +12,21 @@ Version de l'application : **0.22.1** · Mis à jour le 01/12/2026 · Le frança
 ## Règles
 
 - Chaque outil appelle la même fonction de service que la route REST, sous l'identité et les droits de la personne, dans son entité active.
-- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Treize routes binaires en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence (écart E-17).
+- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Seize routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application (écart E-17).
 - Une désactivation, un retrait ou un effacement se fait en deux appels : `prepare_*` décrit l'effet et rend un jeton de cinq minutes lié à la personne, `confirm_*` exécute. Le droit d'écrire est vérifié dès `prepare_*`.
 - Descriptions en français et en néerlandais. Aucun outil de SQL libre.
 - Un module éteint (Paramètres, Modules) retire ses outils de `tools/list` et refuse leur appel (`MODULE_DISABLED`) ; module Patrimoine éteint : `create_lieu`, `update_lieu`, `deactivate_lieu`, `delete_lieu_photo`.
 - Depuis la 0.4.1, les fiches de catégorie, de priorité, de jour de l'horaire et de jour non ouvré portent `trace` (`etat`, `le`, `par`) : qui les a modifiées en dernier et quand, ou « livrée ». Le nom n'est rendu qu'aux personnes de l'entité. Aucun outil nouveau.
 - Depuis la 0.5.0, le serveur retire les espaces de début et de fin de tout texte reçu, par le MCP comme par l'API, sauf les mots de passe ; un champ obligatoire fait seulement d'espaces est refusé (`VALIDATION`), avant tout jeton de confirmation.
 - Les instructions envoyées au client demandent de commencer par `get_profile` : les données métier sont celles de l'entité active ; `select_entite` la change. Elles disent aussi que le MCP ne transporte aucun fichier, et qu'une demande se dépose par `create_demande`, le lieu proposé d'office étant `lieu_propose` dans `get_profile`, et les derniers lieux de ses demandes `lieux_recents` (0.7.5). Depuis la 0.8.0, elles disent que les pièces du brouillon partent avec la demande suivante, même déposée par `create_demande`, et qu'il faut le dire à la personne.
+
+## 0.24.0
+
+Un outil nouveau (étape 20 ; 199 outils) : `reset_icone`, en deux appels (`prepare_reset_icone`, `confirm_reset_icone`), qui revient à l'icône livrée (administrateur ; journal `parametre.icone_retiree`). Le dépôt de l'icône (`POST /api/parametres/icone/:taille`, PNG) reste hors MCP (E-17, seize routes). Le manifeste et l'icône (`GET /api/manifest.webmanifest`, `GET /api/icone/:taille`) sont publics et servis hors enveloppe : ce ne sont pas des outils. Les en-têtes `X-Action-Id` et `X-Fait-Le` de la file d'envoi des téléphones sont propres à l'API : un outil MCP agit toujours à l'heure de son appel. Outils inchangés pour le reste.
+
+## 0.23.0
+
+Quatre outils nouveaux (étape 19 ; 198 outils) : `set_compte_rendu_tache` (`PUT /api/taches/:id/compte-rendu` ; vide ou `null` le retire ; l'intervenant tant que la tâche est ouverte et le jour de sa fin, le service tant que la demande n'est pas fermée ; jamais rendu au demandeur), `mettre_en_attente_tache` (`motif_id` de la liste `motif_attente`, `commentaire` facultatif de 500 caractères ; la demande passe « En attente »), `reprendre_apres_attente_tache`, `signaler_depuis_tache` (demande de la personne au lieu de l'intervention par défaut, `description`, `categorie_id`, `lieu_id`, `danger` ; selon `demandes.terrain_qualifiee`, qualifiée avec une tâche du jour). Outils changés : `change_etat_tache` reçoit `compte_rendu` avec « terminee » et refuse la fin par l'intervenant quand la catégorie exige une signature absente (`SIGNATURE_REQUISE`) ; `affecter_tache` est ouvert au chef d'équipe pour les tâches de ses équipes (`AFFECTATION_REQUISE`, `OUVRIER_HORS_EQUIPE`) ; `get_intervention` porte `compte_rendu`, l'attente, `motifs_attente`, `repartition` (chef) et `signature` (exigée, donnée, signataire) ; `get_demande` porte `intervenants` (nom de l'équipe ou prénom, selon `demandes.intervenant_montre`) et `origine` (service) ; `list_photos_demande` ne rend au demandeur que les photos « après » ; `create_categorie` et `update_categorie` reçoivent `signature` (0, 1, `null` pour une nature : celle du domaine). Deux routes de plus hors MCP (E-17, quinze) : la signature, dessinée sur l'écran (`POST /api/taches/:id/signature`), et son image (`GET /api/taches/:id/signature/fichier`).
 
 ## 0.22.0
 

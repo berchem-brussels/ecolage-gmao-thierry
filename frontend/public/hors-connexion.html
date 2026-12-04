@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!--
+  Page « Hors connexion » (0.24.0, étape 20, point 0 ; ERG-10) : servie par le service worker quand l'application est
+  ouverte sans réseau et que la page d'entrée n'est pas encore gardée sur l'appareil. Français et néerlandais, sans
+  script (politique de sécurité du contenu), styles dans la page, lisible à 320 pixels.
+-->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hors connexion · Offline</title>
+  <link rel="icon" type="image/svg+xml" href="/icone.svg" />
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; line-height: 1.5; color: #1f1f1f; background: #ffffff; }
+    main { max-width: 34rem; margin: 0 auto; padding: 32px 20px; }
+    img { width: 64px; height: 64px; }
+    h1 { font-size: 24px; margin: 16px 0 8px; }
+    h2 { font-size: 20px; margin: 32px 0 8px; }
+    p { margin: 0 0 12px; }
+    a.bouton { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 8px; background: #1f1f1f; color: #ffffff; text-decoration: none; font-weight: 600; }
+    a.bouton:focus-visible { outline: 3px solid #1677ff; outline-offset: 2px; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #f0f0f0; background: #141414; }
+      a.bouton { background: #f0f0f0; color: #141414; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icone.svg" alt="" />
+    <h1>Pas de réseau</h1>
+    <p>L'application ne peut pas s'ouvrir : cet appareil n'est pas connecté et l'application n'y est pas encore gardée.</p>
+    <p>Retrouvez le Wi-Fi ou les données mobiles, puis réessayez. Une fois ouverte avec du réseau, l'application s'ouvrira aussi sans réseau sur cet appareil.</p>
+    <p><a class="bouton" href="/">Réessayer</a></p>
+    <section lang="nl">
+      <h2>Geen netwerk</h2>
+      <p>De toepassing kan niet openen: dit toestel is niet verbonden en de toepassing is er nog niet bewaard.</p>
+      <p>Zoek wifi of mobiele data en probeer opnieuw. Eens geopend met netwerk, opent de toepassing op dit toestel ook zonder netwerk.</p>
+      <p><a class="bouton" href="/">Opnieuw proberen</a></p>
+    </section>
+  </main>
+</body>
+</html>

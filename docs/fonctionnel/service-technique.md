@@ -1,6 +1,6 @@
 # Service technique : tableau de bord, liste, qualification et cycle de vie des demandes
 
-Version 0.19.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.23.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
 
 ## Objet
 
@@ -19,7 +19,7 @@ Donner au gestionnaire technique et au responsable du service technique de chaqu
 1. À l'accueil, le tableau de bord compte les demandes à qualifier, en retard, P1 et P2 ouvertes, et celles dont l'échéance tombe dans les deux jours ouvrés. Un clic ouvre « Demandes de l'entité » avec le filtre correspondant, triée par échéance.
 2. La liste se filtre par échéance, état, priorité, catégorie, site ou bâtiment, source et danger ; la recherche porte sur le numéro, la description, le lieu et le demandeur. Un clic sur un titre de colonne trie. Les filtres restent dans l'adresse de la page ; « Enregistrer la vue » les garde sous un nom.
 3. Un clic sur un numéro ouvre la fiche : échéances de prise en charge et de fin, « En retard » en rouge et en mots.
-4. « Qualifier » : catégorie et lieu vérifiés ou précisés, priorité proposée confirmée ou changée avec un motif, durée estimée, date convenue pour une priorité sans délai de fin, consignes à l'ouvrier, photos du service visibles ou non par le demandeur. La demande passe à « Qualifiée » ; ses échéances sont recalculées.
+4. « Qualifier » : catégorie et lieu vérifiés ou précisés, priorité proposée confirmée ou changée avec un motif, durée estimée, date convenue pour une priorité sans délai de fin, consignes à l'ouvrier, photos « après » visibles ou non par le demandeur (jamais les photos « avant », 0.23.0). La demande passe à « Qualifiée » ; ses échéances sont recalculées.
 5. Depuis la 0.14.0, la fiche porte les boutons des passages permis : « Démarrer les travaux », « Mettre en attente » (motif), « Sortir de l'attente » ou « Reprendre les travaux », « Travaux terminés », « Clôturer » (cause de la panne, compte rendu interne), « Refuser » (motif), « Annuler la demande » ; puis l'historique complet.
 
 ## Règles

@@ -2,7 +2,8 @@
  * Contrôles automatiques après installation, partie « serveur » (0.12.0, DV-110 ; 0.14.0 : migration 012_cycle_de_vie ; 0.15.0 : migration 013_messages ; 0.16.0 : migration
  * 014_validation, table des services et passages du valideur ; 0.17.0 : migration 015_notifications et ses quatre tables ; 0.18.0 : aucune migration, exports refusés sans session ; 0.19.0 : migration 016_equipes_prestataires, ses sept tables,
  * corps de métier livrés, équipes et prestataires refusés sans session ; 0.20.0 : migration 017_taches, ses deux tables, passages
- * « Planifiée » par l'affectation, tâches refusées sans session ; 0.22.0 : migrations 019_interventions et 020_documents,
+ * « Planifiée » par l'affectation, tâches refusées sans session ; 0.23.0 : migration 021_etape19 ; 0.24.0 : migration
+ * 022_etape20 (table des actions reçues des appareils), manifeste et icône servis sans session ; 0.22.0 : migrations 019_interventions et 020_documents,
  * leurs tables et colonnes, interventions et documents refusés sans session), lancés par recette.sh dans le
  * conteneur de l'API : `docker exec -i <app>-api node src/recette-api.js <version> <adresse>`.
  *
@@ -74,18 +75,23 @@ async function main() {
   // 0.21.0 : migration 018_planning, table des indisponibilités, colonnes des heures réelles et de la date annoncée.
   // 0.22.0 : migrations 019_interventions (pauses, photos des tâches, accès et clé, téléphone) et 020_documents (documents
   // de référence et leurs fichiers) ; tables et colonnes des versions précédentes toujours là.
+  // 0.23.0 : migration 021_etape19 (compte rendu et attente des tâches, origine d'une demande signalée sur place, signature
+  // exigée des catégories, table des signatures).
+  // 0.24.0 : migration 022_etape20 (table actions_appareil : actions envoyées depuis un téléphone, jouées une seule fois).
   const db = await lireBase();
   const migr = db.exec("SELECT name FROM schema_migrations ORDER BY id DESC LIMIT 1")[0]?.values?.[0]?.[0];
   const colonnes = (table) => (db.exec(`PRAGMA table_info(${table})`)[0]?.values || []).map((x) => x[1]);
   const nouvelles = ['debut_reel', 'fin_reelle'].filter((x) => colonnes('demande_taches').includes(x)).length
     + ['date_prevue_connue', 'date_prevue_avant', 'date_prevue_modifiee_le'].filter((x) => colonnes('demandes').includes(x)).length
-    + (colonnes('lieux').includes('acces') ? 1 : 0) + (colonnes('users').includes('telephone') ? 1 : 0);
-  const tables = db.exec("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('equipes', 'equipe_membres', 'equipe_horaires', 'ouvrier_profils', 'ouvrier_competences', 'prestataires', 'prestataire_corps', 'demande_taches', 'tache_ouvriers', 'indisponibilites', 'tache_pauses', 'tache_photos', 'documents', 'document_fichiers')")[0]?.values?.[0]?.[0];
+    + (colonnes('lieux').includes('acces') ? 1 : 0) + (colonnes('users').includes('telephone') ? 1 : 0)
+    + ['compte_rendu', 'attente_motif_id'].filter((x) => colonnes('demande_taches').includes(x)).length
+    + (colonnes('demandes').includes('origine_tache_id') ? 1 : 0) + (colonnes('categories').includes('signature') ? 1 : 0);
+  const tables = db.exec("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('equipes', 'equipe_membres', 'equipe_horaires', 'ouvrier_profils', 'ouvrier_competences', 'prestataires', 'prestataire_corps', 'demande_taches', 'tache_ouvriers', 'indisponibilites', 'tache_pauses', 'tache_photos', 'documents', 'document_fichiers', 'tache_signatures', 'actions_appareil')")[0]?.values?.[0]?.[0];
   const affecter = db.exec("SELECT COUNT(*) FROM demande_transitions WHERE via = 'affecter'")[0]?.values?.[0]?.[0] || 0;
   const sansCorps = db.exec("SELECT COUNT(*) FROM entites e WHERE e.is_active = 1 AND NOT EXISTS (SELECT 1 FROM listes_valeurs v WHERE v.entite_id = e.id AND v.liste = 'corps_metier')")[0]?.values?.[0]?.[0];
   const passages = db.exec("SELECT COUNT(*) FROM demande_transitions WHERE acteur = 'valideur'")[0]?.values?.[0]?.[0] || 0;
-  note(migr === '020_documents' && tables === 14 && nouvelles === 7 && affecter === 2 && sansCorps === 0 && passages === 2, 5, 'migrations 019_interventions et 020_documents appliquées, tables des pauses, des photos des tâches, des documents, des indisponibilités, des tâches, des équipes et des prestataires présentes, colonnes accès et clé, téléphone, heures réelles et date annoncée, passages « Planifiée » par l’affectation, corps de métier livrés, passages du valideur gardés',
-    `${migr}, ${tables ?? 0} table(s) sur 14, ${nouvelles} colonne(s) nouvelle(s) sur 7, ${affecter} passage(s) par l’affectation sur 2, ${sansCorps ?? '?'} entité(s) sans corps de métier, ${passages} passage(s) du valideur sur 2`);
+  note(migr === '022_etape20' && tables === 16 && nouvelles === 11 && affecter === 2 && sansCorps === 0 && passages === 2, 5, 'migrations 019_interventions à 022_etape20 appliquées, tables des actions reçues des téléphones, des signatures, des pauses, des photos des tâches, des documents, des indisponibilités, des tâches, des équipes et des prestataires présentes, colonnes compte rendu, attente, origine sur place, signature exigée, accès et clé, téléphone, heures réelles et date annoncée, passages « Planifiée » par l’affectation, corps de métier livrés, passages du valideur gardés',
+    `${migr}, ${tables ?? 0} table(s) sur 16, ${nouvelles} colonne(s) nouvelle(s) sur 11, ${affecter} passage(s) par l’affectation sur 2, ${sansCorps ?? '?'} entité(s) sans corps de métier, ${passages} passage(s) du valideur sur 2`);
 
   // 6. Refus sans session ; 0.18.0 : les trois exports Excel et CSV aussi ; 0.19.0 : équipes, ouvriers, prestataires ;
   // 0.20.0 : tâches (liste d'une demande, fiche, ouvriers proposés). 0.21.0 : planning et indisponibilités.
@@ -93,10 +99,15 @@ async function main() {
   const sans = await Promise.all(['/api/demandes', '/api/faq', '/api/tickets', '/api/audit',
     '/api/demandes/export?format=csv', '/api/demandes/a-valider/export?format=csv', '/api/tickets/export?format=csv',
     '/api/equipes', '/api/ouvriers', '/api/prestataires', '/api/demandes/1/taches', '/api/taches/1', '/api/taches/1/suggestions', '/api/planning', '/api/indisponibilites', '/api/indisponibilites/1',
-    '/api/taches', '/api/taches/1/intervention', '/api/taches/1/photos', '/api/documents', '/api/documents/1'].map((u) => anonyme('GET', u)));
+    '/api/taches', '/api/taches/1/intervention', '/api/taches/1/photos', '/api/documents', '/api/documents/1',
+    '/api/taches/1/signature/fichier'].map((u) => anonyme('GET', u)));
   const pub = await anonyme('GET', '/api/settings/public');
-  note(sans.every((r) => r.status === 401) && !/business_roles|tickets\./.test(JSON.stringify(pub.body)), 6,
-    'sans session : demandes, FAQ, tickets, journal, exports, équipes, ouvriers, prestataires, tâches, planning, indisponibilités, interventions et documents refusés (401), réglages des tickets jamais servis', sans.map((r) => r.status).join(' '));
+  // 0.24.0 : le manifeste et l'icône de l'application sont publics (le téléphone les lit avant toute connexion).
+  const manifeste = await anonyme('GET', '/api/manifest.webmanifest');
+  const icone = await anonyme('GET', '/api/icone/192');
+  const installable = manifeste.status === 200 && !!manifeste.body?.name && manifeste.body?.display === 'standalone' && icone.status === 200;
+  note(sans.every((r) => r.status === 401) && !/business_roles|tickets\./.test(JSON.stringify(pub.body)) && installable, 6,
+    'sans session : demandes, FAQ, tickets, journal, exports, équipes, ouvriers, prestataires, tâches, planning, indisponibilités, interventions et documents refusés (401), réglages des tickets jamais servis ; manifeste et icône de l’application servis', `${sans.map((r) => r.status).join(' ')} ; manifeste ${manifeste.status}, icône ${icone.status}`);
 
   // 7. Connexion du compte de démonstration et entités.
   const c = client();

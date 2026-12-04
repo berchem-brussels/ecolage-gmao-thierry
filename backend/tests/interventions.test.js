@@ -217,7 +217,8 @@ test('chef d’équipe : agit pour ses ouvriers ou son équipe, noté « pour »
   const le = (await admin.get('/api/audit?action=tache.etat&limit=200')).body.data.find((x) => x.entity_id === t.equipe.id);
   assert.equal(le.noms.pour_equipe_id.type, 'equipe', 'équipe nommée à la lecture');
   assert.equal((await chef.post(`/api/taches/${t.o3.id}/etat`, { etat: 'en_cours' })).status, 404);
-  assert.equal((await chef.put(`/api/taches/${t.sansDate.id}/affectation`, { ouvriers: [o2.id] })).status, 403, 'répartir : étape 19');
+  // 0.23.0 (étape 19, point 3 ; OUV-10) : le chef répartit les tâches de ses équipes (terrain-chef.test.js), jamais une autre.
+  assert.equal((await chef.put(`/api/taches/${t.o3.id}/affectation`, { ouvriers: [o2.id] })).status, 404, 'tâche hors de ses équipes');
 });
 
 test('MCP : list_taches et get_intervention aux mêmes droits ; l’ouvrier démarre sa tâche en deux appels', async () => {

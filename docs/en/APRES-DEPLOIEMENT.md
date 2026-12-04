@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.22.0** · Updated on 30/11/2026
+Application version: **0.24.0** · Updated on 03/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.24.0 (03/12/2026)
+
+Installable application, « My day » offline, application icon; also includes 0.23.0 (report, waiting, signature, distribution), not installed separately. **Directly on 0.22.1** (DV-217): `[DB] Migration 021_etape19 appliquée`, `[DB] Migration 022_etape20 appliquée`, `[APP] API 0.24.0`. No new dependency, no `demo.js` rerun; both images are rebuilt (`nginx.conf` changes). `sudo bash recette.sh`: 10/10 (check 2b: service worker; check 5: `022_etape20`, sixteen tables). Offline work only with a certificate trusted by the device. Rollback to 0.23.0 or older: have the workers connect first; after extracting the old archive, `sudo tar xzf gmao-v0_24_0.tar.gz --strip-components=1 gmao/frontend/service-worker/sw-retrait.js` and `sudo cp frontend/service-worker/sw-retrait.js frontend/dist/sw.js`, before `docker compose build`; tried on 03/12/2026 in containers.
 
 ## 0.22.0 (30/11/2026)
 

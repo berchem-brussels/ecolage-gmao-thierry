@@ -15,7 +15,7 @@
  * Visite guidée à la première ouverture (0.18.0, point 4, ERG-07 ; VisiteGuidee.tsx) : éléments marqués data-visite.
  */
 import { useEffect, useState } from 'react';
-import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Segmented, Select, Tag, Tooltip, message } from 'antd';
+import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Modal, Segmented, Select, Tag, Tooltip, Typography, message } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   HomeOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined,
@@ -41,6 +41,7 @@ import HelpButton from '../help/HelpButton';
 import { topicForPath } from '../help';
 import { hasPermission, useRoles } from '../useRoles';
 import { routeActive, useModules } from '../moduleMap';
+import { actions as actionsAEnvoyer } from '../fileEnvoi';
 
 const { Header, Sider, Content } = Layout;
 
@@ -73,6 +74,12 @@ export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
+  // 0.24.0 (étape 20, point 2 ; OUV-07, SEC-06) : actions faites sans réseau pas encore parties au moment de se déconnecter.
+  const [sortie, setSortie] = useState(0);
+  const seDeconnecter = async () => {
+    const n = user ? (await actionsAEnvoyer(user.id)).length : 0;
+    if (n) setSortie(n); else logout();
+  };
   const [lieuOpen, setLieuOpen] = useState(false);
   const [telOpen, setTelOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -203,7 +210,7 @@ export default function AppLayout() {
       else if (key === 'lieu') setLieuOpen(true);
       else if (key === 'telephone') setTelOpen(true);
       else if (key === 'password') setPwdOpen(true);
-      else logout();
+      else void seDeconnecter();
     },
   };
 
@@ -216,6 +223,10 @@ export default function AppLayout() {
       <VisiteGuidee />
       <LieuHabituelModal open={lieuOpen} onClose={() => setLieuOpen(false)} />
       <TelephoneModal open={telOpen} onClose={() => setTelOpen(false)} />
+      <Modal open={sortie > 0} onCancel={() => setSortie(0)} onOk={() => { setSortie(0); logout(); }} title={t('envoi.sortie.titre')} width={420}
+        okText={t('envoi.sortie.ok')} cancelText={t('common.cancel')} okButtonProps={{ danger: true, size: 'large' }} cancelButtonProps={{ size: 'large' }}>
+        <Typography.Paragraph data-testid="sortie-a-envoyer">{t('envoi.sortie.texte').replace('{n}', String(sortie))}</Typography.Paragraph>
+      </Modal>
       <ReportTicketModal open={reportOpen} onClose={() => setReportOpen(false)} screenName={ecran} />
       <PasswordModal open={pwdOpen || user?.must_change_password === 1} forced={user?.must_change_password === 1} onClose={() => setPwdOpen(false)} />
       {!isMobile && (
@@ -273,7 +284,9 @@ export default function AppLayout() {
             <Dropdown menu={userMenu} trigger={['click']}>
               <Button type="text" aria-label={t('layout.compte')} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 44, paddingInline: isMobile ? 4 : undefined }}>
                 <Avatar size={30} style={{ background: 'var(--app-primary)', flexShrink: 0 }}>{user?.first_name?.[0]}{user?.last_name?.[0]}</Avatar>
-                {screens.lg && <span style={{ fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap' }}>{user?.first_name} {user?.last_name}</span>}
+                {/* 0.24.0 (point 3) : un nom long (compte « Démo Responsable du service technique ») élargissait l'en-tête de
+                    17 px à 1280 px (29 px en NL), défaut présent depuis la 0.21.5, vu par mobile:check : coupé à 160 px, nom complet en infobulle. */}
+                {screens.lg && <span title={`${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim()} style={{ fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.first_name} {user?.last_name}</span>}
               </Button>
             </Dropdown>
           </div>

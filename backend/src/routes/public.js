@@ -20,10 +20,27 @@ const priorites = require('../services/priorites');
 const calendrier = require('../services/calendrier');
 const parametres = require('../services/parametres');
 const { MODULES, cle: cleModule } = require('../modules');
+const icone = require('../services/icone');
 
 const router = express.Router();
 
 const installed = () => getDb().prepare('SELECT COUNT(*) AS n FROM users').get().n > 0;
+
+/**
+ * Application installable (0.24.0, ERG-10) : manifeste web et icônes, sans session comme la page de connexion (aucune
+ * donnée personnelle). Le manifeste n'est pas dans l'enveloppe : le navigateur lit le format du W3C tel quel. Ni l'un
+ * ni l'autre ne se garde sans revalidation : un changement de nom ou d'icône se voit à la visite suivante.
+ */
+router.get('/manifest.webmanifest', handle((req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/manifest+json').send(JSON.stringify(icone.manifeste()));
+}));
+
+router.get('/icone/:taille', handle((req, res) => {
+  const f = icone.fichier(req.params.taille);
+  res.set('Cache-Control', 'no-cache');
+  res.type('image/png').sendFile(f);
+}));
 
 router.get('/health', (req, res) => ok(res, { status: 'ok', version: VERSION }, { version: VERSION }));
 router.get('/version', (req, res) => ok(res, { version: VERSION }, { version: VERSION }));
@@ -37,7 +54,7 @@ router.get('/settings/public', handle((req, res) => {
       code: m.code, libelle_fr: m.libelle_fr, libelle_nl: m.libelle_nl, description_fr: m.description_fr, description_nl: m.description_nl, actif_defaut: !!m.actif_defaut,
     })),
   };
-  ok(res, { ...s, auth: { mode: getSetting('auth.mode') }, installed: estInstalle, version: VERSION, ...extra }, { resource: 'settings' });
+  ok(res, { ...s, auth: { mode: getSetting('auth.mode') }, installed: estInstalle, version: VERSION, icone: icone.etat(), ...extra }, { resource: 'settings' });
 }));
 
 /**
@@ -83,6 +100,8 @@ router.post('/install', validate(S.installation), handle((req, res) => {
 }));
 
 router.PUBLIC_ROUTES = ['GET /api/health', 'GET /api/version', 'GET /api/settings/public', 'POST /api/install', 'POST /api/auth/login',
-  'GET /api/auth/config', 'GET /api/auth/sso/start', 'GET /api/auth/callback'];
+  'GET /api/auth/config', 'GET /api/auth/sso/start', 'GET /api/auth/callback',
+  // 0.24.0 (ERG-10) : manifeste web et icônes de l'application installable.
+  'GET /api/manifest.webmanifest', 'GET /api/icone/:taille'];
 
 module.exports = router;

@@ -1,6 +1,15 @@
 # Architecture
 
-Application version: **0.22.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+Application version: **0.24.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+
+
+## Installable application and offline work (0.24.0)
+
+Migration `022_etape20` (table `actions_appareil`). Server: `src/horloge.js` (time of the gesture through `AsyncLocalStorage`), `src/routes/actions-appareil.js` (`X-Action-Id`, `X-Fait-Le`; response kept per person and returned again, 409 `ACTION_EN_COURS`, 400 `FAIT_LE`; `GESTE_AVANT` in `services/taches.js`), `services/icone.js`; routes `GET /api/manifest.webmanifest`, `GET /api/icone/:taille` (public), `POST /api/parametres/icone/:taille`, `DELETE /api/parametres/icone`; MCP tool `reset_icone` (199), upload outside the MCP (E-17, sixteen). Interface: `service-worker/sw.js` and `construire.ts` (file list written at build time), `sw-retrait.js` (rollback only), `installation.ts`, `horsLigne.ts` (IndexedDB « gmao-hors-ligne », SEC-06), `fileEnvoi.ts` (queue), `BandeauConnexion.tsx`, `AEnvoyer.tsx`, `SynchroFile.tsx`, `IconePanel.tsx`; `public/hors-connexion.html`.
+
+## Report, waiting, on-site reporting, distribution and signature (0.23.0)
+
+Migration `021_etape19` (report and waiting columns on `demande_taches`, `demandes.origine_tache_id`, `categories.signature`, table `tache_signatures`). `services/taches.js` rules 18 to 23, new `services/signatures-taches.js`, `photos-taches.js` (requester: « after » photos), `avis.js` (`tache.attente`). Six routes, four MCP tools (198), two more routes outside MCP (E-17, fifteen). Interface: `MaJourneePage.tsx`, `SignatureTache.tsx` (native canvas, no library), `TachesDemande.tsx`, `PlanningPage.tsx`, `CategoriesTab.tsx`, `DemandesPage.tsx`. nginx: 11 MB on four upload routes.
 
 ## Worker's interventions, photos, phone and reference documents (0.22.0)
 
