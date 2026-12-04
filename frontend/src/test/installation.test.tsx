@@ -37,7 +37,10 @@ describe('service worker : liste des fichiers écrite à la construction', () =>
     expect(MODELE).toContain(MARQUE_FICHIERS);
     const a = ecrireServiceWorker(MODELE, VERSION, ['/assets/a.js']);
     const b = ecrireServiceWorker(MODELE, VERSION, ['/assets/b.js']);
-    expect(a).toMatch(new RegExp(`const VERSION = "${VERSION.replace(/\./g, '\\.')}-[0-9a-f]{10}";`));
+    // Comparaison de textes, sans expression régulière construite depuis la version (alerte CodeQL de la demande #42).
+    const versionEcrite = a.match(/const VERSION = "([^"]+)";/)![1];
+    expect(versionEcrite.startsWith(`${VERSION}-`)).toBe(true);
+    expect(versionEcrite.slice(VERSION.length + 1)).toMatch(/^[0-9a-f]{10}$/);
     expect(a).toContain('const FICHIERS = ["/assets/a.js"];');
     expect(a).not.toContain(MARQUE_VERSION);
     expect(a.match(/const VERSION = "[^"]+"/)![0]).not.toEqual(b.match(/const VERSION = "[^"]+"/)![0]);
