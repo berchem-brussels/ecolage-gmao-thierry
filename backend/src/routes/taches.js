@@ -11,6 +11,8 @@ const S = require('../schemas');
 const taches = require('../services/taches');
 const photos = require('../services/photos-taches');
 const signatures = require('../services/signatures-taches');
+const bons = require('../services/bon-travail');
+const prestations = require('../services/prestations');
 const fichiers = require('../fichiers');
 const { PIECE_MAX_OCTETS } = require('../config');
 const { disposition } = require('./pieces');
@@ -48,6 +50,55 @@ const recevoirPhoto = fichiers.recevoir({
 router.post('/:id/photos', validateParams(idParam), validateQuery(S.tachePhoto), avantPhoto, recevoirPhoto, handle((req, res) => {
   const annonce = fichiers.annonce(req, req.plafondsPhotos.types);
   ok(res, photos.ajouter(req.user, Number(req.params.id), req.query.moment, req.file.buffer, annonce), { resource: 'taches' }, null, 201);
+}));
+
+/**
+ * 0.25.0 (étape 21 A, point 1 ; PLA-07) : bons de travail en PDF, téléchargés (hors MCP, écart E-17) : journée d'un
+ * ouvrier (avant « /:id ») et tâche. Rapports du prestataire (dépôt multipart, fichier, suppression) ; prestation et
+ * envoi au prestataire (EXT-01 à EXT-03).
+ */
+const envoyerPdf = (res, { contenu, nom }) => {
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', disposition(nom));
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.send(contenu);
+};
+router.get('/bon-du-jour', validateQuery(S.tacheBonDuJour), handle(async (req, res) => {
+  envoyerPdf(res, await bons.bonDuJour(req.user, req.query));
+}));
+router.get('/rapports/:id/fichier', validateParams(idParam), handle((req, res) => {
+  const { file, type, nom } = prestations.fichierRapport(req.user, Number(req.params.id));
+  res.setHeader('Content-Type', type);
+  res.setHeader('Content-Disposition', disposition(nom));
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.sendFile(file);
+}));
+router.delete('/rapports/:id', validateParams(idParam), handle((req, res) => {
+  ok(res, prestations.supprimerRapport(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+router.get('/:id/bon', validateParams(idParam), validateQuery(S.tacheBon), handle(async (req, res) => {
+  envoyerPdf(res, await bons.bonTache(req.user, Number(req.params.id), req.query));
+}));
+router.get('/:id/prestation', validateParams(idParam), handle((req, res) => {
+  ok(res, prestations.lire(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+router.put('/:id/prestation', validateParams(idParam), validate(S.tachePrestation), handle((req, res) => {
+  ok(res, prestations.modifier(req.user, Number(req.params.id), req.body), { resource: 'taches' });
+}));
+const avantRapport = handle((req, res, next) => { req.plafondsRapport = prestations.peutDeposer(req.user, Number(req.params.id)); next(); });
+const recevoirRapport = fichiers.recevoir({
+  maxOctets: (req) => req.plafondsRapport.octets,
+  types: (req) => req.plafondsRapport.types,
+  contrat: { maxOctets: PIECE_MAX_OCTETS, types: [fichiers.PDF, ...fichiers.IMAGES] },
+});
+router.post('/:id/rapports', validateParams(idParam), avantRapport, recevoirRapport, handle((req, res) => {
+  const annonce = fichiers.annonce(req, req.plafondsRapport.types);
+  ok(res, prestations.deposer(req.user, Number(req.params.id), req.file.buffer, annonce, req.file.originalname), { resource: 'taches' }, null, 201);
+}));
+router.post('/:id/envoi-prestataire', validateParams(idParam), validate(S.tacheEnvoiPrestataire), handle(async (req, res) => {
+  ok(res, await prestations.envoyer(req.user, Number(req.params.id), req.body), { resource: 'taches' }, null, 201);
 }));
 
 /** 0.22.0 (étape 18, point 1 ; OUV-01, E-55, DV-209) : interventions de la personne (jour, à venir, en retard, toutes). */

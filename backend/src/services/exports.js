@@ -9,6 +9,10 @@
  * Chaque export s'inscrit au journal (export.liste : liste, format, nombre de lignes ; jamais le contenu, DV-116).
  * Colonnes dans la langue de la personne ; dates à l'heure de Bruxelles, « JJ/MM/AAAA HH:MM ».
  * Libellés des états du service et des tickets : copie des libellés de l'interface (i18n.ts), FR et NL.
+ * 0.26.0 (étape 21 B, point 2 ; IMP-03, M-16) : dix listes de plus, même règle (lues par leurs fonctions de liste, avec
+ * leurs droits, leur cloison et leurs filtres) : patrimoine (lieux), équipes, ouvriers, prestataires, absences
+ * (indisponibilités ; le motif n'y est que pour qui le voit dans la liste), planning (tâches datées de la période),
+ * journal, utilisateurs, catégories, services. Aucune n'a de colonne de plus que ce que montre sa liste.
  */
 const ExcelJS = require('exceljs');
 const { AppError } = require('../envelope');
@@ -18,7 +22,8 @@ const cycleDeVie = require('../../config/cycle-de-vie.json');
 
 const EXPORT_MAX = 5000;
 const FORMATS = ['xlsx', 'csv'];
-const LISTES = ['demandes_miennes', 'demandes_entite', 'demandes_a_valider', 'tickets'];
+const LISTES = ['demandes_miennes', 'demandes_entite', 'demandes_a_valider', 'tickets',
+  'lieux', 'equipes', 'ouvriers', 'prestataires', 'indisponibilites', 'planning', 'journal', 'utilisateurs', 'categories', 'services'];
 
 const ETAT_SERVICE = {
   brouillon: ['Brouillon', 'Ontwerp'], en_validation: ['En validation', 'Ter goedkeuring'],
@@ -34,14 +39,46 @@ const TICKET_STATUT = {
   resolved: ['Résolu', 'Opgelost'], rejected: ['Rejeté', 'Afgewezen'], cancelled: ['Annulé', 'Geannuleerd'], closed: ['Clos', 'Afgesloten'],
 };
 const TICKET_FILE = { business: ['Métier', 'Functioneel'], it: ['IT', 'IT'] };
+const NATURE = { site: ['Site', 'Site'], batiment: ['Bâtiment', 'Gebouw'], niveau: ['Niveau', 'Verdieping'], local: ['Local', 'Lokaal'] };
+const STATUT_LIEU = { en_service: ['En service', 'In gebruik'], hors_service: ['Hors service', 'Buiten gebruik'], cede: ['Cédé', 'Overgedragen'] };
+const PERIODE = { journee: ['Journée entière', 'Hele dag'], matin: ['Matin', 'Voormiddag'], apres_midi: ['Après-midi', 'Namiddag'] };
+const MOTIF_ABSENCE = { conge: ['Congé', 'Verlof'], formation: ['Formation', 'Opleiding'], autre: ['Autre absence', 'Andere afwezigheid'] };
+const ETAT_TACHE = { a_faire: ['À faire', 'Te doen'], en_cours: ['En cours', 'Bezig'], terminee: ['Terminée', 'Beëindigd'], annulee: ['Annulée', 'Geannuleerd'] };
+const OUI_NON = { 1: ['Oui', 'Ja'], 0: ['Non', 'Nee'] };
+const NIVEAU = { domaine: ['Domaine', 'Domein'], nature: ['Nature', 'Soort'] };
 const COL = {
   numero: ['Numéro', 'Nummer'], depose: ['Déposée le', 'Ingediend op'], etat: ['État', 'Status'], priorite: ['Priorité', 'Prioriteit'],
   categorie: ['Catégorie', 'Categorie'], lieu: ['Lieu', 'Plaats'], demandeur: ['Demandeur', 'Aanvrager'], echeance: ['Échéance', 'Termijn'],
   description: ['Description', 'Beschrijving'], reference: ['Référence', 'Referentie'], type: ['Type', 'Type'], titre: ['Titre', 'Titel'],
   statut: ['Statut', 'Status'], file: ['File', 'Wachtrij'], attribue: ['Attribué à', 'Toegewezen aan'], cree: ['Créé le', 'Aangemaakt op'],
   maj: ['Mis à jour le', 'Bijgewerkt op'],
+  code: ['Code', 'Code'], nom: ['Nom', 'Naam'], nature: ['Nature', 'Aard'], dans: ['Dans', 'In'], adresse: ['Adresse', 'Adres'],
+  code_postal: ['Code postal', 'Postcode'], commune: ['Commune', 'Gemeente'], surface: ['Surface (m²)', 'Oppervlakte (m²)'],
+  actif: ['Actif', 'Actief'], chef: ["Chef d'équipe", 'Ploegleider'], membres: ['Membres', 'Leden'], prenom: ['Prénom', 'Voornaam'],
+  corps: ['Corps de métier', 'Vakgebied'], competences: ['Compétences', 'Vaardigheden'], equipes: ['Équipes', 'Ploegen'],
+  numero_entreprise: ["Numéro d'entreprise", 'Ondernemingsnummer'], langue: ['Langue', 'Taal'], contact: ['Contact', 'Contactpersoon'],
+  telephone: ['Téléphone', 'Telefoon'], courriel: ['Courriel', 'E-mail'], marche: ['Référence du marché', 'Referentie van de opdracht'],
+  personne: ['Personne', 'Persoon'], du: ['Du', 'Van'], au: ['Au', 'Tot'], periode: ['Période', 'Periode'], motif: ['Motif', 'Reden'],
+  date: ['Date', 'Datum'], heure: ['Heure', 'Uur'], duree: ['Durée (min)', 'Duur (min)'], demande: ['Demande', 'Aanvraag'],
+  tache: ['Tâche', 'Taak'], equipe: ['Équipe', 'Ploeg'], ouvriers: ['Ouvriers', 'Arbeiders'], quand: ['Date et heure', 'Datum en uur'],
+  action: ['Action', 'Actie'], objet: ['Objet', 'Object'], utilisateur: ['Personne', 'Persoon'], canal: ['Canal', 'Kanaal'],
+  entite: ['Entité', 'Entiteit'], details: ['Détails', 'Details'], admin: ['Administrateur', 'Beheerder'], roles: ['Rôles', 'Rollen'],
+  service: ['Service', 'Dienst'], microsoft: ['Compte Microsoft', 'Microsoft-account'], niveau: ['Niveau', 'Niveau'],
+  libelle: ['Libellé', 'Benaming'], parent: ['Domaine', 'Domein'], validation: ['Validation', 'Goedkeuring'],
+  delai: ['Délai (jours)', 'Termijn (dagen)'], valideur: ['Valideur', 'Goedkeurder'], suppleant: ['Suppléant', 'Plaatsvervanger'],
 };
-const NOM_FICHIER = { demandes_miennes: 'mes-demandes', demandes_entite: 'demandes-entite', demandes_a_valider: 'demandes-a-valider', tickets: 'tickets' };
+const NOM_FICHIER = {
+  demandes_miennes: 'mes-demandes', demandes_entite: 'demandes-entite', demandes_a_valider: 'demandes-a-valider', tickets: 'tickets',
+  lieux: 'patrimoine', equipes: 'equipes', ouvriers: 'ouvriers', prestataires: 'prestataires', indisponibilites: 'absences',
+  planning: 'planning', journal: 'journal', utilisateurs: 'utilisateurs', categories: 'categories', services: 'services',
+};
+const TITRE = {
+  demandes_miennes: ['Mes demandes', 'Mijn aanvragen'], demandes_entite: ["Demandes de l'entité", 'Aanvragen van de entiteit'],
+  demandes_a_valider: ['Demandes à valider', 'Goed te keuren aanvragen'], tickets: ['Tickets', 'Tickets'], lieux: ['Patrimoine', 'Patrimonium'],
+  equipes: ['Équipes', 'Ploegen'], ouvriers: ['Ouvriers', 'Arbeiders'], prestataires: ['Prestataires', 'Aannemers'],
+  indisponibilites: ['Absences', 'Afwezigheden'], planning: ['Planning', 'Planning'], journal: ['Journal', 'Logboek'],
+  utilisateurs: ['Utilisateurs', 'Gebruikers'], categories: ['Catégories', 'Categorieën'], services: ['Services', 'Diensten'],
+};
 
 const i = (lang) => (lang === 'nl' ? 1 : 0);
 const lib = (table, code, lang) => (table[code] ? table[code][i(lang)] : (code || ''));
@@ -55,6 +92,9 @@ function dateLocale(sql) {
     hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d).map((x) => [x.type, x.value]));
   return `${p.day}/${p.month}/${p.year} ${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
 }
+
+/** « 2026-12-07 » → « 07/12/2026 » ; vide si absent. */
+const jour = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}` : '');
 
 /** Cellule CSV : guillemets doublés, apostrophe devant une formule possible. */
 function celluleCsv(v) {
@@ -86,7 +126,7 @@ async function xlsx(colonnes, lignes, lang, titreFeuille) {
 }
 
 /** Colonnes de chaque liste ; une colonne reçoit la ligne telle que la rend la fonction de liste. */
-function colonnes(liste, lang) {
+function colonnes(liste, lang, options = {}) {
   const nomLieu = (r) => `${r.lieu_code || ''} · ${lang === 'nl' ? r.lieu_nom_nl : r.lieu_nom_fr}`;
   const cat = (r) => (lang === 'nl' ? r.categorie_libelle_nl : r.categorie_libelle_fr) || '';
   const personne = (p, n) => [p, n].filter(Boolean).join(' ');
@@ -106,6 +146,65 @@ function colonnes(liste, lang) {
     return [c('numero', (r) => r.numero, 20), c('depose', (r) => dateLocale(r.created_at), 17), c('categorie', cat, 28), c('lieu', nomLieu, 36),
       c('demandeur', (r) => personne(r.demandeur_prenom, r.demandeur_nom), 24), c('description', (r) => r.description, 60)];
   }
+  const nom = (r, prefixe = '') => (lang === 'nl' ? r[`${prefixe}nom_nl`] : r[`${prefixe}nom_fr`]) || '';
+  const libelle = (v) => (v ? (lang === 'nl' ? v.libelle_nl : v.libelle_fr) : '');
+  const ouiNon = (v) => lib(OUI_NON, v ? 1 : 0, lang);
+  if (liste === 'lieux') {
+    return [c('code', (r) => r.code, 14), c('nom', (r) => nom(r), 32), c('nature', (r) => lib(NATURE, r.nature, lang), 12),
+      c('dans', (r) => (r.chemin || []).slice(0, -1).map((p) => `${p.code} · ${nom(p)}`).join(' › '), 40),
+      c('type', (r) => (lang === 'nl' ? r.type_libelle_nl : r.type_libelle_fr) || '', 18), c('adresse', (r) => r.adresse || '', 30),
+      c('code_postal', (r) => r.code_postal || '', 10), c('commune', (r) => r.commune || '', 18), c('surface', (r) => r.surface_m2 ?? '', 10),
+      c('statut', (r) => lib(STATUT_LIEU, r.statut, lang), 14), c('actif', (r) => ouiNon(r.is_active), 8)];
+  }
+  if (liste === 'equipes') {
+    return [c('code', (r) => r.code, 12), c('nom', (r) => nom(r), 28), c('chef', (r) => personne(r.chef_prenom, r.chef_nom), 24),
+      c('membres', (r) => r.nb_membres ?? '', 10), c('actif', (r) => ouiNon(r.is_active), 8)];
+  }
+  if (liste === 'ouvriers') {
+    return [c('nom', (r) => r.nom, 20), c('prenom', (r) => r.prenom, 18), c('corps', (r) => libelle(r.corps_metier), 22),
+      c('competences', (r) => (r.competences || []).map(libelle).join(', '), 40), c('equipes', (r) => (r.equipes || []).map((q) => nom(q)).join(', '), 30)];
+  }
+  if (liste === 'prestataires') {
+    return [c('nom', (r) => r.nom, 30), c('numero_entreprise', (r) => r.numero_entreprise || '', 16), c('langue', (r) => (r.langue || '').toUpperCase(), 8),
+      c('contact', (r) => r.contact_nom || '', 22), c('telephone', (r) => r.telephone || '', 16), c('courriel', (r) => r.courriel || '', 28),
+      c('adresse', (r) => r.adresse || '', 28), c('code_postal', (r) => r.code_postal || '', 10), c('commune', (r) => r.commune || '', 18),
+      c('marche', (r) => r.reference_marche || '', 20), c('actif', (r) => ouiNon(r.is_active), 8)];
+  }
+  if (liste === 'indisponibilites') {
+    // Règle 3 des indisponibilités : le motif n'est dans la ligne que pour qui gère ; la colonne n'existe pas sinon.
+    const motif = (r) => lib(MOTIF_ABSENCE, r.motif, lang);
+    return [c('personne', (r) => personne(r.prenom, r.nom), 26), c('du', (r) => jour(r.du), 12), c('au', (r) => jour(r.au), 12),
+      c('periode', (r) => lib(PERIODE, r.periode, lang), 16), ...(options.motif ? [c('motif', motif, 40)] : [])];
+  }
+  if (liste === 'planning') {
+    return [c('date', (r) => jour(r.date_prevue), 12), c('heure', (r) => r.heure_debut || '', 8), c('duree', (r) => r.duree_estimee_min ?? '', 10),
+      c('demande', (r) => r.numero, 20), c('tache', (r) => r.titre || '', 32), c('etat', (r) => lib(ETAT_TACHE, r.etat, lang), 12),
+      c('priorite', (r) => r.priorite || '', 9), c('lieu', nomLieu, 36), c('equipe', (r) => nom(r, 'equipe_'), 22),
+      c('ouvriers', (r) => r.ouvriers_noms || '', 30), c('corps', (r) => (lang === 'nl' ? r.corps_metier_libelle_nl : r.corps_metier_libelle_fr) || '', 20)];
+  }
+  if (liste === 'journal') {
+    return [c('quand', (r) => dateLocale(r.created_at), 17), c('action', (r) => r.action, 28),
+      c('objet', (r) => (r.entity_type ? `${r.entity_type}${r.entity_id ? ` #${r.entity_id}` : ''}` : ''), 18),
+      c('utilisateur', (r) => personne(r.user_first_name, r.user_last_name) || r.user_email || '', 24), c('canal', (r) => r.channel || '', 8),
+      c('entite', (r) => r.entite_code || '', 8), c('details', (r) => (r.details ? JSON.stringify(r.details) : ''), 60)];
+  }
+  if (liste === 'utilisateurs') {
+    return [c('nom', (r) => r.last_name, 20), c('prenom', (r) => r.first_name, 18), c('courriel', (r) => r.email, 30),
+      c('entite', (r) => r.entite_code || '', 8), c('service', (r) => (lang === 'nl' ? r.service_nom_nl : r.service_nom_fr) || '', 24), c('langue', (r) => (r.preferred_lang || '').toUpperCase(), 8),
+      c('roles', (r) => (r.roles || []).map((x) => `${x.entite_code} : ${x.role}`).join(', '), 36), c('admin', (r) => ouiNon(r.user_role === 'admin'), 10),
+      c('microsoft', (r) => ouiNon(r.microsoft), 12), c('actif', (r) => ouiNon(r.is_active), 8)];
+  }
+  if (liste === 'categories') {
+    return [c('niveau', (r) => lib(NIVEAU, r.niveau, lang), 10), c('parent', (r) => (lang === 'nl' ? r.parent_libelle_nl : r.parent_libelle_fr) || '', 26),
+      c('code', (r) => r.code, 16), c('libelle', (r) => (lang === 'nl' ? r.libelle_nl : r.libelle_fr), 32), c('priorite', (r) => r.priorite_effective || '', 9),
+      c('validation', (r) => ouiNon(r.validation_effective), 11), c('delai', (r) => r.delai_fin_jours_effectif ?? '', 12), c('actif', (r) => ouiNon(r.is_active), 8)];
+  }
+  if (liste === 'services') {
+    return [c('entite', (r) => r.entite_code || '', 8), c('code', (r) => r.code, 12), c('nom', (r) => nom(r), 30),
+      c('valideur', (r) => personne(r.valideur_prenom, r.valideur_nom), 24),
+      c('suppleant', (r) => [personne(r.suppleant_prenom, r.suppleant_nom), r.suppleant_du ? `${jour(r.suppleant_du)} – ${jour(r.suppleant_au)}` : ''].filter(Boolean).join(' '), 32),
+      c('membres', (r) => r.nb_membres ?? '', 10), c('actif', (r) => ouiNon(r.is_active), 8)];
+  }
   return [c('reference', (r) => r.reference, 18), c('type', (r) => lib(TICKET_TYPE, r.type, lang), 18), c('titre', (r) => r.title, 50),
     c('priorite', (r) => r.priority, 9), c('statut', (r) => lib(TICKET_STATUT, r.status, lang), 24), c('file', (r) => lib(TICKET_FILE, r.queue, lang), 12),
     c('demandeur', (r) => r.requester_name || '', 24), c('attribue', (r) => r.assignee_name || '', 24),
@@ -115,17 +214,17 @@ function colonnes(liste, lang) {
 /**
  * Produit le fichier d'une liste. lire(limit) rend { rows, pagination } de la fonction de liste ; le total est lu d'abord
  * (limit 1) pour refuser un export trop grand sans charger les lignes.
+ * options : { motif } pour les absences (colonne Motif pour qui gère, règle 3 des indisponibilités).
  * Rend { buffer, type, fichier, lignes }.
  */
-async function produire(user, { liste, format, lang = 'fr', lire, canal = 'api' }) {
+async function produire(user, { liste, format, lang = 'fr', lire, canal = 'api', options = {} }) {
   if (!LISTES.includes(liste)) throw new AppError(400, 'VALIDATION');
   if (!FORMATS.includes(format)) throw new AppError(400, 'VALIDATION');
   const total = lire(1).pagination.total;
   if (total > EXPORT_MAX) throw new AppError(400, 'EXPORT_TROP');
   const { rows } = lire(Math.max(total, 1));
-  const cols = colonnes(liste, lang);
-  const titre = { demandes_miennes: ['Mes demandes', 'Mijn aanvragen'], demandes_entite: ["Demandes de l'entité", 'Aanvragen van de entiteit'],
-    demandes_a_valider: ['Demandes à valider', 'Goed te keuren aanvragen'], tickets: ['Tickets', 'Tickets'] }[liste][i(lang)];
+  const cols = colonnes(liste, lang, options);
+  const titre = TITRE[liste][i(lang)];
   const buffer = format === 'csv' ? csv(cols, rows, lang) : await xlsx(cols, rows, lang, titre);
   // Entité active (absente pour un administrateur sans rôle dans une entité, qui exporte ses tickets).
   const entiteId = user.entiteId || null;

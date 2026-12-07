@@ -65,6 +65,11 @@ const REFERENCES = [
   { chemin: 'demandeur_id', type: 'personne', action: 'demande.create' },
   // 0.16.0 (GES-06) : demande d'origine d'une demande découpée, demande principale d'une fusion.
   { chemin: 'issue_de', type: 'demande', action: 'demande.create' },
+  // 0.26.0 (étape 21 B, point 1 ; GES-10) : mère d'une fiche fille.
+  { chemin: 'mere_id', type: 'demande', action: 'demande.create' },
+  // 0.26.0 (point 1, DEM-14) : catégorie d'un modèle de demande changée.
+  { chemin: 'avant.categorie_id', type: 'categorie', entity: 'modele_demande' },
+  { chemin: 'apres.categorie_id', type: 'categorie', entity: 'modele_demande' },
   { chemin: 'principale_id', type: 'demande', action: 'demande.fusion' },
   { chemin: 'service_id', type: 'service', action: 'user.update' },
   { chemin: 'valideur_id', type: 'personne', entity: 'service' },
@@ -96,6 +101,15 @@ const REFERENCES = [
   { chemin: 'apres.ouvriers', type: 'personne', action: 'tache.affecter' },
   { chemin: 'avant.equipe_id', type: 'equipe', action: 'tache.affecter' },
   { chemin: 'apres.equipe_id', type: 'equipe', action: 'tache.affecter' },
+  // 0.25.0 (étape 21 A, point 1 ; EXT-01) : prestataire d'une tâche, avant et après l'affectation ; rapport et envoi.
+  { chemin: 'avant.prestataire_id', type: 'prestataire', action: 'tache.affecter' },
+  { chemin: 'apres.prestataire_id', type: 'prestataire', action: 'tache.affecter' },
+  { chemin: 'prestataire_id', type: 'prestataire', action: 'tache.envoi_prestataire' },
+  { chemin: 'prestataire_id', type: 'prestataire', action: 'tache.rapport' },
+  // 0.25.0 (point 2, PLA-09) : personne d'une garde.
+  { chemin: 'user_id', type: 'personne', entity: 'garde' },
+  { chemin: 'avant.user_id', type: 'personne', entity: 'garde' },
+  { chemin: 'apres.user_id', type: 'personne', entity: 'garde' },
   // 0.22.0 (étape 18, point 1 ; DV-209) : le chef d'équipe qui démarre ou termine une tâche pour ses ouvriers ou son équipe.
   { chemin: 'pour_ouvriers', type: 'personne', action: 'tache.etat' },
   { chemin: 'pour_equipe_id', type: 'equipe', action: 'tache.etat' },
@@ -119,6 +133,9 @@ const NOMS = {
   // 0.20.0 (point 2) : équipe d'une tâche affectée.
   equipe: `SELECT q.id, q.code, q.nom_fr, q.nom_nl, e.code AS entite_code FROM equipes q
     LEFT JOIN entites e ON e.id = q.entite_id WHERE q.id IN (SELECT value FROM json_each(?))`,
+  // 0.25.0 (point 1) : prestataire d'une tâche.
+  prestataire: `SELECT p.id, p.numero_entreprise AS code, p.nom AS nom_fr, p.nom AS nom_nl, e.code AS entite_code FROM prestataires p
+    LEFT JOIN entites e ON e.id = p.entite_id WHERE p.id IN (SELECT value FROM json_each(?))`,
   personne: `SELECT u.id, u.email AS code, (u.first_name || ' ' || u.last_name) AS nom_fr, (u.first_name || ' ' || u.last_name) AS nom_nl,
     NULL AS entite_code FROM users u WHERE u.id IN (SELECT value FROM json_each(?))`,
 };

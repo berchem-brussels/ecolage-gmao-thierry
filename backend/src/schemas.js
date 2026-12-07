@@ -42,6 +42,8 @@ const jourIso = { type: 'string', format: 'date' };
 // 0.19.0 : code d'équipe (lettres, chiffres, . _ + -) et créneaux de l'horaire d'une équipe (fin « 24:00 » admise).
 const equipeCode = { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._+-]{1,19}$' };
 const heureCreneau = { type: 'string', pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$' };
+// 0.25.0 (point 2, PLA-09) : début ou fin d'une garde, heure de Bruxelles « AAAA-MM-JJ HH:MM ».
+const gardeMoment = { type: 'string', pattern: '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) ([01][0-9]|2[0-3]):[0-5][0-9]$' };
 const prestataireChamps = {
   nom: T.reqStr(150), numero_entreprise: { type: ['string', 'null'], pattern: '^[01][0-9. ]{9,13}$' }, langue: T.en('fr', 'nl'),
   contact_nom: T.str(100), telephone: { type: ['string', 'null'], maxLength: 30, pattern: '^[0-9+ ./()-]*$' },
@@ -150,6 +152,12 @@ module.exports = {
     ['titre_fr', 'titre_nl', 'texte_fr', 'texte_nl']),
   modeleUpdate: obj({ titre_fr: T.reqStr(100), titre_nl: T.reqStr(100), texte_fr: T.reqStr(4000), texte_nl: T.reqStr(4000), ordre: T.int(0, 100000), is_active: { type: 'integer', enum: [1] } }),
   modeleDeactivate: obj({ motif }, ['motif']),
+  // 0.26.0 (étape 21 B, point 1 ; DEM-14) : modèles de demandes fréquentes.
+  modeleDemandeList: listQuery({ is_active: flag }),
+  modeleDemandeCreate: obj({ titre_fr: { type: 'string', minLength: 2, maxLength: 80 }, titre_nl: { type: 'string', minLength: 2, maxLength: 80 }, categorie_id: T.int(1),
+    description_fr: T.str(1000), description_nl: T.str(1000), ordre: T.int(0, 100000) }, ['titre_fr', 'titre_nl', 'categorie_id']),
+  modeleDemandeUpdate: obj({ titre_fr: { type: 'string', minLength: 2, maxLength: 80 }, titre_nl: { type: 'string', minLength: 2, maxLength: 80 }, categorie_id: T.int(1),
+    description_fr: T.str(1000), description_nl: T.str(1000), ordre: T.int(0, 100000), is_active: { type: 'integer', enum: [1] } }),
 
   // Référentiel des lieux (REF-01, REF-02). La nature ne change pas après la création.
   // 0.13.0 (étape 8 ter) : has_photo filtre les lieux avec (1) ou sans (0) photo.
@@ -310,7 +318,31 @@ module.exports = {
     ouvriers: { type: 'array', uniqueItems: true, maxItems: 10, items: T.int(1) }, equipe_id: { type: ['integer', 'null'], minimum: 1 },
     date_prevue: { type: ['string', 'null'], format: 'date' }, heure_debut: { type: ['string', 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
     duree_estimee_min: { type: ['integer', 'null'], minimum: 15, maximum: 10080 },
+    // 0.25.0 (étape 21 A, point 1 ; EXT-01) : prestataire de l'entité, seul (ni équipe ni ouvriers).
+    prestataire_id: { type: ['integer', 'null'], minimum: 1 },
   }),
+  // 0.25.0 (étape 21 A, point 1 ; EXT-01 à EXT-03, PLA-07) : prestation d'une tâche, envoi au prestataire, bons de travail.
+  tachePrestation: obj({
+    reference: { type: ['string', 'null'], maxLength: 100 },
+    cout_prevu_cents: { type: ['integer', 'null'], minimum: 0, maximum: 1000000000 },
+    cout_reel_cents: { type: ['integer', 'null'], minimum: 0, maximum: 1000000000 },
+  }),
+  tacheEnvoiPrestataire: obj({
+    photos: { type: 'array', maxItems: 10, items: obj({ source: T.en('piece', 'tache'), id: T.int(1) }, ['source', 'id']) },
+    message: { type: ['string', 'null'], maxLength: 1000 },
+    // Point 2 (RGPD-11) : nom et téléphone du demandeur transmis seulement si le gestionnaire le choisit.
+    demandeur: flag,
+  }),
+  tacheBon: obj({ langue: T.en('fr', 'nl') }),
+  // Point 2 (NOT-03, NOT-05, PLA-09) : préférences de notification ; gardes (début et fin en heure de Bruxelles).
+  notificationPreferences: obj({
+    preferences: { type: 'array', maxItems: 60, items: obj({ evenement: { type: 'string', pattern: '^[a-z_]+\\.[a-z_.]+$', maxLength: 60 }, cloche: flag, courriel: flag }, ['evenement']) },
+    resume_quotidien: flag,
+  }),
+  gardeList: listQuery({ user_id: T.int(1), du: { type: 'string', format: 'date' }, au: { type: 'string', format: 'date' } }),
+  gardeCreate: obj({ user_id: T.int(1), debut: gardeMoment, fin: gardeMoment }, ['user_id', 'debut', 'fin']),
+  gardeUpdate: obj({ user_id: T.int(1), debut: gardeMoment, fin: gardeMoment }),
+  tacheBonDuJour: obj({ date: { type: 'string', format: 'date' }, ouvrier_id: T.int(1), langue: T.en('fr', 'nl') }),
   // 0.22.0 (étape 18, point 1 ; OUV-01, E-55) : interventions de la personne.
   tacheListe: obj({ vue: { type: 'string', enum: ['jour', 'a_venir', 'en_retard', 'toutes'], default: 'jour' }, ouvrier_id: T.int(1),
     limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 } }),
@@ -407,7 +439,12 @@ module.exports = {
     date_convenue: { type: ['string', 'null'], format: 'date' },
     // 0.19.0 (GES-04) : corps de métier ; absent, celui déjà noté ou, à défaut, celui de la catégorie ; null : aucun.
     corps_metier_id: { type: ['integer', 'null'], minimum: 1 },
+    // 0.26.0 (étape 21 B, point 1 ; PRI-05) : impact et urgence, ensemble ou pas du tout ; absents, ceux déjà notés ; null : retirés.
+    impact: { type: ['string', 'null'], enum: ['personne', 'service', 'batiment', null] },
+    urgence: { type: ['string', 'null'], enum: ['faible', 'moyenne', 'forte', null] },
   }, ['categorie_id', 'lieu_id', 'priorite']),
+  // 0.26.0 (étape 21 B, point 1 ; GES-10) : fiche fille ; lieu et catégorie de la mère si absents.
+  demandeFille: obj({ description: { type: 'string', minLength: 10, maxLength: 5000 }, langue: T.en('fr', 'nl'), lieu_id: T.int(1), categorie_id: T.int(1) }, ['description']),
   // Vues enregistrées de la liste du service technique (0.9.0, GES-02) : un nom et les filtres de la liste.
   vueList: listQuery(),
   // 0.17.0 (étape 13) : notifications de la cloche de la personne connectée, dans l'entité active.
@@ -456,6 +493,15 @@ module.exports = {
   // 0.15.0 (point 5, SUI-09) : source « abonnement » pour suivre une demande vue, sans remarque.
   demandeSuivre: obj({ remarque: T.str(5000), source: T.en('moi_aussi', 'abonnement') }),
   // Cycle de vie (0.14.0, CYC-01, CLO-01) : état d'arrivée, motif (valeur de la liste du passage), commentaire, compte rendu.
+  // 0.26.0 (étape 21 B, point 0 ; GES-07) : actions groupées du service technique (services/actions-groupees.js).
+  demandeActionsGroupees: obj({
+    action: T.en('affecter', 'priorite', 'attente', 'cloturer'),
+    ids: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: T.int(1) },
+    ouvriers: { type: 'array', uniqueItems: true, maxItems: 10, items: T.int(1) }, equipe_id: { type: ['integer', 'null'], minimum: 1 },
+    date_prevue: { type: ['string', 'null'], format: 'date' }, heure_debut: { type: ['string', 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
+    priorite: T.en(...PRIORITES), motif_priorite: T.str(500),
+    motif_id: { type: ['integer', 'null'], minimum: 1 }, commentaire: T.str(2000),
+  }, ['action', 'ids']),
   demandeTransition: obj({
     etat: T.en(...ETATS_DEMANDE),
     motif_id: { type: ['integer', 'null'], minimum: 1 },
@@ -524,3 +570,19 @@ module.exports = {
   faqDeactivate: obj({ motif }, ['motif']),
   faqFromTicket: obj({ ...faqFields }, ['question_fr', 'question_nl', 'answer_fr', 'answer_nl']),
 };
+
+// 0.26.0 (étape 21 B, point 2 ; IMP-03, M-16) : export d'une liste = ses filtres, sans pagination, plus le format.
+const exportDe = (liste) => obj({
+  ...Object.fromEntries(Object.entries(liste.properties).filter(([k]) => k !== 'limit' && k !== 'offset')), format: T.en('xlsx', 'csv'),
+}, ['format']);
+for (const [liste, exp] of [['lieuList', 'lieuExport'], ['equipeList', 'equipeExport'], ['ouvrierList', 'ouvrierExport'],
+  ['prestataireList', 'prestataireExport'], ['indispoList', 'indispoExport'], ['planningQuery', 'planningExport'], ['auditList', 'auditExport'],
+  ['userList', 'userExport'], ['categorieList', 'categorieExport'], ['serviceList', 'serviceExport']]) {
+  module.exports[exp] = exportDe(module.exports[liste]);
+}
+// 0.26.0 (point 2 ; PLA-08, M-09) : tournée par bâtiment ; tâches non planifiées du bâtiment, ou celles choisies.
+module.exports.planningTournee = obj({
+  batiment_id: T.int(1), ouvrier_id: T.int(1), date_prevue: { type: 'string', format: 'date' },
+  heure_debut: { type: ['string', 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
+  tache_ids: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: T.int(1) },
+}, ['batiment_id', 'ouvrier_id', 'date_prevue']);

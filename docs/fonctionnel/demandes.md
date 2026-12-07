@@ -1,6 +1,6 @@
 # Demandes d'intervention : dépôt et suivi par le demandeur
 
-Version 0.23.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.26.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
 
 ## Objet
 
@@ -85,6 +85,9 @@ Permettre à tout agent de l'administration communale et du CPAS de signaler un 
 | 53 | Demandes proches : au même local, ou de la même catégorie une fois la catégorie choisie ; le résumé ne compte qu'elles (« N demandes déjà ouvertes à cet endroit », ou « … ou pour le même type de problème ») ; cinq cartes puis « Voir les autres (N) » ; les autres demandes du bâtiment sont repliées sous « N autres demandes ailleurs dans le bâtiment », lues au clic ; sans demande proche, comme la règle 18 (0.21.5) | R6, DV-202, DEM-04 |
 | 54 | « Mes demandes » : « Dernière activité », la plus récente des dates de dépôt, de changement d'état, de message (hors note interne du service) et de complément ; sur téléphone, sous la date de dépôt quand elle en diffère (0.21.5) | E-56, SUI-01 |
 | 55 | Ce que le demandeur voit de l'intervention (0.23.0) : ligne « Intervenant » (nom de l'équipe, ou prénom de l'ouvrier selon le réglage de l'entité « Intervenant montré au demandeur » ; jamais le nom de famille) ; photos « après » seulement, quand la qualification les montre ; jamais le compte rendu, la précision d'une attente ni la signature | SUI-07, SUI-08 |
+| 56 | Demandes fréquentes (0.26.0, DEM-14, M-07) : sous la case du danger, les modèles préparés par le responsable (titre, catégorie, début de la description) et, pour la personne seule, ses demandes habituelles (même catégorie et même lieu, deux fois en douze mois, trois au plus) ; un clic remplit le formulaire, le lieu proposé reste à confirmer ; rien n'est envoyé sans la personne | DEM-14, M-07 |
+| 57 | Fiche fille (0.26.0, GES-10) : le demandeur reçoit l'accusé de réception d'une demande nouvelle faite à son nom par le service pour un travail complémentaire ; elle dit « Travail complémentaire de la demande … » | GES-10 |
+| 58 | Imprimer (0.26.0, M-16) : « Mes demandes » s'imprime telle qu'affichée (page affichée, sans menu ni boutons) | M-16 |
 
 ## Données personnelles
 
@@ -92,4 +95,4 @@ Nom du demandeur, rattaché à la demande, visible du demandeur et des gestionna
 
 ## Ce qui vient ensuite
 
-Tableau de bord et qualification : faits en 0.9.0 (fiche `service-technique.md`) ; ligne du temps, complément, annulation, avis et réouverture : faits en 0.14.0 ; messages avec le service et abonnement : faits en 0.15.0 ; validation par le chef de service, demande encodée par le service, regroupement et découpage : faits en 0.16.0 ; courriel d'accusé de réception, aussi au bénéficiaire et aux personnes qui suivent, et avis au chef de service d'une demande à valider (étape 13) ; alerte de la garde en cas de danger (étapes 13 et 17).
+Demandes fréquentes et impression : faites en 0.26.0. Tableau de bord et qualification : faits en 0.9.0 (fiche `service-technique.md`) ; ligne du temps, complément, annulation, avis et réouverture : faits en 0.14.0 ; messages avec le service et abonnement : faits en 0.15.0 ; validation par le chef de service, demande encodée par le service, regroupement et découpage : faits en 0.16.0 ; courriel d'accusé de réception, aussi au bénéficiaire et aux personnes qui suivent, et avis au chef de service d'une demande à valider (étape 13) ; alerte de la garde en cas de danger (étapes 13 et 17).

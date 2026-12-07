@@ -204,4 +204,11 @@ function validesPar(userId, entiteId, date = new Date()) {
   return peutValiderDans(userId, entiteId) ? ids : [];
 }
 
-module.exports = { list, get, create, update, deactivate, resumeDesactivation, controlerMembre, valideurs, valideurDe, serviceDe, validesPar, jourBruxelles };
+/** 0.26.0 (point 2 ; IMP-03) : la liste, avec le code de l'entité, pour l'export. */
+function listExport(user, query) {
+  const r = list(user, query);
+  const entites = new Map(getDb().prepare('SELECT id, code FROM entites').all().map((e) => [e.id, e.code]));
+  return { ...r, rows: r.rows.map((x) => ({ ...x, entite_code: entites.get(x.entite_id) || '' })) };
+}
+
+module.exports = { list, listExport, get, create, update, deactivate, resumeDesactivation, controlerMembre, valideurs, valideurDe, serviceDe, validesPar, jourBruxelles };

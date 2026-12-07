@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Input, Space, Spin, Typography, message } from 'antd';
+import ZoneTexte from '../ZoneTexte';
 import api, { ApiError, qs } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
 import { type Demande, dateDepot, extrait } from '../../demandes';
@@ -76,7 +77,7 @@ export default function FusionForm({ d, onDone, onCancel }: { d: Demande; onDone
             description={t('fusion.effet')} />
           <div>
             <label htmlFor="fusion-commentaire" className="dem-complement-label">{t('cycle.commentaire')}</label>
-            <Input.TextArea id="fusion-commentaire" rows={3} maxLength={2000} value={commentaire} onChange={(e) => setCommentaire(e.target.value)}
+            <ZoneTexte id="fusion-commentaire" rows={3} maxLength={2000} value={commentaire} onChange={(e) => setCommentaire(e.target.value)}
               aria-describedby="fusion-commentaire-aide" />
             <Typography.Text id="fusion-commentaire-aide" type="secondary" style={{ fontSize: 12 }}>{t('cycle.commentaire.public')}</Typography.Text>
           </div>

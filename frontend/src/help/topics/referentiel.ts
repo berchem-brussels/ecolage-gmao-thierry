@@ -65,6 +65,18 @@ const topic: HelpTopic = {
       result: { fr: 'Le service le trouve dans {{fil.modele}}, dans le fil de chaque demande. Une autre variable entre accolades est refusée, avec son nom.', nl: 'De dienst vindt het in {{fil.modele}}, in de berichten van elke aanvraag. Een andere variabele tussen accolades wordt geweigerd, met haar naam.' },
       shots: ['referentiel-modeles'],
     },
+    // 0.26.0 (étape 21 B, point 1 ; DEM-14, M-07).
+    {
+      title: { fr: 'Préparer les demandes fréquentes', nl: 'De veelvoorkomende aanvragen voorbereiden' },
+      when: { fr: 'Quand les agents demandent souvent la même chose : le raccourci leur évite de chercher la catégorie.', nl: 'Wanneer de medewerkers vaak hetzelfde vragen: de snelkoppeling bespaart hun het zoeken naar de categorie.' },
+      steps: [
+        { fr: 'Onglet {{ref.tab.frequentes}} : {{frequentes.nouveau}}, ou cliquez sur un modèle pour le changer.', nl: 'Tabblad {{ref.tab.frequentes}}: {{frequentes.nouveau}}, of klik op een model om het te wijzigen.' },
+        { fr: 'Écrivez le titre en français et en néerlandais, choisissez {{frequentes.categorie}} et, si vous voulez, le début de la description dans les deux langues.', nl: 'Schrijf de titel in het Frans en het Nederlands, kies {{frequentes.categorie}} en, als u wilt, het begin van de beschrijving in beide talen.' },
+        { fr: '{{common.save}} ; {{frequentes.desactiver}} avec un motif pour ne plus le proposer.', nl: '{{common.save}}; {{frequentes.desactiver}} met een reden om het niet meer voor te stellen.' },
+      ],
+      result: { fr: 'Le modèle apparaît dans {{raccourcis.titre}} de « Nouvelle demande », pour tous les agents de l’entité, tant que sa catégorie est active.', nl: 'Het model verschijnt in {{raccourcis.titre}} van « Nieuwe aanvraag », voor alle medewerkers van de entiteit, zolang de categorie actief is.' },
+      shots: ['referentiel-frequentes'],
+    },
   ],
   faq: [
     { q: { fr: 'Le demandeur et le service voient-ils le même nom d’état ?', nl: 'Zien de aanvrager en de dienst dezelfde naam van de status?' }, a: { fr: 'Non : le service garde ses libellés (« Qualifiée », « Terminée ») ; le demandeur lit ceux de l’onglet {{ref.tab.etats}}, en français ou en néerlandais selon sa langue.', nl: 'Nee: de dienst houdt zijn benamingen (« Gekwalificeerd », « Beëindigd »); de aanvrager leest die van het tabblad {{ref.tab.etats}}, in het Frans of het Nederlands volgens zijn taal.' } },
@@ -72,6 +84,8 @@ const topic: HelpTopic = {
   seeAlso: ['demandes-entite', 'reglages-entite'],
   shots: [{ id: 'referentiel-overview', path: '/referentiel', marks: [{ sel: '.ant-tabs-nav' }, { sel: '.ref-grille-cat' }], caption: { fr: 'Catégories et délais', nl: 'Categorieën en termijnen' } },
     { id: 'referentiel-etats', path: '/referentiel?onglet=etats', marks: [{ sel: '.ref-grille .ant-card' }], caption: { fr: 'Textes des états vus par le demandeur', nl: 'Teksten van de statussen voor de aanvrager' } },
-    { id: 'referentiel-modeles', path: '/referentiel?onglet=modeles', marks: [{ sel: '.modeles-liste .ant-card' }], caption: { fr: 'Modèles de réponse au demandeur', nl: 'Antwoordmodellen voor de aanvrager' } }],
+    { id: 'referentiel-modeles', path: '/referentiel?onglet=modeles', marks: [{ sel: '.modeles-liste .ant-card' }], caption: { fr: 'Modèles de réponse au demandeur', nl: 'Antwoordmodellen voor de aanvrager' } },
+    // 0.26.0 (point 1) : onglet des demandes fréquentes.
+    { id: 'referentiel-frequentes', path: '/referentiel?onglet=frequentes', marks: [{ sel: '.frequentes-liste' }], caption: { fr: 'Demandes fréquentes', nl: 'Veelvoorkomende aanvragen' } }],
 };
 export default topic;

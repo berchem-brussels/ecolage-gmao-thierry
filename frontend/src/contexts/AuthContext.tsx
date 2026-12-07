@@ -68,6 +68,9 @@ interface AuthContextType {
   horsLigne: boolean;
 }
 
+/** 0.25.0 (D1, DV-219) : intervalle de relecture d'une session ouverte hors connexion. */
+export const RELECTURE_HORS_LIGNE_MS = 30_000;
+
 const AuthContext = createContext<AuthContextType>(null!);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -92,11 +95,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { refresh().finally(() => setLoading(false)); }, [refresh]);
 
   // 0.24.0 : au retour du réseau, une session rouverte depuis l'appareil se relit au serveur (cookie encore valable ou non).
+  // 0.25.0 (D1 de la recette de la 0.24.0, DV-219) : l'événement `online` arrive parfois avant que le serveur réponde
+  // (Wi-Fi qui accroche, 4G faible) ; la relecture échouait et rien ne la relançait avant la réouverture de
+  // l'application, si bien que les actions faites sans réseau attendaient. Tant que la session est « hors ligne »,
+  // elle se relit aussi au retour sur l'application (focus, page de nouveau visible) et toutes les 30 secondes.
   useEffect(() => {
     if (!horsLigne) return undefined;
-    const h = () => { void refresh(); };
+    let enCours = false;
+    const relire = async () => {
+      if (enCours || document.visibilityState === 'hidden') return;
+      enCours = true;
+      try { await refresh(); } finally { enCours = false; }
+    };
+    const h = () => { void relire(); };
     window.addEventListener('online', h);
-    return () => window.removeEventListener('online', h);
+    window.addEventListener('focus', h);
+    document.addEventListener('visibilitychange', h);
+    const minuteur = window.setInterval(h, RELECTURE_HORS_LIGNE_MS);
+    return () => {
+      window.removeEventListener('online', h);
+      window.removeEventListener('focus', h);
+      document.removeEventListener('visibilitychange', h);
+      window.clearInterval(minuteur);
+    };
   }, [horsLigne, refresh]);
 
   // 0.15.0, R1 de la recette de la 0.14.0 : un autre onglet a pu fermer la session et en ouvrir une autre (changement

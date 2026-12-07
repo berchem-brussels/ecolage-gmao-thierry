@@ -22,7 +22,8 @@
  *      demande. Le service voit et corrige ce choix (« Langue du message ») ; utile à la GRC et aux courriels.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Divider, Form, Input, Radio, Select, Space, Tag, Typography, message } from 'antd';
+import { Alert, Button, Divider, Form, Radio, Select, Space, Tag, Typography, message } from 'antd';
+import ZoneTexte from '../ZoneTexte';
 import { SendOutlined } from '@ant-design/icons';
 import api, { ApiError } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
@@ -191,7 +192,7 @@ export default function FilMessages({ d, service, onLu }: Props) {
             </Form.Item>
           )}
           <Form.Item name="texte" label={t('fil.message')} tooltip={hint('fil.message')}>
-            <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} maxLength={4000} lang={langueMessage} />
+            <ZoneTexte autoSize={{ minRows: 2, maxRows: 8 }} maxLength={4000} lang={langueMessage} />
           </Form.Item>
           {service && (
             <Form.Item label={t('fil.langue')} tooltip={hint('fil.langue')} style={{ marginBottom: 12 }}>

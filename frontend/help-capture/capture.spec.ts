@@ -139,9 +139,18 @@ test('captures de l’aide', async ({ page, browser }) => {
         // Fenêtre ou panneau : on attend la fin de son animation d'ouverture avant de poser les repères.
         if (shot.clip === 'modal' || shot.clip === 'drawer') await page.waitForTimeout(600);
         const clip = shot.clip === 'modal' ? '.ant-modal-content' : shot.clip === 'drawer' ? '.ant-drawer-content-wrapper' : null;
+        // 0.25.0 : une fenêtre plus haute que l'écran (« Mes notifications ») laissait voir la page dessous dans la capture.
+        // La fenêtre du navigateur est agrandie à la hauteur de la fenêtre, comme pour les pages entières.
+        if (shot.clip === 'modal') {
+          const bas = await page.locator(clip!).last().evaluate((n) => n.getBoundingClientRect().bottom);
+          if (bas > 800) { await page.setViewportSize({ width: 1280, height: Math.min(Math.ceil(bas) + 40, HAUTEUR_MAX) }); await page.waitForTimeout(250); }
+        }
         for (const [i, m] of (shot.marks || []).entries()) await mark(page, m.sel, i + 1, clip);
         const file = path.join(OUT, lang, `${shot.id}.jpg`);
-        if (clip) await page.locator(clip).last().screenshot({ path: file, type: 'jpeg', quality: 70 });
+        if (clip) {
+          await page.locator(clip).last().screenshot({ path: file, type: 'jpeg', quality: 70 });
+          await page.setViewportSize({ width: 1280, height: 800 });
+        }
         else {
           // Page entière jusqu'à 1 500 px de haut, par une fenêtre agrandie (le menu fixe garde toute sa hauteur) :
           // les repères bas de page restent dans l'image (0.12.0).

@@ -2,6 +2,14 @@
 
 The French text (`docs/fr/SECURITE.md`) prevails and holds the full grid per version.
 
+## 0.26.0 (07/12/2026)
+
+Step 21 B: escalation, automatic closure, bulk actions, child request, impact and urgency matrix, frequent requests, exports of the other lists and printable versions, round per building. Bulk actions, child request and round need `demandes:traiter`; new permission `demandes:escalade` (head of department); each export with its list's rights and filters (users, audit log and departments for the application administrator only), absence reason only for whoever manages absences, export logged without content. Partition: another entity's request, child request, template and round refused without revealing anything. Impact and urgency never shown to the requester. Nine MCP tools (219), E-17 thirty routes. No new dependency; E-50 extended (seven moderate advisories, exit 0 with `--audit-level=high`). Migration `024_etape21b`, direct installation on 0.24.0 tried in containers (`recette.sh` 10/10 before and after). 26 proofs of failure in the French text.
+
+## 0.25.0 (04/12/2026)
+
+Step 21 A: task entrusted to a contractor and sent by e-mail, PDF work orders, on-call duty, notification preferences and daily summary, RGPD-11; at point 0, defect D1 of the 0.24.0 acceptance test. Contractor version of the work order and e-mail without access, key or requester (unless the box is ticked, unticked by default); ten routes added to the entity partition checks; locked notifications refused (409); one on-call alert per request; contractor reports in the 11 MB nginx block (defect found at proofreading, seen in containers: a 2 MB report refused by nginx before the fix). `pdfkit` 0.21.0; audit unchanged (E-50). Direct installation on 0.24.0 tried in containers: `recette.sh` 10/10. 15 failure proofs.
+
 ## 0.24.0 (03/12/2026)
 
 Step 20: installable application, offline work for the worker, data on the device limited to the day and open sheets, wiped at logout (SEC-06), application icon. Installed directly on 0.22.1 (DV-217). Kept response of an action bound to the person; time of the gesture 72 h back and 2 min ahead, never before the start, the pause or the waiting; an action is played once. Never on the device: anti-CSRF token, « Upcoming », requests, messages, images; API responses never kept by the service worker. Icon: PNG, exact sizes, 512 KB, no metadata, administrator only (right checked before reading the file). nginx: `/sw.js` and `/index.html` with `expires -1`, checked with the `docker-compose.yml` images. 49 protections removed one at a time, each caught by a test or check. Not tried: Safari on a real iPhone, offline signature in a real browser, `certutil` on Windows. Full grid: French text.

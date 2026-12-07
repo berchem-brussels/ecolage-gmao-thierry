@@ -1,6 +1,14 @@
 # MCP server
 
-Application version: **0.24.0** · Updated on 03/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.26.0** · Updated on 07/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.26.0
+
+Nine new tools (step 21 B; 219 tools): `actions_groupees_demandes` (two calls; 1 to 50 requests, `affecter`, `priorite`, `attente`, `cloturer`, request by request, `faites` and `refusees`), `create_demande_fille` (new request in the name of the parent request's requester, 409 `FILLE_IMPOSSIBLE`), `list_modeles_demande`, `get_modele_demande`, `create_modele_demande`, `update_modele_demande`, `deactivate_modele_demande` (two calls), `get_raccourcis_demande` (templates and the person's own usual requests), `planifier_tournee` (two calls; the unscheduled tasks of a building to one worker on one day, through the ordinary assignment; `resultats`, `reussies`, `conflits`; 409 `TOURNEE_VIDE`, `TACHE_HORS_TOURNEE`). `qualifier_demande` receives `impact` and `urgence` (together, otherwise `MATRICE_INCOMPLETE`); `get_demande` carries `mere_id`, `filles`, `fille_possible` and, for the service, `impact`, `urgence`, `matrice`; `get_planning` carries `batiment` on each unscheduled task. Outside the MCP (E-17, thirty routes): the Excel and CSV exports of the ten other lists; each list's tool returns the same rows.
+
+## 0.25.0
+
+Eleven new tools (step 21 A; 210 tools): `get_prestation_tache`, `set_prestation_tache` (reference and costs in cents of a task entrusted to a contractor), `envoyer_tache_prestataire` (two calls; the requester's name and phone only with `demandeur` = 1), `delete_rapport_tache` (two calls); `list_gardes`, `get_garde`, `create_garde`, `update_garde`, `delete_garde` (two calls); `get_preferences_notification`, `set_preferences_notification` (locked notifications cannot be switched off). `affecter_tache` accepts `prestataire_id`, alone. Work orders (PDF) and contractor report files stay outside the MCP (E-17, twenty routes).
 
 ## 0.24.0
 

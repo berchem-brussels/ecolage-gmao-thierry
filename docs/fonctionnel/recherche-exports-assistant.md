@@ -1,6 +1,6 @@
 # Recherche, exports, assistant et visite guidée
 
-Version 0.22.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Visite et assistant complétés en 0.22.0 (ouvrier, lecteur, documents).
+Version 0.26.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Visite et assistant complétés en 0.22.0 (ouvrier, lecteur, documents).
 
 ## Objectif
 
@@ -26,13 +26,15 @@ Retrouver une demande en un geste depuis n'importe quel écran (ERG-04), emporte
 - Le CSV est en UTF-8 avec un séparateur « ; » ; une cellule qui ressemble à une formule est neutralisée par une apostrophe.
 - L'assistant ne propose un écran que si la personne peut l'ouvrir ; il n'envoie rien hors de l'application.
 - La visite revient quand la personne reçoit un rôle de plus ; elle est retenue par appareil.
+- 0.26.0 (IMP-03, M-16) : exports de toutes les listes (patrimoine, équipes, ouvriers, prestataires, absences, planning, journal, utilisateurs, catégories, services en plus des demandes et des tickets), même règle ; le motif d'une absence n'est exporté que pour qui gère les absences. « Imprimer » sur chaque liste : le tableau affiché, sans menu ni boutons, avec la date d'impression ; une liste découpée en pages par le serveur (demandes, journal) n'imprime que la page affichée et le dit. L'assistant reconnaît « tournée », « plusieurs demandes », « fiche fille », « demandes fréquentes », « matrice », « clôture automatique », « imprimer ».
 - 0.22.0 : la visite a une étape « Ma journée » pour l'ouvrier et le chef d'équipe ; l'étape du service technique demande le droit de traiter les demandes, le lecteur reçoit la sienne (lecture seule). L'assistant reconnaît « ma journée », « démarrer », « pause », « photo avant / après », les documents de référence (« procédure », « règlement de travail »), « accès et clé » et « mon téléphone » ; « Ma journée » n'est proposé qu'à qui a le droit de réaliser des interventions.
 
 ## Données
 
 - Aucune donnée nouvelle en base. Le journal d'audit reçoit une ligne par export (liste, format, nombre de lignes). La visite guidée garde « déjà vue » dans le navigateur.
 - Un fichier exporté quitte l'application : il contient ce que la liste affiche, dont la description et, pour le service technique et le chef de service, le nom du demandeur. Il se garde et se transmet selon les règles de l'entité.
+- 0.26.0 : les exports des utilisateurs (administrateur), du journal (administrateur) et des absences (service, chef d'équipe sans le motif) sortent des données personnelles ; mêmes droits que l'écran, chaque export au journal. Une page imprimée est un document papier sous la même règle.
 
 ## Ce qui vient ensuite
 
-Versions imprimables des listes ; export du patrimoine et du journal ; intentions « réserver une salle » et « emprunter des chaises » avec leurs modules (réservations, prêts) ; recherche des équipements, salles et articles avec leurs modules.
+Versions imprimables et exports des autres listes : faits en 0.26.0. Intentions « réserver une salle » et « emprunter des chaises » avec leurs modules (réservations, prêts) ; recherche des équipements, salles et articles avec leurs modules.

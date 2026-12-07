@@ -16,6 +16,7 @@ import api, { ApiError, qs } from '../api';
 import { useI18n } from '../contexts/I18nContext';
 import { useRoles } from '../useRoles';
 import { texteObligatoire } from '../validation';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 
 /** Le choix de l'entité est vide pendant le chargement : sans rôle, son nom (`aria-label`) est interdit par axe (CI de la 0.17.0). */
 const GROUPE_RADIO = { role: 'radiogroup' } as Record<string, string>;
@@ -42,6 +43,7 @@ export default function ServicesPage() {
   const [entites, setEntites] = useState<Entite[]>([]);
   const [entiteId, setEntiteId] = useState<number | null>(null);
   const [rows, setRows] = useState<Service[]>([]);
+  const { imprimer } = useImpression();
   const [personnes, setPersonnes] = useState<Personne[]>([]);
   const [loading, setLoading] = useState(false);
   /** Fiche ouverte : un service, ou « nouveau ». */
@@ -138,8 +140,13 @@ export default function ServicesPage() {
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0 }}>{t('nav.services')}</Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrir('nouveau')} disabled={!entiteId}>{t('services.nouveau')}</Button>
+        <Space wrap>
+          {/* 0.26.0 (point 2 ; IMP-03, M-16) : services de l'entité choisie. */}
+          <OutilsListe chemin={entiteId ? '/services/export' : undefined} filtres={{ entite_id: entiteId ?? undefined }} onImprimer={imprimer} />
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrir('nouveau')} disabled={!entiteId}>{t('services.nouveau')}</Button>
+        </Space>
       </div>
+      <EnteteImpression titre={t('nav.services')} />
       <Typography.Paragraph type="secondary">{t('services.intro')}</Typography.Paragraph>
       <Card>
         <Space direction="vertical" size={12} style={{ width: '100%' }}>

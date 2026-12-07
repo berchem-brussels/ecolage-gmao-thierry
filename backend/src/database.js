@@ -1198,6 +1198,141 @@ const MIGRATIONS = [
     );
     CREATE INDEX idx_actions_appareil_date ON actions_appareil(created_at)
   `],
+  // Version 0.25.0 (étape 21 A, point 1 ; EXT-01 à EXT-03, PLA-07) : tâche confiée à un prestataire de l'entité (jamais
+  // avec une équipe ou des ouvriers), référence libre du bon de commande ou du marché (lien avec 3P Procura, EXT-03), coûts
+  // prévu et réel en centimes ; rapports du prestataire joints à la tâche (PDF ou photo, chaque dépôt garde les précédents) ;
+  // envois de la tâche au prestataire par courriel ; pièces jointes d'un courriel (bon de travail PDF généré, photos
+  // choisies), en JSON : nom, type, octets, fichier, genere (1 : fichier créé pour ce courriel, effacé avec lui).
+  // Point 2 (NOT-03, NOT-05, PLA-09, RGPD-11) : préférences de notification par personne et par événement (cloche,
+  // courriel ; absence de ligne = tout reçu), résumé quotidien choisi par la personne et avis qui l'attendent ; gardes
+  // (personne de garde de l'entité, début et fin en heure de Bruxelles « AAAA-MM-JJ HH:MM ») et demandes déjà signalées à
+  // la garde ; envoi au prestataire avec ou sans le nom du demandeur (RGPD-11, sans par défaut).
+  ['023_etape21a', `
+    ALTER TABLE demande_taches ADD COLUMN prestataire_id INTEGER REFERENCES prestataires(id) ON DELETE RESTRICT;
+    ALTER TABLE demande_taches ADD COLUMN prestation_reference TEXT CHECK (prestation_reference IS NULL OR length(prestation_reference) BETWEEN 1 AND 100);
+    ALTER TABLE demande_taches ADD COLUMN cout_prevu_cents INTEGER CHECK (cout_prevu_cents IS NULL OR cout_prevu_cents BETWEEN 0 AND 1000000000);
+    ALTER TABLE demande_taches ADD COLUMN cout_reel_cents INTEGER CHECK (cout_reel_cents IS NULL OR cout_reel_cents BETWEEN 0 AND 1000000000);
+    CREATE INDEX idx_taches_prestataire ON demande_taches(prestataire_id);
+    CREATE TABLE tache_rapports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      tache_id INTEGER NOT NULL REFERENCES demande_taches(id) ON DELETE RESTRICT,
+      demande_id INTEGER NOT NULL REFERENCES demandes(id) ON DELETE RESTRICT,
+      prestataire_id INTEGER REFERENCES prestataires(id) ON DELETE SET NULL,
+      fichier TEXT NOT NULL UNIQUE CHECK (length(fichier) BETWEEN 36 AND 40),
+      nom TEXT NOT NULL CHECK (length(nom) BETWEEN 1 AND 120),
+      type TEXT NOT NULL CHECK (type IN ('image/jpeg', 'image/png', 'application/pdf')),
+      octets INTEGER NOT NULL CHECK (octets > 0),
+      canal TEXT NOT NULL DEFAULT 'ecran' CHECK (canal IN ('ecran', 'mcp', 'api')),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_tache_rapports_tache ON tache_rapports(tache_id, id);
+    CREATE TABLE tache_envois (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      tache_id INTEGER NOT NULL REFERENCES demande_taches(id) ON DELETE RESTRICT,
+      demande_id INTEGER NOT NULL REFERENCES demandes(id) ON DELETE RESTRICT,
+      prestataire_id INTEGER REFERENCES prestataires(id) ON DELETE SET NULL,
+      destinataire TEXT NOT NULL CHECK (length(destinataire) BETWEEN 3 AND 254),
+      langue TEXT NOT NULL CHECK (langue IN ('fr', 'nl')),
+      photos INTEGER NOT NULL DEFAULT 0 CHECK (photos BETWEEN 0 AND 10),
+      message_donne INTEGER NOT NULL DEFAULT 0 CHECK (message_donne IN (0, 1)),
+      demandeur_transmis INTEGER NOT NULL DEFAULT 0 CHECK (demandeur_transmis IN (0, 1)),
+      courriel_id INTEGER,
+      mode TEXT NOT NULL CHECK (mode IN ('test', 'smtp')),
+      canal TEXT NOT NULL DEFAULT 'ecran' CHECK (canal IN ('ecran', 'mcp', 'api')),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_tache_envois_tache ON tache_envois(tache_id, id);
+    ALTER TABLE courriels ADD COLUMN pieces TEXT CHECK (pieces IS NULL OR json_valid(pieces));
+    CREATE TABLE notification_preferences (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      evenement TEXT NOT NULL CHECK (length(evenement) BETWEEN 3 AND 60),
+      cloche INTEGER NOT NULL DEFAULT 1 CHECK (cloche IN (0, 1)),
+      courriel INTEGER NOT NULL DEFAULT 1 CHECK (courriel IN (0, 1)),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (user_id, evenement)
+    );
+    CREATE TABLE notification_reglages (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      resume_quotidien INTEGER NOT NULL DEFAULT 0 CHECK (resume_quotidien IN (0, 1)),
+      resume_dernier TEXT CHECK (resume_dernier IS NULL OR length(resume_dernier) = 10),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE resume_elements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      entite_id INTEGER REFERENCES entites(id) ON DELETE CASCADE,
+      evenement TEXT NOT NULL CHECK (length(evenement) BETWEEN 3 AND 60),
+      variante TEXT NOT NULL DEFAULT 'defaut' CHECK (length(variante) BETWEEN 1 AND 30),
+      objet TEXT NOT NULL CHECK (objet IN ('demande', 'ticket')),
+      objet_id INTEGER NOT NULL,
+      numero TEXT NOT NULL CHECK (length(numero) BETWEEN 1 AND 40),
+      lien TEXT NOT NULL CHECK (length(lien) BETWEEN 1 AND 200),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_resume_elements_user ON resume_elements(user_id, id);
+    CREATE TABLE gardes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      debut TEXT NOT NULL CHECK (length(debut) = 16 AND debut GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]'),
+      fin TEXT NOT NULL CHECK (length(fin) = 16 AND fin GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]'),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK (fin > debut)
+    );
+    CREATE INDEX idx_gardes_entite ON gardes(entite_id, debut, fin);
+    CREATE INDEX idx_gardes_user ON gardes(user_id, debut);
+    CREATE TABLE garde_alertes (
+      demande_id INTEGER PRIMARY KEY REFERENCES demandes(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      personnes INTEGER NOT NULL DEFAULT 0 CHECK (personnes >= 0),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `],
+  // Version 0.26.0 (étape 21 B, point 0 ; PRI-04) : escalades au responsable d'une demande P1 ou P2 qui n'est pas prise
+  // en charge dans son délai ; une ligne par demande et par échéance de prise en charge (une réouverture en refait une).
+  // Au passage, les demandes déjà hors délai sont notées sans avis (pas de rafale le jour de la mise à jour).
+  // Point 1 (GES-10, PRI-05, DEM-14) : fiche fille liée à sa mère (mere_id) ; impact et urgence notés à la qualification ;
+  // modèles de demandes fréquentes par entité (titre, catégorie, début de description, FR et NL).
+  ['024_etape21b', `
+    ALTER TABLE demandes ADD COLUMN mere_id INTEGER REFERENCES demandes(id) ON DELETE RESTRICT;
+    ALTER TABLE demandes ADD COLUMN impact TEXT CHECK (impact IS NULL OR impact IN ('personne', 'service', 'batiment'));
+    ALTER TABLE demandes ADD COLUMN urgence TEXT CHECK (urgence IS NULL OR urgence IN ('faible', 'moyenne', 'forte'));
+    CREATE INDEX idx_demandes_mere ON demandes(mere_id) WHERE mere_id IS NOT NULL;
+    CREATE TABLE modeles_demande (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      titre_fr TEXT NOT NULL CHECK (length(titre_fr) BETWEEN 2 AND 80),
+      titre_nl TEXT NOT NULL CHECK (length(titre_nl) BETWEEN 2 AND 80),
+      categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+      description_fr TEXT CHECK (description_fr IS NULL OR length(description_fr) BETWEEN 1 AND 1000),
+      description_nl TEXT CHECK (description_nl IS NULL OR length(description_nl) BETWEEN 1 AND 1000),
+      ordre INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_modeles_demande_entite ON modeles_demande(entite_id, is_active, ordre);
+    CREATE TABLE demande_escalades (
+      demande_id INTEGER NOT NULL REFERENCES demandes(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      echeance_le TEXT NOT NULL CHECK (length(echeance_le) = 19),
+      personnes INTEGER NOT NULL DEFAULT 0 CHECK (personnes >= 0),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (demande_id, echeance_le)
+    )
+  `, (db) => {
+    require('./services/avis').rattraperEscalades(db);
+  }],
 ];
 
 function migrate() {

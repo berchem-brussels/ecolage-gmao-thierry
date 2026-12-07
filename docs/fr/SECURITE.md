@@ -2,6 +2,92 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.26.0 (07/12/2026)
+
+Étape 21 B : escalade (PRI-04), clôture automatique (CLO-02), actions groupées (GES-07), fiche fille (GES-10), matrice impact et urgence (PRI-05), modèles de demandes fréquentes (DEM-14), exports des autres listes et versions imprimables (IMP-03, M-16), tournée par bâtiment (PLA-08). Installée sur NIXUS avec la 0.25.0, directement sur la 0.24.0 (DV-217).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Actions groupées, fiche fille et tournée : `demandes:traiter` (agent et chef d'équipe 403 ; le chef d'équipe garde la répartition tâche par tâche) ; modèles de demandes : lecture `demandes:traiter` ou `parametres:gerer`, écriture `parametres:gerer` ; escalade aux seuls porteurs de `demandes:escalade` (permission nouvelle, responsable), à défaut au service ; chaque export avec les droits de sa liste (équipes, ouvriers, prestataires, absences, planning : 403 à l'agent ; utilisateurs, journal, services : administrateur, 403 au gestionnaire) | Conforme (`fermeture-masse.test.js`, `fille-matrice-modeles.test.js`, `exports-listes-tournee.test.js`) |
+| Autorisation (cloison) | Actions groupées : une demande de l'autre entité est refusée sans son numéro ; fiche fille et modèle de demande de l'autre entité : 403 (ajoutés à `cloison.test.js`) ; tournée : un bâtiment ou une tâche de l'autre entité donne `TOURNEE_VIDE`, un ouvrier de l'autre entité `OUVRIER_INVALIDE`, rien n'est appris ni écrit ; exports : entité active seule (patrimoine de BB invisible depuis AA) | Conforme (`cloison.test.js`, `fermeture-masse.test.js`, `exports-listes-tournee.test.js`) |
+| Données (minimisation) | Impact et urgence jamais rendus au demandeur ; motif d'une absence exporté pour `indisponibilites:gerer` seulement (colonne absente sinon) ; aucune colonne d'export de plus que la liste ; export au journal sans contenu (`export.liste` : liste, format, lignes) ; demandes habituelles lues dans les seules demandes de la personne ; escalade : numéro, lieu, délai (NOT-06) ; modèle de demande au journal sans texte | Conforme (`fille-matrice-modeles.test.js`, `exports-listes-tournee.test.js`) |
+| Intégrité | Actions groupées : chaque demande dans sa transaction, contrôles de l'action seule, 50 au plus ; impact et urgence ensemble ou pas du tout (`MATRICE_INCOMPLETE`), danger toujours P1 ; clôture automatique par la table des passages (désactivé : rien), cause gardée ; escalade une fois par demande et par échéance (clé primaire), rattrapage sans avis à l'installation ; tournée : chaque tâche par `taches.affecter` (contrôles, journal, passage de la demande), date pas passée, une tâche refusée n'arrête pas les autres | Conforme (`fermeture-masse.test.js`, `fille-matrice-modeles.test.js`, `exports-listes-tournee.test.js`) |
+| Validation | Schémas : 1 à 50 identifiants distincts (actions groupées, tâches d'une tournée), heure `HH:MM`, valeurs fermées d'impact et d'urgence ; schémas d'export dérivés des schémas de liste, sans pagination (400 sur `limit`) ; messages FR et NL de chaque code nouveau (`AUCUNE_TACHE_A_AFFECTER`, `PAS_QUALIFIEE`, `FILLE_IMPOSSIBLE`, `MATRICE_INCOMPLETE`, `TOURNEE_VIDE`, `TACHE_HORS_TOURNEE`) | Conforme (`messages-erreurs.test.js`, `exports-listes-tournee.test.js`) |
+| Injections | Requêtes à colonnes constantes ; requête de l'escalade en constante (contrôle statique de `securite.test.js`) ; cellule CSV qui commence par = + - @ ou une tabulation neutralisée, dans les dix exports nouveaux comme dans les quatre anciens | Conforme (`securite.test.js`, `exports.test.js`) |
+| LLM et MCP | Neuf outils (219) ; actions groupées, désactivation d'un modèle et tournée en deux appels (`prepare_planifier_tournee` décrit sans écrire) ; dix exports hors MCP (E-17, trente), mêmes lignes par l'outil de chaque liste | Conforme (`mcp.test.js`, `exports-listes-tournee.test.js`) |
+| Interface | Impression par le navigateur, sans route ni fichier gardé ; une liste paginée par le serveur dit sur le papier qu'elle n'imprime que la page affichée ; tournée : rien ne part sans ouvrier ni avant « Planifier la tournée » ; impact et urgence envoyés seulement quand le serveur rend la matrice | Conforme (`outils-liste-tournee.test.tsx`, `fille-matrice-raccourcis.test.tsx`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; captures sur une base de démonstration neuve (noms fictifs, `demo.invalid`) | Conforme |
+| Infrastructure | `nginx.conf` inchangé par la 0.26.0 (celui de la 0.25.0 part avec elle) ; aucune route de dépôt nouvelle | Conforme |
+| Dépendances | Aucune nouvelle ; `npm audit --omit=dev --audit-level=high` : sortie 0, sept modérées (E-50 étendu : GHSA-c6wh-w8c3-cv3g sur `glob`, même chaîne `exceljs`) | E-50 étendu |
+| Migration | `024_etape21b` : trois colonnes et deux tables ajoutées, rien de retiré. Installation directe sur la 0.24.0 essayée en conteneurs (Docker 29.9.3, images du `docker-compose.yml`) sur une base 0.24.0 garnie : `recette.sh` 10/10 avant, `backup.sh`, mise à jour par les commandes de la note, `023_etape21a` et `024_etape21b` appliquées, `recette.sh` 10/10 ; retour arrière vers la 0.24.0 sans restaurer : démarre, contrôle 5 seul en échec ; 0.26.0 reposée sans migration, 10/10 | Conforme |
+
+Preuves d'échec : 26 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test (7 au point 0, 7 au point 1, 9 au point 2, 3 au point 3) :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Avis d'escalade d'une P1 verrouillé | `fermeture-masse.test.js` |
+| Cause de panne gardée à la clôture automatique | `fermeture-masse.test.js` |
+| Rattrapage des escalades sans avis à l'installation | `fermeture-masse.test.js` |
+| Changement de priorité groupé réservé aux demandes qualifiées | `fermeture-masse.test.js` |
+| Une demande refusée n'arrête pas la sélection | `fermeture-masse.test.js` |
+| Escalade réservée à P1 et P2 | `fermeture-masse.test.js` |
+| Commentaire envoyé avec la mise en attente groupée | `actions-groupees.test.tsx` |
+| Fiche fille refusée pour une mère annulée | `fille-matrice-modeles.test.js` |
+| Priorité proposée par la matrice | `fille-matrice-modeles.test.js` |
+| Impact et urgence ensemble | `fille-matrice-modeles.test.js` |
+| Demandes habituelles de la seule personne | `fille-matrice-modeles.test.js` |
+| Modèle de demande au journal sans texte | `fille-matrice-modeles.test.js` |
+| Fiche fille au nom du demandeur de la mère | `fille-matrice-modeles.test.js` |
+| Impact sans urgence jamais envoyé | `fille-matrice-raccourcis.test.tsx` |
+| Motif d'une absence exporté pour qui gère seulement | `exports-listes-tournee.test.js` |
+| Export des utilisateurs réservé à l'administrateur | `exports-listes-tournee.test.js` |
+| Bâtiment d'une tâche (en remontant les lieux) | `exports-listes-tournee.test.js` (2) |
+| Heures de la tournée enchaînées | `exports-listes-tournee.test.js` |
+| Tâche hors du bâtiment refusée | `exports-listes-tournee.test.js` |
+| Une tâche refusée n'arrête pas la tournée | `exports-listes-tournee.test.js` |
+| Date passée refusée avant toute affectation | `exports-listes-tournee.test.js` |
+| Heures enchaînées dans l'aperçu de la tournée | `outils-liste-tournee.test.tsx` |
+| « Imprimer » ouvre l'impression du navigateur | `outils-liste-tournee.test.tsx` |
+| Public de chaque ligne de la note de version | `notes-version.test.js` |
+| Intention « tournée » de l'assistant | `pages.test.tsx` |
+| Capture de l'aide présente en FR et NL | `help.test.ts` (`help:check`) |
+
+## 0.25.0 (04/12/2026)
+
+Étape 21 A : tâche confiée à un prestataire et envoi par courriel (EXT-01 à EXT-03), bons de travail PDF (PLA-07), garde (PLA-09), préférences de notification et résumé quotidien (NOT-03, NOT-05), RGPD-11 ; au point 0, défaut D1 de la recette de la 0.24.0 (DV-219) et indication de dictée. Livrée en archive ; installée plus tard directement sur la 0.24.0 (DV-217).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Prestation, rapports, envoi : service technique (`demandes:traiter`) ; affectation à un prestataire jamais par le chef d'équipe (403) ; bon d'une tâche : service, chef d'équipe pour ses équipes, intervenant ; bon du jour : l'ouvrier pour lui-même, le chef d'équipe pour ses équipes, le service ; gardes : écriture `indisponibilites:gerer`, lecture de toutes par le service et le chef d'équipe, des siennes par les autres ; préférences : la personne seule ; avis verrouillés refusés (409 `NOTIFICATION_VERROUILLEE`) | Conforme (`prestations.test.js`, `gardes-preferences.test.js`) |
+| Autorisation (cloison) | Dix routes ajoutées aux contrôles d'entité (sept des tâches, trois des gardes) ; le bon du jour d'une personne sans rôle dans l'entité active rend 404 (son nom ne sort pas, défaut trouvé au point 1 et corrigé) | Conforme (`cloison.test.js`) |
+| Données (RGPD-11, minimisation) | Version prestataire du bon et du courriel : ni accès ni clé, ni nom ni téléphone du demandeur sauf case cochée (décochée par défaut), contact = la personne du service qui envoie ; bon : jamais le fil, les notes internes, le motif de priorité ni les coûts ; avis de garde et résumé : numéro, nature, lieu, état, lien (NOT-06) ; aucun texte libre au journal (référence, message, motif) | Conforme (`prestations.test.js`, `gardes-preferences.test.js`) |
+| Intégrité | Une tâche à des ouvriers, à une équipe ou à un prestataire, jamais deux (409 `AFFECTATION_DOUBLE`) ; prestataire actif de l'entité (`PRESTATAIRE_INVALIDE`) ; changer de prestataire efface référence et coûts ; passages vers et depuis « externe » seulement par l'affectation ; garde : fin après début, 31 jours au plus, pas de chevauchement pour une même personne ; alerte de garde une fois par demande (`garde_alertes`) ; résumé une fois par jour | Conforme (`prestations.test.js`, `cycle.test.js`, `gardes-preferences.test.js`) |
+| Validation | Rapports : PDF, JPEG ou PNG lus sur leurs premiers octets (`fichiers.js`), plafond de l'entité, dix par tâche ; photos de l'envoi : de la demande ou de la tâche, dix, 20 Mo ; coûts entiers en centimes ; dates de garde au format strict ; messages d'erreur FR et NL pour chaque code nouveau (test de garde-fou) | Conforme (`prestations.test.js`, `messages-erreurs.test.js`) |
+| Injections | Requêtes à colonnes constantes ; PDF construit par `pdfkit` depuis des champs, caractères hors Windows-1252 remplacés ; pièces jointes lues en mémoire, accès aux fichiers de `nodemailer` toujours fermé ; nom de fichier du rapport généré, nom affiché nettoyé | Conforme (`prestations.test.js`, `courriel.test.js`) |
+| LLM et MCP | Onze outils (210) ; envoi au prestataire, suppression d'un rapport et d'une garde en deux appels ; quatre routes de fichiers hors MCP (E-17, vingt) | Conforme (`mcp.test.js`) |
+| Interface | Case du demandeur décochée par défaut ; seuls les choix de notification changés partent ; avis verrouillés grisés, « ne se désactive pas » ; session rouverte sans réseau relue au retour sur l'application et toutes les 30 secondes (D1) | Conforme (`prestation.test.tsx`, `notifications-garde.test.tsx`, `file-envoi.test.tsx`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; prestataires et adresses fictifs (`demo.invalid`) ; captures sur une base de démonstration | Conforme |
+| Infrastructure | `nginx.conf` : dépôt d'un rapport ajouté au bloc à 11 Mo. Défaut trouvé au point 3 à la relecture, jamais vu en local (le relais de Claude ne passe pas par nginx) : à 1 Mo, un rapport de 2 Mo était refusé par nginx (413 hors enveloppe), constaté en conteneurs avant correction | Conforme (`pieces.test.js` ; conteneurs : 2 Mo accepté, 10,5 Mo refusé par l'API « Contenu trop volumineux. ») |
+| Dépendances | `pdfkit` 0.21.0 (stack, standard 4.2) ; `npm audit --omit=dev --audit-level=high` : sortie 0, deux modérées inchangées (E-50) | E-50 inchangé |
+| Migration | `023_etape21a` : sept tables et cinq colonnes ajoutées, rien de retiré. Installation directe sur la 0.24.0 essayée en conteneurs (Docker 29.9.3, images du `docker-compose.yml`) sur une base 0.24.0 garnie : `recette.sh` 10/10 avant, `backup.sh`, mise à jour par les commandes de la note, `023_etape21a` appliquée, `recette.sh` 10/10 ; retour arrière vers la 0.24.0 essayé : démarre sur la base migrée, contrôle 5 de son `recette-api.js` en échec, seul | Conforme |
+
+Preuves d'échec : 15 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test (3 au point 0, 4 au point 1, 6 au point 2, 2 au point 3) :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Session rouverte sans réseau relue au `focus` et par le minuteur (AuthContext de la 0.24.0) | `file-envoi.test.tsx` (2) |
+| Passage vers « externe » par l'affectation | `cycle.test.js` |
+| Accès et clé absents de la version prestataire du bon | `prestations.test.js` |
+| Cloison du bon du jour (personne sans rôle dans l'entité) | `prestations.test.js` |
+| Verrou d'un avis (danger, garde) | `gardes-preferences.test.js` (3) |
+| Contrôle « hors des heures de service » | `gardes-preferences.test.js` (2) |
+| Cloche filtrée par les préférences | `gardes-preferences.test.js` |
+| Un seul résumé par jour | `gardes-preferences.test.js` |
+| Demandeur transmis seulement sur choix (RGPD-11) | `prestations.test.js` |
+| Seuls les choix changés envoyés | `notifications-garde.test.tsx` |
+| Message FR et NL du code `GARDE_DATES` | `messages-erreurs.test.js` |
+| Rapport de prestataire dans le bloc nginx à 11 Mo | `pieces.test.js` ; en conteneurs : 413 de nginx sur un PDF de 2 Mo |
+
 ## 0.24.0 (03/12/2026)
 
 Étape 20 : application installable (ERG-10), travail sans réseau de l'ouvrier (OUV-07), données gardées sur l'appareil limitées à la journée et aux fiches ouvertes, effacées à la déconnexion (SEC-06), icône de l'application. Installée directement sur la 0.22.1 (DV-217).

@@ -49,12 +49,16 @@ function buildApp() {
   app.use('/api/listes-valeurs', require('./routes/listes-valeurs'));
   // 0.15.0 (point 4, GES-09) : modèles de réponse au demandeur.
   app.use('/api/modeles-reponse', require('./routes/modeles-reponse'));
+  // 0.26.0 (étape 21 B, point 1 ; DEM-14) : modèles de demandes fréquentes.
+  app.use('/api/modeles-demande', require('./routes/modeles-demande'));
   app.use('/api/services', require('./routes/services'));
   app.use('/api/equipes', require('./routes/equipes'));
   app.use('/api/ouvriers', require('./routes/ouvriers'));
   app.use('/api/indisponibilites', require('./routes/indisponibilites'));
   app.use('/api/planning', require('./routes/planning'));
   app.use('/api/prestataires', require('./routes/prestataires'));
+  // 0.25.0 (étape 21 A, point 2 ; PLA-09) : gardes de l'entité.
+  app.use('/api/gardes', require('./routes/gardes'));
   app.use('/api/lieux', require('./routes/lieux'));
   app.use('/api/categories', require('./routes/categories'));
   app.use('/api/questions-categorie', require('./routes/questions-categorie'));

@@ -8,6 +8,7 @@ const { validate, validateQuery, validateParams, idParam } = require('../validat
 const { ok, handle } = require('../envelope');
 const S = require('../schemas');
 const notifications = require('../services/notifications');
+const preferences = require('../services/preferences-notification');
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -18,6 +19,13 @@ router.get('/', validateQuery(S.notificationList), handle((req, res) => {
 }));
 router.get('/compteur', handle((req, res) => {
   ok(res, notifications.compteur(req.user), { resource: 'notifications' });
+}));
+// 0.25.0 (étape 21 A, point 2 ; NOT-03, NOT-05) : préférences de la personne connectée (services/preferences-notification.js).
+router.get('/preferences', handle((req, res) => {
+  ok(res, preferences.lire(req.user), { resource: 'notifications' });
+}));
+router.put('/preferences', validate(S.notificationPreferences), handle((req, res) => {
+  ok(res, preferences.regler(req.user, req.body), { resource: 'notifications' });
 }));
 router.get('/evenements', handle((req, res) => {
   ok(res, notifications.evenements(req.user), { resource: 'notifications' });

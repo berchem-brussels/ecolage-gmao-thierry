@@ -61,6 +61,17 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'Cinq pièces au plus, sauf autre réglage de votre entité ; les photos sont réduites et débarrassées de leurs informations cachées avant l’envoi.', nl: 'Hoogstens vijf stukken, tenzij uw entiteit anders instelde; de foto’s worden verkleind en ontdaan van hun verborgen informatie voor het verzenden.' },
     },
+    // 0.26.0 (étape 21 B, point 1 ; DEM-14, M-07).
+    {
+      title: { fr: 'Partir d’une demande fréquente', nl: 'Vertrekken van een veelvoorkomende aanvraag' },
+      when: { fr: 'Pour un besoin courant (une ampoule, un déménagement de bureau) ou une demande que vous faites souvent au même endroit.', nl: 'Voor een gewone nood (een lamp, een verhuizing van een bureau) of een aanvraag die u vaak op dezelfde plaats doet.' },
+      steps: [
+        { fr: 'Sous la case du danger, dans {{raccourcis.titre}}, cliquez sur un modèle du service ou sur une de vos demandes habituelles.', nl: 'Klik onder het vakje van het gevaar, in {{raccourcis.titre}}, op een model van de dienst of op een van uw gewone aanvragen.' },
+        { fr: 'La catégorie est choisie ; un modèle commence la description, une demande habituelle propose le lieu, à confirmer.', nl: 'De categorie is gekozen; een model begint de beschrijving, een gewone aanvraag stelt de plaats voor, te bevestigen.' },
+        { fr: 'Complétez et relisez, puis envoyez comme d’habitude.', nl: 'Vul aan en lees na, en verstuur zoals gewoonlijk.' },
+      ],
+      result: { fr: 'Une demande ordinaire : le raccourci ne fait que remplir le formulaire. Vos demandes habituelles viennent de vos propres demandes (même catégorie et même lieu, deux fois en un an) ; personne d’autre ne les voit.', nl: 'Een gewone aanvraag: de snelkoppeling vult enkel het formulier in. Uw gewone aanvragen komen uit uw eigen aanvragen (zelfde categorie en zelfde plaats, twee keer in een jaar); niemand anders ziet ze.' },
+    },
     {
       title: { fr: 'Demander pour un collègue, donner une date, reprendre un brouillon', nl: 'Aanvragen voor een collega, een datum geven, een kladversie hernemen' },
       when: { fr: 'Quand la demande n’est pas pour vous, quand un moment compte, ou quand vous revenez sur une demande commencée.', nl: 'Wanneer de aanvraag niet voor u is, wanneer een moment belangrijk is, of wanneer u terugkomt op een begonnen aanvraag.' },

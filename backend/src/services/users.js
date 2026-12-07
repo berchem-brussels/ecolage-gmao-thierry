@@ -121,4 +121,14 @@ function deactivate(user, id, channel = 'api') {
   return update(user, id, { is_active: 0 }, channel);
 }
 
-module.exports = { list, get, create, update, deactivate, activeAdminCount };
+/** 0.26.0 (point 2 ; IMP-03) : la liste, avec le code de l'entité et le nom du service, pour l'export. */
+function listExport(user, query) {
+  const r = list(user, query);
+  const db = getDb();
+  const entites = new Map(db.prepare('SELECT id, code FROM entites').all().map((e) => [e.id, e.code]));
+  const services = new Map(db.prepare('SELECT id, nom_fr, nom_nl FROM services').all().map((x) => [x.id, x]));
+  return { ...r, rows: r.rows.map((u) => ({ ...u, entite_code: entites.get(u.entite_id) || '',
+    service_nom_fr: services.get(u.service_id)?.nom_fr || '', service_nom_nl: services.get(u.service_id)?.nom_nl || '' })) };
+}
+
+module.exports = { list, listExport, get, create, update, deactivate, activeAdminCount };

@@ -36,6 +36,7 @@ import { useI18n } from '../contexts/I18nContext';
 import { translations } from '../i18n';
 import { TOPICS } from '../help';
 import { useRoles } from '../useRoles';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 
 interface Ligne {
   id: number; created_at: string; action: string; entity_type: string | null; entity_id: number | null; channel: string;
@@ -92,6 +93,8 @@ export const CODES_ACTION: Record<string, Record<string, string>> = {
   'demande.fusion': { de: 'demande.etat_service' },
   // 0.18.0 (point 2, IMP-03) : liste et format d'un export.
   'export.liste': { liste: 'export.liste', format: 'export.format' },
+  // 0.26.0 (étape 21 B, point 0 ; GES-07) : action d'une sélection.
+  'demande.actions_groupees': { action: 'groupe' },
 };
 /**
  * Champs redondants selon l'action (0.16.1, R4) : champ masqué → champ qui le dit déjà quand le serveur l'a nommé.
@@ -123,6 +126,8 @@ export const CODES_FAMILLE: Record<string, Record<string, string>> = {
   prestataire: { langue: 'audit.langue' },
   // 0.21.0 (point 2, PLA-04) : journée ou demi-journée d'une indisponibilité.
   indisponibilite: { periode: 'indispo.periode' },
+  // 0.26.0 (étape 21 B, point 1 ; PRI-05) : impact et urgence notés à la qualification.
+  demande: { impact: 'qualif.impact', urgence: 'qualif.urgence' },
 };
 /** Libellé d'un champ propre à une famille, quand le même nom veut dire autre chose ailleurs (« fin » d'une priorité ou de l'horaire). */
 export const CHAMPS_FAMILLE: Record<string, Record<string, string>> = {
@@ -169,6 +174,7 @@ export default function JournalPage() {
   const [search, setSearch] = useSearchParams();
   const [rows, setRows] = useState<Ligne[]>([]);
   const [total, setTotal] = useState(0);
+  const { imprimer } = useImpression();
   const [actions, setActions] = useState<string[]>([]);
   const [personnes, setPersonnes] = useState<Personne[]>([]);
   const [entites, setEntites] = useState<Entite[]>([]);
@@ -291,7 +297,11 @@ export default function JournalPage() {
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0, minWidth: 0 }}>{t('audit.title')}</Typography.Title>
+        {/* 0.26.0 (point 2 ; IMP-03, M-16) : export avec les filtres affichés, version imprimable de la page affichée. */}
+        <OutilsListe chemin="/audit/export" onImprimer={imprimer} filtres={{ action: f.action, user_id: f.user_id, entite_id: f.entite_id, channel: f.channel || undefined,
+          du: f.du ? dayjs(f.du).startOf('day').toISOString() : undefined, au: f.au ? dayjs(f.au).endOf('day').toISOString() : undefined }} />
       </div>
+      <EnteteImpression titre={t('audit.title')} affichees={rows.length} total={total} />
       <Typography.Paragraph type="secondary">{t('audit.intro')}</Typography.Paragraph>
       <Card style={{ marginBottom: 16 }}>
         <Space wrap size={[12, 12]} style={{ width: '100%' }}>

@@ -26,12 +26,17 @@
  * - 0.23.0 (étape 19, point 2 ; OUV-05) : une tâche en attente dit son motif, depuis quand et la précision de l'ouvrier ;
  *   « Lever l'attente » la reprend (la demande quitte « En attente » quand plus aucune tâche n'attend, règle 19).
  * - 0.23.0 (point 4 ; OUV-09) : signature du responsable du local, en lecture (SignatureTache.tsx).
+ * - 0.25.0 (étape 21 A, point 1 ; EXT-01 à EXT-03, PLA-07) : « Confier à » propose aussi un prestataire actif de l'entité
+ *   (seul ; la demande passe « Confiée à une entreprise extérieure », le serveur décide) ; une tâche confiée montre sa
+ *   prestation (PrestationTache.tsx : référence, coûts, rapports, envoi) et se termine sans heures. « Bon de travail
+ *   (PDF) » sur chaque tâche non annulée (version prestataire pour une tâche confiée).
  * Boutons qui passent à la ligne et champs en 16 px sur téléphone (DV-102) ; rien n'est montré au demandeur.
  */
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Form, Input, InputNumber, List, Modal, Radio, Select, Space, Tag, Typography, message } from 'antd';
+import ZoneTexte from '../ZoneTexte';
 
-import { PlusOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
+import { PlusOutlined, ShopOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import api, { ApiError, qs } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
@@ -40,6 +45,8 @@ import { texteNonRetenu } from '../../saisieDate';
 import { ChampDate, ChampHeure, useSaisieRetenue } from '../ChampDate';
 import { type ConflitAffectation, texteConflits } from '../../planning';
 import { SignatureService } from './SignatureTache';
+import PrestationTache from './PrestationTache';
+import BoutonBon from '../BoutonBon';
 
 interface ValeurListe { id: number; libelle_fr: string; libelle_nl: string; is_active: number }
 interface Saisie { titre: string; consignes?: string; corps_metier_id?: number | null; duree_heures?: number | null }
@@ -47,11 +54,12 @@ type Edition = { mode: 'ajout' } | { mode: 'modifier'; tache: Tache } | { mode: 
   | { mode: 'compte_rendu'; tache: Tache } | null;
 interface Ouvrier { id: number; prenom: string; nom: string }
 interface Equipe { id: number; code: string; nom_fr: string; nom_nl: string }
+interface PrestataireListe { id: number; nom: string; langue: 'fr' | 'nl'; is_active: 0 | 1 }
 interface Propose { id: number; prenom: string; nom: string; corps_metier: { libelle_fr: string; libelle_nl: string } | null; meme_corps: 0 | 1; disponible: 0 | 1; indisponible?: 'journee' | 'matin' | 'apres_midi' | null; charge_min: number; nb_taches: number }
 interface SaisieHeures { debut?: Dayjs | null; fin?: Dayjs | null }
 /** Format des heures réelles de la fenêtre « Terminer la tâche » (affiché, tapé et comparé au texte retenu). */
 const FORMAT_HEURES = 'DD/MM/YYYY HH:mm';
-interface SaisieAffectation { qui: 'ouvriers' | 'equipe' | 'personne'; ouvriers?: number[]; equipe_id?: number | null; date?: Dayjs | null; heure?: Dayjs | null; duree_heures?: number | null }
+interface SaisieAffectation { qui: 'ouvriers' | 'equipe' | 'prestataire' | 'personne'; ouvriers?: number[]; equipe_id?: number | null; prestataire_id?: number | null; date?: Dayjs | null; heure?: Dayjs | null; duree_heures?: number | null }
 
 /** Libellé du bouton d'un passage, selon l'état de départ (rouvrir une tâche fermée, remettre à faire une tâche en cours). */
 const cleBouton = (de: EtatTache, vers: EtatTache) => (vers === 'a_faire' ? (de === 'en_cours' ? 'tache.action.remettre' : 'tache.action.rouvrir') : `tache.action.${vers}`);
@@ -75,6 +83,7 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
   const dateChoisie = Form.useWatch('date', formAff);
   const [ouvriersListe, setOuvriersListe] = useState<Ouvrier[]>([]);
   const [equipesListe, setEquipesListe] = useState<Equipe[]>([]);
+  const [prestatairesListe, setPrestatairesListe] = useState<PrestataireListe[]>([]);
   const [proposes, setProposes] = useState<Propose[] | null>(null);
   const choisis: number[] = Form.useWatch('ouvriers', formAff) || [];
   const tacheAffectee = edition?.mode === 'affecter' ? edition.tache.id : null;
@@ -108,11 +117,13 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
     if (e?.mode === 'ajout') form.setFieldsValue({ titre: '', consignes: '', corps_metier_id: d.corps_metier_id ?? null, duree_heures: null });
     if (e?.mode === 'affecter') {
       const x = e.tache;
-      formAff.setFieldsValue({ qui: x.equipe_id ? 'equipe' : x.ouvriers.length ? 'ouvriers' : 'personne', ouvriers: x.ouvriers.map((o) => o.id), equipe_id: x.equipe_id,
+      formAff.setFieldsValue({ qui: x.prestataire_id ? 'prestataire' : x.equipe_id ? 'equipe' : x.ouvriers.length ? 'ouvriers' : 'personne', ouvriers: x.ouvriers.map((o) => o.id), equipe_id: x.equipe_id,
+        prestataire_id: x.prestataire_id ?? null,
         date: x.date_prevue ? dayjs(x.date_prevue) : null, heure: x.heure_debut ? dayjs(`2000-01-01T${x.heure_debut}`) : null,
         duree_heures: x.duree_estimee_min ? x.duree_estimee_min / 60 : null });
       api.page<Ouvrier>(`/ouvriers${qs({ limit: 200 })}`).then((r) => setOuvriersListe(r.data)).catch(() => setOuvriersListe([]));
       api.page<Equipe>(`/equipes${qs({ is_active: 1, limit: 200 })}`).then((r) => setEquipesListe(r.data)).catch(() => setEquipesListe([]));
+      api.page<PrestataireListe>(`/prestataires${qs({ is_active: 1, limit: 200 })}`).then((r) => setPrestatairesListe(r.data)).catch(() => setPrestatairesListe([]));
     }
     if (e?.mode === 'modifier') {
       form.setFieldsValue({ titre: e.tache.titre, consignes: e.tache.consignes || '', corps_metier_id: e.tache.corps_metier_id,
@@ -180,7 +191,8 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
 
   /** 0.21.0 (R5) : « Terminer » une tâche à faire demande les heures ; une tâche en cours se termine tout de suite. */
   const terminer = (x: Tache) => {
-    if (x.etat !== 'a_faire') { passer(x, 'terminee'); return; }
+    // 0.25.0 (EXT-01) : une tâche confiée à un prestataire se termine sans heures (le service ne les connaît pas toujours).
+    if (x.etat !== 'a_faire' || x.prestataire_id) { passer(x, 'terminee'); return; }
     const maintenant = dayjs().second(0).millisecond(0);
     formHeures.setFieldsValue({ debut: maintenant, fin: maintenant });
     setErreur(null);
@@ -239,6 +251,7 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
     setErreur(null);
     const corpsEnvoye = {
       ouvriers: v.qui === 'ouvriers' ? v.ouvriers || [] : [], equipe_id: v.qui === 'equipe' ? v.equipe_id ?? null : null,
+      prestataire_id: v.qui === 'prestataire' ? v.prestataire_id ?? null : null,
       date_prevue: v.date ? v.date.format('YYYY-MM-DD') : null, heure_debut: v.date && v.heure ? v.heure.format('HH:mm') : null,
       duree_estimee_min: v.duree_heures ? Math.round(v.duree_heures * 60) : null,
     };
@@ -255,13 +268,14 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
 
   /** Ce qui est affecté : équipe ou ouvriers, date et heure. */
   const resumeAffectation = (x: Tache) => {
-    const qui = x.equipe_id ? `${t('tache.equipe')} ${lbl({ libelle_fr: x.equipe_nom_fr, libelle_nl: x.equipe_nom_nl })}`
-      : x.ouvriers.length ? x.ouvriers.map((o) => `${o.prenom} ${o.nom}`).join(', ') : null;
+    const qui = x.prestataire_id ? `${t('tache.prestataire')} ${x.prestataire_nom || ''}`
+      : x.equipe_id ? `${t('tache.equipe')} ${lbl({ libelle_fr: x.equipe_nom_fr, libelle_nl: x.equipe_nom_nl })}`
+        : x.ouvriers.length ? x.ouvriers.map((o) => `${o.prenom} ${o.nom}`).join(', ') : null;
     const quand = x.date_prevue ? `${dateSouhaitee(x.date_prevue, lang)}${x.heure_debut ? ` ${t('tache.a')} ${x.heure_debut}` : ''}` : null;
     if (!qui && !quand) return null;
     return (
       <Typography.Text style={{ fontSize: 13, overflowWrap: 'anywhere' }}>
-        {x.equipe_id ? <TeamOutlined aria-hidden /> : <UserOutlined aria-hidden />} {[qui || t('tache.non_affectee'), quand].filter(Boolean).join(' · ')}
+        {x.prestataire_id ? <ShopOutlined aria-hidden /> : x.equipe_id ? <TeamOutlined aria-hidden /> : <UserOutlined aria-hidden />} {[qui || t('tache.non_affectee'), quand].filter(Boolean).join(' · ')}
       </Typography.Text>
     );
   };
@@ -269,7 +283,8 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
   const formulaireAffectation = (x: Tache) => (
     <Form<SaisieAffectation> form={formAff} className="tache-affectation" layout="vertical" onFinish={affecter} requiredMark="optional" style={{ marginTop: 8 }}>
       <Form.Item name="qui" label={t('tache.qui')} tooltip={hint('tache.qui')}>
-        <Radio.Group optionType="button" options={[{ value: 'ouvriers', label: t('tache.qui.ouvriers') }, { value: 'equipe', label: t('tache.qui.equipe') }, { value: 'personne', label: t('tache.qui.personne') }]} />
+        <Radio.Group optionType="button" options={[{ value: 'ouvriers', label: t('tache.qui.ouvriers') }, { value: 'equipe', label: t('tache.qui.equipe') },
+          { value: 'prestataire', label: t('tache.qui.prestataire') }, { value: 'personne', label: t('tache.qui.personne') }]} />
       </Form.Item>
       {qui === 'ouvriers' && (
         <Form.Item name="ouvriers" label={t('tache.ouvriers')} tooltip={hint('tache.ouvriers')} rules={[{ required: true, type: 'array', min: 1, message: t('tache.ouvriers.requis') }]}>
@@ -308,6 +323,14 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
             options={equipesListe.map((q) => ({ value: q.id, label: `${lang === 'nl' ? q.nom_nl : q.nom_fr} (${q.code})` }))} />
         </Form.Item>
       )}
+      {qui === 'prestataire' && (
+        <Form.Item name="prestataire_id" label={t('tache.prestataire')} tooltip={hint('tache.prestataire')} rules={[{ required: true, message: t('tache.prestataire.requis') }]}>
+          <Select<number> showSearch optionFilterProp="label" aria-label={t('tache.prestataire')}
+            options={[...prestatairesListe.map((q) => ({ value: q.id, label: `${q.nom} (${q.langue.toUpperCase()})` })),
+              ...(x.prestataire_id && !prestatairesListe.some((q) => q.id === x.prestataire_id)
+                ? [{ value: x.prestataire_id, label: `${x.prestataire_nom || ''} (${t('tache.prestataire.inactif')})` }] : [])]} />
+        </Form.Item>
+      )}
       <Space wrap size={[16, 0]} align="start">
         <Form.Item name="date" label={t('tache.date')} tooltip={hint('tache.date')}>
           <ChampDate format="DD/MM/YYYY"
@@ -333,7 +356,7 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
         <Input maxLength={200} />
       </Form.Item>
       <Form.Item name="consignes" label={t('tache.consignes')} tooltip={hint('tache.consignes')}>
-        <Input.TextArea rows={3} maxLength={2000} showCount />
+        <ZoneTexte rows={3} maxLength={2000} showCount />
       </Form.Item>
       <Form.Item name="corps_metier_id" label={t('qualif.corps')} tooltip={hint('tache.corps')}>
         <Select<number> allowClear showSearch optionFilterProp="label" aria-label={t('qualif.corps')} placeholder={t('qualif.corps.aucun')}
@@ -386,6 +409,7 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
               )}
               {heuresReelles(x) && <Typography.Text type="secondary" className="tache-heures-reelles" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{heuresReelles(x)}</Typography.Text>}
               {resumeAffectation(x)}
+              {x.prestataire_id ? <PrestationTache tacheId={x.id} version={`${x.prestataire_id}-${x.etat}-${x.date_prevue || ''}`} onChange={onChange} /> : null}
               {x.consignes && <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{x.consignes}</Typography.Paragraph>}
               {x.compte_rendu && !(edition?.mode === 'compte_rendu' && enEdition(x)) && (
                 <div className="tache-compte-rendu">
@@ -400,7 +424,7 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
                 <div className="tache-compte-rendu-saisie">
                   <label htmlFor={`compte-rendu-${x.id}`} style={{ display: 'block', marginBottom: 4 }}>{t('tache.compte_rendu')}</label>
                   <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>{hint('tache.compte_rendu')}</Typography.Text>
-                  <Input.TextArea id={`compte-rendu-${x.id}`} rows={4} maxLength={2000} showCount value={compteRendu} onChange={(e) => setCompteRendu(e.target.value)} />
+                  <ZoneTexte id={`compte-rendu-${x.id}`} rows={4} maxLength={2000} showCount value={compteRendu} onChange={(e) => setCompteRendu(e.target.value)} />
                   <Space wrap style={{ marginTop: 8 }}>
                     <Button type="primary" loading={envoi} onClick={() => enregistrerCompteRendu(x)}>{t('common.save')}</Button>
                     <Button onClick={() => setEdition(null)} disabled={envoi}>{t('common.cancel')}</Button>
@@ -418,7 +442,7 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
                 <div>
                   <label htmlFor={`motif-${x.id}`} style={{ display: 'block', marginBottom: 4 }}>{t('tache.motif.label')}</label>
                   <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>{hint('tache.motif')}</Typography.Text>
-                  <Input.TextArea id={`motif-${x.id}`} rows={2} maxLength={500} value={motif} onChange={(e) => setMotif(e.target.value)} />
+                  <ZoneTexte id={`motif-${x.id}`} rows={2} maxLength={500} value={motif} onChange={(e) => setMotif(e.target.value)} />
                   <Space wrap style={{ marginTop: 8 }}>
                     <Button danger type="primary" loading={envoi} disabled={!motif.trim()} onClick={() => passer(x, 'annulee', motif.trim())}>{t('tache.action.annulee')}</Button>
                     <Button onClick={() => setEdition(null)} disabled={envoi}>{t('common.cancel')}</Button>
@@ -444,6 +468,10 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
                     <Button size="small" className="tache-compte-rendu-bouton" disabled={envoi} onClick={() => ouvrir({ mode: 'compte_rendu', tache: x })}>{t('tache.compte_rendu.corriger')}</Button>
                   )}
                 </Space>
+              )}
+              {/* 0.25.0 (point 1 ; PLA-07) : bon de travail PDF de la tâche, pour tout le service technique. */}
+              {x.etat !== 'annulee' && !enEdition(x) && (
+                <Space wrap size={8}><BoutonBon chemin={`/taches/${x.id}/bon`} libelle={t('bon.tache')} size="small" /></Space>
               )}
               {/* 0.23.0 (point 1) : demande « Travaux terminés » : les tâches sont figées, le compte rendu se corrige encore. */}
               {!modifiables && x.compte_rendu_modifiable === 1 && !enEdition(x) && (

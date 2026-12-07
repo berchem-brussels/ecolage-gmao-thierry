@@ -77,6 +77,15 @@ export async function parcours(navigateur, moteur, appareil, comptes, outils) {
     return { status: r.status, body: await r.json().catch(() => null) };
   }, [url, opts]);
   const attendre = (page, ms = 900) => page.waitForTimeout(ms);
+  /**
+   * Fenêtre « Nouveautés » retirée, rien n'est marqué lu : par la route de Playwright et, depuis la 0.25.0 (point 3), aussi
+   * par le drapeau de l'onglet que lit le fetch de la page (une page tenue par le service worker échappe à la route dans
+   * WebKit : la fenêtre couvrait « Oui, c'est ici » au premier parcours, compte qui n'avait pas lu la note).
+   */
+  const sansNouveautes = async (page, suivi) => {
+    suivi.sansNouveautes = true;
+    await page.evaluate(() => window.sessionStorage.setItem('mc.sansNouveautes', '1')).catch(() => {});
+  };
   /** Les libellés cherchés sont en français : compte mis en FR pour le parcours, sa langue lui est rendue à la fin. */
   const enFrancais = async (page) => {
     const avant = (await api(page, '/api/auth/me')).body?.data?.preferred_lang;
@@ -86,7 +95,8 @@ export async function parcours(navigateur, moteur, appareil, comptes, outils) {
   const tap = async (loc, quoi) => {
     if (!(await loc.count())) throw new Error(`${quoi} introuvable`);
     await loc.first().scrollIntoViewIfNeeded();
-    await loc.first().tap();
+    // 0.25.0 (point 3) : le message dit quel élément n'a pas pu être touché.
+    try { await loc.first().tap(); } catch (e) { throw new Error(`${quoi} : ${e.message.split('\n')[0]}`); }
   };
   /**
    * 0.17.0 (point 7) : cloche de l'en-tête au doigt ; la notification de la demande (texte attendu facultatif) mène à son
@@ -120,7 +130,7 @@ export async function parcours(navigateur, moteur, appareil, comptes, outils) {
     const { ctx, page, erreurs, suivi } = await connecter(navigateur, appareil, comptes.agent.user, comptes.agent.password);
     const rendre = await enFrancais(page);
     suivi.connecte = true; // erreurs de la console et appels refusés comptés dès la connexion
-    suivi.sansNouveautes = true; // fenêtre « Nouveautés » retirée, rien n'est marqué lu
+    await sansNouveautes(page, suivi); // fenêtre « Nouveautés » retirée, rien n'est marqué lu
     try {
       await ouvrir(page, `${B}/demandes/nouvelle`);
       await attendre(page, 1500);
@@ -161,7 +171,7 @@ export async function parcours(navigateur, moteur, appareil, comptes, outils) {
     const { ctx, page, erreurs, suivi } = await connecter(navigateur, appareil, comptes.valideur.user, comptes.valideur.password);
     const rendre = await enFrancais(page);
     suivi.connecte = true;
-    suivi.sansNouveautes = true;
+    await sansNouveautes(page, suivi);
     try {
       // 0.17.0 (point 7) : le chef ouvre la demande depuis la cloche (« La demande … attend votre accord »).
       await ouvrir(page, `${B}/`);
@@ -186,7 +196,7 @@ export async function parcours(navigateur, moteur, appareil, comptes, outils) {
     const { ctx, page, erreurs, suivi } = await connecter(navigateur, appareil, comptes.agent.user, comptes.agent.password);
     const rendre = await enFrancais(page);
     suivi.connecte = true;
-    suivi.sansNouveautes = true;
+    await sansNouveautes(page, suivi);
     try {
       await ouvrir(page, `${B}/`);
       await attendre(page, 1500);
@@ -202,7 +212,7 @@ export async function parcours(navigateur, moteur, appareil, comptes, outils) {
     const { ctx, page, erreurs, suivi } = await connecter(navigateur, appareil, comptes.service.user, comptes.service.password);
     const rendre = await enFrancais(page);
     suivi.connecte = true;
-    suivi.sansNouveautes = true;
+    await sansNouveautes(page, suivi);
     try {
       const d = (await api(page, `/api/demandes/${demandeId}`)).body?.data;
       if (d?.etat !== 'a_qualifier') defauts.push(etape(2, `après validation, état ${d?.etat} au lieu de « À qualifier »`));
@@ -301,7 +311,7 @@ export async function parcours(navigateur, moteur, appareil, comptes, outils) {
     const { ctx, page, erreurs, suivi } = await connecter(navigateur, appareil, comptes.agent.user, comptes.agent.password);
     const rendre = await enFrancais(page);
     suivi.connecte = true;
-    suivi.sansNouveautes = true;
+    await sansNouveautes(page, suivi);
     try {
       await ouvrir(page, `${B}/`);
       await attendre(page, 800);

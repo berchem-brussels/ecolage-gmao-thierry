@@ -17,7 +17,15 @@
  *      en texte assemblé ; texte brut seulement.
  *   6. Contenu minimal (NOT-06) : un courriel ne porte que ce que l'appelant compose depuis un modèle (points 3 et 4) :
  *      numéro, lieu, état et lien ; le détail se lit après connexion. Conservation : 90 jours, sauf un courriel en attente.
+ *   7. Pièces jointes (0.25.0, étape 21 A, point 1 ; EXT-02) : seul l'envoi d'une tâche à son prestataire en porte (bon de
+ *      travail PDF généré et photos choisies, services/prestations.js) ; le courriel garde leur liste (nom, type, taille,
+ *      fichier du dossier des pièces). Le bon généré pour le courriel est effacé avec lui (conservation) ; une photo
+ *      supprimée entre-temps (RGPD-02) ne part pas. Les fichiers sont lus par l'API et passés à `nodemailer` en mémoire
+ *      (l'accès aux fichiers de `nodemailer` reste fermé, règle 5). En mode test, rien ne part : la liste se lit au
+ *      journal des courriels.
  */
+const fs = require('fs');
+const path = require('path');
 const nodemailer = require('nodemailer');
 const { getDb } = require('../database');
 const { AppError } = require('../envelope');
@@ -95,21 +103,39 @@ function transport() {
 const expediteur = () => ({ name: getSetting('mail.from_name') || getSetting('app.name_fr') || 'GMAO', address: getSetting('mail.from') });
 const codeErreur = (e) => String((e && (e.code || e.responseCode)) || 'ECHEC').replace(/[^A-Za-z0-9_]/g, '').slice(0, 60) || 'ECHEC';
 
+/** Règle 7 : fichier d'une pièce jointe dans le dossier des pièces (nom généré seulement). */
+const NOM_PIECE = /^[a-f0-9]{32}\.(jpg|png|pdf)$/;
+function cheminPiece(nom) {
+  if (!NOM_PIECE.test(String(nom || ''))) return null;
+  return path.join(require('../config').PIECES_DIR, nom);
+}
+const lirePieces = (json) => { try { const v = JSON.parse(json || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+
 function purger(db) {
+  const vieux = db.prepare("SELECT pieces FROM courriels WHERE etat <> 'en_attente' AND created_at < datetime('now', ?) AND pieces IS NOT NULL")
+    .all(`-${JOURS_CONSERVATION} days`);
   db.prepare("DELETE FROM courriels WHERE etat <> 'en_attente' AND created_at < datetime('now', ?)").run(`-${JOURS_CONSERVATION} days`);
+  for (const r of vieux) {
+    for (const p of lirePieces(r.pieces)) {
+      const f = p.genere ? cheminPiece(p.fichier) : null;
+      if (f) { try { fs.unlinkSync(f); } catch (e) { /* déjà absent */ } }
+    }
+  }
 }
 
 /**
  * Met un courriel en file (mode SMTP) ou le retient (mode test), dans la transaction de l'appelant. Rend son identifiant.
- * c : { destinataire, userId, entiteId, langue, evenement, objet, objetId, numero, sujet, corps, auteurId }.
+ * c : { destinataire, userId, entiteId, langue, evenement, objet, objetId, numero, sujet, corps, auteurId[, pieces] }.
+ * pieces (règle 7) : [{ nom, type, octets, fichier, genere }].
  */
 function mettreEnFile(db, c) {
   purger(db);
   const m = mode();
-  const r = db.prepare(`INSERT INTO courriels (entite_id, user_id, destinataire, langue, evenement, objet, objet_id, numero, sujet, corps, mode, etat, prochain_essai, created_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'smtp' THEN datetime('now') END, ?)`)
+  const pieces = c.pieces && c.pieces.length ? JSON.stringify(c.pieces.map((p) => ({ nom: p.nom, type: p.type, octets: p.octets, fichier: p.fichier, genere: p.genere ? 1 : 0 }))) : null;
+  const r = db.prepare(`INSERT INTO courriels (entite_id, user_id, destinataire, langue, evenement, objet, objet_id, numero, sujet, corps, mode, etat, prochain_essai, created_by, pieces)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'smtp' THEN datetime('now') END, ?, ?)`)
     .run(c.entiteId || null, c.userId || null, c.destinataire, c.langue === 'nl' ? 'nl' : 'fr', c.evenement, c.objet || null, c.objetId || null, c.numero || null,
-      c.sujet, c.corps, m, m === 'smtp' ? 'en_attente' : 'test', m, c.auteurId || null);
+      c.sujet, c.corps, m, m === 'smtp' ? 'en_attente' : 'test', m, c.auteurId || null, pieces);
   // 0.22.0 (R5) : un courriel du suivi attend quelques minutes dans la file, pour qu'un suivant le remplace.
   if (m === 'smtp' && c.differeMin) {
     db.prepare("UPDATE courriels SET prochain_essai = datetime('now', ?) WHERE id = ?").run(`+${Number(c.differeMin)} minutes`, r.lastInsertRowid);
@@ -129,8 +155,20 @@ function planifier() {
   setImmediate(() => { planifie = false; traiter().catch((e) => console.error('[COURRIEL] File :', codeErreur(e))); });
 }
 
+/** Règle 7 : pièces jointes lues en mémoire ; une pièce dont le fichier a disparu ne part pas. */
+function piecesJointes(json) {
+  const out = [];
+  for (const p of lirePieces(json)) {
+    const f = cheminPiece(p.fichier);
+    if (!f) continue;
+    try { out.push({ filename: String(p.nom).slice(0, 120), content: fs.readFileSync(f), contentType: p.type }); } catch (e) { /* fichier supprimé */ }
+  }
+  return out;
+}
+
 async function envoyerUn(t, c) {
-  await t.sendMail({ from: expediteur(), to: { name: '', address: c.destinataire }, subject: c.sujet, text: c.corps });
+  const attachments = c.pieces ? piecesJointes(c.pieces) : [];
+  await t.sendMail({ from: expediteur(), to: { name: '', address: c.destinataire }, subject: c.sujet, text: c.corps, ...(attachments.length ? { attachments } : {}) });
 }
 
 /** Un lot de la file : rend le nombre de courriels traités. */
@@ -139,7 +177,7 @@ async function traiter() {
   enCours = true;
   try {
     const db = getDb();
-    const lot = db.prepare(`SELECT id, destinataire, sujet, corps, essais FROM courriels WHERE etat = 'en_attente' AND prochain_essai IS NOT NULL AND prochain_essai <= datetime('now')
+    const lot = db.prepare(`SELECT id, destinataire, sujet, corps, essais, pieces FROM courriels WHERE etat = 'en_attente' AND prochain_essai IS NOT NULL AND prochain_essai <= datetime('now')
       ORDER BY id LIMIT ?`).all(LOT);
     if (!lot.length) return 0;
     const t = transport();
@@ -233,9 +271,10 @@ function list(user, { limit = 50, offset = 0, etat, q } = {}) {
 
 function get(user, id) {
   admin(user);
-  const c = getDb().prepare(`SELECT ${COLUMNS}, corps FROM courriels WHERE id = ?`).get(id);
+  const c = getDb().prepare(`SELECT ${COLUMNS}, corps, pieces FROM courriels WHERE id = ?`).get(id);
   if (!c) throw new AppError(404, 'NOT_FOUND');
-  return c;
+  // Règle 7 : liste des pièces jointes (nom, type, taille), jamais le nom du fichier sur le disque.
+  return { ...c, pieces: lirePieces(c.pieces).map((p) => ({ nom: p.nom, type: p.type, octets: p.octets })) };
 }
 
-module.exports = { lire, regler, essai, list, get, mettreEnFile, traiter, demarrer, adresseApplication, mode, ESSAIS_MAX, DELAIS_MINUTES, JOURS_CONSERVATION };
+module.exports = { lire, regler, essai, list, get, mettreEnFile, traiter, demarrer, adresseApplication, mode, expediteur, ESSAIS_MAX, DELAIS_MINUTES, JOURS_CONSERVATION };

@@ -1,6 +1,14 @@
 # MCP-server
 
-Versie van de toepassing: **0.24.0** · Bijgewerkt op 03/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.26.0** · Bijgewerkt op 07/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.26.0
+
+Negen nieuwe tools (stap 21 B; 219 tools): `actions_groupees_demandes` (twee oproepen; 1 tot 50 aanvragen, `affecter`, `priorite`, `attente`, `cloturer`, aanvraag per aanvraag, `faites` en `refusees`), `create_demande_fille` (nieuwe aanvraag op naam van de aanvrager van de moederaanvraag, 409 `FILLE_IMPOSSIBLE`), `list_modeles_demande`, `get_modele_demande`, `create_modele_demande`, `update_modele_demande`, `deactivate_modele_demande` (twee oproepen), `get_raccourcis_demande` (modellen en gewone aanvragen van de persoon zelf), `planifier_tournee` (twee oproepen; niet-ingeplande taken van een gebouw aan één arbeider op één dag, via de gewone toewijzing; `resultats`, `reussies`, `conflits`; 409 `TOURNEE_VIDE`, `TACHE_HORS_TOURNEE`). `qualifier_demande` krijgt `impact` en `urgence` (samen, anders `MATRICE_INCOMPLETE`); `get_demande` geeft `mere_id`, `filles`, `fille_possible` en voor de dienst `impact`, `urgence`, `matrice`; `get_planning` geeft `batiment` bij elke niet-ingeplande taak. Buiten de MCP (E-17, dertig routes): de exports naar Excel en CSV van de tien andere lijsten; de tool van elke lijst geeft dezelfde regels.
+
+## 0.25.0
+
+Elf nieuwe tools (stap 21 A; 210 tools): `get_prestation_tache`, `set_prestation_tache` (referentie en kosten in cent van een taak die aan een aannemer is toevertrouwd), `envoyer_tache_prestataire` (twee oproepen; naam en telefoon van de aanvrager alleen met `demandeur` = 1), `delete_rapport_tache` (twee oproepen); `list_gardes`, `get_garde`, `create_garde`, `update_garde`, `delete_garde` (twee oproepen); `get_preferences_notification`, `set_preferences_notification` (vergrendelde meldingen kunnen niet uitgeschakeld worden). `affecter_tache` aanvaardt `prestataire_id`, alleen. Werkbonnen (PDF) en bestanden van verslagen blijven buiten de MCP (E-17, twintig routes).
 
 ## 0.24.0
 

@@ -206,7 +206,7 @@ test('migration 021 depuis une base de la 0.22.x : colonnes du compte rendu ajou
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /\[DB\] Migration 021_etape19 appliquée/);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migrations.at(-1), '022_etape20');
+  assert.equal(r.migrations.at(-1), '024_etape21b');
   assert.deepEqual(r.tache, { titre: 'Tâche de la 0.22', compte_rendu: null, compte_rendu_le: null, compte_rendu_par: null, compte_rendu_service: 0 });
   // Point 4 (OUV-09) : un domaine porte « signature non exigée », une nature la reprend de son domaine ; table des signatures.
   assert.deepEqual(r.signatures, [{ code: 'DOM', signature: 0 }, { code: 'NAT', signature: null }]);

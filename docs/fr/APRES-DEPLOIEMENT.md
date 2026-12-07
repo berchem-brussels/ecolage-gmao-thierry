@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.24.0** · Mis à jour le 03/12/2026 · Le français fait foi.
+Version de l'application : **0.26.0** · Mis à jour le 07/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -226,6 +226,14 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.26.0 (07/12/2026)
+
+Escalade, clôture automatique, actions groupées, fiche fille, impact et urgence, demandes fréquentes, exports et impression de toutes les listes, tournée par bâtiment (étape 21 B ; DV-215). **S'installe directement sur la 0.24.0, avec la 0.25.0** (DV-217) : les migrations `023_etape21a` (0.25.0) et `024_etape21b` (0.26.0) passent au même démarrage. Mise à jour par la section 3, **avec migrations et la dépendance de la 0.25.0 (`pdfkit`, installée par la construction de l'image), sans relance de `demo.js`** : les deux images se reconstruisent (`nginx.conf` de la 0.25.0). `sudo docker logs gmao-api --tail 30` montre `[DB] Migration 023_etape21a appliquée`, `[DB] Migration 024_etape21b appliquée`, puis `[APP] API 0.26.0 sur le port 3001`. `sudo bash recette.sh` : dix lignes `OK` (contrôle 5 : `024_etape21b`, 25 tables sur 25, 19 colonnes sur 19, 6 passages par l'affectation sur 6). Essai d'installation directe sur la 0.24.0 fait le 07/12/2026 en conteneurs : 10/10 avant et après. Réglages nouveaux livrés sans effet (clôture automatique à 0) ; permission `demandes:escalade` donnée au rôle responsable au démarrage. Contrôle à l'écran : `NOTES_LIVRAISON_v0.26.0.md` (cinq contrôles, 0.25.0 comprise). Courriel toujours en mode test : escalade et clôture sont retenues au journal des courriels. Retour arrière : section 4, avec la sauvegarde du jour (essayé sans restaurer : la 0.24.0 démarre, seul le contrôle 5 de son `recette.sh` échoue ; elle ignore les tâches confiées, les gardes, les fiches filles, l'impact et l'urgence).
+
+### 0.25.0 (04/12/2026)
+
+Tâche confiée à un prestataire et envoi par courriel, bons de travail PDF, garde, « Mes notifications » et résumé quotidien, indication de dictée ; défaut D1 de la recette de la 0.24.0 corrigé (étape 21 A ; DV-219, DV-220). Livrée en archive seulement : **installée sur NIXUS avec la 0.26.0, directement sur la 0.24.0** (DV-217) ; la migration `023_etape21a` passera au même démarrage que celle de la 0.26.0. Mise à jour par la section 3, **avec migration et une dépendance nouvelle (`pdfkit`, installée par la construction de l'image), sans relance de `demo.js`** : les deux images se reconstruisent (`nginx.conf` change : dépôt d'un rapport de prestataire à 11 Mo). `sudo docker logs gmao-api --tail 30` montre `[DB] Migration 023_etape21a appliquée`, puis `[APP] API 0.25.0 sur le port 3001`. `sudo bash recette.sh` : dix lignes `OK` (contrôle 5 : `023_etape21a`, 23 tables sur 23, 16 colonnes sur 16, 6 passages par l'affectation). Essai d'installation directe sur la 0.24.0 fait le 04/12/2026 en conteneurs : 10/10 avant et après. Contrôle à l'écran : `NOTES_LIVRAISON_v0.25.0.md`. Courriel toujours en mode test : l'envoi au prestataire, l'alerte de garde et le résumé sont retenus au journal des courriels.
 
 ### 0.24.0 (03/12/2026)
 

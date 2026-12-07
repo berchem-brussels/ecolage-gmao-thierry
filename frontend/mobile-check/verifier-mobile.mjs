@@ -55,6 +55,9 @@
  *   service technique : documents de référence, fenêtre d'un document ouverte, « Mon téléphone » (rien n'est envoyé).
  * 0.23.0 (étape 19, point 5) : ouvrier, fenêtres « Mettre en attente » et « Faire signer » ouvertes (rien n'est envoyé) ;
  *   la tâche choisie préfère une tâche ouverte dont la catégorie exige la signature.
+ * 0.25.0 (étape 21 A, point 3) : « Mes notifications » (service technique et ouvrier) ; demande « Confiée à une entreprise
+ *   extérieure » : bloc « Prestation » et fenêtre « Envoyer au prestataire » (jamais envoyée) ; les gardes se mesurent avec
+ *   le planning ; une demande dont une tâche est confiée à un prestataire n'est jamais prise pour « Terminer ».
  * 0.24.0 (étape 20, point 3) : ouvrier, « Ma journée » rouverte en mode avion (journée gardée sur l'appareil, bandeau
  *   « Pas de réseau ») et bandeau « À envoyer » avec son détail ouvert, sur une action fictive marquée « refusée » posée dans
  *   la base du navigateur (une action refusée n'est jamais envoyée : rien n'est écrit au serveur) ; le réseau est rendu et
@@ -63,6 +66,9 @@
  *   navigateur, ces deux écrans sont signalés en défaut (l'application ne s'ouvre pas sans réseau).
  * 0.17.0 (point 7) : volet de la cloche ouvert (service technique et chef de service), onglet Courriel de Paramètres et
  *   fiche d'un modèle de courriel avec son aperçu (administrateur) : 45 écrans avec les trois comptes.
+ * 0.26.0 (étape 21 B, point 3) : onglet « Demandes fréquentes » ; deux demandes cochées, barre des actions groupées et
+ *   fenêtre « Affecter » ouverte ; fenêtre « Créer une fiche fille » ; fenêtre de la tournée du premier bâtiment (rien
+ *   n'est envoyé).
  */
 
 import { chromium, webkit, devices } from '@playwright/test';
@@ -85,7 +91,9 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   '/equipes?onglet=prestataires', '/equipes?onglet=prestataires#prestataire',
   // 0.21.0 (étape 17) : absences d'un ouvrier (formulaire ouvert), planning, « Déplacer » et « Planifier » (fenêtre ouverte,
   // rien n'est envoyé).
-  '/equipes?onglet=ouvriers#absence', '/planning', '/planning#deplacer-planning', '/planning#planifier'];
+  '/equipes?onglet=ouvriers#absence', '/planning', '/planning#deplacer-planning', '/planning#planifier',
+  // 0.26.0 (étape 21 B) : demandes fréquentes, actions groupées (fenêtre « Affecter » ouverte), tournée (fenêtre ouverte).
+  '/referentiel?onglet=frequentes', '/demandes-entite#groupe', '/planning#tournee'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
   ['iPhone SE (320 px)', devices['iPhone SE'], 'chromium'],
@@ -123,12 +131,16 @@ const COMPTES = [
     // 0.20.0 (point 5) : tâches, affectation (calendrier ouvert), filtre Équipe ; rien n'est envoyé.
     ...(f.taches ? [`/demandes-entite?demande=${f.taches}#taches`, `/demandes-entite?demande=${f.taches}#affecter`,
       // 0.21.0 (point 1) : « Terminer » sur une tâche à faire ouvre la fenêtre des heures ; rien n'est envoyé.
-      `/demandes-entite?demande=${f.taches}#terminer`] : []),
+      `/demandes-entite?demande=${f.taches}#terminer`,
+      // 0.26.0 (point 1) : fenêtre « Créer une fiche fille » ; rien n'est envoyé.
+      `/demandes-entite?demande=${f.taches}#fille`] : []),
     ...(f.equipe ? [`/demandes-entite?equipe_id=${f.equipe}#filtre-equipe`] : []),
     // 0.19.0 (point 4) : fiche d'une catégorie (corps de métier par défaut).
     '/referentiel#categorie',
     // 0.22.0 (point 8) : documents de référence (fenêtre d'un document ouverte) et « Mon téléphone ».
-    '/help?onglet=documents', '/help?onglet=documents#document', '/#telephone'] },
+    '/help?onglet=documents', '/help?onglet=documents#document', '/#telephone',
+    // 0.25.0 (étape 21 A) : « Mes notifications » ; prestation d'une tâche confiée et fenêtre d'envoi (rien n'est envoyé).
+    '/#notifications', ...(f.externe ? [`/demandes-entite?demande=${f.externe}#prestation`, `/demandes-entite?demande=${f.externe}#envoi`] : [])] },
   { nom: 'chef de service', user: process.env.MOBILE_VALIDEUR_USER, password: process.env.MOBILE_VALIDEUR_PASSWORD || PASSWORD,
     routes: (f) => ['/', '/#cloche', '/#recherche', '/a-valider', '/demandes', ...(f.aValider ? [`/a-valider?demande=${f.aValider}`, `/a-valider?demande=${f.aValider}#refuser`] : [])] },
   // 0.22.0 (point 8) : ouvrier (Ma journée, fiche d'intervention, photos, heures, téléphone, documents).
@@ -139,7 +151,9 @@ const COMPTES = [
         // 0.23.0 (étape 19) : fenêtres « Mettre en attente » et « Faire signer » ouvertes (rien n'est envoyé).
         `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#attente`, `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#signature`] : []),
       // 0.24.0 (étape 20) : mode avion, puis actions à envoyer (action fictive « refusée », jamais envoyée).
-      '/ma-journee#hors-ligne', '/ma-journee#a-envoyer'] },
+      '/ma-journee#hors-ligne', '/ma-journee#a-envoyer',
+      // 0.25.0 (étape 21 A) : « Mes notifications ».
+      '/#notifications'] },
   { nom: 'administrateur', user: process.env.MOBILE_ADMIN_USER, password: process.env.MOBILE_ADMIN_PASSWORD || PASSWORD,
     // 0.17.0 (point 2) : onglet Courriel de Paramètres (réglages, essai, journal des courriels retenus).
     routes: () => ['/services', '/services#ouvrir', '/users#ouvrir', '/parametres?onglet=courriel', '/parametres?onglet=courriel#modele'] },
@@ -250,6 +264,31 @@ async function agir(page, action) {
       const e = await cliquer(action, '« Déplacer »');
       if (e) return e;
       try { await page.locator('.planning-deplacer .ant-modal-content').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre « Déplacer » non ouverte'; }
+      return null;
+    }
+    // 0.26.0 (étape 21 B) : deux demandes cochées puis « Affecter » ; fiche fille ; tournée. Rien n'est envoyé.
+    case 'groupe': {
+      // Case visible d'une demande (cadre de la case), jamais l'input caché : sur grand écran, la ligne de mesure
+      // d'Ant Design porte une copie cachée de la case de l'en-tête, et la cellule couvre l'input (0.26.0).
+      const cases = page.locator('.gest-liste .ant-checkbox, .ant-table-row .ant-checkbox, .ant-list-item .ant-checkbox');
+      if ((await cases.count()) < 2) return 'moins de deux demandes à cocher';
+      for (const i of [0, 1]) { const e = await cliquer(cases.nth(i), 'case d’une demande'); if (e) return e; }
+      try { await page.locator('.actions-groupees').first().waitFor({ timeout: 5000 }); } catch { return 'barre des actions groupées absente'; }
+      const e = await cliquer(page.locator('.actions-groupees button').first(), '« Affecter »');
+      if (e) return e;
+      try { await page.locator('.ant-modal-content').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre « Affecter » non ouverte'; }
+      return null;
+    }
+    case 'fille': {
+      const e = await cliquer(page.locator('.ant-drawer-open .fiche-fille'), '« Créer une fiche fille »');
+      if (e) return e;
+      try { await page.locator('.fille-form').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre de la fiche fille non ouverte'; }
+      return null;
+    }
+    case 'tournee': {
+      const e = await cliquer(page.locator('.planning-batiment .ant-btn'), '« Proposer une tournée »');
+      if (e) return e;
+      try { await page.locator('.tournee-batiment .ant-modal-content').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre de la tournée non ouverte'; }
       return null;
     }
     case 'planifier': {
@@ -405,6 +444,27 @@ async function agir(page, action) {
       const t = await cliquer(page.locator('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item').filter({ hasText: /Mon téléphone|Mijn telefoon/ }), '« Mon téléphone »');
       if (t) return t;
       try { await page.locator('.ant-modal-content').filter({ hasText: /Mon téléphone|Mijn telefoon/ }).first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre « Mon téléphone » non ouverte'; }
+      return null;
+    }
+    // 0.25.0 (étape 21 A, point 2) : fenêtre « Mes notifications » (menu du compte) ; rien n'est envoyé.
+    case 'notifications': {
+      const e = await cliquer(page.locator('header button.app-compte'), 'menu du compte');
+      if (e) return e;
+      const t = await cliquer(page.locator('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item').filter({ hasText: /Mes notifications|Mijn meldingen/ }), '« Mes notifications »');
+      if (t) return t;
+      try { await page.locator('.ant-modal-content .notifpref-table').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre « Mes notifications » non ouverte'; }
+      return null;
+    }
+    // 0.25.0 (étape 21 A, point 1) : bloc « Prestation » amené à l'écran ; fenêtre « Envoyer au prestataire » ouverte, jamais envoyée.
+    case 'prestation': {
+      const b = page.locator('.ant-drawer-open .tache-prestation');
+      try { await b.first().waitFor({ timeout: 5000 }); } catch { return 'bloc « Prestation » introuvable'; }
+      await b.first().scrollIntoViewIfNeeded(); await page.waitForTimeout(400); return null;
+    }
+    case 'envoi': {
+      const e = await cliquer(page.locator('.ant-drawer-open .tache-prestation .presta-envoyer'), '« Envoyer au prestataire »');
+      if (e) return e;
+      try { await page.locator('.ant-modal-content').filter({ hasText: /Envoyer la tâche au prestataire|De taak naar de aannemer sturen/ }).first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre d’envoi non ouverte'; }
       return null;
     }
     // Fenêtre du premier document de référence (« Modifier ») ; rien n'est envoyé.
@@ -599,14 +659,18 @@ for (const compte of COMPTES.filter((c) => c.user && ECRANS)) {
           // 0.21.3 (DV-181) : jamais une demande « À qualifier », dont les tâches ne démarrent ni ne se terminent.
           taches: await (async () => {
             const r0 = await fetch('/api/demandes?perimetre=entite&limit=50');
-            const liste = r0.ok ? ((await r0.json()).data || []).filter((d) => d.etat !== 'a_qualifier').map((d) => d.id) : [];
+            // 0.25.0 : jamais une demande dont une tâche est confiée à un prestataire (« Terminer » la terminerait sans fenêtre).
+            const liste = r0.ok ? ((await r0.json()).data || []).filter((d) => d.etat !== 'a_qualifier' && d.etat !== 'externe').map((d) => d.id) : [];
             for (const id of liste) {
               const r = await fetch(`/api/demandes/${id}/taches`);
-              if (r.ok && ((await r.json()).data || []).some((t) => t.etat === 'a_faire' || t.etat === 'en_cours')) return id;
+              const ts = r.ok ? ((await r.json()).data || []) : [];
+              if (ts.some((t) => t.etat === 'a_faire' || t.etat === 'en_cours') && !ts.some((t) => t.prestataire_id)) return id;
             }
             return null;
           })(),
           equipe: (await ids('/api/equipes?limit=1'))[0] ?? null,
+          // 0.25.0 (étape 21 A) : une demande « Confiée à une entreprise extérieure ».
+          externe: (await ids('/api/demandes?perimetre=entite&etats=externe&limit=1'))[0] ?? null,
           // 0.22.0 (point 8) : tâche de l'ouvrier, du jour d'abord, avec le plus de choses à montrer (accès, photos, demandeur).
           tache: await (async () => {
             for (const vue of ['jour', 'en_retard', 'a_venir']) {

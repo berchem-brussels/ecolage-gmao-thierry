@@ -13,6 +13,7 @@
  * 0.18.0, point 2 (IMP-03) : export Excel ou CSV de la liste (mes demandes ou entité) et des demandes à valider, avec les
  * filtres de la liste ; fichier binaire, hors MCP (E-17 étendu ; les mêmes données par list_demandes et
  * list_demandes_a_valider).
+ * 0.26.0, point 0 (GES-07) : actions groupées sur une sélection (services/actions-groupees.js).
  */
 const express = require('express');
 const { authMiddleware } = require('../auth');
@@ -60,6 +61,21 @@ router.get('/a-valider/export', validateQuery(S.demandeAValiderExport), handle(a
   const { format, ...filtres } = req.query;
   exports_.envoyer(res, await exports_.produire(req.user, { liste: 'demandes_a_valider', format, lang: req.user.lang,
     lire: (limit) => demandes.aValider(req.user, { ...filtres, limit, offset: 0 }) }));
+}));
+
+// 0.26.0 (étape 21 B, point 1 ; DEM-14) : raccourcis du formulaire (modèles de l'entité, demandes habituelles de la personne).
+router.get('/raccourcis', handle((req, res) => {
+  ok(res, demandes.raccourcis(req.user), { resource: 'demandes' });
+}));
+
+// Avant « /:id » : actions groupées du service technique sur une sélection (0.26.0, étape 21 B, point 0 ; GES-07).
+router.post('/actions-groupees', validate(S.demandeActionsGroupees), handle((req, res) => {
+  ok(res, require('../services/actions-groupees').executer(req.user, req.body), { resource: 'demandes' });
+}));
+
+// 0.26.0 (étape 21 B, point 1 ; GES-10) : fiche fille créée depuis une demande.
+router.post('/:id/fille', validateParams(idParam), validate(S.demandeFille), handle((req, res) => {
+  ok(res, demandes.creerFille(req.user, Number(req.params.id), req.body), { resource: 'demandes' }, null, 201);
 }));
 
 router.get('/tableau-bord', handle((req, res) => {

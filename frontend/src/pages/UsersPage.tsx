@@ -15,6 +15,7 @@ import { useI18n } from '../contexts/I18nContext';
 import { useRoles } from '../useRoles';
 import ErreurObligatoire from '../components/ErreurObligatoire';
 import { courriel, obligatoire, seulementEspaces, texteObligatoire } from '../validation';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 
 interface RoleRow { id: number; entite_id: number; role: string; entite_code: string }
 interface U {
@@ -36,6 +37,7 @@ export default function UsersPage() {
   const mobile = Grid.useBreakpoint().md === false;
   const catalogue = useRoles();
   const [rows, setRows] = useState<U[]>([]);
+  const { enImpression, imprimer } = useImpression();
   const [entites, setEntites] = useState<Entite[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -163,11 +165,16 @@ export default function UsersPage() {
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0 }}>{t('users.title')}</Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setGeneratedPassword(null); setOpen(true); }}>{t('common.create')}</Button>
+        <Space wrap>
+          {/* 0.26.0 (point 2 ; IMP-03, M-16) : export avec la recherche affichée, version imprimable. */}
+          <OutilsListe chemin="/users/export" filtres={{ q: q || undefined, is_active: simple ? 1 : undefined }} onImprimer={imprimer} />
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => { setGeneratedPassword(null); setOpen(true); }}>{t('common.create')}</Button>
+        </Space>
       </div>
+      <EnteteImpression titre={t('users.title')} />
       <Card>
         <Input.Search allowClear aria-label={t('common.search')} placeholder={t('common.search')} onSearch={setQ} style={{ width: 260, marginBottom: 16 }} />
-        <Table<U> rowKey="id" size="middle" loading={loading} dataSource={rows} pagination={{ pageSize: 20, showSizeChanger: false }} scroll={mobile ? undefined : { x: 760 }} locale={{ emptyText: t('common.nodata') }}
+        <Table<U> rowKey="id" size="middle" loading={loading} dataSource={rows} pagination={enImpression ? false : { pageSize: 20, showSizeChanger: false }} scroll={mobile ? undefined : { x: 760 }} locale={{ emptyText: t('common.nodata') }}
           columns={mobile ? [
             { title: t('users.field.person'), key: 'stack', render: (_, u) => (
               <Space direction="vertical" size={6} style={{ width: '100%' }}>

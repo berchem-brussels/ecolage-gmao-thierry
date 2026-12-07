@@ -14,7 +14,7 @@ import api, { ApiError, qs } from '../api';
 import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 import PageHeader from '../components/PageHeader';
-import BoutonExport from '../components/BoutonExport';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 import ReportTicketModal from '../components/ReportTicketModal';
 import TicketDrawer, { dateTicket } from '../components/TicketDrawer';
 
@@ -27,6 +27,7 @@ export default function TicketsPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [rows, setRows] = useState<Ligne[]>([]);
+  const { enImpression, imprimer } = useImpression();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState(false);
@@ -55,9 +56,9 @@ export default function TicketsPage() {
 
   return (
     <div>
-      {/* 0.18.0 (point 2, IMP-03) : export des tickets avec les filtres affichés. */}
+      {/* 0.18.0 (point 2, IMP-03) : export des tickets avec les filtres affichés ; 0.26.0 (point 2, M-16) : version imprimable. */}
       <PageHeader title={t('tickets.title')} actions={<>
-        <BoutonExport chemin="/tickets/export" filtres={{ q: q || undefined, type: type || undefined, open_only: openOnly ? 'true' : undefined }} />
+        <OutilsListe chemin="/tickets/export" filtres={{ q: q || undefined, type: type || undefined, open_only: openOnly ? 'true' : undefined }} onImprimer={imprimer} />
         <Button type="primary" onClick={() => setReport(true)}>{t('tickets.report')}</Button>
       </>} />
       <Typography.Paragraph type="secondary">{t('tickets.intro')}</Typography.Paragraph>
@@ -75,7 +76,9 @@ export default function TicketsPage() {
             options={[{ value: '', label: t('tickets.all') }, ...(['incident', 'bug', 'question', 'wish'] as const).map((x) => ({ value: x, label: t(`tickets.type.${x}`) }))]} />
           <Space><Switch checked={openOnly} onChange={setOpenOnly} aria-label={t('tickets.open_only')} />{t('tickets.open_only')}</Space>
         </Space>
+        <EnteteImpression titre={t('tickets.title')} />
         <Table<Ligne> rowKey="id" size="middle" loading={loading} dataSource={rows} scroll={{ x: 'max-content' }} locale={{ emptyText: t('common.nodata') }}
+          pagination={enImpression ? false : undefined}
           onRow={(r) => ({ onClick: () => openTicket(r.id), style: { cursor: 'pointer' } })}
           columns={[
             { title: t('tickets.reference'), dataIndex: 'reference', key: 'reference', render: (v: string, r) => <a href={`?id=${r.id}`} onClick={(e) => { e.preventDefault(); openTicket(r.id); }}>{v}</a> },

@@ -3,7 +3,8 @@
  * 014_validation, table des services et passages du valideur ; 0.17.0 : migration 015_notifications et ses quatre tables ; 0.18.0 : aucune migration, exports refusés sans session ; 0.19.0 : migration 016_equipes_prestataires, ses sept tables,
  * corps de métier livrés, équipes et prestataires refusés sans session ; 0.20.0 : migration 017_taches, ses deux tables, passages
  * « Planifiée » par l'affectation, tâches refusées sans session ; 0.23.0 : migration 021_etape19 ; 0.24.0 : migration
- * 022_etape20 (table des actions reçues des appareils), manifeste et icône servis sans session ; 0.22.0 : migrations 019_interventions et 020_documents,
+ * 022_etape20 (table des actions reçues des appareils), manifeste et icône servis sans session ; 0.25.0 : migration
+ * 023_etape21a (prestations des tâches, rapports, envois, pièces jointes des courriels) ; 0.26.0 : migration 024_etape21b (escalades) ; 0.22.0 : migrations 019_interventions et 020_documents,
  * leurs tables et colonnes, interventions et documents refusés sans session), lancés par recette.sh dans le
  * conteneur de l'API : `docker exec -i <app>-api node src/recette-api.js <version> <adresse>`.
  *
@@ -78,6 +79,11 @@ async function main() {
   // 0.23.0 : migration 021_etape19 (compte rendu et attente des tâches, origine d'une demande signalée sur place, signature
   // exigée des catégories, table des signatures).
   // 0.24.0 : migration 022_etape20 (table actions_appareil : actions envoyées depuis un téléphone, jouées une seule fois).
+  // 0.25.0 : migration 023_etape21a (prestataire, référence et coûts d'une tâche, rapports des prestataires, envois au
+  // prestataire, pièces jointes d'un courriel, préférences de notification, résumé quotidien, gardes) ; passages « Confiée à
+  // une entreprise extérieure » par l'affectation (4 de plus).
+  // 0.26.0 : migration 024_etape21b (escalades des demandes urgentes non prises en charge ; fiche fille, impact et urgence,
+  // modèles de demandes fréquentes).
   const db = await lireBase();
   const migr = db.exec("SELECT name FROM schema_migrations ORDER BY id DESC LIMIT 1")[0]?.values?.[0]?.[0];
   const colonnes = (table) => (db.exec(`PRAGMA table_info(${table})`)[0]?.values || []).map((x) => x[1]);
@@ -85,13 +91,16 @@ async function main() {
     + ['date_prevue_connue', 'date_prevue_avant', 'date_prevue_modifiee_le'].filter((x) => colonnes('demandes').includes(x)).length
     + (colonnes('lieux').includes('acces') ? 1 : 0) + (colonnes('users').includes('telephone') ? 1 : 0)
     + ['compte_rendu', 'attente_motif_id'].filter((x) => colonnes('demande_taches').includes(x)).length
-    + (colonnes('demandes').includes('origine_tache_id') ? 1 : 0) + (colonnes('categories').includes('signature') ? 1 : 0);
-  const tables = db.exec("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('equipes', 'equipe_membres', 'equipe_horaires', 'ouvrier_profils', 'ouvrier_competences', 'prestataires', 'prestataire_corps', 'demande_taches', 'tache_ouvriers', 'indisponibilites', 'tache_pauses', 'tache_photos', 'documents', 'document_fichiers', 'tache_signatures', 'actions_appareil')")[0]?.values?.[0]?.[0];
+    + (colonnes('demandes').includes('origine_tache_id') ? 1 : 0) + (colonnes('categories').includes('signature') ? 1 : 0)
+    + ['prestataire_id', 'prestation_reference', 'cout_prevu_cents', 'cout_reel_cents'].filter((x) => colonnes('demande_taches').includes(x)).length
+    + (colonnes('courriels').includes('pieces') ? 1 : 0)
+    + ['mere_id', 'impact', 'urgence'].filter((x) => colonnes('demandes').includes(x)).length;
+  const tables = db.exec("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('equipes', 'equipe_membres', 'equipe_horaires', 'ouvrier_profils', 'ouvrier_competences', 'prestataires', 'prestataire_corps', 'demande_taches', 'tache_ouvriers', 'indisponibilites', 'tache_pauses', 'tache_photos', 'documents', 'document_fichiers', 'tache_signatures', 'actions_appareil', 'tache_rapports', 'tache_envois', 'notification_preferences', 'notification_reglages', 'resume_elements', 'gardes', 'garde_alertes', 'demande_escalades', 'modeles_demande')")[0]?.values?.[0]?.[0];
   const affecter = db.exec("SELECT COUNT(*) FROM demande_transitions WHERE via = 'affecter'")[0]?.values?.[0]?.[0] || 0;
   const sansCorps = db.exec("SELECT COUNT(*) FROM entites e WHERE e.is_active = 1 AND NOT EXISTS (SELECT 1 FROM listes_valeurs v WHERE v.entite_id = e.id AND v.liste = 'corps_metier')")[0]?.values?.[0]?.[0];
   const passages = db.exec("SELECT COUNT(*) FROM demande_transitions WHERE acteur = 'valideur'")[0]?.values?.[0]?.[0] || 0;
-  note(migr === '022_etape20' && tables === 16 && nouvelles === 11 && affecter === 2 && sansCorps === 0 && passages === 2, 5, 'migrations 019_interventions à 022_etape20 appliquées, tables des actions reçues des téléphones, des signatures, des pauses, des photos des tâches, des documents, des indisponibilités, des tâches, des équipes et des prestataires présentes, colonnes compte rendu, attente, origine sur place, signature exigée, accès et clé, téléphone, heures réelles et date annoncée, passages « Planifiée » par l’affectation, corps de métier livrés, passages du valideur gardés',
-    `${migr}, ${tables ?? 0} table(s) sur 16, ${nouvelles} colonne(s) nouvelle(s) sur 11, ${affecter} passage(s) par l’affectation sur 2, ${sansCorps ?? '?'} entité(s) sans corps de métier, ${passages} passage(s) du valideur sur 2`);
+  note(migr === '024_etape21b' && tables === 25 && nouvelles === 19 && affecter === 6 && sansCorps === 0 && passages === 2, 5, 'migrations 019_interventions à 024_etape21b appliquées, tables des modèles de demandes, des escalades, des gardes, des préférences de notification et du résumé quotidien, des rapports et des envois aux prestataires, des actions reçues des téléphones, des signatures, des pauses, des photos des tâches, des documents, des indisponibilités, des tâches, des équipes et des prestataires présentes, colonnes compte rendu, attente, origine sur place, signature exigée, accès et clé, téléphone, heures réelles et date annoncée, passages « Planifiée » et « Confiée à une entreprise extérieure » par l’affectation, prestataire, référence et coûts des tâches, pièces jointes des courriels, fiche mère, impact et urgence des demandes, corps de métier livrés, passages du valideur gardés',
+    `${migr}, ${tables ?? 0} table(s) sur 25, ${nouvelles} colonne(s) nouvelle(s) sur 19, ${affecter} passage(s) par l’affectation sur 6, ${sansCorps ?? '?'} entité(s) sans corps de métier, ${passages} passage(s) du valideur sur 2`);
 
   // 6. Refus sans session ; 0.18.0 : les trois exports Excel et CSV aussi ; 0.19.0 : équipes, ouvriers, prestataires ;
   // 0.20.0 : tâches (liste d'une demande, fiche, ouvriers proposés). 0.21.0 : planning et indisponibilités.

@@ -11,6 +11,7 @@ const { validate, validateQuery, validateParams, idParam } = require('../validat
 const { ok, handle } = require('../envelope');
 const { PHOTO_MAX_OCTETS } = require('../config');
 const S = require('../schemas');
+const exports_ = require('../services/exports');
 const lieux = require('../services/lieux');
 
 const router = express.Router();
@@ -21,6 +22,13 @@ const recevoirPhoto = fichiers.recevoir({ maxOctets: PHOTO_MAX_OCTETS, types: fi
 router.get('/', validateQuery(S.lieuList), handle((req, res) => {
   const { rows, pagination } = lieux.list(req.user, req.query);
   ok(res, rows, { resource: 'lieux' }, pagination);
+}));
+
+// 0.26.0 (étape 21 B, point 2 ; IMP-03) : export Excel ou CSV de la liste, mêmes droits et mêmes filtres (services/exports.js).
+router.get('/export', validateQuery(S.lieuExport), handle(async (req, res) => {
+  const { format, ...filtres } = req.query;
+  exports_.envoyer(res, await exports_.produire(req.user, { liste: 'lieux', format, lang: req.user.lang,
+    lire: (limit) => lieux.list(req.user, { ...filtres, limit, offset: 0 }) }));
 }));
 
 router.get('/arbre', validateQuery(S.lieuArbre), handle((req, res) => {

@@ -13,13 +13,14 @@ import * as H from '../horsLigne';
 import * as F from '../fileEnvoi';
 import * as photo from '../photo';
 import { ApiError } from '../api';
-import { AuthProvider, type User } from '../contexts/AuthContext';
+import { AuthProvider, RELECTURE_HORS_LIGNE_MS, useAuth, type User } from '../contexts/AuthContext';
 import { I18nProvider } from '../contexts/I18nContext';
 import { FALLBACK_SETTINGS, SettingsProvider } from '../contexts/SettingsContext';
 import { resetRolesCache, type Role } from '../useRoles';
 import { redirection } from '../connexion';
 import MaJourneePage from '../pages/MaJourneePage';
 import AppLayout from '../components/AppLayout';
+import SynchroFile from '../components/SynchroFile';
 import { PhotosTache } from '../components/demandes/PhotosTache';
 import type { Intervention, TacheJournee } from '../demandes';
 
@@ -395,5 +396,59 @@ describe('déconnexion avec des actions pas encore envoyées', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter quand même' }));
     await waitFor(() => expect(vers).toHaveBeenCalledWith('/login?deconnecte=1'));
     expect(await F.actions(1)).toEqual([]);
+  });
+});
+
+describe('session rouverte sans réseau : relecture quand le premier retour du réseau échoue (D1 de la recette de la 0.24.0)', () => {
+  function Etat() { const { user, horsLigne } = useAuth(); return <p>{user ? (horsLigne ? 'hors connexion' : 'en ligne') : 'déconnecté'}</p>; }
+  const rendre = () => render(
+    <SettingsProvider value={{ settings: FALLBACK_SETTINGS, reload: async () => {} }}>
+      <I18nProvider defaultLang="fr"><AuthProvider><SynchroFile /><Etat /></AuthProvider></I18nProvider>
+    </SettingsProvider>,
+  );
+  /** Session gardée, une action faite sans réseau, puis « online » alors que le serveur ne répond pas encore. */
+  async function preparer() {
+    await H.garderSession(personne(1), CATALOGUE);
+    hors = true;
+    enLigne(false);
+    expect((await F.executer(1, brouillon('demarrer', '/taches/5/etat', { etat: 'en_cours' }))).statut).toBe('en_file');
+    const [a] = await F.actions(1);
+    rendre();
+    expect(await screen.findByText('hors connexion')).toBeInTheDocument();
+    enLigne(true);
+    await act(async () => { window.dispatchEvent(new Event('online')); await new Promise((r) => setTimeout(r, 30)); });
+    expect(screen.getByText('hors connexion')).toBeInTheDocument();
+    expect(ecritures()).toEqual([]);
+    hors = false;
+    return a;
+  }
+
+  it('retour sur l’application : la session se relit, l’action part avec son identifiant et l’heure du geste', async () => {
+    const a = await preparer();
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(await screen.findByText('en ligne')).toBeInTheDocument();
+    await waitFor(() => expect(ecritures().map((x) => x.url)).toEqual(['/api/taches/5/etat']));
+    expect(ecritures()[0].id).toBe(a.id);
+    expect(ecritures()[0].faitLe).toBe(a.fait_le);
+    await waitFor(async () => expect(await F.actions(1)).toEqual([]));
+  });
+
+  it('application laissée ouverte : la session se relit toutes les 30 secondes, sans autre événement', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await preparer();
+    expect(RELECTURE_HORS_LIGNE_MS).toBe(30000);
+    await act(async () => { vi.advanceTimersByTime(RELECTURE_HORS_LIGNE_MS); });
+    expect(await screen.findByText('en ligne')).toBeInTheDocument();
+    await waitFor(() => expect(ecritures().map((x) => x.url)).toEqual(['/api/taches/5/etat']));
+  });
+
+  it('serveur toujours injoignable : la session reste hors connexion et rien ne part', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await preparer();
+    hors = true;
+    await act(async () => { window.dispatchEvent(new Event('focus')); vi.advanceTimersByTime(RELECTURE_HORS_LIGNE_MS); await new Promise((r) => setTimeout(r, 30)); });
+    expect(screen.getByText('hors connexion')).toBeInTheDocument();
+    expect(ecritures()).toEqual([]);
+    expect(await F.actions(1)).toHaveLength(1);
   });
 });

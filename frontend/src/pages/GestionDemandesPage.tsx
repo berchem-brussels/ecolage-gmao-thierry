@@ -17,11 +17,14 @@
  * Choix exclusifs en boutons ; listes déroulantes réservées aux choix multiples et à la recherche dans un catalogue
  * (standard, section 12.4). Sur téléphone, une carte par demande ; les filtres s'y replient sous « Filtres et vues ».
  * Colonnes : numéro, priorité, état et échéance d'abord, pour qu'ils restent visibles sans défiler.
+ * - 0.26.0 (étape 21 B, point 0 ; GES-07) : pour qui traite les demandes, une case par demande (liste et cartes) et la
+ *   barre des actions groupées (ActionsGroupees.tsx) ; la sélection vaut pour la page affichée et se vide quand la liste
+ *   change ; les demandes faites se décochent, les refusées restent cochées.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, Collapse, Drawer, Grid, Input, List, Modal, Popconfirm, Radio, Segmented, Select, Space, Table, Tag, TreeSelect, Typography, message } from 'antd';
+import { Button, Card, Checkbox, Collapse, Drawer, Grid, Input, List, Modal, Popconfirm, Radio, Segmented, Select, Space, Table, Tag, TreeSelect, Typography, message } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
-import { ClearOutlined, DeleteOutlined, EditOutlined, PhoneOutlined, SaveOutlined, ScissorOutlined, WarningOutlined } from '@ant-design/icons';
+import { ClearOutlined, DeleteOutlined, EditOutlined, PhoneOutlined, SaveOutlined, ScissorOutlined, WarningOutlined, BranchesOutlined } from '@ant-design/icons';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { ApiError, qs } from '../api';
 import TableauBord from '../components/demandes/TableauBord';
@@ -29,6 +32,7 @@ import QualificationForm from '../components/demandes/QualificationForm';
 import { ActionsDemande, ChangerEtatForm } from '../components/demandes/ChangerEtat';
 import FusionForm from '../components/demandes/FusionForm';
 import DecoupageForm from '../components/demandes/DecoupageForm';
+import FilleForm from '../components/demandes/FilleForm';
 import VueColonnes from '../components/demandes/VueColonnes';
 import HistoriqueDemande from '../components/demandes/HistoriqueDemande';
 import FilMessages from '../components/demandes/FilMessages';
@@ -45,7 +49,8 @@ import {
   cheminTexte, cleAction, dateDepot, dejaQualifiee, extrait, filtresDepuisUrl, instant, qualifiable,
 } from '../demandes';
 import { DangerTag, EtatTag, FicheDemande, NonLusTag } from './DemandesPage';
-import BoutonExport from '../components/BoutonExport';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
+import ActionsGroupees from '../components/demandes/ActionsGroupees';
 
 const TAILLE = 20;
 const COULEUR_PRIO: Record<string, string> = { P1: 'red', P2: 'volcano', P3: 'blue', P4: 'default' };
@@ -72,9 +77,13 @@ export function EcheanceCell({ d }: { d: Demande }) {
 
 export default function GestionDemandesPage() {
   const { t, lang } = useI18n();
+  const { imprimer } = useImpression();
   const { user, roles } = useAuth();
   const catalogue = useRoles();
   const peutQualifier = hasPermission(catalogue, roles, 'demandes:qualifier');
+  const peutTraiter = hasPermission(catalogue, roles, 'demandes:traiter');
+  /** 0.26.0 (GES-07) : demandes cochées de la page affichée. */
+  const [selection, setSelection] = useState<number[]>([]);
   const mobile = Grid.useBreakpoint().md === false;
   const [params, setParams] = useSearchParams();
   const f = useMemo(() => filtresDepuisUrl(params), [params]);
@@ -89,6 +98,8 @@ export default function GestionDemandesPage() {
   const [action, setAction] = useState<Transition | null>(null);
   /** 0.16.0 (GES-06) : découpage en cours de saisie. */
   const [decouper, setDecouper] = useState(false);
+  /** 0.26.0 (étape 21 B, point 1 ; GES-10) : fiche fille en cours de saisie. */
+  const [fille, setFille] = useState(false);
   /** 0.16.0 (GES-03) : vue en colonnes (?affichage=colonnes) ; passage choisi en déplaçant une carte, appliqué à l'ouverture de la fiche. */
   const colonnes = params.get('affichage') === 'colonnes';
   const passageVoulu = useRef<string | null>(null);
@@ -120,6 +131,8 @@ export default function GestionDemandesPage() {
       const r = await api.page<Demande>(`/demandes${qs({ perimetre: 'entite', ...f, limit: TAILLE, offset: (page - 1) * TAILLE } as Record<string, string | number | undefined>)}`);
       setRows(r.data);
       setTotal(r.pagination.total);
+      // 0.26.0 (GES-07) : seules restent cochées les demandes encore affichées.
+      setSelection((sel) => sel.filter((id) => r.data.some((d) => d.id === id)));
     } catch { setRows([]); setTotal(0); } finally { setLoading(false); }
   }, [f, page]);
   useEffect(() => { charger(); }, [charger, user?.entite_active_id]);
@@ -137,7 +150,7 @@ export default function GestionDemandesPage() {
 
   const ouverte = params.get('demande');
   const chargerFiche = useCallback(() => {
-    if (!ouverte) { setFiche(null); setQualifier(false); setAction(null); setDecouper(false); return; }
+    if (!ouverte) { setFiche(null); setQualifier(false); setAction(null); setDecouper(false); setFille(false); return; }
     api.get<Demande>(`/demandes/${ouverte}`).then((d) => {
       setFiche(d);
       // 0.16.0 (GES-03) : carte déplacée vers un état : la fiche s'ouvre sur le formulaire de ce passage.
@@ -152,16 +165,16 @@ export default function GestionDemandesPage() {
   }, [ouverte]);
   useEffect(() => { chargerFiche(); }, [chargerFiche]);
   const ouvrir = (d: Demande) => changer({ demande: d.id }, true);
-  const fermer = () => { setQualifier(false); setAction(null); setDecouper(false); changer({ demande: undefined }, true); };
+  const fermer = () => { setQualifier(false); setAction(null); setDecouper(false); setFille(false); changer({ demande: undefined }, true); };
   /**
    * 0.17.0 (point 0, DV-137) : pendant « Regrouper », « Découper », « Qualifier » ou un passage, la croix, Échap ou un clic à
    * côté ramène à la fiche (comme « Annuler ») au lieu de fermer le volet.
    */
-  const fermerVolet = () => { if (qualifier || action || decouper) { setQualifier(false); setAction(null); setDecouper(false); } else fermer(); };
+  const fermerVolet = () => { if (qualifier || action || decouper || fille) { setQualifier(false); setAction(null); setDecouper(false); setFille(false); } else fermer(); };
   /** Après une qualification ou un passage : fiche à jour, liste, compteurs et historique rechargés. */
   /** 0.15.0 (point 2) : fil lu ou message envoyé : liste et compteurs (« Messages à lire ») rechargés. */
   const apresLecture = () => { charger(); setBordAJour((n) => n + 1); };
-  const apresChangement = (d: Demande) => { setFiche(d); setQualifier(false); setAction(null); setDecouper(false); setColonnesAJour((n) => n + 1); charger(); setBordAJour((n) => n + 1); setHisto((n) => n + 1); };
+  const apresChangement = (d: Demande) => { setFiche(d); setQualifier(false); setAction(null); setDecouper(false); setFille(false); setColonnesAJour((n) => n + 1); charger(); setBordAJour((n) => n + 1); setHisto((n) => n + 1); };
 
   const lbl = (o: { libelle_fr: string; libelle_nl: string }) => (lang === 'nl' ? o.libelle_nl : o.libelle_fr);
   const nom = (o: { nom_fr: string; nom_nl: string }) => (lang === 'nl' ? o.nom_nl : o.nom_fr);
@@ -286,8 +299,8 @@ export default function GestionDemandesPage() {
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0 }}>{t('demande.entite.title')}</Typography.Title>
         <Space wrap>
-          {/* 0.18.0 (point 2, IMP-03) : export avec les filtres affichés. */}
-          <BoutonExport chemin="/demandes/export" filtres={{ perimetre: 'entite', ...f } as Record<string, string | number | undefined>} />
+          {/* 0.18.0 (point 2, IMP-03) : export avec les filtres affichés ; 0.26.0 (point 2, M-16) : version imprimable. */}
+          <OutilsListe chemin="/demandes/export" filtres={{ perimetre: 'entite', ...f } as Record<string, string | number | undefined>} onImprimer={imprimer} />
           {/* 0.16.0 (étape 12, GES-05) : demande reçue par téléphone ou par courriel, encodée pour un agent. */}
           {hasPermission(catalogue, roles, 'demandes:traiter') && (
             <Link to="/demandes/encoder"><Button type="primary" icon={<PhoneOutlined />}>{t('encoder.bouton')}</Button></Link>
@@ -310,6 +323,11 @@ export default function GestionDemandesPage() {
           options={[{ value: 'liste', label: t('colonnes.liste') }, { value: 'colonnes', label: t('colonnes.titre') }]} />
       </Space>
 
+      {/* 0.26.0 (étape 21 B, point 0 ; GES-07) : actions groupées sur les demandes cochées. */}
+      {peutTraiter && !colonnes && (
+        <ActionsGroupees ids={selection} equipes={equipesListe} ouvriers={ouvriersListe} onVider={() => setSelection([])}
+          onDone={(faites) => { setSelection((sel) => sel.filter((id) => !faites.includes(id))); charger(); setBordAJour((n) => n + 1); if (fiche) chargerFiche(); }} />
+      )}
       {colonnes ? (
         <VueColonnes f={f} rafraichir={colonnesAJour} onOuvrir={ouvrir}
           onDeplacer={(d, vers) => { passageVoulu.current = vers; ouvrir(d); }} />
@@ -321,7 +339,13 @@ export default function GestionDemandesPage() {
               <Card size="small" style={{ width: '100%' }}>
                 <Space direction="vertical" size={4} style={{ width: '100%' }}>
                   <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-                    <Button type="link" onClick={() => ouvrir(d)} style={{ paddingInline: 0, fontWeight: 600 }}>{d.numero}</Button>
+                    <Space size={8}>
+                      {peutTraiter && (
+                        <Checkbox checked={selection.includes(d.id)} aria-label={t('groupe.cocher').replace('{numero}', d.numero)}
+                          onChange={(e) => setSelection((sel) => (e.target.checked ? [...sel, d.id] : sel.filter((x) => x !== d.id)))} />
+                      )}
+                      <Button type="link" onClick={() => ouvrir(d)} style={{ paddingInline: 0, fontWeight: 600 }}>{d.numero}</Button>
+                    </Space>
                     <Space size={4} wrap>{d.danger === 1 && <DangerTag />}<PrioriteTag p={d.priorite} /><EtatTag etat={d.etat} service /><NonLusTag n={d.messages_non_lus} /></Space>
                   </Space>
                   <Typography.Text><Icone code={d.categorie_icone} style={{ color: 'var(--app-primary)' }} /> {cat(d)}</Typography.Text>
@@ -333,10 +357,15 @@ export default function GestionDemandesPage() {
             </List.Item>
           )} />
       ) : (
+        <>
+        <EnteteImpression titre={t('demande.entite.title')} affichees={rows.length} total={total} />
         <Table<Demande> rowKey="id" size="middle" loading={loading} dataSource={rows} locale={{ emptyText: t('gest.vide') }}
           scroll={{ x: 'max-content' }} onChange={(_p, _f, s) => surTri(s)}
           pagination={total > TAILLE ? { current: page, pageSize: TAILLE, total, onChange: (p) => changer({ page: p }, true), showSizeChanger: false } : false}
           rowClassName={(d) => (d.ouverte ? '' : 'dem-close')}
+          rowSelection={peutTraiter ? { selectedRowKeys: selection, onChange: (keys) => setSelection(keys.map(Number)),
+            getTitleCheckboxProps: () => ({ 'aria-label': t('groupe.cocher_tout') } as Record<string, string>),
+            getCheckboxProps: (d) => ({ 'aria-label': t('groupe.cocher').replace('{numero}', d.numero) } as Record<string, string>) } : undefined}
           columns={[
             { title: t('demande.champ.numero'), key: 'numero', sorter: true, sortOrder: ordre('numero'), showSorterTooltip: false,
               render: (_, d) => (
@@ -364,17 +393,21 @@ export default function GestionDemandesPage() {
             { title: t('demande.champ.demandeur'), key: 'demandeur', render: (_, d) => `${d.demandeur_prenom} ${d.demandeur_nom}` },
             { title: t('demande.champ.depot'), key: 'depot', sorter: true, sortOrder: ordre('depot'), showSorterTooltip: false, render: (_, d) => dateDepot(d.created_at) },
           ]} />
+        </>
       )}
 
       <Drawer open={!!fiche} onClose={fermerVolet} width={mobile ? '100%' : 560}
-        closable={{ 'aria-label': t(qualifier || action || decouper ? 'common.retour_fiche' : 'common.close') }}
-        title={fiche ? `${qualifier ? t('qualif.titre') : decouper ? t('decoupage.titre') : action ? t(cleAction(fiche.etat, action.vers)) : t('demande.fiche')} ${fiche.numero}` : ''}
-        extra={fiche && !qualifier && !action && !decouper && peutQualifier && qualifiable(fiche)
+        closable={{ 'aria-label': t(qualifier || action || decouper || fille ? 'common.retour_fiche' : 'common.close') }}
+        title={fiche ? `${qualifier ? t('qualif.titre') : decouper ? t('decoupage.titre') : fille ? t('fille.titre') : action ? t(cleAction(fiche.etat, action.vers)) : t('demande.fiche')} ${fiche.numero}` : ''}
+        extra={fiche && !qualifier && !action && !decouper && !fille && peutQualifier && qualifiable(fiche)
           ? <Button type="primary" onClick={() => setQualifier(true)}>{dejaQualifiee(fiche) ? t('qualif.bouton.modifier') : t('qualif.bouton')}</Button> : null}>
         {fiche && (qualifier
           ? <QualificationForm d={fiche} onCancel={() => setQualifier(false)} onDone={apresChangement} />
           : decouper
             ? <DecoupageForm key={`dec-${fiche.id}`} d={fiche} arbre={arbre} lieux={lieux} onCancel={() => setDecouper(false)} onDone={apresChangement} />
+          : fille
+            ? <FilleForm key={`fil-${fiche.id}`} d={fiche} arbre={arbre} lieux={lieux} onCancel={() => setFille(false)}
+              onDone={() => { setFille(false); chargerFiche(); charger(); setBordAJour((n) => n + 1); setColonnesAJour((n) => n + 1); }} />
           : action
             ? (action.via === 'fusionner'
               ? <FusionForm key={`fus-${fiche.id}`} d={fiche} onCancel={() => setAction(null)} onDone={apresChangement} />
@@ -383,7 +416,11 @@ export default function GestionDemandesPage() {
               <>
                 <ActionsDemande d={fiche} onChoisir={setAction} />
                 {fiche.decoupable === 1 && (
-                  <Button icon={<ScissorOutlined />} onClick={() => setDecouper(true)} style={{ marginBottom: 16, whiteSpace: 'normal', height: 'auto', maxWidth: '100%' }}>{t('decoupage.bouton')}</Button>
+                  <Button icon={<ScissorOutlined />} onClick={() => setDecouper(true)} style={{ marginBottom: 16, marginInlineEnd: 8, whiteSpace: 'normal', height: 'auto', maxWidth: '100%' }}>{t('decoupage.bouton')}</Button>
+                )}
+                {/* 0.26.0 (étape 21 B, point 1 ; GES-10) : travail complémentaire découvert sur place. */}
+                {fiche.fille_possible === 1 && (
+                  <Button icon={<BranchesOutlined />} className="fiche-fille" onClick={() => setFille(true)} style={{ marginBottom: 16, whiteSpace: 'normal', height: 'auto', maxWidth: '100%' }}>{t('fille.bouton')}</Button>
                 )}
                 <SuiviDemande d={fiche} onChange={(n) => { if (n) setFiche(n); else chargerFiche(); charger(); }} />
                 <FicheDemande d={fiche} avecDemandeur service onChange={chargerFiche} />

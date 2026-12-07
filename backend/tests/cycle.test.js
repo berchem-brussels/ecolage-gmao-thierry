@@ -61,7 +61,8 @@ test('table des passages copiée de la configuration, lisible par tout rôle de 
   assert.ok(r.body.data.every((t) => t.is_active === 1));
   // DV-118 : « Confiée à un prestataire » reste fermé ; le gestionnaire démarre et termine. 0.20.0 (DV-161) : « Planifiée »
   // ne s'atteint que par l'affectation d'une tâche datée (via « affecter »).
-  assert.ok(!r.body.data.some((t) => t.vers_etat === 'externe'));
+  // 0.25.0 (EXT-01) : « Confiée à une entreprise extérieure » s'atteint seulement par l'affectation d'une tâche à un prestataire.
+  assert.ok(r.body.data.filter((t) => t.vers_etat === 'externe').every((t) => t.via === 'affecter'));
   assert.ok(r.body.data.filter((t) => t.vers_etat === 'planifiee').every((t) => t.via === 'affecter'));
   assert.ok(r.body.data.some((t) => t.de_etat === 'qualifiee' && t.vers_etat === 'en_cours' && t.permission === 'demandes:traiter'));
   assert.ok(r.body.data.some((t) => t.de_etat === 'en_cours' && t.vers_etat === 'terminee'));
@@ -296,7 +297,7 @@ test('migration 012 sur une base 0.13.0 : historique repris de la fiche, état d
   assert.equal(up.status, 0, up.stderr);
   assert.match(up.stdout, /\[DB\] Migration 012_cycle_de_vie appliquée/);
   const out = JSON.parse(up.stdout.trim().split('\n').pop());
-  assert.equal(out.migration, '022_etape20', 'les migrations suivantes passent aussi (0.17.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0)');
+  assert.equal(out.migration, '024_etape21b', 'les migrations suivantes passent aussi (0.17.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0)');
   assert.deepEqual(out.historique, [
     { demande_id: 1, de_etat: null, vers_etat: 'a_qualifier', canal: 'ecran', created_at: '2026-11-01 08:00:00' },
     { demande_id: 2, de_etat: null, vers_etat: 'a_qualifier', canal: 'mcp', created_at: '2026-11-02 08:00:00' },

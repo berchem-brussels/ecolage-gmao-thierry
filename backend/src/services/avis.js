@@ -42,6 +42,11 @@
  *      à la même règle, sauf l'accusé de réception (DEM-12) : en envoi réel, il attend cinq minutes dans la file et le
  *      suivant le remplace ; en mode test, un courriel retenu depuis moins de cinq minutes est remplacé.
  *  11. Tâches (0.22.0, OUV-13) : voir tache().
+ *  12. Préférences (0.25.0, étape 21 A, point 2 ; NOT-03, NOT-05) : chaque personne coupe la cloche ou le courriel d'un
+ *      événement, ou reçoit ses courriels en un résumé quotidien (services/preferences-notification.js) ; un avis
+ *      verrouillé (danger, garde, danger parti sans validation) part toujours, tout de suite.
+ *  13. Garde (0.25.0, point 2 ; PLA-09) : voir garde().
+ *  14. Escalade (0.26.0, étape 21 B, point 0 ; PRI-04) : voir verifierEscalades().
  *   5. Contenu minimal (NOT-06) : numéro, lieu, état et délai dans la langue de la personne qui reçoit (LNG-05), lien vers
  *      son écran ; jamais la description, un commentaire, un motif ni un nom.
  */
@@ -50,6 +55,7 @@ const notifications = require('./notifications');
 const courriel = require('./courriel');
 const modeles = require('./modeles-courriel');
 const echeances = require('./echeances');
+const preferences = require('./preferences-notification');
 
 /** États d'arrivée qui font un avis au demandeur, au bénéficiaire et aux personnes qui suivent (règle 3). */
 // 0.22.0 (R5, DV-208) : plus d'avis pour « Qualifiée » (l'état reste lisible sur la fiche du demandeur).
@@ -122,6 +128,14 @@ function avertir(db, { evenement, d, destinataires, auteurId, courrielAuteur = f
     const u = db.prepare('SELECT id, email, preferred_lang, is_active FROM users WHERE id = ?').get(x.userId);
     if (!u || !u.is_active || !u.email || !rolesIn(u.id, d.entite_id).length) continue;
     if (smtp && /\.invalid$/i.test(u.email)) continue;
+    // Règle 12 (0.25.0, NOT-03, NOT-05) : courriel coupé par la personne, ou gardé pour son résumé quotidien ; un avis
+    // verrouillé (danger, garde) part toujours tout de suite.
+    const voie = preferences.courriel(db, u.id, evenement, x.variante);
+    if (voie === 'aucun') continue;
+    if (voie === 'resume') {
+      preferences.ajouterAuResume(db, { userId: u.id, entiteId: d.entite_id, evenement, variante: x.variante, objet: 'demande', objetId: d.id, numero: d.numero, lien: x.lien });
+      continue;
+    }
     const lang = u.preferred_lang === 'nl' ? 'nl' : 'fr';
     // Modèle de la variante s'il existe (« demande.recue.validation »), sinon celui de l'événement (composer).
     const modele = x.variante && x.variante !== 'defaut' ? `${evenement}.${x.variante}` : evenement;
@@ -167,6 +181,29 @@ function nouvelleAuService(db, d, auteurId) {
   avertir(db, { evenement: 'demande.nouvelle', d, auteurId,
     destinataires: equipeService(db, d.entite_id).filter((userId) => userId !== auteurId)
       .map((userId) => ({ userId, lien: lienService(d.id), variante: d.danger ? 'danger' : 'defaut' })) });
+  // Règle 13 (0.25.0, PLA-09) : un danger qui arrive hors des heures de service alerte la garde.
+  if (d.danger) garde(db, { demandeId: d.id, auteurId });
+}
+
+/**
+ * Règle 13 (0.25.0, étape 21 A, point 2 ; PLA-09) : une demande en priorité absolue (danger signalé à son arrivée au
+ * service, ou qualifiée P1) qui arrive hors des heures de service de l'entité avertit les personnes de garde à cet
+ * instant (services/gardes.js), cloche et courriel, avis verrouillé ; une seule fois par demande (garde_alertes), même
+ * sans personne de garde (la demande reste au service, qui la voit à la reprise). Lien : la fiche du service pour qui
+ * lit les demandes de l'entité, « Ma journée » pour un ouvrier. Dans la transaction de l'appelant ; rend le nombre de
+ * personnes averties, ou null si rien n'est fait.
+ */
+function garde(db, { demandeId, auteurId, maintenant = new Date() }) {
+  const gardes = require('./gardes');
+  const d = charger(db, demandeId);
+  if (!d || db.prepare('SELECT 1 FROM garde_alertes WHERE demande_id = ?').get(d.id)) return null;
+  if (!gardes.horsHeures(d.entite_id, maintenant)) return null;
+  const qui = gardes.deGarde(d.entite_id, maintenant);
+  db.prepare('INSERT INTO garde_alertes (demande_id, entite_id, personnes) VALUES (?, ?, ?)').run(d.id, d.entite_id, qui.length);
+  if (!qui.length) return 0;
+  avertir(db, { evenement: 'demande.garde', d, auteurId,
+    destinataires: qui.map((userId) => ({ userId, lien: aLaPermission(userId, d.entite_id, 'demandes:entite') ? lienService(d.id) : '/ma-journee' })) });
+  return qui.length;
 }
 
 /** Personnes qui suivent la demande (« Moi aussi » ou abonnement). */
@@ -292,6 +329,13 @@ function avertirTicket(db, { evenement, t, destinataires, auteurId, courrielAute
     vus.add(userId);
     const u = db.prepare('SELECT id, email, preferred_lang, is_active FROM users WHERE id = ?').get(userId);
     if (!u || !u.is_active || !u.email || (smtp && /\.invalid$/i.test(u.email))) continue;
+    // Règle 12 (0.25.0) : préférences de la personne, comme pour les demandes.
+    const voie = preferences.courriel(db, u.id, evenement, x.variante);
+    if (voie === 'aucun') continue;
+    if (voie === 'resume') {
+      preferences.ajouterAuResume(db, { userId: u.id, entiteId: t.entite_id, evenement, variante: x.variante, objet: 'ticket', objetId: t.id, numero: t.reference, lien });
+      continue;
+    }
     const lang = u.preferred_lang === 'nl' ? 'nl' : 'fr';
     const c = modeles.composer(x.variante && x.variante !== 'defaut' ? `${evenement}.${x.variante}` : evenement, lang, { numero: t.reference, entite: entite ? entite[`nom_${lang}`] : '', lien });
     courriel.mettreEnFile(db, { destinataire: u.email, userId: u.id, entiteId: t.entite_id, langue: lang, evenement, objet: 'ticket', objetId: t.id,
@@ -351,6 +395,63 @@ function verifierEcheances(maintenant = new Date()) {
   return n;
 }
 
+/** Règle 14 : priorités escaladées et variante de l'avis (P1 verrouillée, config/notifications.json). */
+const ESCALADE = { P1: 'p1', P2: 'defaut' };
+const SQL_ESCALADE = `d.entite_id = ? AND d.etat IN ('a_qualifier', 'rouverte') AND d.priorite IN ('P1', 'P2')
+  AND d.prise_en_charge_le IS NOT NULL AND d.prise_en_charge_le < ?
+  AND NOT EXISTS (SELECT 1 FROM demande_escalades x WHERE x.demande_id = d.id AND x.echeance_le = d.prise_en_charge_le)`;
+
+/** Responsables de l'entité (« demandes:escalade »), comptes actifs ; à défaut, tout le service technique. */
+function responsables(db, entiteId) {
+  const roles = rolesWith('demandes:escalade');
+  const inQ = roles.map(() => '?').join(', ') || "''";
+  const qui = db.prepare(`SELECT DISTINCT ur.user_id FROM user_roles ur JOIN users u ON u.id = ur.user_id
+    WHERE ur.entite_id = ? AND ur.is_active = 1 AND u.is_active = 1 AND ur.role IN (${inQ})`).all(entiteId, ...roles).map((r) => r.user_id);
+  return qui.length ? qui : equipeService(db, entiteId);
+}
+
+/**
+ * Règle 14 (0.26.0, étape 21 B, point 0 ; PRI-04) : une demande P1 ou P2 encore « À qualifier » ou « Rouverte » dont
+ * l'échéance de prise en charge est passée est escaladée au responsable du service technique de l'entité (permission
+ * « demandes:escalade » ; à défaut de responsable actif, tout le service), cloche et courriel, lien vers la fiche du
+ * service. Une seule fois par demande et par échéance (demande_escalades) : une réouverture, qui recalcule l'échéance,
+ * en refait une. L'avis d'une P1 ne se désactive pas (variante « p1 » verrouillée) ; celui d'une P2 se règle dans les
+ * préférences. Teams viendra avec l'étape 39. Contrôle des alertes (toutes les 15 minutes) ; rend le nombre d'escalades.
+ */
+function verifierEscalades(maintenant = new Date()) {
+  const db = require('../database').getDb();
+  if (!require('../modules').estActif('demandes')) return 0;
+  const now = maintenant.toISOString().replace('T', ' ').slice(0, 19);
+  const sql = SQL_ESCALADE;
+  let n = 0;
+  for (const e of db.prepare('SELECT id FROM entites WHERE is_active = 1').all()) {
+    for (const r of db.prepare(`SELECT d.id, d.priorite, d.prise_en_charge_le FROM demandes d WHERE ${sql} ORDER BY d.prise_en_charge_le, d.id`).all(e.id, now)) {
+      db.transaction(() => {
+        const d = charger(db, r.id);
+        const qui = responsables(db, d.entite_id);
+        db.prepare('INSERT INTO demande_escalades (demande_id, entite_id, echeance_le, personnes) VALUES (?, ?, ?, ?)').run(d.id, d.entite_id, r.prise_en_charge_le, qui.length);
+        avertir(db, { evenement: 'demande.escalade', d, auteurId: null,
+          destinataires: qui.map((userId) => ({ userId, lien: lienService(d.id), variante: ESCALADE[r.priorite] })),
+          surcharge: (lang) => ({ delai: moment(r.prise_en_charge_le, lang) }) });
+      })();
+      n += 1;
+    }
+  }
+  return n;
+}
+
+/** Règle 14 : escalades déjà dues au passage en 0.26.0, notées sans avis (étape de la migration 024). */
+function rattraperEscalades(db, maintenant = new Date()) {
+  const now = maintenant.toISOString().replace('T', ' ').slice(0, 19);
+  const sql = SQL_ESCALADE;
+  let n = 0;
+  for (const e of db.prepare('SELECT id FROM entites').all()) {
+    n += db.prepare(`INSERT OR IGNORE INTO demande_escalades (demande_id, entite_id, echeance_le, personnes)
+      SELECT d.id, d.entite_id, d.prise_en_charge_le, 0 FROM demandes d WHERE ${sql}`).run(e.id, now).changes;
+  }
+  return n;
+}
+
 const instant = (sql) => new Date(`${sql.replace(' ', 'T')}Z`);
 
 /**
@@ -393,10 +494,17 @@ let minuteur = null;
 /** Règle 8 : au démarrage de l'API (index.js), puis toutes les 15 minutes ; une erreur n'arrête pas l'API. */
 function demarrerAlertes() {
   if (minuteur) return;
-  const passe = () => { try { const n = verifierEcheances(); if (n) console.log(`[ALERTES] ${n} alerte(s) d'échéance`); } catch (e) { console.error('[ALERTES]', e.message); } };
+  const passe = () => {
+    try { const n = verifierEcheances(); if (n) console.log(`[ALERTES] ${n} alerte(s) d'échéance`); } catch (e) { console.error('[ALERTES]', e.message); }
+    // 0.26.0 (étape 21 B, point 0 ; PRI-04, CLO-02) : escalades au responsable, puis clôture automatique des travaux terminés.
+    try { const n = verifierEscalades(); if (n) console.log(`[ESCALADES] ${n} escalade(s)`); } catch (e) { console.error('[ESCALADES]', e.message); }
+    try { const n = require('./cycle').cloturerAutomatiquement(); if (n) console.log(`[CLOTURE] ${n} demande(s) clôturée(s) automatiquement`); } catch (e) { console.error('[CLOTURE]', e.message); }
+    // 0.25.0 (étape 21 A, point 2 ; NOT-05) : résumés quotidiens, au premier passage après l'heure prévue.
+    try { const n = preferences.envoyerResumes(); if (n) console.log(`[RESUMES] ${n} résumé(s) quotidien(s)`); } catch (e) { console.error('[RESUMES]', e.message); }
+  };
   minuteur = setInterval(passe, 15 * 60000);
   if (minuteur.unref) minuteur.unref();
   setTimeout(passe, 5000).unref?.();
 }
 
-module.exports = { tache, tacheAttente, depot, changement, datePrevue, message, filLu, ticketCree, ticketReponse, verifierEcheances, rattraper, demarrerAlertes, avertir, valeurs, miDelai, ETATS_AVIS, SUIVI, REGROUPEMENT_MIN };
+module.exports = { verifierEscalades, rattraperEscalades, garde, tache, tacheAttente, depot, changement, datePrevue, message, filLu, ticketCree, ticketReponse, verifierEcheances, rattraper, demarrerAlertes, avertir, valeurs, miDelai, ETATS_AVIS, SUIVI, REGROUPEMENT_MIN };

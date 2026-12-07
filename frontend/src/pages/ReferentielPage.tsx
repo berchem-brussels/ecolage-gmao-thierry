@@ -18,8 +18,9 @@ import CalendrierTab from '../components/referentiel/CalendrierTab';
 import SimulateurTab from '../components/referentiel/SimulateurTab';
 import EtatsTab from '../components/referentiel/EtatsTab';
 import ModelesTab from '../components/referentiel/ModelesTab';
+import ModelesDemandeTab from '../components/referentiel/ModelesDemandeTab';
 
-const ONGLETS = ['categories', 'priorites', 'calendrier', 'simulateur', 'etats', 'modeles'];
+const ONGLETS = ['categories', 'priorites', 'calendrier', 'simulateur', 'etats', 'modeles', 'frequentes'];
 
 export default function ReferentielPage() {
   const { t, tField } = useI18n();
@@ -56,6 +57,8 @@ export default function ReferentielPage() {
           { key: 'etats', label: t('ref.tab.etats'), children: <EtatsTab /> },
           // 0.15.0 (point 4, GES-09) : modèles de réponse au demandeur.
           { key: 'modeles', label: t('ref.tab.modeles'), children: <ModelesTab /> },
+          // 0.26.0 (étape 21 B, point 1 ; DEM-14) : modèles de demandes fréquentes.
+          { key: 'frequentes', label: t('ref.tab.frequentes'), children: <ModelesDemandeTab /> },
         ]} />
     </div>
   );

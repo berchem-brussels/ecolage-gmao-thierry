@@ -13,6 +13,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import api, { ApiError, qs } from '../api';
 import { useI18n } from '../contexts/I18nContext';
 import { texteObligatoire } from '../validation';
+import OutilsListe, { useImpression } from './OutilsListe';
 
 interface Valeur { id: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number }
 export interface Prestataire {
@@ -30,6 +31,7 @@ export default function PrestatairesOnglet({ gerer, corps, onCompte }: { gerer: 
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState('');
   const [filtreCorps, setFiltreCorps] = useState<number | null>(null);
+  const { imprimer } = useImpression();
   const [fiche, setFiche] = useState<Prestataire | 'nouveau' | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
@@ -120,7 +122,11 @@ export default function PrestatairesOnglet({ gerer, corps, onCompte }: { gerer: 
               <Select<number> allowClear style={{ width: mobile ? '100%' : 240 }} aria-label={t('prestataires.filtre')} placeholder={t('prestataires.filtre')}
                 value={filtreCorps ?? undefined} onChange={(v) => setFiltreCorps(v ?? null)} options={choix([])} />
             </Space>
-            {gerer && <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrir('nouveau')}>{t('prestataires.nouveau')}</Button>}
+            <Space wrap>
+              {/* 0.26.0 (point 2 ; IMP-03, M-16) : export avec la recherche et le filtre affichés, version imprimable. */}
+              <OutilsListe chemin="/prestataires/export" filtres={{ q: q.trim() || undefined, corps_metier_id: filtreCorps ?? undefined }} onImprimer={imprimer} />
+              {gerer && <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrir('nouveau')}>{t('prestataires.nouveau')}</Button>}
+            </Space>
           </Space>
           <Table<Prestataire> rowKey="id" size="middle" loading={loading} dataSource={rows} pagination={false} locale={{ emptyText: t('prestataires.vide') }}
             rowClassName={(p) => (p.is_active ? '' : 'dem-close')} scroll={mobile ? undefined : { x: 'max-content' }}

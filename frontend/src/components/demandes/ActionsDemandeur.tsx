@@ -12,7 +12,8 @@
  * et un refus s'affiche, la saisie reste (ERG-09).
  */
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Form, Input, Radio, Space, Typography, message } from 'antd';
+import { Alert, Button, Card, Form, Radio, Space, Typography, message } from 'antd';
+import ZoneTexte from '../ZoneTexte';
 import api, { ApiError } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
 import { type Avis, type Demande, type Piece, type PlafondsPieces, instant } from '../../demandes';
@@ -79,7 +80,7 @@ export function CompleterForm({ d, onDone, onCancel }: { d: Demande; onDone: (d:
       {erreur && <Alert type="error" showIcon message={erreur} style={{ marginBottom: 12 }} />}
       <Form.Item name="complement" label={t('demandeur.complement')} tooltip={hint('demandeur.complement')}
         rules={ajoutees ? [] : [texteObligatoire(t)]}>
-        <Input.TextArea rows={4} maxLength={2000} lang={lang} />
+        <ZoneTexte rows={4} maxLength={2000} lang={lang} />
       </Form.Item>
       <Form.Item label={t('demande.champ.pieces')}>
         <PiecesDemande pieces={pieces} plafonds={plafonds} onChange={setPieces} destination={`/demandes/${d.id}/pieces`} />
@@ -113,7 +114,7 @@ export function AnnulerForm({ d, onDone, onCancel }: { d: Demande; onDone: (d: D
       <Typography.Paragraph type="secondary">{t('demandeur.annuler.aide')}</Typography.Paragraph>
       {erreur && <Alert type="error" showIcon message={erreur} style={{ marginBottom: 12 }} />}
       <Form.Item name="motif" label={t('demandeur.motif')} tooltip={hint('demandeur.motif')} rules={[texteObligatoire(t)]}>
-        <Input.TextArea rows={3} maxLength={2000} />
+        <ZoneTexte rows={3} maxLength={2000} />
       </Form.Item>
       <Space wrap>
         <Button danger type="primary" htmlType="submit" loading={envoi}>{t('demandeur.annuler')}</Button>
@@ -146,7 +147,7 @@ export function ReouvrirForm({ d, onDone, onCancel }: { d: Demande; onDone: (d: 
       </Typography.Paragraph>
       {erreur && <Alert type="error" showIcon message={erreur} style={{ marginBottom: 12 }} />}
       <Form.Item name="commentaire" label={t('demandeur.reouvrir.motif')} tooltip={hint('demandeur.reouvrir.motif')} rules={[texteObligatoire(t)]}>
-        <Input.TextArea rows={3} maxLength={2000} />
+        <ZoneTexte rows={3} maxLength={2000} />
       </Form.Item>
       <Space wrap>
         <Button type="primary" htmlType="submit" loading={envoi}>{t('demandeur.reouvrir')}</Button>
@@ -199,7 +200,7 @@ export function AvisDemandeur({ d, onDone }: { d: Demande; onDone: (d: Demande) 
             options={NOTES.map((n) => ({ value: n, label: t(`avis.note.${n}`) }))} />
         </Form.Item>
         <Form.Item name="commentaire" label={t('avis.commentaire')} tooltip={hint('avis.commentaire')} extra={t('avis.commentaire.aide')}>
-          <Input.TextArea rows={2} maxLength={2000} />
+          <ZoneTexte rows={2} maxLength={2000} />
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={envoi}>{t('avis.envoyer')}</Button>
       </Form>

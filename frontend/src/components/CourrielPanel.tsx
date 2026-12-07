@@ -5,7 +5,8 @@
  *     Mode SMTP : envoi réel par le serveur réglé.
  *   - Réglages SMTP ; le mot de passe n'est jamais réaffiché (laissé vide, il est gardé).
  *   - Envoi d'essai : retenu en mode test ; en mode SMTP, le résultat et l'explication du code d'erreur s'affichent.
- *   - Journal des courriels : retenus, en attente, envoyés, en échec ; un clic ouvre le texte.
+ *   - Journal des courriels : retenus, en attente, envoyés, en échec ; un clic ouvre le texte et, depuis la 0.25.0 (EXT-02),
+ *     la liste des pièces jointes d'un envoi au prestataire (nom et taille, jamais le fichier).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Drawer, Form, Grid, Input, InputNumber, List, Radio, Space, Table, Tag, Typography, message } from 'antd';
@@ -24,6 +25,8 @@ export interface CourrielSettings {
 export interface Courriel {
   id: number; destinataire: string; langue: 'fr' | 'nl'; evenement: string; numero: string | null; sujet: string; mode: 'test' | 'smtp';
   etat: 'test' | 'en_attente' | 'envoye' | 'echec'; essais: number; erreur: string | null; envoye_le: string | null; created_at: string; corps?: string;
+  /** 0.25.0 (étape 21 A, point 1 ; EXT-02) : pièces jointes (bon de travail, photos) d'un envoi au prestataire. */
+  pieces?: { nom: string; type: string; octets: number }[];
 }
 interface Essai { id: number; mode: 'test' | 'smtp'; resultat: 'retenu' | 'envoye' | 'echec'; erreur: string | null; destinataire: string }
 
@@ -194,6 +197,14 @@ export default function CourrielPanel() {
               {ouvert.erreur && <Alert type="error" showIcon message={`${ouvert.erreur} : ${explication(ouvert.erreur)}`} />}
             </Space>
             <pre lang={ouvert.langue} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit', background: 'var(--app-bg-page)', padding: 12, borderRadius: 6, margin: 0 }}>{ouvert.corps}</pre>
+            {!!ouvert.pieces?.length && (
+              <div className="courriel-pieces" style={{ marginTop: 12 }}>
+                <Typography.Text strong>{t('courriel.pieces')}</Typography.Text>
+                <ul style={{ margin: '4px 0 0', paddingInlineStart: 20 }}>
+                  {ouvert.pieces.map((x, i) => <li key={i} style={{ overflowWrap: 'anywhere' }}>{`${x.nom} (${Math.max(1, Math.round(x.octets / 1024))} ko)`}</li>)}
+                </ul>
+              </div>
+            )}
           </>
         )}
       </Drawer>

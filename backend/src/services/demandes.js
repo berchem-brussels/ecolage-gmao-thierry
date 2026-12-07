@@ -54,6 +54,8 @@
  *      le demandeur ne les reçoit pas. Liste du gestionnaire (GES-02) : filtres par états, priorités, catégorie (son
  *      domaine compris), bâtiment (ses locaux compris), échéance, source et danger ; tri par numéro, dépôt, échéance
  *      ou priorité.
+ *  16. Raccourcis du formulaire (0.26.0, étape 21 B, point 1 ; DEM-14) : voir raccourcis().
+ *  17. Fiche fille (0.26.0, étape 21 B, point 1 ; GES-10) : voir creerFille().
  * Module « demandes » du noyau : toujours actif ; le contrôle est posé pour l'ordre API-04.
  */
 const { getDb } = require('../database');
@@ -86,6 +88,7 @@ const COLUMNS = `d.id, d.entite_id, d.numero, d.annee, d.sequence, d.description
   d.service_id, sv.nom_fr AS service_nom_fr, sv.nom_nl AS service_nom_nl,
   d.created_by, cb.first_name AS encodee_par_prenom, cb.last_name AS encodee_par_nom,
   d.fusionnee_dans, fm.numero AS fusionnee_dans_numero, d.issue_de, io.numero AS issue_de_numero,
+  d.mere_id, me.numero AS mere_numero, d.impact, d.urgence,
   d.is_demo, d.created_at, d.updated_at`;
 const FROM = `FROM demandes d JOIN lieux l ON l.id = d.lieu_id JOIN categories c ON c.id = d.categorie_id
   LEFT JOIN categories p ON p.id = c.parent_id JOIN users u ON u.id = d.demandeur_id LEFT JOIN users b ON b.id = d.beneficiaire_id
@@ -93,13 +96,16 @@ const FROM = `FROM demandes d JOIN lieux l ON l.id = d.lieu_id JOIN categories c
   LEFT JOIN listes_valeurs cp ON cp.id = d.cause_id LEFT JOIN listes_valeurs cmd ON cmd.id = d.corps_metier_id
   LEFT JOIN services sv ON sv.id = d.service_id
   LEFT JOIN users cb ON cb.id = d.created_by AND d.created_by <> d.demandeur_id
-  LEFT JOIN demandes fm ON fm.id = d.fusionnee_dans LEFT JOIN demandes io ON io.id = d.issue_de`;
+  LEFT JOIN demandes fm ON fm.id = d.fusionnee_dans LEFT JOIN demandes io ON io.id = d.issue_de
+  LEFT JOIN demandes me ON me.id = d.mere_id`;
 /** Champs internes au service technique (0.9.0) : retirés de la fiche rendue au demandeur et à qui suit la demande. */
 const INTERNES = ['priorite_proposee', 'motif_priorite', 'duree_estimee_minutes', 'consignes', 'qualifiee_par', 'qualifiee_par_prenom', 'qualifiee_par_nom', 'qualifiee_le',
   'cause_id', 'cause_code', 'cause_libelle_fr', 'cause_libelle_nl', 'compte_rendu', 'attente_suspend', 'suspendu_ouvrable_min', 'suspendu_calendaire_min',
   'created_by', 'encodee_par_prenom', 'encodee_par_nom',
   // 0.19.0 (GES-04) : corps de métier noté à la qualification.
-  'corps_metier_id', 'corps_metier_code', 'corps_metier_libelle_fr', 'corps_metier_libelle_nl'];
+  'corps_metier_id', 'corps_metier_code', 'corps_metier_libelle_fr', 'corps_metier_libelle_nl',
+  // 0.26.0 (étape 21 B, point 1 ; PRI-05) : impact et urgence notés à la qualification.
+  'impact', 'urgence'];
 const LIEU = 'SELECT id, entite_id, parent_id, nature, code, nom_fr, nom_nl, is_active FROM lieux WHERE id = ?';
 const ETATS_FERMES = ['cloturee', 'refusee', 'refusee_validation', 'fusionnee', 'annulee'];
 const SUIVIE = 'SELECT 1 FROM demande_suiveurs WHERE demande_id = ? AND user_id = ?';
@@ -236,6 +242,8 @@ function get(user, id) {
     f.demandeur_telephone = d.demandeur_id ? (getDb().prepare('SELECT telephone FROM users WHERE id = ?').get(d.demandeur_id) || {}).telephone || null : null;
     f.suiveurs = suiveurs(d.id);
     f.photo_lieu = photoDuLieu(f.lieu_chemin);
+    // 0.26.0 (étape 21 B, point 1 ; PRI-05) : matrice impact et urgence de l'entité, pour proposer la priorité à l'écran.
+    f.matrice = qualification.matrice(d.entite_id);
     // Passages que la personne peut faire depuis l'état courant (0.14.0, CYC-01).
     f.transitions = require('./cycle').permises(user, d);
     // 0.16.0 (GES-06) : demandes regroupées dans celle-ci (fusion).
@@ -291,6 +299,9 @@ function get(user, id) {
   f.suivable = !monSuivi && !concerne && !ETATS_FERMES.includes(d.etat) && peut(user, 'demandes:creer') ? 1 : 0;
   // 0.16.0 (GES-06) : demandes issues de celle-ci par découpage, lues par qui lit la demande ; découpage possible.
   f.issues = getDb().prepare('SELECT id, numero, etat FROM demandes WHERE issue_de = ? ORDER BY id').all(d.id);
+  // 0.26.0 (étape 21 B, point 1 ; GES-10) : fiches filles, lues par qui lit la demande ; création possible (règle 17).
+  f.filles = getDb().prepare('SELECT id, numero, etat FROM demandes WHERE mere_id = ? ORDER BY id').all(d.id);
+  f.fille_possible = peut(user, 'demandes:traiter') && !SANS_FILLE.includes(d.etat) ? 1 : 0;
   f.decoupable = peut(user, 'demandes:traiter') && require('./decoupage').ETATS_DECOUPABLES.includes(d.etat) ? 1 : 0;
   // Fil de messages (0.15.0, point 2) : droits de la personne et messages non lus ; le fil se lit par sa propre route.
   const messages = require('./messages');
@@ -538,7 +549,7 @@ function controlerDateSouhaitee(jour, maintenant) {
   if (jour < aujourdhui || jour > dansUnAn) throw new AppError(409, 'DATE_SOUHAITEE_INVALIDE');
 }
 
-function create(user, data, channel = 'api', { origineTacheId = null } = {}) {
+function create(user, data, channel = 'api', { origineTacheId = null, mere = null } = {}) {
   const entiteId = entiteActive(user);
   if (!peut(user, 'demandes:creer')) throw new AppError(403, 'FORBIDDEN');
   assertActif('demandes');
@@ -547,21 +558,31 @@ function create(user, data, channel = 'api', { origineTacheId = null } = {}) {
   const danger = data.danger === 1 ? 1 : 0;
   const priorite = danger ? 'P1' : cat.priorite_effective || null;
   // Règle 15 (0.16.0) : encodage pour un agent, par le service technique.
-  const encodage = data.demandeur_id !== undefined || data.canal !== undefined;
+  // 0.26.0 (règle 17) : une fiche fille passe par ici, au nom du demandeur de sa mère, sans encodage ni brouillon.
+  const encodage = !mere && (data.demandeur_id !== undefined || data.canal !== undefined);
+  const pourAutrui = encodage || !!mere;
   let demandeurId = user.id;
   let langueDemandeur = user.lang;
-  if (encodage) {
+  if (pourAutrui) {
     if (!peut(user, 'demandes:traiter')) throw new AppError(403, 'FORBIDDEN');
-    if (!data.demandeur_id || !data.canal) throw new AppError(409, 'ENCODAGE_INCOMPLET');
-    const agent = getDb().prepare('SELECT id, is_active, preferred_lang FROM users WHERE id = ?').get(data.demandeur_id);
+    if (encodage && (!data.demandeur_id || !data.canal)) throw new AppError(409, 'ENCODAGE_INCOMPLET');
+    const agent = getDb().prepare('SELECT id, is_active, preferred_lang FROM users WHERE id = ?').get(mere ? mere.demandeur_id : data.demandeur_id);
     if (!agent || !agent.is_active || !rolesIn(agent.id, entiteId).length) throw new AppError(409, 'DEMANDEUR_HORS_ENTITE');
     demandeurId = agent.id;
     langueDemandeur = agent.preferred_lang;
   }
-  const beneficiaireId = data.beneficiaire_id || null;
-  const beneficiaireTexte = data.beneficiaire_texte || null;
+  let beneficiaireId = data.beneficiaire_id || null;
+  let beneficiaireTexte = data.beneficiaire_texte || null;
+  if (mere) {
+    // Règle 17 : le bénéficiaire de la mère suit, s'il a encore un rôle dans l'entité ; sinon la fille n'en a pas.
+    beneficiaireTexte = mere.beneficiaire_texte || null;
+    beneficiaireId = null;
+    if (mere.beneficiaire_id) {
+      try { controlerBeneficiaire({ id: demandeurId }, entiteId, mere.beneficiaire_id); beneficiaireId = mere.beneficiaire_id; } catch (e) { if (!(e instanceof AppError)) throw e; }
+    }
+  }
   if (beneficiaireId && beneficiaireTexte) throw new AppError(409, 'BENEFICIAIRE_DOUBLE');
-  if (beneficiaireId) controlerBeneficiaire({ id: demandeurId }, entiteId, beneficiaireId);
+  if (beneficiaireId && !mere) controlerBeneficiaire({ id: demandeurId }, entiteId, beneficiaireId);
   const dateSouhaitee = data.date_souhaitee || null;
   const langue = data.langue || langueDemandeur || 'fr';
   const maintenant = new Date();
@@ -586,11 +607,12 @@ function create(user, data, channel = 'api', { origineTacheId = null } = {}) {
     const n = numerotation.attribuer(entiteId, 'demande', maintenant);
     const r = db.prepare(`INSERT INTO demandes (entite_id, numero, annee, sequence, lieu_id, categorie_id, description, langue, etat,
       priorite, danger, canal, demandeur_id, beneficiaire_id, beneficiaire_texte, date_souhaitee, creneau,
-      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id, mere_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(entiteId, n.numero, n.annee, n.sequence, data.lieu_id, data.categorie_id, data.description, langue, etat,
         priorite, danger, encodage ? data.canal : CANAUX[channel] || 'api', demandeurId, beneficiaireId, beneficiaireTexte, dateSouhaitee, data.creneau || null,
-        priorite, ech.prise_en_charge_le, ech.echeance_le, user.id, user.id, versSql(maintenant), versSql(maintenant), versSql(maintenant), serviceId, origineTacheId);
+        priorite, ech.prise_en_charge_le, ech.echeance_le, user.id, user.id, versSql(maintenant), versSql(maintenant), versSql(maintenant), serviceId, origineTacheId,
+        mere ? mere.id : null);
     questions.enregistrer(r.lastInsertRowid, reponses);
     // Historique de la fiche (0.14.0, CYC-02) : la réception est sa première étape.
     require('./cycle').ecrire(db, { demandeId: r.lastInsertRowid, entiteId, de: null, vers: etat, userId: user.id, channel, quand: versSql(maintenant) });
@@ -602,19 +624,65 @@ function create(user, data, channel = 'api', { origineTacheId = null } = {}) {
     // Règle 15 : le brouillon et ses pièces restent à qui encode une demande pour un agent.
     // 0.23.0 (OUV-08) : une demande signalée sur place ne touche pas le brouillon du formulaire de son auteur.
     const terrain = !!origineTacheId;
-    const nbPieces = encodage || terrain ? 0 : require('./pieces').rattacher(user.id, entiteId, r.lastInsertRowid);
+    const nbPieces = pourAutrui || terrain ? 0 : require('./pieces').rattacher(user.id, entiteId, r.lastInsertRowid);
     // Le brouillon du formulaire n'a plus lieu d'être (DEM-11, 0.7.0).
-    if (!encodage && !terrain) require('./brouillons').effacerApresEnvoi(user.id, entiteId);
+    if (!pourAutrui && !terrain) require('./brouillons').effacerApresEnvoi(user.id, entiteId);
     // Le journal garde le numéro, le lieu et la catégorie ; la description reste sur la fiche.
     logAudit(user.id, 'demande.create', 'demande', r.lastInsertRowid,
       // Ni le texte du bénéficiaire ni le créneau : textes libres, ils restent sur la fiche.
       { numero: n.numero, lieu_id: data.lieu_id, categorie_id: data.categorie_id, priorite, danger,
         beneficiaire_id: beneficiaireId, beneficiaire_texte: beneficiaireTexte ? 1 : 0, date_souhaitee: dateSouhaitee,
         reponses: reponses.length, pieces: nbPieces, ...(encodage ? { demandeur_id: demandeurId, canal: data.canal } : {}), ...(validation ? { validation, service_id: serviceId } : {}),
-        ...(terrain ? { origine_tache_id: origineTacheId } : {}) }, channel, entiteId);
+        ...(terrain ? { origine_tache_id: origineTacheId } : {}), ...(mere ? { mere_id: mere.id } : {}) }, channel, entiteId);
     return r.lastInsertRowid;
   })();
   return get(user, id);
+}
+
+/**
+ * Règle 16 (0.26.0, étape 21 B, point 1 ; DEM-14) : raccourcis de « Nouvelle demande » pour l'agent de l'entité active :
+ * modèles de demandes fréquentes du responsable (services/modeles-demande.js) et ses demandes habituelles : couples
+ * catégorie et lieu qu'il a déposés au moins deux fois en douze mois (ni annulées ni regroupées), trois au plus, les plus
+ * fréquents d'abord, catégorie et lieu encore admis. Le formulaire reprend la catégorie (et le début de description d'un
+ * modèle) ; un lieu repris reste à confirmer d'un clic (DV-201). Aucune donnée d'un autre agent.
+ */
+function raccourcis(user) {
+  const entiteId = entiteActive(user);
+  if (!peut(user, 'demandes:creer')) throw new AppError(403, 'FORBIDDEN');
+  const admis = (f) => { try { f(); return true; } catch (e) { if (e instanceof AppError) return false; throw e; } };
+  const db = getDb();
+  const cache = new Map();
+  const habituelles = db.prepare(`SELECT d.categorie_id, d.lieu_id, COUNT(*) AS nombre, MAX(d.created_at) AS derniere,
+    c.libelle_fr AS categorie_libelle_fr, c.libelle_nl AS categorie_libelle_nl, c.icone AS categorie_icone
+    FROM demandes d JOIN categories c ON c.id = d.categorie_id
+    WHERE d.entite_id = ? AND d.demandeur_id = ? AND d.created_at >= datetime('now', '-365 days') AND d.etat NOT IN ('annulee', 'fusionnee')
+    GROUP BY d.categorie_id, d.lieu_id HAVING COUNT(*) >= 2 ORDER BY nombre DESC, derniere DESC LIMIT 20`).all(entiteId, user.id)
+    .filter((h) => admis(() => categorieDeDemande(entiteId, h.categorie_id)) && admis(() => lieuDeDemande(entiteId, h.lieu_id)))
+    .slice(0, 3)
+    .map((h) => ({ categorie_id: h.categorie_id, categorie_libelle_fr: h.categorie_libelle_fr, categorie_libelle_nl: h.categorie_libelle_nl,
+      categorie_icone: h.categorie_icone, lieu_id: h.lieu_id, lieu_chemin: chemin(h.lieu_id, cache), nombre: h.nombre }));
+  return { modeles: require('./modeles-demande').proposes(entiteId), habituelles };
+}
+
+/** Règle 17 : états d'une mère qui ne reçoit pas de fille (pas encore au service, ou écartée). */
+const SANS_FILLE = ['brouillon', 'en_validation', 'refusee_validation', 'refusee', 'annulee', 'fusionnee'];
+
+/**
+ * Règle 17 (0.26.0, étape 21 B, point 1 ; GES-10) : fiche fille. Le service technique (« demandes:traiter ») crée, depuis
+ * une demande de l'entité active, une demande nouvelle pour un travail complémentaire découvert sur place : au nom du
+ * demandeur de la mère (et de son bénéficiaire s'il est toujours de l'entité), lieu et catégorie de la mère sauf choix
+ * contraire, description écrite par le service, numéro propre ; elle suit le circuit de toute demande (règle 4 :
+ * validation selon la catégorie), sans brouillon ni pièce. La mère n'est pas changée ; chacune renvoie à l'autre. Le
+ * demandeur reçoit l'accusé de réception de la fille. Mère « Brouillon », « En validation », refusée, annulée ou
+ * regroupée : 409 FILLE_IMPOSSIBLE.
+ */
+function creerFille(user, mereId, data, channel = 'api') {
+  entiteActive(user);
+  if (!peut(user, 'demandes:traiter')) throw new AppError(403, 'FORBIDDEN');
+  const m = load(user, mereId);
+  if (SANS_FILLE.includes(m.etat)) throw new AppError(409, 'FILLE_IMPOSSIBLE', { etat: m.etat });
+  return create(user, { lieu_id: data.lieu_id ?? m.lieu_id, categorie_id: data.categorie_id ?? m.categorie_id, description: data.description,
+    ...(data.langue ? { langue: data.langue } : { langue: user.lang === 'nl' ? 'nl' : 'fr' }) }, channel, { mere: m });
 }
 
 /** Début d'une description pour la liste des demandes voisines : 60 caractères au plus. */
@@ -821,4 +889,4 @@ function choisirLieuHabituel(user, lieuId, channel = 'api') {
   logAudit(user.id, 'user.lieu_habituel', 'user', user.id, { avant: avant ?? null, apres: lieuId }, channel, entite);
 }
 
-module.exports = { photoDuLieu, list, aValider, get, load, create, completer, voisines, suivre, nePlusSuivre, decrireNePlusSuivre, beneficiaires, lieuPropose, lieuxRecents, controlerLieuHabituel, choisirLieuHabituel, chemin, lieuDeDemande, categorieDeDemande, descendants };
+module.exports = { raccourcis, creerFille, SANS_FILLE, photoDuLieu, list, aValider, get, load, create, completer, voisines, suivre, nePlusSuivre, decrireNePlusSuivre, beneficiaires, lieuPropose, lieuxRecents, controlerLieuHabituel, choisirLieuHabituel, chemin, lieuDeDemande, categorieDeDemande, descendants };

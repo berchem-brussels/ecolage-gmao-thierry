@@ -18,8 +18,8 @@ export function adresseExport(chemin: string, filtres: Filtres, format: 'xlsx' |
   return `${chemin}${qs({ ...reste, format })}`;
 }
 
-/** Remet le fichier au navigateur : lien temporaire, cliqué puis retiré. */
-function remettre(blob: Blob, fichier: string) {
+/** Remet le fichier au navigateur : lien temporaire, cliqué puis retiré (0.25.0 : aussi les bons de travail, BoutonBon.tsx). */
+export function remettre(blob: Blob, fichier: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -30,7 +30,7 @@ function remettre(blob: Blob, fichier: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-export default function BoutonExport({ chemin, filtres = {}, size }: { chemin: string; filtres?: Filtres; size?: 'small' | 'middle' }) {
+export default function BoutonExport({ chemin, filtres = {}, size, libelle }: { chemin: string; filtres?: Filtres; size?: 'small' | 'middle'; libelle?: string }) {
   const { t } = useI18n();
   const [enCours, setEnCours] = useState(false);
   const exporter = async (format: 'xlsx' | 'csv') => {
@@ -49,7 +49,7 @@ export default function BoutonExport({ chemin, filtres = {}, size }: { chemin: s
       items: [{ key: 'xlsx', label: t('export.xlsx') }, { key: 'csv', label: t('export.csv') }],
       onClick: ({ key }) => exporter(key as 'xlsx' | 'csv'),
     }}>
-      <Button icon={<DownloadOutlined aria-hidden />} loading={enCours} size={size} className="bouton-export">{t('export.bouton')}</Button>
+      <Button icon={<DownloadOutlined aria-hidden />} loading={enCours} size={size} className="bouton-export">{libelle || t('export.bouton')}</Button>
     </Dropdown>
   );
 }

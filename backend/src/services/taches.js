@@ -132,6 +132,16 @@
  *      Dépôt, lecture et fichier dans services/signatures-taches.js.
  *  23. Intervenant montré au demandeur (0.23.0, point 4 ; SUI-07) : réglage de l'entité « demandes.intervenant_montre »
  *      (« equipe » par défaut : nom de l'équipe ; « prenom » : prénom des ouvriers) ; jamais le nom de famille.
+ *  24. Tâche confiée à un prestataire (0.25.0, étape 21 A, point 1 ; EXT-01, EXT-03). Par l'affectation du service
+ *      (« demandes:traiter »), une tâche ouverte se confie à un prestataire actif de l'entité (prestataire_id), jamais avec
+ *      une équipe ou des ouvriers (409 AFFECTATION_DOUBLE, PRESTATAIRE_INVALIDE ; un prestataire désactivé depuis reste
+ *      tant qu'on ne le change pas) ; le chef d'équipe ne confie jamais à un prestataire (403). La date prévue est la date
+ *      d'intervention annoncée par le prestataire. Retirer le prestataire efface la référence et les coûts. Référence du bon
+ *      de commande ou du marché, coûts prévu et réel, rapports et envoi : services/prestations.js. Effet sur la demande
+ *      (via « affecter ») : « Qualifiée » ou « Planifiée » passe « Confiée à une entreprise extérieure » dès qu'une tâche
+ *      ouverte est confiée à un prestataire ; quand il n'y en a plus, elle revient « Planifiée » ou « Qualifiée » (règle 11).
+ *      Le service termine une tâche à faire confiée à un prestataire sans heures (heures facultatives, mêmes contrôles si
+ *      données) ; la tâche n'entre ni dans « Ma journée », ni dans le planning des ouvriers.
  */
 const { getDb } = require('../database');
 const horloge = require('../horloge');
@@ -251,9 +261,12 @@ const COLUMNS = `t.id, t.demande_id, t.entite_id, t.rang, t.titre, t.consignes, 
   t.compte_rendu, t.compte_rendu_le, t.compte_rendu_par, t.compte_rendu_service,
   cr.first_name AS compte_rendu_par_prenom, cr.last_name AS compte_rendu_par_nom,
   t.attente_motif_id, t.attente_depuis, t.attente_commentaire, am.code AS attente_motif_code, am.libelle_fr AS attente_motif_libelle_fr,
-  am.libelle_nl AS attente_motif_libelle_nl`;
+  am.libelle_nl AS attente_motif_libelle_nl,
+  t.prestataire_id, t.prestation_reference, t.cout_prevu_cents, t.cout_reel_cents, pr.nom AS prestataire_nom, pr.langue AS prestataire_langue,
+  pr.is_active AS prestataire_actif`;
 const FROM = `FROM demande_taches t LEFT JOIN listes_valeurs v ON v.id = t.corps_metier_id LEFT JOIN equipes q ON q.id = t.equipe_id
-  LEFT JOIN users cr ON cr.id = t.compte_rendu_par LEFT JOIN listes_valeurs am ON am.id = t.attente_motif_id`;
+  LEFT JOIN users cr ON cr.id = t.compte_rendu_par LEFT JOIN listes_valeurs am ON am.id = t.attente_motif_id
+  LEFT JOIN prestataires pr ON pr.id = t.prestataire_id`;
 
 /** Ouvriers d'une tâche (règle 10), par nom. */
 const ouvriersDe = (tacheId) => getDb().prepare(`SELECT u.id, u.first_name AS prenom, u.last_name AS nom FROM tache_ouvriers o
@@ -432,6 +445,8 @@ function controlerHeures(t, etat, debut, fin) {
     if (saisie) throw new AppError(409, 'TACHE_HEURES_INUTILES');
     return null;
   }
+  // Règle 24 : une tâche confiée à un prestataire se termine sans heures (le service ne les connaît pas toujours).
+  if (t.prestataire_id && !saisie) return { debut: null, fin: null };
   if (!debut || !fin) throw new AppError(409, 'TACHE_HEURES_REQUISES');
   const d0 = new Date(debut);
   const d1 = new Date(fin);
@@ -520,6 +535,11 @@ function passer(user, id, data, channel = 'api') {
 function replanifier(db, user, demandeId, channel, { parIntervenant = false } = {}) {
   const datee = db.prepare(`SELECT 1 FROM demande_taches WHERE demande_id = ? AND etat IN ('a_faire', 'en_cours') AND date_prevue IS NOT NULL`).get(demandeId);
   const cycle = require('./cycle');
+  // Règle 24 : une tâche ouverte confiée à un prestataire met la demande « Confiée à une entreprise extérieure ».
+  const externe = db.prepare(`SELECT 1 FROM demande_taches WHERE demande_id = ? AND etat IN ('a_faire', 'en_cours') AND prestataire_id IS NOT NULL`).get(demandeId);
+  if (externe) return cycle.passageAuto(db, user, demandeId, 'externe', channel, { parIntervenant });
+  const etat = db.prepare('SELECT etat FROM demandes WHERE id = ?').get(demandeId)?.etat;
+  if (etat === 'externe') return cycle.passageAuto(db, user, demandeId, datee ? 'planifiee' : 'qualifiee', channel, { seulementDepuis: 'externe', parIntervenant });
   return datee ? cycle.passageAuto(db, user, demandeId, 'planifiee', channel, { parIntervenant })
     : cycle.passageAuto(db, user, demandeId, 'qualifiee', channel, { seulementDepuis: 'planifiee', parIntervenant });
 }
@@ -592,7 +612,15 @@ function affecter(user, id, data, channel = 'api') {
   if (!OUVERTS.includes(t.etat)) throw new AppError(409, 'TACHE_FERMEE', { etat: t.etat });
   const ouvriers = [...new Set(data.ouvriers || [])];
   const equipe = data.equipe_id ?? null;
+  // Règle 24 : prestataire, seul ; jamais par le chef d'équipe.
+  const prestataire = data.prestataire_id ?? null;
   if (ouvriers.length && equipe) throw new AppError(409, 'AFFECTATION_DOUBLE');
+  if (prestataire && (ouvriers.length || equipe)) throw new AppError(409, 'AFFECTATION_DOUBLE');
+  if (chef && prestataire) throw new AppError(403, 'FORBIDDEN');
+  if (prestataire && prestataire !== t.prestataire_id
+    && !getDb().prepare('SELECT 1 FROM prestataires WHERE id = ? AND entite_id = ? AND is_active = 1').get(prestataire, d.entite_id)) {
+    throw new AppError(409, 'PRESTATAIRE_INVALIDE', { prestataire_id: prestataire });
+  }
   if (chef) {
     const r = repartition(user, d.entite_id);
     if (!ouvriers.length && !equipe) throw new AppError(409, 'AFFECTATION_REQUISE');
@@ -614,15 +642,19 @@ function affecter(user, id, data, channel = 'api') {
   const duree = data.duree_estimee_min === undefined ? t.duree_estimee_min : data.duree_estimee_min;
   const avantOuvriers = getDb().prepare('SELECT user_id FROM tache_ouvriers WHERE tache_id = ? ORDER BY user_id').all(t.id).map((x) => x.user_id);
   const apresOuvriers = [...ouvriers].sort((a, b) => a - b);
-  const avant = { ouvriers: avantOuvriers, equipe_id: t.equipe_id, date_prevue: t.date_prevue, heure_debut: t.heure_debut, duree_estimee_min: t.duree_estimee_min };
-  const apres = { ouvriers: apresOuvriers, equipe_id: equipe, date_prevue: date, heure_debut: heure, duree_estimee_min: duree ?? null };
+  const avant = { ouvriers: avantOuvriers, equipe_id: t.equipe_id, prestataire_id: t.prestataire_id ?? null, date_prevue: t.date_prevue, heure_debut: t.heure_debut, duree_estimee_min: t.duree_estimee_min };
+  const apres = { ouvriers: apresOuvriers, equipe_id: equipe, prestataire_id: prestataire, date_prevue: date, heure_debut: heure, duree_estimee_min: duree ?? null };
   const changes = Object.keys(avant).filter((k) => JSON.stringify(avant[k]) !== JSON.stringify(apres[k]));
   if (!changes.length) return { ...fiche(user, t), demande_etat: d.etat, demande_passage_auto: null, conflits: require('./planning').conflitsAffectation(d.entite_id, fiche(user, t)) };
   const db = getDb();
   let demandeVers = null;
   db.transaction(() => {
-    db.prepare(`UPDATE demande_taches SET equipe_id = ?, date_prevue = ?, heure_debut = ?, duree_estimee_min = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?`)
-      .run(equipe, date, heure, duree ?? null, user.id, t.id);
+    db.prepare(`UPDATE demande_taches SET equipe_id = ?, prestataire_id = ?, date_prevue = ?, heure_debut = ?, duree_estimee_min = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?`)
+      .run(equipe, prestataire, date, heure, duree ?? null, user.id, t.id);
+    // Règle 24 : la référence et les coûts appartiennent à la prestation ; changer ou retirer le prestataire les efface.
+    if (changes.includes('prestataire_id') && t.prestataire_id) {
+      db.prepare('UPDATE demande_taches SET prestation_reference = NULL, cout_prevu_cents = NULL, cout_reel_cents = NULL WHERE id = ?').run(t.id);
+    }
     db.prepare('DELETE FROM tache_ouvriers WHERE tache_id = ?').run(t.id);
     for (const o of apresOuvriers) db.prepare('INSERT INTO tache_ouvriers (tache_id, user_id, created_by) VALUES (?, ?, ?)').run(t.id, o, user.id);
     logAudit(user.id, 'tache.affecter', 'tache', t.id, {

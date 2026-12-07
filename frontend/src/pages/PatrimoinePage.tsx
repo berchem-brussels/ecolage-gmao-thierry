@@ -27,6 +27,7 @@ import {
 } from '../lieux';
 import ErreurObligatoire from '../components/ErreurObligatoire';
 import { obligatoire, seulementEspaces, texteObligatoire } from '../validation';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 
 const ICONS: Record<Nature, JSX.Element> = {
   site: <EnvironmentOutlined />, batiment: <BankOutlined />, niveau: <BarsOutlined />, local: <AppstoreOutlined />,
@@ -55,6 +56,7 @@ export default function PatrimoinePage() {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [inactifs, setInactifs] = useState(false);
+  const { imprimer } = useImpression();
   const [expanded, setExpanded] = useState<React.Key[]>([]);
   const [creating, setCreating] = useState<{ nature: Nature; parent: Lieu | null } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -335,8 +337,13 @@ export default function PatrimoinePage() {
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0, minWidth: 0 }}>{t('lieux.title')}</Typography.Title>
-        {canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate('site', null)}>{t('lieux.add.site')}</Button>}
+        <Space wrap>
+          {/* 0.26.0 (point 2 ; IMP-03, M-16) : tous les lieux de l'entité (ou ceux trouvés), avec leur chemin. */}
+          <OutilsListe chemin="/lieux/export" filtres={{ q: search.trim() || undefined, is_active: inactifs ? undefined : 1 }} onImprimer={imprimer} />
+          {canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate('site', null)}>{t('lieux.add.site')}</Button>}
+        </Space>
       </div>
+      <EnteteImpression titre={t('lieux.title')} />
       <Typography.Paragraph type="secondary">{t('lieux.intro')}</Typography.Paragraph>
       {!activeTypes.length && !loading && canEdit && <Alert type="warning" showIcon style={{ marginBottom: 16 }} message={t('lieux.types.none')} />}
       <Row gutter={[16, 16]}>

@@ -31,10 +31,14 @@
  * (« Oui, c'est ici » ou « Changer de lieu ») ; tant qu'il ne l'est pas, l'envoi manque « la confirmation du lieu » et les
  * demandes déjà ouvertes du bâtiment ne s'affichent pas encore. Un lieu choisi (recherche, liste, lieux récents) vaut
  * confirmation.
+ * 0.26.0 (étape 21 B, point 1 ; DEM-14) : « Demandes fréquentes » sous la case danger (RaccourcisDemande) : un modèle
+ * choisit la catégorie et commence la description si elle est vide ; une demande habituelle choisit la catégorie et
+ * propose son lieu, à confirmer. Pas en mode « encoder ».
  */
 import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { Alert, Button, Card, Checkbox, Input, Result, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Result, Space, Tag, Typography } from 'antd';
+import ZoneTexte from '../components/ZoneTexte';
 import { SendOutlined, UnorderedListOutlined, PlusOutlined, TeamOutlined, PhoneOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import api, { ApiError } from '../api';
@@ -47,6 +51,7 @@ import ComplementsDemande, { type Complements, COMPLEMENTS_VIDES, champsCompleme
 import QuestionsCategorie, { obligatoiresManquantes, reponsesValables } from '../components/demandes/QuestionsCategorie';
 import PiecesDemande from '../components/demandes/PiecesDemande';
 import EncodageDemande, { type Encodage, ENCODAGE_VIDE } from '../components/demandes/EncodageDemande';
+import RaccourcisDemande, { type DemandeHabituelle, type ModeleDemande } from '../components/demandes/RaccourcisDemande';
 import type { ReponseDonnee } from '../referentiel';
 import { type Demande, type LieuChoisi, type Piece, type PlafondsPieces, DESCRIPTION_MIN, beneficiaireTexte, cheminTexte, dateDepot, dateSouhaitee, finAnnoncee, lienTel } from '../demandes';
 
@@ -167,6 +172,20 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
   const choisirCategorie = (c: CategorieChoisie) => {
     setCategorie(c);
     if (c.questions) { const posees = c.questions; setReponses((r) => reponsesValables(posees, r)); }
+  };
+  /** 0.26.0 (DEM-14) : catégorie d'un raccourci ; ses questions sont relues dans l'arbre par les tuiles. */
+  const categorieDe = (x: { categorie_id: number; categorie_libelle_fr: string; categorie_libelle_nl: string; categorie_icone: string }): CategorieChoisie => ({
+    id: x.categorie_id, libelle_fr: x.categorie_libelle_fr, libelle_nl: x.categorie_libelle_nl, icone: x.categorie_icone, domaine_fr: null, domaine_nl: null,
+  });
+  const choisirModele = (m: ModeleDemande) => {
+    setCategorie(categorieDe(m));
+    const debut = lang === 'nl' ? m.description_nl : m.description_fr;
+    if (debut && !description.trim()) setDescription(`${debut} `);
+  };
+  const choisirHabituelle = (h: DemandeHabituelle) => {
+    setCategorie(categorieDe(h));
+    const fin = h.lieu_chemin[h.lieu_chemin.length - 1];
+    if (fin && lieu?.id !== h.lieu_id) proposerLieu({ id: h.lieu_id, code: fin.code, nom_fr: fin.nom_fr, nom_nl: fin.nom_nl, chemin: h.lieu_chemin });
   };
   const questions = categorie?.questions || [];
   const valables = reponsesValables(questions, reponses);
@@ -329,6 +348,7 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
               description={t('demande.danger.priorite')} />
           )}
         </Card>
+        {!encoder && <RaccourcisDemande entiteId={user?.entite_active_id} onModele={choisirModele} onHabituelle={choisirHabituelle} />}
         <Card>
           <Typography.Title level={2} id="dem-ou" style={{ fontSize: 17 }}>{t('demande.ou.title')}</Typography.Title>
           <LieuPicker value={lieu} onChange={choisirLieu} labelledBy="dem-ou" confirme={lieuConfirme} onConfirmer={() => setLieuConfirme(true)} />
@@ -348,7 +368,7 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
           <Typography.Text id="dem-description-aide" type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
             {t('demande.description.aide')} {lang === 'nl' ? t('demande.langue.nl') : t('demande.langue.fr')}
           </Typography.Text>
-          <Input.TextArea id="dem-description" value={description} onChange={(e) => setDescription(e.target.value)} lang={lang}
+          <ZoneTexte id="dem-description" value={description} onChange={(e) => setDescription(e.target.value)} lang={lang}
             autoSize={{ minRows: 4, maxRows: 12 }} maxLength={5000} showCount style={{ marginBottom: 20 }} placeholder={t('demande.description.placeholder')}
             status={seulementEspaces(description) ? 'error' : undefined} aria-invalid={seulementEspaces(description) || undefined}
             aria-describedby={seulementEspaces(description) ? 'dem-description-aide dem-description-erreur' : 'dem-description-aide'} />

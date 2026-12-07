@@ -19,6 +19,7 @@ import { hasPermission, useRoles } from '../useRoles';
 import { texteObligatoire } from '../validation';
 import PrestatairesOnglet from '../components/PrestatairesOnglet';
 import IndisponibilitesOuvrier from '../components/IndisponibilitesOuvrier';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 
 interface Personne { id: number; prenom: string; nom: string }
 interface Valeur { id: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number }
@@ -60,6 +61,7 @@ export default function EquipesPage() {
   const [corps, setCorps] = useState<Valeur[]>([]);
   const [competences, setCompetences] = useState<Valeur[]>([]);
   const [filtreEquipe, setFiltreEquipe] = useState<number | null>(null);
+  const { imprimer } = useImpression();
   const [loading, setLoading] = useState(false);
   const [fiche, setFiche] = useState<Equipe | 'nouvelle' | null>(null);
   const [ficheOuvrier, setFicheOuvrier] = useState<Ouvrier | null>(null);
@@ -201,8 +203,16 @@ export default function EquipesPage() {
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0 }}>{t('nav.equipes')}</Typography.Title>
-        {gerer && onglet === 'equipes' && <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrirEquipe('nouvelle')}>{t('equipes.nouvelle')}</Button>}
+        <Space wrap>
+          {/* 0.26.0 (point 2 ; IMP-03, M-16) : export et impression de l'onglet affiché (les prestataires ont les leurs). */}
+          {onglet !== 'prestataires' && (
+            <OutilsListe chemin={onglet === 'equipes' ? '/equipes/export' : '/ouvriers/export'} onImprimer={imprimer}
+              filtres={onglet === 'ouvriers' ? { equipe_id: filtreEquipe ?? undefined } : {}} />
+          )}
+          {gerer && onglet === 'equipes' && <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrirEquipe('nouvelle')}>{t('equipes.nouvelle')}</Button>}
+        </Space>
       </div>
+      <EnteteImpression titre={`${t('nav.equipes')} · ${t(`equipes.onglet.${onglet}`)}`} />
       <Typography.Paragraph type="secondary">{t('equipes.intro')}</Typography.Paragraph>
       <Radio.Group className="equipes-onglets" optionType="button" buttonStyle="solid" aria-label={t('equipes.onglets')} value={onglet}
         onChange={(e) => setParams(e.target.value === 'equipes' ? {} : { onglet: e.target.value })} style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 8 }}
