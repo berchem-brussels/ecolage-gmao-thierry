@@ -18,6 +18,8 @@ const LIGNE = {
   questions_categorie: 'SELECT * FROM questions_categorie WHERE id = ?',
   help_faq: 'SELECT * FROM help_faq WHERE id = ?',
   modeles_reponse: 'SELECT * FROM modeles_reponse WHERE id = ?',
+  // 0.26.0 (étape 21 B, point 1 ; DEM-14).
+  modeles_demande: 'SELECT * FROM modeles_demande WHERE id = ?',
   services: 'SELECT * FROM services WHERE id = ?',
   equipes: 'SELECT * FROM equipes WHERE id = ?',
   prestataires: 'SELECT * FROM prestataires WHERE id = ?',

@@ -152,6 +152,17 @@ describe('traductions', () => {
     expect(answer('wie geeft de rollen').key).toBe('chat.intent.roles');
     expect(answer('wachtwoord wijzigen').key).toBe('chat.intent.password');
     expect(answer('zzz').key).toBe('chat.unknown');
+    // 0.25.0 (étape 21 A) : bon, prestataire, garde, notifications, dictée.
+    expect(answer('où imprimer le bon de travail').key).toBe('chat.intent.bon');
+    expect(answer('een taak naar de aannemer sturen').key).toBe('chat.intent.prestataire');
+    expect(answer('confier la tâche à un prestataire').key).toBe('chat.intent.prestataire');
+    // Les questions sur la liste des prestataires (0.19.0) gardent leur réponse.
+    expect(answer('ajouter un prestataire').key).toBe('chat.intent.prestataires');
+    expect(answer('nieuwe aannemer toevoegen').key).toBe('chat.intent.prestataires');
+    expect(answer('qui est de garde ce week-end').key).toBe('chat.intent.garde');
+    expect(answer('regarder ma demande').key).not.toBe('chat.intent.garde');
+    expect(answer('je reçois trop de courriels').key).toBe('chat.intent.notifpref');
+    expect(answer('kan ik dicteren in plaats van typen').key).toBe('chat.intent.dictee');
     // 0.22.0 (point 8) : ma journée, documents de référence, accès et clé, mon téléphone ; le contact et le patrimoine gardent les leurs.
     expect(answer('comment démarrer mon intervention').key).toBe('chat.intent.journee');
     expect(answer('waar zie ik mijn taken').key).toBe('chat.intent.journee');

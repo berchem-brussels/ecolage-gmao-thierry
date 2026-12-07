@@ -8,7 +8,8 @@
  * Une carte par demande nouvelle, champs pleine largeur : tenu dans 320 px (DV-102).
  */
 import { useMemo, useState } from 'react';
-import { Alert, Button, Card, Input, Select, Space, TreeSelect, Typography, message } from 'antd';
+import { Alert, Button, Card, Select, Space, TreeSelect, Typography, message } from 'antd';
+import ZoneTexte from '../ZoneTexte';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import api, { ApiError } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
@@ -69,7 +70,7 @@ export default function DecoupageForm({ d, arbre, lieux, onDone, onCancel }: {
             <Space direction="vertical" size={8} style={{ width: '100%' }}>
               <div>
                 <label htmlFor={`${id}-description`} className="dem-complement-label">{t('decoupage.description')}</label>
-                <Input.TextArea id={`${id}-description`} rows={3} maxLength={5000} lang={lang} value={p.description}
+                <ZoneTexte id={`${id}-description`} rows={3} maxLength={5000} lang={lang} value={p.description}
                   onChange={(e) => changer(i, { description: e.target.value })} status={court ? 'error' : undefined} aria-invalid={court || undefined}
                   aria-describedby={`${id}-aide`} />
                 <Typography.Text id={`${id}-aide`} type={court ? 'danger' : 'secondary'} style={{ fontSize: 12 }}>{t('decoupage.description.aide')}</Typography.Text>
@@ -91,7 +92,7 @@ export default function DecoupageForm({ d, arbre, lieux, onDone, onCancel }: {
       {parties.length < MAX && <Button icon={<PlusOutlined />} onClick={() => setParties((l) => [...l, { ...VIDE }])}>{t('decoupage.ajouter')}</Button>}
       <div>
         <label htmlFor="decoupage-commentaire" className="dem-complement-label">{t('cycle.commentaire')}</label>
-        <Input.TextArea id="decoupage-commentaire" rows={2} maxLength={2000} value={commentaire} onChange={(e) => setCommentaire(e.target.value)} aria-describedby="decoupage-commentaire-aide" />
+        <ZoneTexte id="decoupage-commentaire" rows={2} maxLength={2000} value={commentaire} onChange={(e) => setCommentaire(e.target.value)} aria-describedby="decoupage-commentaire-aide" />
         <Typography.Text id="decoupage-commentaire-aide" type="secondary" style={{ fontSize: 12 }}>{t('decoupage.commentaire.aide')}</Typography.Text>
       </div>
       <Space wrap>

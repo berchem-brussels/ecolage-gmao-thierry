@@ -8,6 +8,7 @@ const { authMiddleware } = require('../auth');
 const { validate, validateQuery, validateParams, idParam } = require('../validation');
 const { ok, handle } = require('../envelope');
 const S = require('../schemas');
+const exports_ = require('../services/exports');
 const categories = require('../services/categories');
 const questions = require('../services/questions-categorie');
 
@@ -17,6 +18,13 @@ router.use(authMiddleware);
 router.get('/', validateQuery(S.categorieList), handle((req, res) => {
   const { rows, pagination } = categories.list(req.user, req.query);
   ok(res, rows, { resource: 'categories' }, pagination);
+}));
+
+// 0.26.0 (étape 21 B, point 2 ; IMP-03) : export Excel ou CSV de la liste, mêmes droits et mêmes filtres (services/exports.js).
+router.get('/export', validateQuery(S.categorieExport), handle(async (req, res) => {
+  const { format, ...filtres } = req.query;
+  exports_.envoyer(res, await exports_.produire(req.user, { liste: 'categories', format, lang: req.user.lang,
+    lire: (limit) => categories.list(req.user, { ...filtres, limit, offset: 0 }) }));
 }));
 
 router.get('/arbre', validateQuery(S.categorieArbre), handle((req, res) => {

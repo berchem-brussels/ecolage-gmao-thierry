@@ -46,6 +46,16 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'Le réglage vaut pour les attentes et les clôtures qui suivent ; une attente déjà commencée garde la règle de son début.', nl: 'De instelling geldt voor de volgende wachttijden en afsluitingen; een reeds begonnen wachttijd behoudt de regel van zijn begin.' },
     },
+    // 0.26.0 (étape 21 B, points 0 et 1 ; CLO-02, PRI-05, M-08).
+    {
+      title: { fr: 'Régler la clôture automatique et la priorité proposée', nl: 'De automatische afsluiting en de voorgestelde prioriteit instellen' },
+      when: { fr: 'Avec le service technique, quand il veut moins de clôtures à la main ou une priorité plus constante d’un gestionnaire à l’autre.', nl: 'Met de technische dienst, wanneer die minder afsluitingen met de hand of een constantere prioriteit van beheerder tot beheerder wil.' },
+      steps: [
+        { fr: 'Bloc demandes : fixez la clôture automatique des travaux terminés, en jours (0 : jamais ; par exemple 7, comme le délai de réouverture).', nl: 'Blok aanvragen: bepaal de automatische afsluiting van beëindigde werken, in dagen (0: nooit; bijvoorbeeld 7, zoals de termijn om te heropenen).' },
+        { fr: 'Bloc {{reglages.groupe.matrice}} : pour chacun des neuf couples (qui est touché, urgence), choisissez la priorité proposée.', nl: 'Blok {{reglages.groupe.matrice}}: kies voor elk van de negen paren (wie is getroffen, urgentie) de voorgestelde prioriteit.' },
+      ],
+      result: { fr: 'La clôture automatique passe toutes les quinze minutes et avertit le demandeur. La matrice ne sert que si le gestionnaire choisit l’impact et l’urgence en qualifiant ; il peut toujours changer la priorité avec un motif, et un danger reste P1.', nl: 'De automatische afsluiting loopt elk kwartier en verwittigt de aanvrager. De matrix dient enkel als de beheerder bij het kwalificeren impact en urgentie kiest; hij kan de prioriteit altijd wijzigen met een reden, en een gevaar blijft P1.' },
+    },
   ],
   faq: [
     { q: { fr: 'Un motif d’attente manque dans les cases à cocher.', nl: 'Een reden van wachten ontbreekt bij de vinkjes.' }, a: { fr: 'Ajoutez-le d’abord dans {{nav.listes}}, liste {{listes.liste.motif_attente}}.', nl: 'Voeg ze eerst toe in {{nav.listes}}, lijst {{listes.liste.motif_attente}}.' } },

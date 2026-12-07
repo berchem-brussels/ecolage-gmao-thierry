@@ -1,6 +1,7 @@
 /** Fiche d'aide « Demandes de l'entité » : tableau de bord, liste du service et qualification (GES-01 à 04, PRI-01, 03 ; 0.12.0). 0.14.0 : cycle de vie (CYC-01, CLO-01, PRI-03, SUI-06).
  * 0.16.0 : encoder, regrouper, découper, colonnes par état (GES-03, GES-05, GES-06).
- * 0.20.0 : tâches d'une demande, affectation et ouvriers proposés, filtres Équipe et Ouvrier (CYC-03, PLA-01, PLA-02, GES-02). */
+ * 0.20.0 : tâches d'une demande, affectation et ouvriers proposés, filtres Équipe et Ouvrier (CYC-03, PLA-01, PLA-02, GES-02).
+ * 0.26.0 : actions groupées, fiche fille, impact et urgence, impression, clôture automatique et escalade (GES-07, GES-10, PRI-05, M-16, CLO-02, PRI-04). */
 import type { HelpTopic } from '../types';
 
 const topic: HelpTopic = {
@@ -73,14 +74,15 @@ const topic: HelpTopic = {
     },
     // 0.18.0 (point 5 ; IMP-03) : export de la liste.
     {
-      title: { fr: 'Exporter la liste en Excel ou en CSV', nl: 'De lijst exporteren naar Excel of CSV' },
-      when: { fr: 'Pour garder, trier ou transmettre les demandes de l’entité dans un tableur.', nl: 'Om de aanvragen van de entiteit in een rekenblad te bewaren, te sorteren of door te geven.' },
+      title: { fr: 'Exporter ou imprimer la liste', nl: 'De lijst exporteren of afdrukken' },
+      when: { fr: 'Pour garder, trier ou transmettre les demandes de l’entité dans un tableur, ou les avoir sur papier.', nl: 'Om de aanvragen van de entiteit in een rekenblad te bewaren, te sorteren of door te geven, of ze op papier te hebben.' },
       steps: [
         { fr: 'Réglez les filtres et la recherche : le fichier reprend exactement ce que la liste montre.', nl: 'Stel de filters en de zoekopdracht in: het bestand neemt precies over wat de lijst toont.' },
         { fr: 'Cliquez sur {{export.bouton}}, puis sur {{export.xlsx}} ou {{export.csv}}.', nl: 'Klik op {{export.bouton}} en dan op {{export.xlsx}} of {{export.csv}}.' },
         { fr: 'Ouvrez le fichier téléchargé ; sur iPhone, il est dans Fichiers, sur Android dans Téléchargements.', nl: 'Open het gedownloade bestand; op iPhone staat het in Bestanden, op Android in Downloads.' },
+        { fr: 'Pour le papier, cliquez sur {{impression.bouton}} : la page affichée s’imprime sans menu ni boutons, avec la date d’impression.', nl: 'Voor papier klikt u op {{impression.bouton}}: de getoonde pagina wordt afgedrukt zonder menu of knoppen, met de afdrukdatum.' },
       ],
-      result: { fr: 'Un fichier au nom de la liste, de l’entité et du jour, colonnes dans votre langue, 5 000 lignes au plus. L’export est noté au journal, sans son contenu.', nl: 'Een bestand met de naam van de lijst, de entiteit en de dag, kolommen in uw taal, hoogstens 5 000 regels. De export wordt in het logboek genoteerd, zonder de inhoud.' },
+      result: { fr: 'Un fichier au nom de la liste, de l’entité et du jour, colonnes dans votre langue, 5 000 lignes au plus. L’export est noté au journal, sans son contenu. L’impression ne reprend que la page affichée et le dit ; la liste complète passe par l’export.', nl: 'Een bestand met de naam van de lijst, de entiteit en de dag, kolommen in uw taal, hoogstens 5 000 regels. De export wordt in het logboek genoteerd, zonder de inhoud. De afdruk neemt enkel de getoonde pagina over en zegt het; de volledige lijst gaat via de export.' },
       shots: ['demandes-entite-export'],
       errors: [{ problem: { fr: 'Message « Plus de 5 000 lignes ».', nl: 'Melding « Meer dan 5 000 regels ».' }, solution: { fr: 'Ajoutez un filtre ou une recherche, puis exportez de nouveau.', nl: 'Voeg een filter of een zoekopdracht toe en exporteer opnieuw.' } }],
     },
@@ -101,12 +103,34 @@ const topic: HelpTopic = {
         { fr: 'Ouvrez la fiche et cliquez sur {{qualif.envoyer}}.', nl: 'Open de fiche en klik op {{qualif.envoyer}}.' },
         { fr: 'Vérifiez la catégorie et le lieu, avec la photo de l’endroit en tête du formulaire ; corrigez-les si le demandeur s’est trompé.', nl: 'Controleer de categorie en de plaats, met de foto van de plek bovenaan het formulier; verbeter ze als de aanvrager zich vergiste.' },
         { fr: 'Gardez le {{qualif.corps}} proposé par la catégorie, ou choisissez-en un autre.', nl: 'Behoud het {{qualif.corps}} dat de categorie voorstelt, of kies een ander.' },
+        { fr: 'Si vous voulez l’aide de la matrice, choisissez {{qualif.impact}} et {{qualif.urgence}} : la priorité proposée devient celle que l’entité a réglée pour ce couple ({{qualif.proposee.matrice}}).', nl: 'Wilt u de hulp van de matrix, kies dan {{qualif.impact}} en {{qualif.urgence}}: de voorgestelde prioriteit wordt die welke de entiteit voor dit paar heeft ingesteld ({{qualif.proposee.matrice}}).' },
         { fr: 'Confirmez la priorité proposée, ou changez-la et écrivez {{qualif.motif}}.', nl: 'Bevestig de voorgestelde prioriteit, of wijzig ze en vul {{qualif.motif}} in.' },
         { fr: 'Estimez la durée et écrivez {{qualif.consignes}}, puis cliquez sur {{qualif.enregistrer}}.', nl: 'Schat de duur en vul {{qualif.consignes}} in, en klik daarna op {{qualif.enregistrer}}.' },
       ],
       result: { fr: 'La demande passe à « Qualifiée » ; le demandeur voit « Prise en charge » et le délai recalculé, jamais vos consignes ni le motif.', nl: 'De aanvraag gaat naar « Gekwalificeerd »; de aanvrager ziet « In behandeling » en de herberekende termijn, nooit uw instructies of de reden.' },
-      errors: [{ problem: { fr: 'L’enregistrement est refusé.', nl: 'Het opslaan wordt geweigerd.' }, solution: { fr: 'Une priorité changée exige son motif ; une priorité P4 exige la date convenue avec le demandeur.', nl: 'Een gewijzigde prioriteit vereist een reden; een prioriteit P4 vereist de met de aanvrager afgesproken datum.' } }],
+      errors: [{ problem: { fr: 'L’enregistrement est refusé.', nl: 'Het opslaan wordt geweigerd.' }, solution: { fr: 'Une priorité changée exige son motif ; une priorité P4 exige la date convenue avec le demandeur ; l’impact et l’urgence se choisissent ensemble ({{qualif.matrice.effacer}} retire les deux).', nl: 'Een gewijzigde prioriteit vereist een reden; een prioriteit P4 vereist de met de aanvrager afgesproken datum; impact en urgentie worden samen gekozen ({{qualif.matrice.effacer}} verwijdert beide).' } }],
       shots: ['demandes-entite-qualifier'],
+    },
+    // 0.26.0 (étape 21 B, points 0 et 1 ; GES-07, GES-10).
+    {
+      title: { fr: 'Traiter plusieurs demandes d’un coup', nl: 'Meerdere aanvragen tegelijk behandelen' },
+      when: { fr: 'Quand la même action vaut pour plusieurs demandes : un ouvrier pour toute une série, une mise en attente pour la même pièce, des clôtures en fin de semaine.', nl: 'Wanneer dezelfde actie voor meerdere aanvragen geldt: één arbeider voor een hele reeks, een wachttijd voor hetzelfde onderdeel, afsluitingen op het einde van de week.' },
+      steps: [
+        { fr: 'Dans la liste, cochez les demandes (celles de la page affichée) ; la barre {{groupe.titre}} apparaît au-dessus.', nl: 'Vink de aanvragen aan in de lijst (die van de getoonde pagina); de balk {{groupe.titre}} verschijnt erboven.' },
+        { fr: 'Choisissez {{groupe.affecter}}, {{groupe.priorite}}, {{groupe.attente}} ou {{groupe.cloturer}}, remplissez la fenêtre, puis appliquez.', nl: 'Kies {{groupe.affecter}}, {{groupe.priorite}}, {{groupe.attente}} of {{groupe.cloturer}}, vul het venster in en pas toe.' },
+      ],
+      result: { fr: 'Chaque demande passe par les mêmes contrôles que seule. La fenêtre dit combien ont été traitées et, pour chaque demande refusée, pourquoi ; les refusées restent cochées.', nl: 'Elke aanvraag doorloopt dezelfde controles als alleen. Het venster zegt hoeveel er behandeld zijn en, voor elke geweigerde aanvraag, waarom; de geweigerde blijven aangevinkt.' },
+      shots: ['demandes-entite-groupe'],
+    },
+    {
+      title: { fr: 'Créer une fiche fille pour un travail complémentaire', nl: 'Een dochterfiche aanmaken voor bijkomend werk' },
+      when: { fr: 'Quand l’ouvrier découvre sur place un autre travail à faire (par exemple une fuite derrière le radiateur à remplacer).', nl: 'Wanneer de arbeider ter plaatse ander werk ontdekt (bijvoorbeeld een lek achter de te vervangen radiator).' },
+      steps: [
+        { fr: 'Ouvrez la fiche de la demande et cliquez sur {{fille.bouton}}.', nl: 'Open de fiche van de aanvraag en klik op {{fille.bouton}}.' },
+        { fr: 'Décrivez le travail ; gardez {{fille.comme_mere}} pour la catégorie et le lieu, ou changez-les ; {{fille.envoyer}}.', nl: 'Beschrijf het werk; behoud {{fille.comme_mere}} voor de categorie en de plaats, of wijzig ze; {{fille.envoyer}}.' },
+      ],
+      result: { fr: 'Une demande nouvelle, avec son propre numéro, au nom du demandeur de la demande mère, qui en est averti. Les deux fiches se citent ; chacune suit son propre cycle.', nl: 'Een nieuwe aanvraag, met een eigen nummer, op naam van de aanvrager van de moederaanvraag, die verwittigd wordt. Beide fiches verwijzen naar elkaar; elk volgt haar eigen cyclus.' },
+      shots: ['demandes-entite-fille'],
     },
     // 0.16.0 (étapes 11 et 12 ; GES-03, GES-05, GES-06).
     {
@@ -208,8 +232,38 @@ const topic: HelpTopic = {
         { problem: { fr: 'Une demande doit être refusée ou annulée.', nl: 'Een aanvraag moet geweigerd of geannuleerd worden.' }, solution: { fr: '{{cycle.action.refusee}} exige un motif de la liste ; {{cycle.action.annulee}} exige un commentaire. Rien n’est supprimé.', nl: '{{cycle.action.refusee}} vereist een reden uit de lijst; {{cycle.action.annulee}} vereist een opmerking. Niets wordt verwijderd.' } },
       ],
     },
+    // 0.25.0 (étape 21 A, points 1 et 2 ; EXT-01 à EXT-03, RGPD-11).
+    {
+      title: { fr: 'Confier une tâche à un prestataire et la lui envoyer', nl: 'Een taak aan een aannemer toevertrouwen en ze hem sturen' },
+      when: { fr: 'Quand le travail est fait par une entreprise extérieure (contrat, marché, bon de commande).', nl: 'Wanneer het werk door een externe firma gedaan wordt (contract, opdracht, bestelbon).' },
+      steps: [
+        { fr: 'Sur la tâche, cliquez sur {{tache.action.affecter}}, choisissez {{tache.qui.prestataire}} puis l’entreprise ; la date est celle annoncée par elle. Cliquez sur {{common.save}}.', nl: 'Klik bij de taak op {{tache.action.affecter}}, kies {{tache.qui.prestataire}} en dan de firma; de datum is die welke zij aankondigt. Klik op {{common.save}}.' },
+        { fr: 'Dans le bloc {{presta.titre}}, cliquez sur {{common.edit}} pour noter la référence du bon de commande ou du marché et le coût prévu ; le coût réel s’ajoute à la facture.', nl: 'Klik in het blok {{presta.titre}} op {{common.edit}} om de referentie van de bestelbon of de opdracht en de geplande kost te noteren; de werkelijke kost komt erbij bij de factuur.' },
+        { fr: 'Cliquez sur {{presta.envoyer}} : cochez les photos utiles, ajoutez un message si besoin. {{presta.envoi.demandeur}} reste décoché sauf si l’entreprise doit joindre la personne sur place.', nl: 'Klik op {{presta.envoyer}}: vink de nuttige foto’s aan, voeg zo nodig een bericht toe. {{presta.envoi.demandeur}} blijft niet aangevinkt, tenzij de firma de persoon ter plaatse moet bereiken.' },
+        { fr: 'À la fin du travail, joignez le rapport de l’entreprise par {{presta.rapport.deposer}}, puis terminez la tâche.', nl: 'Na het werk voegt u het verslag van de firma toe met {{presta.rapport.deposer}}, en beëindigt u de taak.' },
+      ],
+      result: { fr: 'La demande passe « Confiée à une entreprise extérieure » ; l’entreprise reçoit un courriel dans sa langue avec le bon de travail en PDF et les photos choisies. L’envoi est noté sous {{presta.envois}}.', nl: 'De aanvraag wordt « Toevertrouwd aan een externe firma »; de firma ontvangt een e-mail in haar taal met de werkbon in PDF en de gekozen foto’s. De zending wordt genoteerd onder {{presta.envois}}.' },
+      shots: ['demandes-entite-prestation'],
+      errors: [
+        { problem: { fr: '{{presta.envoyer}} n’apparaît pas.', nl: '{{presta.envoyer}} verschijnt niet.' }, solution: { fr: 'L’entreprise n’a pas d’adresse électronique, ou elle est désactivée, ou la tâche est terminée : complétez sa fiche dans {{nav.equipes}}, onglet Prestataires.', nl: 'De firma heeft geen e-mailadres, of ze is gedeactiveerd, of de taak is beëindigd: vul haar fiche aan in {{nav.equipes}}, tabblad Aannemers.' } },
+        { problem: { fr: 'L’envoi est marqué {{presta.envoi.simule}}.', nl: 'De zending is gemarkeerd {{presta.envoi.simule}}.' }, solution: { fr: 'L’application est en mode test : rien ne part, le courriel se lit dans {{nav.parametres}}, onglet Courriel. L’administrateur passe en envoi réel quand c’est décidé.', nl: 'De toepassing staat in testmodus: er vertrekt niets, de e-mail is te lezen in {{nav.parametres}}, tabblad E-mail. De beheerder schakelt over naar echte verzending wanneer dat beslist is.' } },
+      ],
+    },
+    {
+      title: { fr: 'Imprimer le bon de travail d’une tâche', nl: 'De werkbon van een taak afdrukken' },
+      when: { fr: 'Pour donner le travail sur papier, ou le garder avec un dossier.', nl: 'Om het werk op papier te geven, of het bij een dossier te bewaren.' },
+      steps: [
+        { fr: 'Sur la tâche, cliquez sur {{bon.tache}} ; le PDF se télécharge.', nl: 'Klik bij de taak op {{bon.tache}}; de PDF wordt gedownload.' },
+      ],
+      result: { fr: 'Le bon porte le lieu, l’adresse, l’accès et la clé, les consignes, la description et des zones à remplir à la main (arrivée, départ, travaux, signature). Pour une tâche confiée à un prestataire, il est dans sa langue, sans l’accès ni le contact du demandeur.', nl: 'De bon vermeldt de plaats, het adres, de toegang en de sleutel, de instructies, de beschrijving en vakken om met de hand in te vullen (aankomst, vertrek, werken, handtekening). Voor een taak die aan een aannemer is toevertrouwd, staat hij in diens taal, zonder de toegang en het contact van de aanvrager.' },
+    },
   ],
   faq: [
+    // 0.26.0 (point 0 ; CLO-02, PRI-04).
+    { q: { fr: 'Une demande s’est clôturée toute seule.', nl: 'Een aanvraag werd vanzelf afgesloten.' }, a: { fr: 'L’entité a réglé une clôture automatique : une demande « Travaux terminés » depuis ce nombre de jours est clôturée sans cause de panne, et l’historique dit « Clôture automatique ». Le demandeur peut encore la rouvrir dans le délai. Le réglage est dans Réglages de l’entité (0 : jamais).', nl: 'De entiteit stelde een automatische afsluiting in: een aanvraag die sinds dat aantal dagen « Werken beëindigd » is, wordt zonder oorzaak afgesloten, en de historiek zegt « Automatische afsluiting ». De aanvrager kan ze nog heropenen binnen de termijn. De instelling staat in Instellingen van de entiteit (0: nooit).' } },
+    { q: { fr: 'Le responsable a reçu une escalade : qu’est-ce que c’est ?', nl: 'De verantwoordelijke kreeg een escalatie: wat is dat?' }, a: { fr: 'Une demande P1 ou P2 n’a pas été prise en charge dans son délai. Le responsable en est averti une fois (cloche et courriel) ; pour une P1, cet avis ne se désactive pas. Qualifiez la demande pour la sortir de la liste « à qualifier ».', nl: 'Een aanvraag P1 of P2 werd niet binnen haar termijn in behandeling genomen. De verantwoordelijke wordt één keer verwittigd (bel en e-mail); voor een P1 kan deze melding niet uitgeschakeld worden. Kwalificeer de aanvraag om ze uit de lijst « te kwalificeren » te halen.' } },
+    // 0.25.0 (point 1 ; EXT-01).
+    { q: { fr: 'Pourquoi la demande dit-elle « Confiée à une entreprise extérieure » ?', nl: 'Waarom zegt de aanvraag « Toevertrouwd aan een externe firma »?' }, a: { fr: 'Une de ses tâches ouvertes est confiée à un prestataire. Quand plus aucune ne l’est, elle revient « Planifiée » (une tâche datée) ou « Qualifiée ».', nl: 'Een van haar open taken is aan een aannemer toevertrouwd. Wanneer er geen meer is, wordt ze opnieuw « Gepland » (een taak met datum) of « Gekwalificeerd ».' } },
     // 0.18.0 (point 5 ; IMP-03).
     { q: { fr: 'Le fichier CSV montre des caractères bizarres ou tout dans une colonne.', nl: 'Het CSV-bestand toont vreemde tekens of alles in één kolom.' }, a: { fr: 'Ouvrez-le avec Excel par un double clic : il est en UTF-8 avec des colonnes séparées par « ; », comme Excel les attend en Belgique. Ailleurs (autre tableur), choisissez l’encodage UTF-8 et le séparateur point-virgule. Le format Excel (.xlsx) évite ces réglages.', nl: 'Open het met Excel door te dubbelklikken: het is in UTF-8 met kolommen gescheiden door « ; », zoals Excel ze in België verwacht. Elders (ander rekenblad) kiest u de codering UTF-8 en het scheidingsteken puntkomma. Het Excel-formaat (.xlsx) vermijdt die instellingen.' } },
     { q: { fr: 'Que veut dire « Délai suspendu » ?', nl: 'Wat betekent « Termijn opgeschort »?' }, a: { fr: 'La demande attend pour un motif extérieur au service (par défaut : réponse du demandeur, accès impossible ; réglé dans Réglages de l’entité). Elle n’est pas en retard ; à la reprise, son échéance est repoussée du temps d’attente, en heures d’ouverture.', nl: 'De aanvraag wacht om een reden buiten de dienst (standaard: antwoord van de aanvrager, toegang onmogelijk; ingesteld in Instellingen van de entiteit). Ze is niet te laat; bij de hervatting wordt de vervaldag verschoven met de wachttijd, in openingsuren.' } },
@@ -224,7 +278,7 @@ const topic: HelpTopic = {
     { q: { fr: 'Pourquoi une demande « En validation » ne bouge-t-elle pas ?', nl: 'Waarom beweegt een aanvraag « Ter goedkeuring » niet?' }, a: { fr: 'Elle attend l’accord du chef de service du demandeur ; ses délais ne comptent pas encore. Le service technique ne peut ni la qualifier ni la regrouper avant cet accord.', nl: 'Ze wacht op het akkoord van het diensthoofd van de aanvrager; haar termijnen tellen nog niet. De technische dienst kan ze niet kwalificeren of samenvoegen voor dat akkoord.' } },
     // 0.20.0.
     { q: { fr: 'Comment mettre une demande « Planifiée » ?', nl: 'Hoe zet ik een aanvraag op « Gepland »?' }, a: { fr: 'Pas à la main : donnez une date à une de ses tâches ({{tache.action.affecter}}). Sans plus aucune date, elle revient « Qualifiée ».', nl: 'Niet met de hand: geef een datum aan een van haar taken ({{tache.action.affecter}}). Zonder enige datum wordt ze opnieuw « Gekwalificeerd ».' } },
-    { q: { fr: 'Le chef d’équipe peut-il affecter les tâches ?', nl: 'Kan de ploegbaas de taken toewijzen?' }, a: { fr: 'Pas encore : le gestionnaire et le responsable affectent. Une tâche confiée à l’équipe entière laisse le chef répartir le travail sur le terrain.', nl: 'Nog niet: de beheerder en de verantwoordelijke wijzen toe. Een taak toevertrouwd aan de hele ploeg laat de ploegbaas het werk op het terrein verdelen.' } },
+    { q: { fr: 'Le chef d’équipe peut-il affecter les tâches ?', nl: 'Kan de ploegbaas de taken toewijzen?' }, a: { fr: 'Le gestionnaire et le responsable affectent. Depuis la 0.23.0, le chef d’équipe répartit les tâches de ses équipes entre leurs membres (Ma journée, Planning) ; il ne les confie ni à une autre équipe ni à une entreprise.', nl: 'De beheerder en de verantwoordelijke wijzen toe. Sinds 0.23.0 verdeelt de ploegbaas de taken van zijn ploegen onder hun leden (Mijn dag, Planning); hij vertrouwt ze niet toe aan een andere ploeg of aan een firma.' } },
     { q: { fr: 'Je ne vois pas les demandes du CPAS.', nl: 'Ik zie de aanvragen van het OCMW niet.' }, a: { fr: 'La liste suit l’entité active ; si vous avez un rôle dans l’autre entité, changez d’entité dans l’en-tête.', nl: 'De lijst volgt de actieve entiteit; als u een rol hebt in de andere entiteit, wissel van entiteit in de kop.' } },
   ],
   seeAlso: ['planning', 'referentiel', 'patrimoine'],
@@ -241,6 +295,12 @@ const topic: HelpTopic = {
       clip: 'drawer', marks: [{ sel: 'section.taches .tache-carte' }, { sel: 'section.taches .tache-carte [role="group"]' }], caption: { fr: 'Tâches de la demande', nl: 'Taken van de aanvraag' } },
     { id: 'demandes-entite-affecter', path: '/demandes-entite?equipe_id=1', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1000 }, { scrollSel: 'section.taches' }, { click: 'tache.action.affecter' }, { wait: 800 }, { clickSel: '.tache-affectation .ant-radio-button-wrapper:first-child' }, { wait: 1200 }, { scrollSel: '.taches-proposes' }],
       clip: 'drawer', marks: [{ sel: '.tache-affectation .ant-radio-group' }, { sel: '.taches-proposes' }], caption: { fr: 'Affecter : ouvriers proposés', nl: 'Toewijzen: voorgestelde arbeiders' } },
+    // 0.25.0 (point 1) : prestation d'une tâche confiée à un prestataire (demande « Confiée à une entreprise extérieure »).
+    { id: 'demandes-entite-prestation', path: '/demandes-entite?etats=externe', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1000 }, { scrollSel: '.tache-prestation' }, { wait: 400 }],
+      clip: 'drawer', marks: [{ sel: '.tache-prestation' }, { sel: '.tache-prestation .presta-envoyer' }], caption: { fr: 'Prestation d’une tâche confiée à une entreprise', nl: 'Prestatie van een taak toevertrouwd aan een firma' } },
+    // 0.26.0 (points 0 et 1) : deux demandes cochées et la barre des actions groupées ; fiche fille d'une demande qualifiée.
+    { id: 'demandes-entite-groupe', path: '/demandes-entite?etats=qualifiee,a_qualifier', actions: [{ clickSel: '.ant-table-thead .ant-checkbox' }, { wait: 600 }], marks: [{ sel: '.actions-groupees' }, { sel: '.ant-table-tbody .ant-checkbox-checked' }], caption: { fr: 'Actions groupées', nl: 'Groepsacties' } },
+    { id: 'demandes-entite-fille', path: '/demandes-entite?etats=qualifiee', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1000 }, { clickSel: '.fiche-fille' }, { wait: 800 }], clip: 'drawer', marks: [{ sel: '.fille-form textarea' }, { sel: '.fille-form .ant-select' }], caption: { fr: 'Fiche fille', nl: 'Dochterfiche' } },
     // 0.18.0 (point 5) : menu « Exporter » ouvert.
     { id: 'demandes-entite-export', path: '/demandes-entite', actions: [{ clickSel: '.bouton-export' }, { wait: 500 }], marks: [{ sel: '.bouton-export' }, { sel: '.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu' }], caption: { fr: 'Exporter la liste', nl: 'De lijst exporteren' } },
     // 0.16.0 : colonnes, regrouper, découper (la première carte de la colonne « À qualifier » est ouverte).

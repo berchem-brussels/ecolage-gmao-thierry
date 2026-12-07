@@ -1511,14 +1511,14 @@ describe('tâches d’une demande, fiche du service technique (0.20.0, point 1 ;
     expect((await within(section).findAllByText('Olivier Ouvrier')).length).toBeGreaterThan(0);
     expect(within(section).getByRole('radio', { name: 'Ouvriers' })).toBeChecked();
     fireEvent.click(within(section).getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(puts.find((p) => p.url === '/api/taches/5/affectation')?.body).toEqual({ ouvriers: [21], equipe_id: null, date_prevue: demain, heure_debut: '08:30', duree_estimee_min: 90 }));
+    await waitFor(() => expect(puts.find((p) => p.url === '/api/taches/5/affectation')?.body).toEqual({ ouvriers: [21], equipe_id: null, prestataire_id: null, date_prevue: demain, heure_debut: '08:30', duree_estimee_min: 90 }));
     await audit(d as HTMLElement);
     puts.length = 0;
     fireEvent.click(within(within(section).getByRole('group', { name: 'Tâche 2' })).getByRole('button', { name: 'Affecter' }));
     expect(await within(section).findByRole('radio', { name: 'Équipe' })).toBeChecked();
     fireEvent.click(within(section).getByRole('radio', { name: 'Personne' }));
     fireEvent.click(within(section).getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(puts.find((p) => p.url === '/api/taches/6/affectation')?.body).toEqual({ ouvriers: [], equipe_id: null, date_prevue: null, heure_debut: null, duree_estimee_min: 90 }));
+    await waitFor(() => expect(puts.find((p) => p.url === '/api/taches/6/affectation')?.body).toEqual({ ouvriers: [], equipe_id: null, prestataire_id: null, date_prevue: null, heure_debut: null, duree_estimee_min: 90 }));
   });
 
   it('0.20.0 (point 3) : ouvriers proposés pour la date de la tâche ; « Choisir » ajoute à la sélection ; charge et disponibilité dites', async () => {
@@ -1535,7 +1535,7 @@ describe('tâches d’une demande, fiche du service technique (0.20.0, point 1 ;
     expect(within(section).getByRole('button', { name: 'Choisi' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(section).getByRole('button', { name: 'Choisir' }));
     fireEvent.click(within(section).getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(puts.find((p) => p.url === '/api/taches/5/affectation')?.body).toEqual({ ouvriers: [21, 22], equipe_id: null, date_prevue: demain, heure_debut: null, duree_estimee_min: 90 }));
+    await waitFor(() => expect(puts.find((p) => p.url === '/api/taches/5/affectation')?.body).toEqual({ ouvriers: [21, 22], equipe_id: null, prestataire_id: null, date_prevue: demain, heure_debut: null, duree_estimee_min: 90 }));
     await audit(d as HTMLElement);
   });
 
@@ -1661,7 +1661,8 @@ describe('tâches d’une demande, fiche du service technique (0.20.0, point 1 ;
     ficheData = fiche({ etat: 'terminee', taches_modifiables: 0, taches: [tache(5, 1, 'terminee')] });
     const d = await ouvrir();
     const section = await within(d).findByRole('region', { name: 'Tâches (1)' });
-    expect(within(section).queryByRole('button')).toBeNull();
+    // 0.25.0 (point 1, PLA-07) : seul le bon de travail PDF reste (lecture), aucune action sur les tâches.
+    expect(within(section).queryAllByRole('button').map((b) => b.textContent)).toEqual(['Bon de travail (PDF)']);
     cleanupAll();
     ficheData = fiche({ taches: [tache(5, 1, 'a_faire')] });
     reponsePost = { status: 409, json: { error: true, code: 'TACHES_FIGEES', message: 'Les tâches de cette demande ne se modifient plus dans son état actuel.' } };

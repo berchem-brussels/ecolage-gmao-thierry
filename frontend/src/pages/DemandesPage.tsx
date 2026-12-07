@@ -28,6 +28,7 @@
  * 0.21.5 (E-56, SUI-01, DV-186) : colonne « Dernière activité » (dépôt, changement d'état, message du service ou du
  * demandeur, complément ; jamais une note interne), calculée par le serveur ; sur téléphone, sous la date de dépôt
  * quand elle en diffère.
+ * 0.26.0 (étape 21 B, point 1 ; GES-10) : la fiche dit de quelle demande elle est la fiche fille et liste ses fiches filles.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Descriptions, Drawer, Grid, Input, List, Segmented, Space, Table, Tag, Typography, message } from 'antd';
@@ -46,7 +47,7 @@ import HistoriqueDemande from '../components/demandes/HistoriqueDemande';
 import FilMessages from '../components/demandes/FilMessages';
 import SuiviDemande from '../components/demandes/SuiviDemande';
 import { AnnulerForm, AvisDemandeur, AvisDonne, BoutonsDemandeur, CompleterForm, ReouvrirForm } from '../components/demandes/ActionsDemandeur';
-import BoutonExport from '../components/BoutonExport';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 
 /** Mention « Danger » (0.7.0, DEM-06), à côté de l'état. */
 export function DangerTag() {
@@ -104,6 +105,11 @@ export function FicheDemande({ d, avecDemandeur, service = false, onChange }: { 
     {d.issue_de && (
       <Alert type="info" showIcon style={{ marginBottom: 12 }}
         message={<span>{t('decoupage.issue')} <Link to={`?demande=${d.issue_de}`}>{d.issue_de_numero}</Link></span>} />
+    )}
+    {/* 0.26.0 (étape 21 B, point 1 ; GES-10) : fiche fille d'une autre demande. */}
+    {d.mere_id && (
+      <Alert type="info" showIcon style={{ marginBottom: 12 }} className="fiche-mere"
+        message={<span>{t('fille.de')} <Link to={`?demande=${d.mere_id}`}>{d.mere_numero}</Link></span>} />
     )}
     {/* 0.16.0 (GES-06) : demande regroupée avec une autre, la principale. */}
     {d.fusionnee_dans && (
@@ -231,6 +237,13 @@ export function FicheDemande({ d, avecDemandeur, service = false, onChange }: { 
           </Space>
         </Descriptions.Item>
       )}
+      {(d.filles || []).length > 0 && (
+        <Descriptions.Item label={t('fille.filles')}>
+          <Space direction="vertical" size={2}>
+            {(d.filles || []).map((r) => <span key={r.id}><Link to={`?demande=${r.id}`}>{r.numero}</Link> <EtatTag etat={r.etat} service={service} /></span>)}
+          </Space>
+        </Descriptions.Item>
+      )}
       {/* 0.23.0 (point 3 ; OUV-08) : demande signalée sur place pendant une tâche d'une autre demande. */}
       {service && d.origine && (
         <Descriptions.Item label={t('demande.origine')}>
@@ -285,6 +298,7 @@ function MesDemandes() {
   const [rows, setRows] = useState<Demande[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const { imprimer } = useImpression();
   const [loading, setLoading] = useState(false);
   const [fiche, setFiche] = useState<Demande | null>(null);
   /** 0.14.0, point 5 : complément ou annulation en cours de saisie ; ligne du temps rechargée après. */
@@ -323,10 +337,11 @@ function MesDemandes() {
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0 }}>{titre}</Typography.Title>
-        {/* 0.18.0 (point 2, IMP-03) : export avec les filtres affichés. */}
-        <BoutonExport chemin="/demandes/export" filtres={{ perimetre: 'miennes', ouvertes: filtre === 'ouvertes' ? 1 : filtre === 'closes' ? 0 : undefined,
-          messages: nonLus ? 'non_lus' : undefined, q: q.trim() || undefined }} />
+        {/* 0.18.0 (point 2, IMP-03) : export avec les filtres affichés ; 0.26.0 (point 2, M-16) : version imprimable. */}
+        <OutilsListe chemin="/demandes/export" filtres={{ perimetre: 'miennes', ouvertes: filtre === 'ouvertes' ? 1 : filtre === 'closes' ? 0 : undefined,
+          messages: nonLus ? 'non_lus' : undefined, q: q.trim() || undefined }} onImprimer={imprimer} />
       </div>
+      <EnteteImpression titre={titre} affichees={rows.length} total={total} />
       <Typography.Paragraph type="secondary">{t('demande.mes.intro')}</Typography.Paragraph>
       {nonLus && (
         <div style={{ marginBottom: 12 }}>

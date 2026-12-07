@@ -24,6 +24,7 @@ import QuestionsCategorie from '../demandes/QuestionsCategorie';
 import type { ReponseDonnee } from '../../referentiel';
 import ErreurObligatoire from '../ErreurObligatoire';
 import { seulementEspaces, texteObligatoire } from '../../validation';
+import OutilsListe, { EnteteImpression, useImpression } from '../OutilsListe';
 
 interface FormValues {
   libelle_fr: string; libelle_nl: string; code?: string; icone: string; parent_id?: number;
@@ -88,6 +89,7 @@ export default function CategoriesTab({ priorites }: { priorites: PrioriteFiche[
   const [arbre, setArbre] = useState<Categorie[]>([]);
   const [inactifs, setInactifs] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { enImpression, imprimer } = useImpression();
   const [current, setCurrent] = useState<Categorie | null>(null);
   const [creation, setCreation] = useState<{ parent: Categorie | null } | null>(null);
   const [motif, setMotif] = useState('');
@@ -177,10 +179,16 @@ export default function CategoriesTab({ priorites }: { priorites: PrioriteFiche[
             <Switch checked={inactifs} onChange={setInactifs} aria-label={t('ref.cat.inactifs')} />
             <span>{t('ref.cat.inactifs')}</span>
           </Space>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => nouveau(null)}>{t('ref.cat.nouveau_domaine')}</Button>
+          <Space wrap>
+            {/* 0.26.0 (point 2 ; IMP-03, M-16) : domaines et natures ; l'impression déplie tout l'arbre. */}
+            <OutilsListe chemin="/categories/export" filtres={{ is_active: inactifs ? undefined : 1 }} onImprimer={imprimer} />
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => nouveau(null)}>{t('ref.cat.nouveau_domaine')}</Button>
+          </Space>
         </div>
+        <EnteteImpression titre={t('ref.cat.arbre')} />
         <Table<Categorie> rowKey="id" size="small" loading={loading} dataSource={lignes} pagination={false}
-          scroll={{ x: 'max-content' }} locale={{ emptyText: t('common.nodata') }} expandable={{ defaultExpandAllRows: false }}
+          scroll={{ x: 'max-content' }} locale={{ emptyText: t('common.nodata') }}
+          expandable={enImpression ? { expandedRowKeys: lignes.flatMap((l) => [l.id, ...(l.children || []).map((c) => c.id)]) } : { defaultExpandAllRows: false }}
           onRow={(r) => ({ onClick: () => ouvrir(r), style: { cursor: 'pointer' } })}
           columns={[
             { title: t('ref.cat.libelle'), key: 'libelle', render: (_, c) => <Space><Icone code={c.icone} />{lbl(c)}</Space> },

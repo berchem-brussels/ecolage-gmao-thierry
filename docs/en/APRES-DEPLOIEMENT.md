@@ -1,8 +1,16 @@
 # After deployment
 
-Application version: **0.24.0** · Updated on 03/12/2026
+Application version: **0.26.0** · Updated on 07/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.26.0 (07/12/2026)
+
+Escalation, automatic closure, bulk actions, child request, impact and urgency, frequent requests, export and print of every list, round per building (step 21 B). **Directly on 0.24.0, together with 0.25.0** (DV-217): `[DB] Migration 023_etape21a appliquée`, `[DB] Migration 024_etape21b appliquée`, then `[APP] API 0.26.0 sur le port 3001`. Update through section 3, with migrations and the 0.25.0 dependency (`pdfkit`, installed when the image is built), without `demo.js`; both images are rebuilt. `sudo bash recette.sh`: ten `OK` lines (check 5: `024_etape21b`, 25 tables out of 25, 19 columns out of 19). Tried in containers on 07/12/2026: 10/10 before and after. On-screen check: `NOTES_LIVRAISON_v0.26.0.md`.
+
+## 0.25.0 (04/12/2026)
+
+Contractors, PDF work orders, on-call duty, « My notifications » and daily summary, dictation hint; defect D1 of the 0.24.0 acceptance test fixed. Delivered as an archive only: **installed on NIXUS with 0.26.0, directly on 0.24.0** (DV-217). Migration `023_etape21a`, new dependency `pdfkit` (installed when the image is built), no `demo.js` rerun; both images are rebuilt (`nginx.conf` changes). `[DB] Migration 023_etape21a appliquée`, `[APP] API 0.25.0`; `sudo bash recette.sh`: 10/10 (check 5: `023_etape21a`, 23 tables). Direct installation on 0.24.0 tried in containers on 04/12/2026: 10/10 before and after. E-mail still in test mode.
 
 ## 0.24.0 (03/12/2026)
 

@@ -9,7 +9,8 @@
  * Choix exclusifs en boutons (standard, section 12.4) ; boutons qui passent à la ligne sur un téléphone (DV-102).
  */
 import { useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, Radio, Space, Spin, Typography, message } from 'antd';
+import { Alert, Button, Form, Radio, Space, Spin, Typography, message } from 'antd';
+import ZoneTexte from '../ZoneTexte';
 import api, { ApiError, qs } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
 import { ETATS_TIERS, cleAction, type Demande, type Etat, type Transition } from '../../demandes';
@@ -108,14 +109,14 @@ export function ChangerEtatForm({ d, transition, onDone, onCancel, libelles = 's
       )}
       {transition.compte_rendu === 1 && (
         <Form.Item name="compte_rendu" label={t('cycle.compte_rendu')} tooltip={hint('cycle.compte_rendu')} extra={t('cycle.compte_rendu.aide')}>
-          <Input.TextArea rows={4} maxLength={5000} />
+          <ZoneTexte rows={4} maxLength={5000} />
         </Form.Item>
       )}
       {transition.commentaire !== 'interdit' && (
         <Form.Item name="commentaire" label={t('cycle.commentaire')} tooltip={hint('cycle.commentaire')}
           extra={t(transition.commentaire_public ? 'cycle.commentaire.public' : 'cycle.commentaire.interne')}
           rules={transition.commentaire === 'obligatoire' ? [texteObligatoire(t)] : []}>
-          <Input.TextArea rows={3} maxLength={2000} />
+          <ZoneTexte rows={3} maxLength={2000} />
         </Form.Item>
       )}
       <Space wrap>

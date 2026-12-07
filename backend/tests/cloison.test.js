@@ -52,6 +52,8 @@ const RESSOURCES = [
   { route: 'GET /api/demandes/:id/messages/pieces', tool: 'list_pieces_message', id: (ent) => objets[ent.code].demande },
   // 0.15.0 (point 4) : modèle de réponse de l'autre entité.
   { route: 'GET /api/modeles-reponse/:id', tool: 'get_modele_reponse', id: (ent) => objets[ent.code].modele },
+  // 0.26.0 (point 1, DEM-14) : modèle de demande fréquente.
+  { route: 'GET /api/modeles-demande/:id', tool: 'get_modele_demande', id: (ent) => objets[ent.code].modeleDemande },
   { route: 'GET /api/demandes/:id/messages/mentionnables', tool: 'list_mentionnables_demande', id: (ent) => objets[ent.code].demande },
   // 0.17.0 (étape 13) : notification de l'autre entité (accusé de réception de la demande encodée pour le demandeur).
   // Ressource personnelle : une autre personne habilitée dans l'entité reçoit 404 (personnel), jamais l'objet.
@@ -69,6 +71,12 @@ const RESSOURCES = [
   { route: 'GET /api/taches/photos/:id/fichier', tool: null, id: (ent) => objets[ent.code].photo },
   // 0.23.0 (point 4, OUV-09) : image de la signature d'une tâche de l'autre entité.
   { route: 'GET /api/taches/:id/signature/fichier', tool: null, id: (ent) => objets[ent.code].tache },
+  // 0.25.0 (étape 21 A, point 1 ; PLA-07, EXT-01) : bon de travail PDF, prestation et rapport d'une tâche confiée à un prestataire.
+  { route: 'GET /api/taches/:id/bon', tool: null, id: (ent) => objets[ent.code].tache },
+  { route: 'GET /api/taches/:id/prestation', tool: 'get_prestation_tache', id: (ent) => objets[ent.code].tacheExterne },
+  { route: 'GET /api/taches/rapports/:id/fichier', tool: null, id: (ent) => objets[ent.code].rapport },
+  // 0.25.0 (point 2, PLA-09) : garde de l'entité.
+  { route: 'GET /api/gardes/:id', tool: 'get_garde', id: (ent) => objets[ent.code].garde },
   // 0.22.0 (point 7, AID-01) : document de référence et son fichier.
   { route: 'GET /api/documents/:id', tool: 'get_document', id: (ent) => objets[ent.code].document },
   { route: 'GET /api/documents/fichiers/:id', tool: null, id: (ent) => objets[ent.code].documentFichier },
@@ -118,6 +126,10 @@ const ECRITURES = [
   { route: 'POST /api/demandes/:id/messages/pieces', raw: true, tool: null, id: (ent) => objets[ent.code].demande },
   { route: 'PUT /api/modeles-reponse/:id', body: { titre_fr: 'Piraté' }, tool: 'update_modele_reponse', id: (ent) => objets[ent.code].modele },
   { route: 'DELETE /api/modeles-reponse/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_modele_reponse', id: (ent) => objets[ent.code].modele },
+  // 0.26.0 (point 1, DEM-14, GES-10) : modèle de demande fréquente ; fiche fille d'une demande de l'autre entité.
+  { route: 'PUT /api/modeles-demande/:id', body: { titre_fr: 'Piraté' }, tool: 'update_modele_demande', id: (ent) => objets[ent.code].modeleDemande },
+  { route: 'DELETE /api/modeles-demande/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_modele_demande', id: (ent) => objets[ent.code].modeleDemande },
+  { route: 'POST /api/demandes/:id/fille', body: { description: 'Piraté depuis l’autre entité' }, tool: 'create_demande_fille', id: (ent) => objets[ent.code].demande },
   { route: 'DELETE /api/demandes/:id/suivre', body: {}, tool: 'prepare_ne_plus_suivre_demande', id: (ent) => objets[ent.code].demande },
   { route: 'POST /api/demandes/:id/messages/lu', body: {}, tool: 'mark_messages_lus', id: (ent) => objets[ent.code].demande },
   { route: 'PUT /api/notifications/:id/lue', body: {}, tool: 'marquer_notification_lue', id: (ent) => objets[ent.code].notification },
@@ -143,6 +155,14 @@ const ECRITURES = [
   // 0.23.0 (point 3 ; OUV-08) : demande signalée depuis une tâche de l'autre entité.
   { route: 'POST /api/taches/:id/signature', body: { signataire: 'Piraté', image: `data:image/png;base64,${png().toString('base64')}` }, tool: null, id: (ent) => objets[ent.code].tache },
   { route: 'POST /api/taches/:id/demande', body: { description: 'Piraté depuis l’autre entité', categorie_id: 1 }, tool: 'signaler_depuis_tache', id: (ent) => objets[ent.code].tache },
+  // 0.25.0 (étape 21 A, point 1 ; EXT-01, EXT-02).
+  { route: 'PUT /api/taches/:id/prestation', body: { reference: 'Piraté' }, tool: 'set_prestation_tache', id: (ent) => objets[ent.code].tacheExterne },
+  { route: 'POST /api/taches/:id/rapports', raw: true, tool: null, id: (ent) => objets[ent.code].tacheExterne },
+  { route: 'POST /api/taches/:id/envoi-prestataire', body: {}, tool: 'prepare_envoyer_tache_prestataire', id: (ent) => objets[ent.code].tacheExterne },
+  { route: 'DELETE /api/taches/rapports/:id', tool: 'prepare_delete_rapport_tache', id: (ent) => objets[ent.code].rapport },
+  // 0.25.0 (point 2, PLA-09).
+  { route: 'PUT /api/gardes/:id', body: { fin: '2099-12-31 08:00' }, tool: 'update_garde', id: (ent) => objets[ent.code].garde },
+  { route: 'DELETE /api/gardes/:id', tool: 'prepare_delete_garde', id: (ent) => objets[ent.code].garde },
   { route: 'PUT /api/indisponibilites/:id', body: { motif: 'autre' }, tool: 'update_indisponibilite', id: (ent) => objets[ent.code].indispo },
   { route: 'DELETE /api/indisponibilites/:id', tool: 'prepare_delete_indisponibilite', id: (ent) => objets[ent.code].indispo },
   { route: 'POST /api/tickets/:id/faq', body: { question_fr: 'Piraté', question_nl: 'Piraté', answer_fr: 'Piraté', answer_nl: 'Piraté' }, tool: 'create_faq_from_ticket', id: (ent) => objets[ent.code].ticket },
@@ -193,6 +213,8 @@ before(async () => {
     const faq = await c.post('/api/faq', { question_fr: `Question ${ent.code}`, question_nl: `Vraag ${ent.code}`, answer_fr: 'Réponse', answer_nl: 'Antwoord' });
     assert.equal(faq.status, 201, JSON.stringify(faq.body));
     const modele = (await c.get('/api/modeles-reponse')).body.data[0];
+    const modeleDemande = await c.post('/api/modeles-demande', { titre_fr: `Ampoule ${ent.code}`, titre_nl: `Lamp ${ent.code}`, categorie_id: categorie.id });
+    assert.equal(modeleDemande.status, 201, JSON.stringify(modeleDemande.body));
     // 0.17.0 : accusé de réception de la demande, dans la cloche de qui l'a déposée.
     const notification = (await c.get('/api/notifications')).body.data.find((n) => n.objet_id === demande.body.data.id);
     assert.ok(notification, 'accusé de réception de la demande');
@@ -217,7 +239,20 @@ before(async () => {
     const ouvrier = await person(srv.base, admin, `ouvrier.${ent.code}@exemple.test`, ent.id, [[ent.id, 'ouvrier']]);
     const indispo = await c.post('/api/indisponibilites', { user_id: ouvrier.id, du: '2099-03-02', motif: 'conge' });
     assert.equal(indispo.status, 201, JSON.stringify(indispo.body));
-    objets[ent.code] = { document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
+    // 0.25.0 (point 1, EXT-01) : une deuxième tâche confiée à un prestataire de l'entité, avec un rapport joint.
+    const prestataire = await c.post('/api/prestataires', { nom: `Entreprise ${ent.code}`, langue: 'fr', courriel: `contact.${ent.code}@exemple.test` });
+    assert.equal(prestataire.status, 201, JSON.stringify(prestataire.body));
+    const tacheExterne = await c.post(`/api/demandes/${demande.body.data.id}/taches`, { titre: `Tâche externe ${ent.code}` });
+    const confiee = await c.put(`/api/taches/${tacheExterne.body.data.id}/affectation`, { prestataire_id: prestataire.body.data.id });
+    assert.equal(confiee.status, 200, JSON.stringify(confiee.body));
+    const fr = new FormData();
+    fr.append('fichier', new Blob([jpeg()], { type: 'image/jpeg' }), 'rapport.jpg');
+    const rapportR = await fetch(`${srv.base}/api/taches/${tacheExterne.body.data.id}/rapports`, { method: 'POST', headers: { Cookie: c.cookie, 'X-CSRF-Token': c.csrf }, body: fr });
+    assert.equal(rapportR.status, 201);
+    const rapport = (await rapportR.json()).data.id;
+    const garde = await c.post('/api/gardes', { user_id: ouvrier.id, debut: '2099-03-06 18:00', fin: '2099-03-09 07:00' });
+    assert.equal(garde.status, 201, JSON.stringify(garde.body));
+    objets[ent.code] = { modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
 after(() => srv.stop());
@@ -290,7 +325,14 @@ for (const w of ECRITURES) {
     assert.equal(demande.qualifiee_par, null);
     assert.equal((await gestB.get(`/api/demandes/${objets.BB.demande}/messages`)).body.data.length, 0, 'aucun message ajouté');
     const taches = (await gestB.get(`/api/demandes/${objets.BB.demande}/taches`)).body.data;
-    assert.deepEqual(taches.map((t) => [t.titre, t.etat, t.date_prevue]), [['Tâche BB', 'a_faire', null]], 'aucune tâche ajoutée, modifiée, annulée ni datée');
+    assert.deepEqual(taches.map((t) => [t.titre, t.etat, t.date_prevue]), [['Tâche BB', 'a_faire', null], ['Tâche externe BB', 'a_faire', null]], 'aucune tâche ajoutée, modifiée, annulée ni datée');
+    // 0.25.0 (point 1) : prestation, rapports et envois de l'autre entité inchangés.
+    const prestation = (await gestB.get(`/api/taches/${objets.BB.tacheExterne}/prestation`)).body.data;
+    assert.equal(prestation.reference, null, 'référence inchangée');
+    assert.deepEqual(prestation.rapports.map((x) => x.id), [objets.BB.rapport], 'rapport toujours là');
+    assert.deepEqual(prestation.envois, [], 'aucun envoi');
+    const garde = (await gestB.get(`/api/gardes/${objets.BB.garde}`)).body.data;
+    assert.deepEqual([garde.debut, garde.fin], ['2099-03-06 18:00', '2099-03-09 07:00'], 'garde inchangée');
     const ticket = (await gestB.get(`/api/tickets/${objets.BB.ticket}`)).body.data;
     assert.equal(ticket.status, 'new', 'le ticket n’a pas été pris en charge');
     const indispo = (await gestB.get(`/api/indisponibilites/${objets.BB.indispo}`)).body.data;
@@ -298,6 +340,10 @@ for (const w of ECRITURES) {
     assert.equal(ticket.priority, 'P4');
     assert.equal(ticket.messages.filter((m) => m.kind === 'message').length, 0, 'aucun message ajouté');
     assert.equal(ticket.faq_id, null, 'aucune entrée de FAQ née du ticket');
+    // 0.26.0 (point 1) : modèle de demande inchangé ; aucune fiche fille.
+    const modeleDemande = (await gestB.get(`/api/modeles-demande/${objets.BB.modeleDemande}`)).body.data;
+    assert.deepEqual([modeleDemande.titre_fr, modeleDemande.is_active], ['Ampoule BB', 1]);
+    assert.deepEqual((await gestB.get(`/api/demandes/${objets.BB.demande}`)).body.data.filles, [], 'aucune fiche fille');
     const modele = (await gestB.get(`/api/modeles-reponse/${objets.BB.modele}`)).body.data;
     assert.notEqual(modele.titre_fr, 'Piraté');
     assert.equal(modele.is_active, 1);
@@ -414,6 +460,6 @@ test('toute route qui porte un identifiant d’entité figure dans la liste des 
     const key = `${r.method} ${r.path}`;
     if (/^\/api\/entites\/:id/.test(r.path) && !instance.has(key)) assert.ok(declared.has(key), `${key} hors de la liste`);
     // Ressources métier rattachées à une entité : toute route à identifiant est essayée depuis l'autre entité.
-    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
+    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
   }
 });

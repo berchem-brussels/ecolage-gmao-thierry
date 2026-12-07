@@ -15,6 +15,8 @@
  *      la cloche sans allumer le compteur (accusé de réception d'une demande que l'on vient d'envoyer à l'écran).
  *   6. Lire une notification ne s'inscrit pas au journal d'audit (comme la lecture du fil, 0.15.0) ; l'action qui l'a
  *      causée y est déjà. Rien ne se modifie qu'en « lue ».
+ *   8. Préférences (0.25.0, NOT-03) : une personne qui a coupé la cloche d'un événement ne la reçoit plus, sauf un avis
+ *      verrouillé (services/preferences-notification.js).
  *   7. Conservation (à confirmer avec le DPO, D-09) : une notification lue s'efface après 90 jours, une non lue après
  *      365 jours, à chaque émission, sans tâche planifiée. Ce n'est qu'un avis : l'objet et son journal restent.
  */
@@ -160,6 +162,8 @@ function notifier(db, { evenement, entiteId, objet, objetId, numero, destinatair
     const variante = d.variante && e.variantes[d.variante] ? d.variante : 'defaut';
     const u = db.prepare('SELECT is_active FROM users WHERE id = ?').get(d.userId);
     if (!u || !u.is_active || !rolesIn(d.userId, entiteId).length) continue;
+    // 0.25.0 (étape 21 A, point 2 ; NOT-03) : cloche coupée par la personne pour cet événement, sauf avis verrouillé.
+    if (!require('./preferences-notification').cloche(db, d.userId, evenement, variante)) continue;
     if (remplace && remplace.length) {
       const inQ = remplace.map(() => '?').join(', ');
       db.prepare(`DELETE FROM notifications WHERE user_id = ? AND objet = ? AND objet_id = ? AND lue_le IS NULL AND evenement IN (${inQ})`)

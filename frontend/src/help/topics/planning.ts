@@ -1,4 +1,4 @@
-/** Fiche d'aide « Planning » (PLA-03, PLA-04 ; 0.21.0, étape 17).  */
+/** Fiche d'aide « Planning » (PLA-03, PLA-04 ; 0.21.0, étape 17). 0.26.0 : tournée par bâtiment, export et impression (PLA-08, IMP-03, M-16). */
 import type { HelpTopic } from '../types';
 
 const topic: HelpTopic = {
@@ -11,7 +11,7 @@ const topic: HelpTopic = {
   overviewShot: 'planning-overview',
   layout: [
     { fr: '[[1]] Les flèches changent de période, {{planning.cette_semaine}} y revient ; on choisit {{planning.semaine}} ou {{planning.jour}}, et {{planning.par_ouvrier}} ou {{planning.par_equipe}}.', nl: '[[1]] De pijlen veranderen van periode, {{planning.cette_semaine}} keert ernaar terug; men kiest {{planning.semaine}} of {{planning.jour}}, en {{planning.par_ouvrier}} of {{planning.par_equipe}}.' },
-    { fr: '[[2]] {{planning.non_planifiees}} : les tâches ouvertes sans date, les plus urgentes d’abord ; {{planning.planifier}} leur donne un jour et une personne.', nl: '[[2]] {{planning.non_planifiees}}: de open taken zonder datum, de dringendste eerst; {{planning.planifier}} geeft ze een dag en een persoon.' },
+    { fr: '[[2]] {{planning.non_planifiees}} : les tâches ouvertes sans date, regroupées par bâtiment, les plus urgentes d’abord ; {{planning.planifier}} leur donne un jour et une personne, {{tournee.bouton}} les donne toutes à un ouvrier.', nl: '[[2]] {{planning.non_planifiees}}: de open taken zonder datum, gegroepeerd per gebouw, de dringendste eerst; {{planning.planifier}} geeft ze een dag en een persoon, {{tournee.bouton}} geeft ze allemaal aan één arbeider.' },
     { fr: '[[3]] La grille : une ligne par ouvrier ou par équipe, une colonne par jour. Chaque case montre la charge prévue et les tâches ; une case en rouge signale un conflit (absent, jour non travaillé, trop chargé). La ligne {{planning.sans_affectation}} reprend les tâches datées confiées à personne.', nl: '[[3]] Het rooster: één rij per arbeider of per ploeg, één kolom per dag. Elke cel toont de geplande belasting en de taken; een rode cel meldt een conflict (afwezig, geen werkdag, te zwaar belast). De rij {{planning.sans_affectation}} herneemt de geplande taken die aan niemand toevertrouwd zijn.' },
   ],
   procedures: [
@@ -42,6 +42,51 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'La tâche quitte la liste et entre dans la grille ; la demande passe « Planifiée ». Si la personne est absente, ne travaille pas ce jour ou est trop chargée, un avertissement {{planning.conflit.titre}} le dit : l’affectation est gardée, à vous de la changer si besoin.', nl: 'De taak verlaat de lijst en komt in het rooster; de aanvraag wordt « Gepland ». Is de persoon afwezig, werkt ze die dag niet of is ze te zwaar belast, dan zegt een waarschuwing {{planning.conflit.titre}} het: de toewijzing blijft behouden, aan u om ze zo nodig te veranderen.' },
     },
+    // 0.26.0 (étape 21 B, point 2 ; PLA-08, M-09).
+    {
+      title: { fr: 'Proposer une tournée dans un bâtiment', nl: 'Een ronde in een gebouw voorstellen' },
+      when: { fr: 'Quand plusieurs petites tâches attendent dans le même bâtiment : un seul déplacement de l’ouvrier.', nl: 'Wanneer meerdere kleine taken in hetzelfde gebouw wachten: één enkele verplaatsing van de arbeider.' },
+      steps: [
+        { fr: 'Dans {{planning.non_planifiees}}, à côté du nom du bâtiment, cliquez sur {{tournee.bouton}}.', nl: 'Klik in {{planning.non_planifiees}}, naast de naam van het gebouw, op {{tournee.bouton}}.' },
+        { fr: 'Choisissez {{tournee.ouvrier}}, {{tournee.date}} et, si vous voulez, {{tournee.heure}} ; décochez les tâches à garder pour plus tard.', nl: 'Kies {{tournee.ouvrier}}, {{tournee.date}} en, als u wilt, {{tournee.heure}}; vink de taken af die later moeten.' },
+        { fr: 'Lisez {{tournee.apercu}} (ordre et heures), puis {{tournee.confirmer}}.', nl: 'Lees {{tournee.apercu}} (volgorde en uren), en dan {{tournee.confirmer}}.' },
+      ],
+      result: { fr: 'Chaque tâche est affectée comme une à une, avec l’heure qui suit la durée estimée de la précédente. La fenêtre dit combien sont planifiées, pourquoi une tâche ne l’a pas été et si l’ouvrier est absent ou trop chargé ce jour-là (rien n’est bloqué).', nl: 'Elke taak wordt toegewezen alsof het één voor één gebeurde, met het uur dat volgt op de geschatte duur van de vorige. Het venster zegt hoeveel er ingepland zijn, waarom een taak het niet werd en of de arbeider die dag afwezig of te zwaar belast is (niets wordt geblokkeerd).' },
+      shots: ['planning-tournee'],
+      errors: [{ problem: { fr: 'Le bouton {{tournee.bouton}} n’apparaît pas.', nl: 'De knop {{tournee.bouton}} verschijnt niet.' }, solution: { fr: 'Il est réservé au gestionnaire et au responsable ; les tâches {{tournee.sans_lieu}} n’ont pas de bâtiment.', nl: 'Hij is voorbehouden aan de beheerder en de verantwoordelijke; de taken {{tournee.sans_lieu}} hebben geen gebouw.' } }],
+    },
+    {
+      title: { fr: 'Exporter ou imprimer le planning et les absences', nl: 'De planning en de afwezigheden exporteren of afdrukken' },
+      when: { fr: 'Pour afficher la semaine à l’atelier ou la transmettre.', nl: 'Om de week in de werkplaats op te hangen of door te geven.' },
+      steps: [
+        { fr: 'Choisissez la semaine ou le jour.', nl: 'Kies de week of de dag.' },
+        { fr: '{{export.bouton}} donne les tâches datées de la période en Excel ou en CSV ; {{export.absences}} les absences de la période ; {{impression.bouton}} imprime la grille.', nl: '{{export.bouton}} geeft de geplande taken van de periode in Excel of CSV; {{export.absences}} de afwezigheden van de periode; {{impression.bouton}} drukt het rooster af.' },
+      ],
+      result: { fr: 'Le motif d’une absence n’est dans le fichier que pour le gestionnaire et le responsable. Chaque export est noté au journal, sans son contenu.', nl: 'De reden van een afwezigheid staat enkel in het bestand voor de beheerder en de verantwoordelijke. Elke export wordt in het logboek genoteerd, zonder de inhoud.' },
+    },
+    // 0.25.0 (étape 21 A, points 1 et 2 ; PLA-07, PLA-09).
+    {
+      title: { fr: 'Organiser la garde', nl: 'De wachtdienst organiseren' },
+      when: { fr: 'Pour les soirs, week-ends et jours fériés : qui est appelé si un danger arrive hors des heures de service.', nl: 'Voor de avonden, weekends en feestdagen: wie wordt opgeroepen als er een gevaar buiten de diensturen toekomt.' },
+      steps: [
+        { fr: 'Sous la grille, dans {{garde.titre}}, cliquez sur {{garde.ajouter}}.', nl: 'Klik onder het rooster, in {{garde.titre}}, op {{garde.ajouter}}.' },
+        { fr: 'Choisissez la personne, le début et la fin (par exemple vendredi 16:00 à lundi 08:00), puis {{common.save}}.', nl: 'Kies de persoon, het begin en het einde (bijvoorbeeld vrijdag 16:00 tot maandag 08:00), en dan {{common.save}}.' },
+      ],
+      result: { fr: 'La garde apparaît avec le téléphone de la personne. Une demande signalant un danger, ou qualifiée P1, hors des heures de service de l’entité avertit la personne de garde, cloche et courriel ; cet avis ne se désactive pas.', nl: 'De wachtdienst verschijnt met de telefoon van de persoon. Een aanvraag die een gevaar meldt, of P1 gekwalificeerd, buiten de diensturen van de entiteit verwittigt de persoon van wacht, bel en e-mail; deze melding kan niet uitgeschakeld worden.' },
+      shots: ['planning-gardes'],
+      errors: [
+        { problem: { fr: 'Message « Cette personne est déjà de garde sur une partie de cette période ».', nl: 'Melding « Deze persoon is al van wacht tijdens een deel van deze periode ».' }, solution: { fr: 'Une même personne n’a qu’une garde à la fois : modifiez l’autre garde. Deux personnes différentes peuvent être de garde en même temps.', nl: 'Eenzelfde persoon heeft maar één wachtdienst tegelijk: wijzig de andere wachtdienst. Twee verschillende personen kunnen tegelijk van wacht zijn.' } },
+      ],
+    },
+    {
+      title: { fr: 'Imprimer le bon du jour d’un ouvrier', nl: 'De werkbon van de dag van een arbeider afdrukken' },
+      when: { fr: 'Pour remettre à un ouvrier ses tâches de la journée sur papier.', nl: 'Om een arbeider zijn taken van de dag op papier te geven.' },
+      steps: [
+        { fr: 'Choisissez {{planning.jour}} et allez au jour voulu.', nl: 'Kies {{planning.jour}} en ga naar de gewenste dag.' },
+        { fr: 'Sous le nom de l’ouvrier, cliquez sur {{bon.jour}}.', nl: 'Klik onder de naam van de arbeider op {{bon.jour}}.' },
+      ],
+      result: { fr: 'Un PDF dans la langue de l’ouvrier, une page par tâche, dans l’ordre des heures, avec des zones à remplir à la main.', nl: 'Een PDF in de taal van de arbeider, één pagina per taak, in de volgorde van de uren, met vakken om met de hand in te vullen.' },
+    },
     {
       title: { fr: 'Voir qui est disponible un jour donné', nl: 'Zien wie op een bepaalde dag beschikbaar is' },
       when: { fr: 'Avant de confier une intervention urgente.', nl: 'Voordat u een dringende interventie toevertrouwt.' },
@@ -53,6 +98,8 @@ const topic: HelpTopic = {
     },
   ],
   faq: [
+    // 0.25.0 (point 1).
+    { q: { fr: 'Une tâche confiée à une entreprise n’apparaît pas dans le planning.', nl: 'Een taak die aan een firma is toevertrouwd, verschijnt niet in de planning.' }, a: { fr: 'C’est voulu : le planning montre le travail des ouvriers. La tâche et sa date se lisent dans la fiche de la demande.', nl: 'Dat is gewild: de planning toont het werk van de arbeiders. De taak en haar datum staan in de fiche van de aanvraag.' } },
     {
       q: { fr: 'Pourquoi la cause d’une absence n’apparaît-elle pas ?', nl: 'Waarom verschijnt de oorzaak van een afwezigheid niet?' },
       a: { fr: 'Le planning dit seulement qu’une personne est indisponible. Le motif (congé, formation, autre) n’est visible que du gestionnaire et du responsable, dans la fiche de l’ouvrier.', nl: 'De planning zegt enkel dat een persoon onbeschikbaar is. De reden (verlof, opleiding, andere) is enkel zichtbaar voor de beheerder en de verantwoordelijke, in de fiche van de arbeider.' },
@@ -68,6 +115,10 @@ const topic: HelpTopic = {
   ],
   seeAlso: ['equipes', 'demandes-entite'],
   shots: [
+    // 0.26.0 (point 2 ; PLA-08) : fenêtre de la tournée du premier bâtiment.
+    { id: 'planning-tournee', path: '/planning', actions: [{ clickSel: '.planning-batiment .ant-btn' }, { wait: 800 }], clip: 'modal', marks: [{ sel: '.tournee-batiment .ant-select' }, { sel: '.tournee-batiment .ant-checkbox-group' }, { sel: '.tournee-apercu' }], caption: { fr: 'Proposer une tournée', nl: 'Een ronde voorstellen' } },
+    // 0.25.0 (point 2 ; PLA-09) : gardes sous la grille.
+    { id: 'planning-gardes', path: '/planning', actions: [{ scrollSel: '.gardes-panel' }, { wait: 600 }], marks: [{ sel: '.gardes-panel .ant-card-extra' }, { sel: '.gardes-panel .ant-list' }], caption: { fr: 'Gardes de la période', nl: 'Wachtdiensten van de periode' } },
     { id: 'planning-overview', path: '/planning', actions: [{ clickSel: '.planning-barre .anticon-right' }, { wait: 1000 }], marks: [{ sel: '.planning-barre' }, { sel: '.planning-non-planifiees' }, { sel: '.planning-grille' }], caption: { fr: 'Planning de la semaine', nl: 'Planning van de week' } },
     { id: 'planning-deplacer', path: '/planning', actions: [{ clickSel: '.planning-barre .anticon-right' }, { wait: 1000 }, { clickSel: '.planning-grille .planning-action' }, { wait: 800 }], clip: 'modal', marks: [{ sel: '#planning-date' }, { sel: '.planning-deplacer .ant-select' }], caption: { fr: 'Déplacer une tâche', nl: 'Een taak verplaatsen' } },
   ],

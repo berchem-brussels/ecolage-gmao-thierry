@@ -39,6 +39,11 @@
  *      « demandes:valider » dans l'entité). Valider fait passer « En validation » à « À qualifier » ; les délais
  *      (prise en charge, fin) repartent de la validation, comme si la demande arrivait au service technique à cet
  *      instant. Refuser exige un motif, lu par le demandeur. L'historique dit « valideur » pour ces passages.
+ *  12. Clôture automatique (0.26.0, étape 21 B, point 0 ; CLO-02) : une demande « Travaux terminés » depuis le nombre de
+ *      jours du réglage de l'entité « demandes.cloture_auto_jours » (0 : jamais, défaut) est clôturée par le système,
+ *      par le passage « Travaux terminés » → « Clôturée » de la table (désactivé, rien ne se fait), sans cause de panne
+ *      (celle d'une clôture précédente reste), canal « système », journal auto = « cloture ». Le demandeur est averti
+ *      comme pour une clôture à la main ; avis et réouverture suivent la règle 10.
  * Module « demandes » du noyau : toujours actif ; le contrôle est posé pour l'ordre API-04.
  */
 const fs = require('fs');
@@ -310,7 +315,8 @@ function appliquer(user, id, data, channel = 'api') {
 function executer(db, user, d, t, { motifId = null, commentaire = null, compteRendu, auto } = {}, channel = 'api') {
   const instant = new Date();
   const maintenant = versSql(instant);
-  const cloture = t.compte_rendu === 1;
+  // Règle 12 (0.26.0) : une clôture automatique ne touche ni la cause ni le compte rendu.
+  const cloture = t.compte_rendu === 1 && auto !== 'cloture';
   const s = suspension(db, d, t, motifId, instant);
   // Règle 10 : réouverture, délais recalculés depuis maintenant ; temps suspendu remis à zéro. Règle 11 : de même à la
   // validation, la demande arrive au service technique à cet instant.
@@ -364,6 +370,36 @@ function passageAuto(db, user, demandeId, vers, channel = 'api', { seulementDepu
   if (t.motif_liste) require('./listes-valeurs').assertUsable(d.entite_id, t.motif_liste, motifId);
   executer(db, user, d, t, { auto: 'taches', motifId: t.motif_liste ? motifId : null }, channel);
   return vers;
+}
+
+/**
+ * Règle 12 (0.26.0, étape 21 B, point 0 ; CLO-02) : un passage du contrôle des alertes (services/avis.js, toutes les 15
+ * minutes). Rend le nombre de demandes clôturées. Chaque demande dans sa propre transaction.
+ */
+function cloturerAutomatiquement(maintenant = new Date()) {
+  const db = getDb();
+  if (!require('../modules').estActif('demandes')) return 0;
+  const t = db.prepare(`SELECT ${COLONNES_TRANSITION} FROM demande_transitions WHERE de_etat = 'terminee' AND vers_etat = 'cloturee' AND acteur = 'service' AND is_active = 1`).get();
+  if (!t) return 0;
+  const systeme = { id: null, roles: [] };
+  let n = 0;
+  for (const e of db.prepare('SELECT id FROM entites WHERE is_active = 1').all()) {
+    const jours = Number(require('./parametres-entite').valeur(e.id, 'demandes.cloture_auto_jours')) || 0;
+    if (jours <= 0) continue;
+    const limite = versSql(new Date(maintenant.getTime() - jours * 86400000));
+    const ids = db.prepare("SELECT id FROM demandes WHERE entite_id = ? AND etat = 'terminee' AND etat_depuis IS NOT NULL AND etat_depuis <= ? ORDER BY etat_depuis, id")
+      .all(e.id, limite).map((r) => r.id);
+    for (const id of ids) {
+      db.transaction(() => {
+        const d = db.prepare(`SELECT id, entite_id, numero, etat, demandeur_id, beneficiaire_id, priorite, categorie_id, prise_en_charge_le,
+          echeance_le, date_convenue, etat_depuis, attente_suspend, service_id FROM demandes WHERE id = ?`).get(id);
+        if (d.etat !== 'terminee') return;
+        executer(db, systeme, d, t, { auto: 'cloture' }, 'systeme');
+        n += 1;
+      })();
+    }
+  }
+  return n;
 }
 
 /**
@@ -434,5 +470,5 @@ function historique(user, id) {
 
 module.exports = {
   CONFIG, ETATS, FERMES, HORS_DELAI, seedTransitions, seedEntite, seedAll, listEtats, updateEtat, listTransitions, permises,
-  ecrire, decrire, appliquer, passageAuto, demandeDeLEntite, peut, annuler, decrireAnnulation, historique, donnerAvis, avisDe, avisPossible, limiteReouverture,
+  ecrire, decrire, appliquer, passageAuto, cloturerAutomatiquement, demandeDeLEntite, peut, annuler, decrireAnnulation, historique, donnerAvis, avisDe, avisPossible, limiteReouverture,
 };

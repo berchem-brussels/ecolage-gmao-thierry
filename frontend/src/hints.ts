@@ -23,6 +23,28 @@ export const hints: Record<string, Record<Lang, string>> = {
   'tache.duree': { fr: 'Temps de travail prévu pour cette tâche, en heures (1,5 pour une heure et demie) ; servira au planning.', nl: 'Voorziene werktijd voor deze taak, in uren (1,5 voor anderhalf uur); dient later voor de planning.' },
   'tache.qui': { fr: 'Des ouvriers nommés, ou une équipe entière que son chef répartit ; « Personne » retire l’affectation.', nl: 'Genoemde arbeiders, of een hele ploeg die de ploegbaas verdeelt; « Niemand » verwijdert de toewijzing.' },
   'tache.ouvriers': { fr: 'Ouvriers et chefs d’équipe de l’entité ; dix au plus pour une même tâche.', nl: 'Arbeiders en ploegbazen van de entiteit; hoogstens tien voor eenzelfde taak.' },
+  // 0.25.0 (étape 21 A, point 1 ; EXT-01) : tâche confiée à un prestataire.
+  'tache.prestataire': { fr: 'Prestataire actif de l’entité (Équipes et prestataires). La demande passe « Confiée à une entreprise extérieure » ; la date prévue est celle annoncée par le prestataire.', nl: 'Actieve aannemer van de entiteit (Ploegen en aannemers). De aanvraag wordt « Toevertrouwd aan een externe firma »; de geplande datum is die welke de aannemer aankondigt.' },
+  // 0.26.0 (étape 21 B, point 1 ; PRI-05, DEM-14).
+  'qualif.impact': { fr: 'Facultatif, avec l’urgence. Les deux ensemble proposent une priorité selon le tableau de l’entité (Réglages de l’entité).', nl: 'Facultatief, samen met de urgentie. Beide samen stellen een prioriteit voor volgens de tabel van de entiteit (Instellingen van de entiteit).' },
+  'qualif.urgence': { fr: 'Facultative, avec l’impact. Un danger signalé reste en P1.', nl: 'Facultatief, samen met de impact. Een gemeld gevaar blijft P1.' },
+  'frequentes.titre': { fr: 'Texte du bouton, court : « Ampoule à remplacer ». 2 à 80 caractères.', nl: 'Tekst van de knop, kort: « Lamp te vervangen ». 2 tot 80 tekens.' },
+  'frequentes.categorie': { fr: 'Une catégorie que l’agent pourrait choisir lui-même : une nature, ou un domaine sans nature.', nl: 'Een categorie die de medewerker zelf zou kunnen kiezen: een aard, of een domein zonder aard.' },
+  'frequentes.description': { fr: 'Facultatif. Repris au début de la description si elle est vide ; l’agent la complète.', nl: 'Facultatief. Overgenomen aan het begin van de beschrijving als ze leeg is; de medewerker vult ze aan.' },
+  // 0.26.0 (étape 21 B, point 0 ; GES-07) : actions groupées.
+  // 0.26.0 (étape 21 B, point 2 ; PLA-08) : tournée par bâtiment.
+  'tournee.ouvrier': { fr: 'La personne qui fera toute la tournée ; elle remplace l’affectation actuelle de chaque tâche choisie.', nl: 'De persoon die de hele ronde doet; die vervangt de huidige toewijzing van elke gekozen taak.' },
+  'tournee.date': { fr: 'Le jour de la tournée, aujourd’hui ou plus tard ; toutes les tâches choisies y sont datées.', nl: 'De dag van de ronde, vandaag of later; alle gekozen taken krijgen die datum.' },
+  'tournee.heure': { fr: 'Facultative. Heure de la première tâche ; les suivantes s’enchaînent selon leur durée estimée.', nl: 'Facultatief. Uur van de eerste taak; de volgende volgen elkaar op volgens hun geschatte duur.' },
+  'tournee.taches': { fr: 'Les tâches non planifiées de ce bâtiment, dans l’ordre de priorité ; décochez celles à garder pour plus tard.', nl: 'De niet-ingeplande taken van dit gebouw, in volgorde van prioriteit; vink af wat later moet.' },
+  'groupe.qui': { fr: 'Des ouvriers nommés, ou une équipe entière que son chef répartit.', nl: 'Genoemde arbeiders, of een hele ploeg die de ploegbaas verdeelt.' },
+  'groupe.date': { fr: 'Facultative. Vide, chaque tâche garde la date qu’elle avait ; donnée, toutes les tâches la reçoivent.', nl: 'Facultatief. Leeg behoudt elke taak haar datum; ingevuld krijgen alle taken die datum.' },
+  'groupe.motif_priorite': { fr: 'Pourquoi la priorité change ; gardé sur chaque fiche, jamais lu par le demandeur.', nl: 'Waarom de prioriteit verandert; bewaard op elke fiche, nooit gelezen door de aanvrager.' },
+  'garde.personne': { fr: 'Ouvrier ou chef d’équipe de l’entité ; plusieurs personnes peuvent être de garde en même temps, pas deux fois la même.', nl: 'Arbeider of ploegbaas van de entiteit; meerdere personen kunnen tegelijk van wacht zijn, niet twee keer dezelfde.' },
+  'garde.debut': { fr: 'Heure de Bruxelles. Par exemple vendredi 16:00 pour une garde de week-end.', nl: 'Brusselse tijd. Bijvoorbeeld vrijdag 16:00 voor een weekendwacht.' },
+  'garde.fin': { fr: 'Après le début ; 31 jours au plus. Par exemple lundi 08:00.', nl: 'Na het begin; hoogstens 31 dagen. Bijvoorbeeld maandag 08:00.' },
+  'presta.reference': { fr: 'Numéro du bon de commande ou référence du marché, tel qu’il figure dans 3P Procura ; il fait le lien, sans échange automatique.', nl: 'Nummer van de bestelbon of referentie van de opdracht, zoals in 3P Procura; het legt de koppeling, zonder automatische uitwisseling.' },
+  'presta.couts': { fr: 'En euros, TVA comprise. Le coût réel se note à la réception de la facture.', nl: 'In euro, btw inbegrepen. De werkelijke kost wordt genoteerd bij ontvangst van de factuur.' },
   'tache.equipe': { fr: 'Équipe active de l’entité (Équipes et prestataires).', nl: 'Actieve ploeg van de entiteit (Ploegen en aannemers).' },
   // 0.22.0 (point 5) : heures de la fiche d'intervention, le jour indiqué au-dessus.
   // 0.23.0 (étape 19, point 3 ; OUV-08, OUV-10).

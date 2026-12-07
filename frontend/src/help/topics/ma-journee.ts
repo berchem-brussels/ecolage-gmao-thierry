@@ -5,6 +5,7 @@
  * 0.23.0 (étape 19) : compte rendu (OUV-04), mise en attente (OUV-05), autre problème signalé sur place (OUV-08), signature
  * du responsable du local (OUV-09), répartition par le chef d'équipe (OUV-10).
  * 0.24.0 (étape 20) : travail sans réseau (OUV-07, SEC-06), actions à envoyer, application installée (ERG-10).
+ * 0.25.0 (étape 21 A, point 0) : question sur la dictée par le clavier du téléphone (DV-219).
  */
 import type { HelpTopic } from '../types';
 
@@ -22,6 +23,15 @@ const topic: HelpTopic = {
     { fr: '[[3]] Le bouton de langue : un appui passe l’écran en néerlandais ou en français.', nl: '[[3]] De taalknop: één tik zet het scherm in het Nederlands of in het Frans.' },
   ],
   procedures: [
+    // 0.25.0 (étape 21 A, points 1 et 2 ; PLA-07, PLA-09).
+    {
+      title: { fr: 'Imprimer mon bon du jour', nl: 'Mijn werkbon van de dag afdrukken' },
+      when: { fr: 'Pour avoir les tâches de la journée sur papier (pas de réseau sur place, signature à recueillir).', nl: 'Om de taken van de dag op papier te hebben (geen netwerk ter plaatse, handtekening te verzamelen).' },
+      steps: [
+        { fr: 'Dans l’onglet {{journee.vue.jour}}, touchez {{bon.jour}} ; il faut du réseau.', nl: 'Tik in het tabblad {{journee.vue.jour}} op {{bon.jour}}; er is netwerk nodig.' },
+      ],
+      result: { fr: 'Un PDF dans votre langue, une page par tâche. Si vous êtes de garde, un bandeau le dit en haut de l’écran.', nl: 'Een PDF in uw taal, één pagina per taak. Bent u van wacht, dan zegt een balk het bovenaan het scherm.' },
+    },
     {
       title: { fr: 'Voir ce que j’ai à faire', nl: 'Zien wat ik moet doen' },
       when: { fr: 'En début de journée, ou quand vous recevez un avis de nouvelle tâche.', nl: 'Bij het begin van de dag, of wanneer u een bericht over een nieuwe taak krijgt.' },
@@ -176,6 +186,8 @@ const topic: HelpTopic = {
     },
   ],
   faq: [
+    // 0.25.0 (étape 21 A, point 0 ; DV-219) : dictée par le clavier du téléphone.
+    { q: { fr: 'Comment dicter au lieu de taper ?', nl: 'Hoe dicteren in plaats van typen?' }, a: { fr: 'Touchez le champ, puis le micro du clavier : sur Android, celui du clavier Google (en haut à droite du clavier) ; sur iPhone, celui en bas à droite du clavier. Parlez, puis relisez le texte avant d’enregistrer : la dictée se trompe sur les noms et les numéros. Sans réseau, elle peut ne pas fonctionner : tapez le texte. L’application n’enregistre aucun son ; la dictée est celle du téléphone.', nl: 'Tik op het veld en daarna op de microfoon van het toetsenbord: op Android die van het Google-toetsenbord (rechtsboven op het toetsenbord); op iPhone die rechtsonder op het toetsenbord. Spreek en herlees daarna de tekst vóór u opslaat: de dicteerfunctie vergist zich bij namen en nummers. Zonder netwerk werkt ze misschien niet: typ dan de tekst. De toepassing neemt geen geluid op; de dicteerfunctie is die van de telefoon.' } },
     // 0.24.0 (étape 20 ; SEC-06).
     {
       q: { fr: 'Que reste-t-il sur mon téléphone, et jusqu’à quand ?', nl: 'Wat blijft er op mijn telefoon, en tot wanneer?' },

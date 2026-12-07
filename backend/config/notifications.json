@@ -1,5 +1,5 @@
 {
-  "_description": "Événements notifiables (cahier des charges NOT-01 ; 0.17.0, étape 13). Un événement est déclaré ici avant d'être émis : code, module dont il dépend (null : application de base, toujours active), état « disponible » (émis dans cette version) et textes de la cloche en FR et en NL. Une notification ne garde que des codes et des numéros (NOT-06) : son texte se compose à la lecture, dans la langue de l'écran ou de l'appel. Variables : {numero}. Variantes : texte choisi par l'émetteur selon le destinataire ou l'état ; « defaut » toujours présente. Un événement à venir (disponible false) est listé sans être émis ; son étape du planning (et le point de la 0.17.0) est notée.",
+  "_description": "Événements notifiables (cahier des charges NOT-01 ; 0.17.0, étape 13). Un événement est déclaré ici avant d'être émis : code, module dont il dépend (null : application de base, toujours active), état « disponible » (émis dans cette version) et textes de la cloche en FR et en NL. Une notification ne garde que des codes et des numéros (NOT-06) : son texte se compose à la lecture, dans la langue de l'écran ou de l'appel. Variables : {numero}. Variantes : texte choisi par l'émetteur selon le destinataire ou l'état ; « defaut » toujours présente. Un événement à venir (disponible false) est listé sans être émis ; son étape du planning (et le point de la 0.17.0) est notée. 0.25.0 (étape 21 A, point 2 ; NOT-03, PLA-09) : « verrouille » (événement entier) et « verrouillees » (variantes) : avis que la personne ne peut pas désactiver dans ses préférences (danger, garde, DV-180) ; « demande.garde » : alerte aux personnes de garde quand une demande en priorité absolue arrive hors des heures de service. 0.26.0 (étape 21 B, point 0 ; PRI-04) : « demande.escalade » : demande P1 ou P2 non prise en charge dans son délai, au responsable ; la variante « p1 » ne se désactive pas.",
   "evenements": [
     {
       "code": "demande.recue",
@@ -30,6 +30,7 @@
       "module": "demandes",
       "disponible": true,
       "depuis": "0.21.3",
+      "verrouillees": ["danger"],
       "libelle_fr": "Demande nouvelle pour le service technique",
       "libelle_nl": "Nieuwe aanvraag voor de technische dienst",
       "destinataires_fr": "Gestionnaires et responsables du service technique de l'entité (danger : avis qui ne se désactivera pas)",
@@ -97,6 +98,7 @@
       "code": "demande.danger_sans_validation",
       "module": "demandes",
       "disponible": true,
+      "verrouille": true,
       "libelle_fr": "Danger parti sans validation",
       "libelle_nl": "Gevaar vertrokken zonder goedkeuring",
       "destinataires_fr": "Chef de service et suppléant",
@@ -242,6 +244,27 @@
       "depuis": "0.17.0"
     },
     {
+      "code": "demande.escalade",
+      "module": "demandes",
+      "disponible": true,
+      "depuis": "0.26.0",
+      "verrouillees": ["p1"],
+      "libelle_fr": "Escalade d'une demande urgente non prise en charge",
+      "libelle_nl": "Escalatie van een dringende aanvraag die niet in behandeling is genomen",
+      "destinataires_fr": "Responsables du service technique de l'entité, sinon tout le service (P1 : avis qui ne se désactive pas)",
+      "destinataires_nl": "Verantwoordelijken van de technische dienst van de entiteit, anders de hele dienst (P1: melding die niet uitgeschakeld kan worden)",
+      "variantes": {
+        "defaut": {
+          "fr": "Escalade : la demande urgente {numero} n'est pas prise en charge dans son délai.",
+          "nl": "Escalatie: de dringende aanvraag {numero} is niet binnen de termijn in behandeling genomen."
+        },
+        "p1": {
+          "fr": "Escalade : la demande {numero}, priorité Sécurité, n'est pas prise en charge dans son délai.",
+          "nl": "Escalatie: de aanvraag {numero}, prioriteit Veiligheid, is niet binnen de termijn in behandeling genomen."
+        }
+      }
+    },
+    {
       "code": "tache.affectation",
       "module": "demandes",
       "disponible": true,
@@ -282,6 +305,23 @@
         "defaut": {
           "fr": "Une tâche de la demande {numero} est mise en attente.",
           "nl": "Een taak van de aanvraag {numero} is in wacht gezet."
+        }
+      }
+    },
+    {
+      "code": "demande.garde",
+      "module": "demandes",
+      "disponible": true,
+      "depuis": "0.25.0",
+      "verrouille": true,
+      "libelle_fr": "Alerte de garde hors des heures de service",
+      "libelle_nl": "Wachtalarm buiten de diensturen",
+      "destinataires_fr": "Personnes de garde de l'entité à ce moment (avis qui ne se désactive pas)",
+      "destinataires_nl": "Personen van wacht van de entiteit op dat moment (melding die niet uitgeschakeld kan worden)",
+      "variantes": {
+        "defaut": {
+          "fr": "Vous êtes de garde : demande {numero} en priorité absolue, hors des heures de service.",
+          "nl": "U bent van wacht: aanvraag {numero} met absolute voorrang, buiten de diensturen."
         }
       }
     },

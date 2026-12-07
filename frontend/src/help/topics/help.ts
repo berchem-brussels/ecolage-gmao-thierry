@@ -1,6 +1,7 @@
 /**
  * Fiche d'aide du centre d'aide lui-même (gabarit 1.3.0, adaptée à la FAQ locale par entité ; 0.12.0).
  * 0.22.0 (étape 18, point 8) : onglet « Documents de référence » (AID-01, standard 13.2, M-06).
+ * 0.25.0 (étape 21 A, point 0) : question sur la dictée par le clavier du téléphone (DV-219).
  */
 import type { HelpTopic } from '../types';
 
@@ -49,6 +50,27 @@ const topic: HelpTopic = {
       result: { fr: 'La procédure dit chaque clic et ce que vous verrez à la fin.', nl: 'De procedure beschrijft elke klik en wat u op het einde ziet.' },
       errors: [{ problem: { fr: 'Rien ne correspond.', nl: 'Niets komt overeen.' }, solution: { fr: 'Essayez un autre mot, ou posez la question par {{tickets.report}}, type « Question métier ».', nl: 'Probeer een ander woord, of stel de vraag via {{tickets.report}}, soort « Functionele vraag ».' } }],
     },
+    // 0.25.0 (point 2 ; NOT-03, NOT-05).
+    {
+      title: { fr: 'Choisir mes notifications', nl: 'Mijn meldingen kiezen' },
+      when: { fr: 'Pour recevoir moins d’avis, ou tout en un courriel par jour.', nl: 'Om minder meldingen te ontvangen, of alles in één e-mail per dag.' },
+      steps: [
+        { fr: 'Cliquez sur votre nom, en haut à droite, puis sur {{notifpref.titre}}.', nl: 'Klik op uw naam, rechtsboven, en dan op {{notifpref.titre}}.' },
+        { fr: 'Pour chaque avis, laissez ou coupez {{notifpref.cloche}} et {{notifpref.courriel}} ; activez {{notifpref.resume}} si vous le voulez, puis {{common.save}}.', nl: 'Laat of schakel per melding {{notifpref.cloche}} en {{notifpref.courriel}} uit; activeer {{notifpref.resume}} als u dat wilt, en dan {{common.save}}.' },
+      ],
+      result: { fr: 'Les avis coupés n’arrivent plus ; avec le résumé, un seul courriel par jour reprend les autres. Un avis marqué {{notifpref.verrouille}} arrive toujours.', nl: 'Uitgeschakelde meldingen komen niet meer toe; met het overzicht herneemt één e-mail per dag de andere. Een melding met {{notifpref.verrouille}} komt altijd toe.' },
+      shots: ['help-notifications'],
+    },
+    // 0.26.0 (étape 21 B, point 2 ; IMP-03, M-16) : toutes les listes.
+    {
+      title: { fr: 'Exporter ou imprimer une liste', nl: 'Een lijst exporteren of afdrukken' },
+      when: { fr: 'Pour garder une liste dans un tableur ou l’avoir sur papier : demandes, patrimoine, équipes, ouvriers, prestataires, planning, catégories, journal, utilisateurs, services, tickets.', nl: 'Om een lijst in een rekenblad te bewaren of op papier te hebben: aanvragen, patrimonium, ploegen, arbeiders, aannemers, planning, categorieën, logboek, gebruikers, diensten, tickets.' },
+      steps: [
+        { fr: 'Réglez les filtres et la recherche de la liste.', nl: 'Stel de filters en de zoekopdracht van de lijst in.' },
+        { fr: '{{export.bouton}}, puis {{export.xlsx}} ou {{export.csv}} ; ou {{impression.bouton}}.', nl: '{{export.bouton}}, en dan {{export.xlsx}} of {{export.csv}}; of {{impression.bouton}}.' },
+      ],
+      result: { fr: 'Le fichier reprend ce que vous voyez, avec vos droits, 5 000 lignes au plus ; l’export est noté au journal, sans son contenu. L’impression montre le tableau sans menu ni boutons ; une liste découpée en pages n’imprime que la page affichée et le dit.', nl: 'Het bestand neemt over wat u ziet, met uw rechten, hoogstens 5 000 regels; de export wordt in het logboek genoteerd, zonder de inhoud. De afdruk toont de tabel zonder menu of knoppen; een lijst in pagina’s drukt enkel de getoonde pagina af en zegt het.' },
+    },
     // 0.22.0 (point 8 ; AID-01, standard 13.2) : documents de référence.
     {
       title: { fr: 'Trouver une procédure, un horaire ou un règlement', nl: 'Een procedure, een uurrooster of een reglement vinden' },
@@ -95,6 +117,10 @@ const topic: HelpTopic = {
     },
   ],
   faq: [
+    // 0.25.0 (étape 21 A, point 2 ; NOT-03, NOT-05).
+    { q: { fr: 'Je reçois trop de courriels : comment en recevoir moins ?', nl: 'Ik ontvang te veel e-mails: hoe ontvang ik er minder?' }, a: { fr: 'Ouvrez le menu de votre nom, en haut à droite, puis {{notifpref.titre}} : coupez la cloche ou le courriel des avis qui ne vous servent pas, ou choisissez {{notifpref.resume}} (un seul courriel par jour). Les avis urgents (danger, garde) arrivent toujours.', nl: 'Open het menu met uw naam, rechtsboven, en dan {{notifpref.titre}}: schakel de bel of de e-mail uit van de meldingen die u niet nodig hebt, of kies {{notifpref.resume}} (één e-mail per dag). Dringende meldingen (gevaar, wacht) komen altijd toe.' } },
+    // 0.25.0 (étape 21 A, point 0 ; DV-219) : dictée par le clavier du téléphone.
+    { q: { fr: 'Comment dicter au lieu de taper ?', nl: 'Hoe dicteren in plaats van typen?' }, a: { fr: 'Touchez le champ, puis le micro du clavier : sur Android, celui du clavier Google (en haut à droite du clavier) ; sur iPhone, celui en bas à droite du clavier. Parlez, puis relisez le texte avant d’enregistrer : la dictée se trompe sur les noms et les numéros. Sans réseau, elle peut ne pas fonctionner : tapez le texte. L’application n’enregistre aucun son ; la dictée est celle du téléphone.', nl: 'Tik op het veld en daarna op de microfoon van het toetsenbord: op Android die van het Google-toetsenbord (rechtsboven op het toetsenbord); op iPhone die rechtsonder op het toetsenbord. Spreek en herlees daarna de tekst vóór u opslaat: de dicteerfunctie vergist zich bij namen en nummers. Zonder netwerk werkt ze misschien niet: typ dan de tekst. De toepassing neemt geen geluid op; de dicteerfunctie is die van de telefoon.' } },
     // 0.18.0 (point 5 ; AID-02, AID-03).
     { q: { fr: 'L’assistant ne comprend pas ma question.', nl: 'De assistent begrijpt mijn vraag niet.' }, a: { fr: 'Il reconnaît des mots, pas des phrases : essayez deux ou trois mots, par exemple « exporter », « où en est », « fuite ». Sans réponse, il propose les fiches du mode d’emploi qui en parlent.', nl: 'Hij herkent woorden, geen zinnen: probeer twee of drie woorden, bijvoorbeeld « exporteren », « waar staat », « lek ». Zonder antwoord stelt hij de fiches van de handleiding voor die erover gaan.' } },
   ],
@@ -104,6 +130,9 @@ const topic: HelpTopic = {
     { id: 'help-assistant', path: '/help', assistant: true, actions: [{ clickSel: '.chatbot-widget button' }, { wait: 400 }, { fill: { sel: '.chatbot-widget input', value: 'où en est ma demande' } }, { clickSel: '.chatbot-widget .ant-space-compact .ant-btn-primary' }, { wait: 1200 }], caption: { fr: 'L’assistant et vos demandes', nl: 'De assistent en uw aanvragen' } },
     // 0.22.0 (point 8) : onglet des documents de référence, avec un document de démonstration.
     { id: 'help-documents', path: '/help?onglet=documents', marks: [{ sel: '.documents-reference .document-ligne' }, { sel: '.documents-reference .document-telecharger' }], caption: { fr: 'Documents de référence', nl: 'Referentiedocumenten' } },
+    // 0.25.0 (point 2) : « Mes notifications », depuis le menu de la personne.
+    { id: 'help-notifications', path: '/help', actions: [{ clickSel: '.app-compte' }, { wait: 500 }, { clickSel: '.ant-dropdown-menu-item[data-menu-id$="-notifications"]' }, { wait: 1000 }], clip: 'modal',
+      marks: [{ sel: '#notifpref-resume' }, { sel: '.notifpref-table' }], caption: { fr: 'Mes notifications', nl: 'Mijn meldingen' } },
     { id: 'help-overview', path: '/help', marks: [{ sel: '.help-search' }, { sel: '.ant-tabs-nav' }, { sel: '.help-topics' }], caption: { fr: "Mode d'emploi", nl: 'Handleiding' } }],
 };
 export default topic;

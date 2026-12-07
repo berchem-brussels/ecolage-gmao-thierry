@@ -157,4 +157,4 @@ function duJour(entiteId, userId, jour) {
   return p[0] || null;
 }
 
-module.exports = { PERIODES, MOTIFS, list, get, create, update, remove, decrireSuppression, duJour };
+module.exports = { PERIODES, MOTIFS, gere, list, get, create, update, remove, decrireSuppression, duJour };

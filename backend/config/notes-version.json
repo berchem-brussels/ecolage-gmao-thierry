@@ -2,6 +2,63 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.26.0",
+      "date": "2026-12-07",
+      "lignes": [
+        {
+          "public": "tous",
+          "fr": "« Nouvelle demande » propose des demandes fréquentes : un clic choisit la catégorie (et le lieu de vos demandes habituelles). Chaque liste a aussi un bouton « Imprimer ».",
+          "nl": "« Nieuwe aanvraag » stelt veelvoorkomende aanvragen voor: één klik kiest de categorie (en de plaats van uw gewone aanvragen). Elke lijst heeft ook een knop « Afdrukken »."
+        },
+        {
+          "public": "demandes:traiter",
+          "fr": "Plusieurs demandes cochées se traitent d’un coup (affecter, priorité, attente, clôture) ; une fiche fille reprend un travail complémentaire ; l’impact et l’urgence proposent la priorité ; le planning regroupe les tâches sans date par bâtiment et propose une tournée.",
+          "nl": "Meerdere aangevinkte aanvragen worden tegelijk behandeld (toewijzen, prioriteit, wachten, afsluiten); een dochterfiche neemt bijkomend werk over; impact en urgentie stellen de prioriteit voor; de planning groepeert de taken zonder datum per gebouw en stelt een ronde voor."
+        },
+        {
+          "public": "demandes:escalade",
+          "fr": "Une demande urgente (P1 ou P2) qui n’est pas prise en charge à temps vous est signalée.",
+          "nl": "Een dringende aanvraag (P1 of P2) die niet op tijd in behandeling wordt genomen, wordt u gemeld."
+        },
+        {
+          "public": "parametres:gerer",
+          "fr": "Réglages de l’entité : clôture automatique des travaux terminés et priorité proposée par l’impact et l’urgence ; Catégories et délais : onglet « Demandes fréquentes ». Toutes les listes s’exportent en Excel ou en CSV.",
+          "nl": "Instellingen van de entiteit: automatische afsluiting van beëindigde werken en prioriteit voorgesteld door impact en urgentie; Categorieën en termijnen: tabblad « Veelvoorkomende aanvragen ». Alle lijsten kunnen naar Excel of CSV geëxporteerd worden."
+        }
+      ]
+    },
+    {
+      "version": "0.25.0",
+      "date": "2026-12-04",
+      "lignes": [
+        {
+          "public": "tous",
+          "fr": "Au téléphone, vous pouvez dicter vos textes : une ligne le rappelle sous chaque grand champ (micro du clavier).",
+          "nl": "Op de telefoon kunt u uw teksten dicteren: een regel herinnert eraan onder elk groot veld (microfoon van het toetsenbord)."
+        },
+        {
+          "public": "tous",
+          "fr": "« Mes notifications », dans le menu de votre nom : choisissez la cloche et le courriel de chaque avis, ou un seul courriel par jour ; les avis urgents arrivent toujours.",
+          "nl": "« Mijn meldingen », in het menu met uw naam: kies de bel en de e-mail van elke melding, of één e-mail per dag; dringende meldingen komen altijd toe."
+        },
+        {
+          "public": "demandes:traiter",
+          "fr": "Une tâche se confie à un prestataire (référence du bon de commande, coûts, rapports) et lui part par courriel avec le bon de travail et les photos choisies ; chaque tâche a son « Bon de travail (PDF) », et le planning en vue jour le bon du jour de chaque ouvrier.",
+          "nl": "Een taak kan aan een aannemer toevertrouwd worden (referentie van de bestelbon, kosten, verslagen) en vertrekt naar hem per e-mail met de werkbon en de gekozen foto’s; elke taak heeft haar « Werkbon (PDF) », en de planning in dagweergave de werkbon van de dag van elke arbeider."
+        },
+        {
+          "public": "indisponibilites:gerer",
+          "fr": "Gardes, sous le planning : une demande en priorité absolue qui arrive hors des heures de service avertit la personne de garde.",
+          "nl": "Wachtdiensten, onder de planning: een aanvraag met absolute voorrang die buiten de diensturen toekomt, verwittigt de persoon van wacht."
+        },
+        {
+          "public": "interventions:realiser",
+          "fr": "« Bon du jour (PDF) » dans « Ma journée », un bandeau quand vous êtes de garde ; ce que vous faites sans réseau part aussi quand vous revenez sur l’application.",
+          "nl": "« Werkbon van de dag (PDF) » in « Mijn dag », een strook wanneer u van wacht bent; wat u zonder netwerk doet, vertrekt ook wanneer u terugkeert naar de toepassing."
+        }
+      ]
+    },
+    {
       "version": "0.24.0",
       "date": "2026-12-03",
       "lignes": [

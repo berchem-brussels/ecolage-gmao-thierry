@@ -93,7 +93,8 @@ const planningData = {
   ],
   // 0.21.0 (point 4, PLA-05) : une tâche ouverte sans date, déjà confiée à Oscar.
   non_planifiees: [
-    { id: 54, demande_id: 9, numero: 'AA-DI-2026-00009', rang: 1, titre: 'Repeindre la porte', etat: 'a_faire', date_prevue: null, heure_debut: null, duree_estimee_min: 120, equipe_id: null, ouvriers: [22], lieu_code: 'MC-A', lieu_nom_fr: 'Aile A', lieu_nom_nl: 'Vleugel A', priorite: 'P2' },
+    { id: 54, demande_id: 9, numero: 'AA-DI-2026-00009', rang: 1, titre: 'Repeindre la porte', etat: 'a_faire', date_prevue: null, heure_debut: null, duree_estimee_min: 120, equipe_id: null, ouvriers: [22], lieu_code: 'MC-A', lieu_nom_fr: 'Aile A', lieu_nom_nl: 'Vleugel A', priorite: 'P2',
+      batiment: { id: 3, code: 'MC', nom_fr: 'Maison communale', nom_nl: 'Gemeentehuis' } },
   ],
 };
 // Conflits rendus par la maquette de l'affectation (0.21.0, point 4).
@@ -1665,6 +1666,11 @@ describe('journal d’audit sans code brut (0.13.0, point 2 ; défauts D2, D3, D
     documents: 'titre_fr titre_nl categorie_doc_id roles lien_donne description_modifiee date_document langue type octets motif_desactivation is_active',
     // 0.24.0 (étape 20, point 0 ; ERG-10) : icône de l'application (taille, poids, remplacement ; jamais l'image).
     icone: 'taille_px tailles_px octets icone_remplacee',
+    // 0.26.0 (étape 21 B, point 1) : fiche fille, matrice, modèles de demandes fréquentes.
+    fille_matrice: 'mere_id impact urgence',
+    modeles_demande: 'titre_fr titre_nl categorie_id description_fr description_nl ordre is_active motif_desactivation',
+    // 0.26.0 (étape 21 B, point 0 ; GES-07) : actions groupées (nombres seulement).
+    actions_groupees: 'action demandes faites refusees',
     prestataires: 'nom numero_entreprise langue contact_nom telephone courriel adresse code_postal commune reference_marche is_active motif_desactivation corps_metier',
   };
   it('chaque champ écrit au journal a son libellé, en FR et en NL', () => {
@@ -2340,7 +2346,8 @@ describe('chatbot (0.18.0, point 3 ; AID-02, AID-03)', () => {
   it('question sans intention : fiches d’aide proposées par leur titre, lien vers la fiche', async () => {
     rendre();
     fireEvent.click(await screen.findByRole('button', { name: "Ouvrir l'assistant" }));
-    const d = await demander('imprimer');
+    // 0.26.0 : « imprimer » a maintenant son intention (exports et impression) ; un mot du mode d'emploi sans intention.
+    const d = await demander('règlement');
     expect(await within(d).findByText("Je n'ai pas de réponse directe, mais le mode d'emploi en parle ici :")).toBeInTheDocument();
     const liens = within(d).getAllByRole('button', { name: /^Mode d’emploi : / });
     expect(liens.length).toBeGreaterThan(0);
@@ -2675,7 +2682,7 @@ describe('planning (0.21.0, point 3 ; PLA-03)', () => {
       expect(cellule(container, 'o22|2026-12-07').querySelector('.planning-conflit')?.textContent).toContain('Trop chargé (10 h prévues pour 8 h 30)');
       expect(cellule(container, 'o22|2026-12-08').querySelector('.planning-conflit')?.textContent).toContain('Absent');
       expect(cellule(container, 'o23|2026-12-07').querySelector('.planning-conflit')).toBeNull();
-      const liste = screen.getByRole('list', { name: 'Tâches non planifiées' });
+      const liste = screen.getByRole('list', { name: 'Tâches non planifiées · MC · Maison communale' });
       expect(screen.getByText('Tâches non planifiées (1)')).toBeInTheDocument();
       expect(within(liste).getByText('Repeindre la porte')).toBeInTheDocument();
       expect(within(liste).getByText('P2')).toBeInTheDocument();
@@ -2722,6 +2729,32 @@ describe('planning (0.21.0, point 3 ; PLA-03)', () => {
       expect(screen.queryByRole('button', { name: 'Déplacer AA-DI-2026-00007 · 2' })).toBeNull();
       expect(screen.queryByRole('button', { name: /Planifier AA-DI-2026-00009/ })).toBeNull();
     } finally { ent().roles = avant; roles.pop(); (planningData as Record<string, unknown>).repartissables = garde; }
+  });
+
+  it('0.26.0 (point 2 ; PLA-08, IMP-03) : non planifiées par bâtiment, « Proposer une tournée », exports de la période, impression', async () => {
+    rendre();
+    await screen.findByRole('table', { name: 'Planning' });
+    const groupe = screen.getByRole('region', { name: 'MC · Maison communale' });
+    expect(within(groupe).getByText('MC · Maison communale (1)')).toBeInTheDocument();
+    expect(within(groupe).getByRole('list', { name: 'Tâches non planifiées · MC · Maison communale' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Exporter les absences/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Exporter$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Imprimer/ })).toBeInTheDocument();
+    fireEvent.click(within(groupe).getByRole('button', { name: 'Proposer une tournée' }));
+    const fenetre = await screen.findByRole('dialog', { name: 'Tournée : MC · Maison communale' });
+    expect(await within(fenetre).findByRole('checkbox', { name: /AA-DI-2026-00009 · 1 · Repeindre la porte/ })).toBeChecked();
+  });
+
+  it('0.26.0 (point 2) : le chef d’équipe voit les bâtiments, sans « Proposer une tournée »', async () => {
+    const avant = ent().roles;
+    ent().roles = ['chef_lecture'];
+    roles.push({ code: 'chef_lecture', portee: 'entite', defaut: false, label_fr: 'Chef', label_nl: 'Chef', description_fr: 'd', description_nl: 'd', permissions: ['equipes:lire'] });
+    try {
+      rendre();
+      await screen.findByRole('table', { name: 'Planning' });
+      expect(screen.getByRole('region', { name: 'MC · Maison communale' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Proposer une tournée' })).toBeNull();
+    } finally { ent().roles = avant; roles.pop(); }
   });
 });
 
@@ -2845,6 +2878,31 @@ describe('prestataires externes (0.19.0, point 3 ; REF-07, EXT-03)', () => {
       expect(await screen.findByText('Propreté du week-end')).toBeInTheDocument();
       expect(screen.queryByRole('radio', { name: /Prestataires/ })).toBeNull();
     } finally { ent().roles = avant; }
+  });
+});
+
+describe('assistant : tournée, actions groupées, fiche fille, demandes fréquentes, matrice, automatismes, impression (0.26.0)', () => {
+  it('chaque question trouve sa réponse et son écran, en FR et en NL ; les questions d’avant gardent la leur', () => {
+    for (const [q, key, route] of [
+      ['comment faire une tournée ?', 'chat.intent.tournee', '/planning'],
+      ['ronde per gebouw', 'chat.intent.tournee', '/planning'],
+      ['clôturer plusieurs demandes d’un coup', 'chat.intent.groupe', '/demandes-entite'],
+      ['meerdere aanvragen tegelijk toewijzen', 'chat.intent.groupe', '/demandes-entite'],
+      ['créer une fiche fille', 'chat.intent.fille', '/demandes-entite'],
+      ['bijkomend werk ter plaatse', 'chat.intent.fille', '/demandes-entite'],
+      ['où sont les demandes fréquentes ?', 'chat.intent.frequentes', '/demandes/nouvelle'],
+      ['wat is de matrix?', 'chat.intent.matrice', '/demandes-entite'],
+      ['ma demande est clôturée toute seule', 'chat.intent.automatique', '/help'],
+      ['imprimer la liste', 'chat.intent.export', '/demandes'],
+      ['lijst afdrukken', 'chat.intent.export', '/demandes'],
+    ] as const) {
+      const r = answer(q);
+      expect(r.key, q).toBe(key);
+      expect((r as { route?: string }).route, q).toBe(route);
+    }
+    expect(answer('bon du jour').key).toBe('chat.intent.bon');
+    expect(answer('fuite au local 104').key).toBe('chat.intent.demande');
+    expect(answer('où voir le planning de la semaine ?').key).toBe('chat.intent.planning');
   });
 });
 

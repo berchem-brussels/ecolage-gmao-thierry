@@ -21,11 +21,15 @@
  * 0.24.0 (étape 20, point 1 ; SEC-06, OUV-07) : avec du réseau, les onglets « Aujourd'hui » et « En retard » et les fiches
  * des tâches ouvertes sont gardés sur l'appareil (horsLigne.ts) ; sans réseau, l'écran les relit et dit de quand ils
  * datent ; au retour du réseau, tout se relit au serveur.
+ * 0.25.0 (étape 21 A, point 1 ; PLA-07) : « Bon du jour (PDF) » sous les onglets, dans l'onglet « Aujourd'hui » et avec du
+ * réseau : bon de travail de la journée de la personne, dans sa langue.
+ * 0.25.0 (étape 21 A, point 2 ; PLA-09) : bandeau « Vous êtes de garde jusqu'au … » ou « Prochaine garde … » (sept jours).
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Alert, Badge, Button, Card, Checkbox, Descriptions, Drawer, Empty, Form, Grid, Input, List, Modal, Radio, Segmented, Space, Spin, Tag, Typography, message, theme } from 'antd';
-import { CheckOutlined, ClockCircleOutlined, EditOutlined, EnvironmentOutlined, FileTextOutlined, GlobalOutlined, HourglassOutlined, PauseCircleOutlined, PhoneOutlined, PlayCircleOutlined, RightOutlined } from '@ant-design/icons';
+import ZoneTexte from '../components/ZoneTexte';
+import { CheckOutlined, ClockCircleOutlined, EditOutlined, EnvironmentOutlined, FileTextOutlined, GlobalOutlined, HourglassOutlined, PauseCircleOutlined, PhoneOutlined, PlayCircleOutlined, RightOutlined, SafetyOutlined } from '@ant-design/icons';
 import { useSearchParams } from 'react-router-dom';
 import type { Dayjs } from 'dayjs';
 import TuilesCategories, { type CategorieChoisie } from '../components/demandes/TuilesCategories';
@@ -45,6 +49,8 @@ import { type Brouillon, executer } from '../fileEnvoi';
 import { AEnvoyer, useFileEnvoi } from '../components/AEnvoyer';
 import { EVENEMENT } from '../fileEnvoi';
 import { useEnLigne } from '../components/BandeauConnexion';
+import BoutonBon from '../components/BoutonBon';
+import type { Garde } from '../components/GardesPanel';
 
 const VUES: VueJournee[] = ['jour', 'a_venir', 'en_retard'];
 const COULEUR_PRIO: Record<string, string> = { P1: 'red', P2: 'volcano', P3: 'blue', P4: 'default' };
@@ -89,6 +95,13 @@ export default function MaJourneePage() {
   const [ficheErreur, setFicheErreur] = useState(false);
   // 0.24.0 (point 1) : instant de la copie gardée sur l'appareil quand l'écran la montre faute de réseau ; null sinon.
   const [gardeLe, setGardeLe] = useState<string | null>(null);
+  // 0.25.0 (étape 21 A, point 2 ; PLA-09) : garde de la personne, en cours ou dans les sept jours (avec réseau).
+  const [maGarde, setMaGarde] = useState<Garde | null>(null);
+  useEffect(() => {
+    if (!jour || gardeLe || !user) { setMaGarde(null); return; }
+    api.page<Garde>(`/gardes${qs({ du: jour, au: dayjs(jour).add(7, 'day').format('YYYY-MM-DD'), user_id: user.id, limit: 5 })}`)
+      .then((r) => setMaGarde((Array.isArray(r.data) ? r.data : []).find((g) => g.user_id === user.id) || null)).catch(() => setMaGarde(null));
+  }, [jour, gardeLe, user?.id]);
   const [ficheGardeeLe, setFicheGardeeLe] = useState<string | null>(null);
   const [absenteHorsLigne, setAbsenteHorsLigne] = useState(false);
   const enLigne = useEnLigne();
@@ -203,7 +216,16 @@ export default function MaJourneePage() {
             options={[{ value: 'equipe', label: t('journee.qui.equipe') }, { value: 'moi', label: t('journee.qui.moi') }]}
             onChange={(v) => changer('qui', v === 'moi' ? 'moi' : null)} />
         )}
+        {/* 0.25.0 (étape 21 A, point 1 ; PLA-07) : bon de travail de la journée, dans la langue de l'ouvrier ; besoin du réseau. */}
+        {vue === 'jour' && jour && !gardeLe && (
+          <BoutonBon chemin={`/taches/bon-du-jour?date=${jour}`} libelle={t('bon.jour')} className="journee-bon" />
+        )}
       </Space>
+      {maGarde && (
+        <Alert type={maGarde.en_cours ? 'warning' : 'info'} showIcon icon={<SafetyOutlined aria-hidden />} className="journee-garde" style={{ marginBottom: 12 }}
+          message={(maGarde.en_cours ? t('garde.journee.en_cours') : t('garde.journee.prochaine'))
+            .replace('{debut}', dayjs(maGarde.debut.replace(' ', 'T')).format('DD/MM HH:mm')).replace('{fin}', dayjs(maGarde.fin.replace(' ', 'T')).format('DD/MM HH:mm'))} />
+      )}
       <AEnvoyer />
       {erreur && <Alert type="error" showIcon style={{ marginBottom: 12 }} message={t('journee.erreur')} action={<Button onClick={charger}>{t('journee.reessayer')}</Button>} />}
       {/* 0.24.0 (point 1 ; OUV-07) : copie gardée sur l'appareil, montrée faute de réseau, avec son heure. */}
@@ -383,7 +405,7 @@ function ActionsIntervention({ x, service, onChange, onSigner }: { x: Interventi
         okText={t('tache.action.terminee')} cancelText={t('common.cancel')} okButtonProps={{ size: 'large' }} cancelButtonProps={{ size: 'large' }}>
         <Typography.Paragraph>{t('journee.terminer.texte')}</Typography.Paragraph>
         <label htmlFor={`journee-cr-fin-${x.id}`} style={{ display: 'block', marginBottom: 4 }}>{t('journee.compte_rendu.facultatif')}</label>
-        <Input.TextArea id={`journee-cr-fin-${x.id}`} className="journee-compte-rendu" rows={4} maxLength={CR_MAX} showCount value={crFin}
+        <ZoneTexte id={`journee-cr-fin-${x.id}`} className="journee-compte-rendu" rows={4} maxLength={CR_MAX} showCount value={crFin}
           onChange={(e) => setCrFin(e.target.value)} aria-describedby={`journee-cr-fin-aide-${x.id}`} />
         <Typography.Text type="secondary" id={`journee-cr-fin-aide-${x.id}`} style={{ display: 'block', marginTop: 22, fontSize: 14 }}>{t('journee.compte_rendu.aide')}</Typography.Text>
       </Modal>
@@ -396,7 +418,7 @@ function ActionsIntervention({ x, service, onChange, onSigner }: { x: Interventi
           ))}
         </Radio.Group>
         <label htmlFor={`journee-attente-${x.id}`} style={{ display: 'block', margin: '12px 0 4px' }}>{t('journee.attente.commentaire')}</label>
-        <Input.TextArea id={`journee-attente-${x.id}`} rows={2} maxLength={500} showCount value={precision} onChange={(e) => setPrecision(e.target.value)}
+        <ZoneTexte id={`journee-attente-${x.id}`} rows={2} maxLength={500} showCount value={precision} onChange={(e) => setPrecision(e.target.value)}
           aria-describedby={`journee-attente-aide-${x.id}`} />
         <Typography.Text type="secondary" id={`journee-attente-aide-${x.id}`} style={{ display: 'block', marginTop: 22, fontSize: 14 }}>{`${hint('journee.attente.commentaire')} ${t('journee.attente.effet')}`}</Typography.Text>
       </Modal>
@@ -418,7 +440,7 @@ function ActionsIntervention({ x, service, onChange, onSigner }: { x: Interventi
           )}
           {saisie?.mode === 'deja' && (
             <Form.Item name="compte_rendu" label={t('journee.compte_rendu.facultatif')} tooltip={hint('journee.compte_rendu')}>
-              <Input.TextArea className="journee-compte-rendu" rows={4} maxLength={CR_MAX} showCount />
+              <ZoneTexte className="journee-compte-rendu" rows={4} maxLength={CR_MAX} showCount />
             </Form.Item>
           )}
         </Form>
@@ -461,7 +483,7 @@ function CompteRenduIntervention({ x, onChange }: { x: Intervention['tache']; on
       <Modal open={ouvert} onCancel={() => setOuvert(false)} onOk={enregistrer} confirmLoading={envoi} width={420} destroyOnHidden
         title={t('journee.compte_rendu')} okText={t('common.save')} cancelText={t('common.cancel')} okButtonProps={{ size: 'large' }} cancelButtonProps={{ size: 'large' }}>
         <label htmlFor={`journee-cr-${x.id}`} className="sr-only">{t('journee.compte_rendu')}</label>
-        <Input.TextArea id={`journee-cr-${x.id}`} className="journee-compte-rendu" rows={6} maxLength={CR_MAX} showCount value={texte}
+        <ZoneTexte id={`journee-cr-${x.id}`} className="journee-compte-rendu" rows={6} maxLength={CR_MAX} showCount value={texte}
           onChange={(e) => setTexte(e.target.value)} aria-describedby={`journee-cr-aide-${x.id}`} />
         <Typography.Text type="secondary" id={`journee-cr-aide-${x.id}`} style={{ display: 'block', marginTop: 22, fontSize: 14 }}>{hint('journee.compte_rendu')}</Typography.Text>
       </Modal>
@@ -506,7 +528,7 @@ function SignalerProbleme({ x, lieu, onChange }: { x: Intervention['tache']; lie
         <Form id={`journee-signaler-${x.id}`} form={form} layout="vertical" onFinish={envoyer} onFinishFailed={() => { if (!categorie) setErreurCat(true); }} requiredMark={false} style={{ marginTop: 12 }}>
           <Form.Item name="description" label={t('journee.signaler.description')} tooltip={hint('journee.signaler.description')}
             rules={[texteObligatoire(t), { min: 10, message: t('journee.signaler.description.court') }]}>
-            <Input.TextArea rows={3} maxLength={5000} />
+            <ZoneTexte rows={3} maxLength={5000} />
           </Form.Item>
         </Form>
       </Modal>

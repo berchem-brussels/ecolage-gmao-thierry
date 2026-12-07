@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.24.0** · Mis à jour le 03/12/2026 · Le français fait foi.
+Version de l'application : **0.26.0** · Mis à jour le 07/12/2026 · Le français fait foi.
 
 ## Accès
 
@@ -12,13 +12,34 @@ Version de l'application : **0.24.0** · Mis à jour le 03/12/2026 · Le frança
 ## Règles
 
 - Chaque outil appelle la même fonction de service que la route REST, sous l'identité et les droits de la personne, dans son entité active.
-- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Seize routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application (écart E-17).
+- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Vingt routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire (écart E-17).
 - Une désactivation, un retrait ou un effacement se fait en deux appels : `prepare_*` décrit l'effet et rend un jeton de cinq minutes lié à la personne, `confirm_*` exécute. Le droit d'écrire est vérifié dès `prepare_*`.
 - Descriptions en français et en néerlandais. Aucun outil de SQL libre.
 - Un module éteint (Paramètres, Modules) retire ses outils de `tools/list` et refuse leur appel (`MODULE_DISABLED`) ; module Patrimoine éteint : `create_lieu`, `update_lieu`, `deactivate_lieu`, `delete_lieu_photo`.
 - Depuis la 0.4.1, les fiches de catégorie, de priorité, de jour de l'horaire et de jour non ouvré portent `trace` (`etat`, `le`, `par`) : qui les a modifiées en dernier et quand, ou « livrée ». Le nom n'est rendu qu'aux personnes de l'entité. Aucun outil nouveau.
 - Depuis la 0.5.0, le serveur retire les espaces de début et de fin de tout texte reçu, par le MCP comme par l'API, sauf les mots de passe ; un champ obligatoire fait seulement d'espaces est refusé (`VALIDATION`), avant tout jeton de confirmation.
 - Les instructions envoyées au client demandent de commencer par `get_profile` : les données métier sont celles de l'entité active ; `select_entite` la change. Elles disent aussi que le MCP ne transporte aucun fichier, et qu'une demande se dépose par `create_demande`, le lieu proposé d'office étant `lieu_propose` dans `get_profile`, et les derniers lieux de ses demandes `lieux_recents` (0.7.5). Depuis la 0.8.0, elles disent que les pièces du brouillon partent avec la demande suivante, même déposée par `create_demande`, et qu'il faut le dire à la personne.
+
+## 0.26.0
+
+Neuf outils nouveaux (étape 21 B ; 219 outils) :
+
+- `actions_groupees_demandes` (`POST /api/demandes/actions-groupees`, deux appels : `prepare_` décrit la sélection, `confirm_` l'exécute) : 1 à 50 demandes de l'entité active, `demandes:traiter` ; `action` `affecter` (`equipe_id` ou `ouvriers`, `date_prevue` et `heure_debut` facultatives), `priorite` (`priorite`, `motif_priorite` ; demande « Qualifiée » ou « Planifiée », sinon `PAS_QUALIFIEE`), `attente` (`motif_id` de `motif_attente`, `commentaire`), `cloturer` (`motif_id` de `cause_panne`, `commentaire`) ; demande par demande : `faites` et `refusees` (code et message).
+- `create_demande_fille` (`POST /api/demandes/:id/fille`) : demande nouvelle au nom du demandeur de la mère, liée par `mere_id` ; `description`, `categorie_id` et `lieu_id` facultatifs (ceux de la mère) ; 409 `FILLE_IMPOSSIBLE` pour une mère en brouillon, en validation, refusée, annulée ou regroupée.
+- Demandes fréquentes : `list_modeles_demande`, `get_modele_demande`, `create_modele_demande`, `update_modele_demande` (titre FR et NL, catégorie admise, début de description FR et NL, ordre ; responsable), `deactivate_modele_demande` (motif, deux appels) ; `get_raccourcis_demande` (`GET /api/demandes/raccourcis` : modèles actifs et demandes habituelles de la personne seule, trois au plus).
+- `planifier_tournee` (`POST /api/planning/tournee`, deux appels : `prepare_` rend le bâtiment, l'ouvrier et les tâches sans rien écrire) : `batiment_id` (le `batiment` d'une tâche de `non_planifiees` dans `get_planning`), `ouvrier_id`, `date_prevue` (pas dans le passé), `heure_debut` facultative, `tache_ids` facultatif (1 à 50, dans l'ordre voulu) ; chaque tâche par l'affectation ordinaire ; `resultats` (ok, heure ou code et message), `reussies`, `conflits` ; 409 `TOURNEE_VIDE`, `TACHE_HORS_TOURNEE`, `OUVRIER_INVALIDE`, `DATE_PASSEE`.
+
+Outils changés : `qualifier_demande` reçoit `impact` (`personne`, `service`, `batiment`) et `urgence` (`faible`, `moyenne`, `forte`), ensemble ou pas du tout (409 `MATRICE_INCOMPLETE`), `null` les retire ; la priorité proposée vient alors de la matrice de l'entité. `get_demande` porte `mere_id`, `mere_numero`, `filles`, `fille_possible`, et pour le service `impact`, `urgence`, `matrice`. `get_planning` porte `batiment` sur chaque tâche non planifiée. Hors MCP (E-17, trente routes) : les exports Excel et CSV des dix autres listes (`GET /api/lieux/export`, `/api/equipes/export`, `/api/ouvriers/export`, `/api/prestataires/export`, `/api/indisponibilites/export`, `/api/planning/export`, `/api/audit/export`, `/api/users/export`, `/api/categories/export`, `/api/services/export`) ; l'outil de chaque liste rend les mêmes lignes.
+
+## 0.25.0
+
+Onze outils nouveaux (étape 21 A ; 210 outils) :
+
+- Tâche confiée à un prestataire : `get_prestation_tache` (`GET /api/taches/:id/prestation` : prestataire et contact, référence, `cout_prevu_cents`, `cout_reel_cents`, rapports, envois ; service technique), `set_prestation_tache` (`PUT /api/taches/:id/prestation` : référence de 100 caractères et coûts en centimes ; clé absente gardée, `null` efface ; 409 `SANS_PRESTATAIRE`, `PRESTATION_FIGEE`), `envoyer_tache_prestataire` (deux appels : `prepare_envoyer_tache_prestataire` décrit destinataire, langue, photos et transmission du demandeur ; `confirm_envoyer_tache_prestataire` envoie ; `photos`, `message` de 1 000 caractères, `demandeur` 0 par défaut, RGPD-11), `delete_rapport_tache` (deux appels ; suppression réelle).
+- Gardes : `list_gardes` (`du`, `au`, `user_id` ; tout pour le service et le chef d'équipe, les siennes pour les autres), `get_garde`, `create_garde`, `update_garde` (`indisponibilites:gerer` ; heure de Bruxelles, 31 jours au plus, 409 `GARDE_CHEVAUCHEMENT`), `delete_garde` (deux appels).
+- Préférences : `get_preferences_notification`, `set_preferences_notification` (`preferences` [{ `evenement`, `cloche`, `courriel` }], `resume_quotidien` ; 409 `NOTIFICATION_VERROUILLEE` sur un avis verrouillé).
+
+Outil changé : `affecter_tache` accepte `prestataire_id`, seul (jamais avec des ouvriers ou une équipe, 409 `AFFECTATION_DOUBLE`). Hors MCP (E-17, vingt routes) : `GET /api/taches/bon-du-jour`, `GET /api/taches/:id/bon`, `POST /api/taches/:id/rapports`, `GET /api/taches/rapports/:id/fichier` ; le MCP ne transporte aucun fichier.
 
 ## 0.24.0
 

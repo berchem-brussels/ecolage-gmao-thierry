@@ -1,8 +1,16 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.24.0** · Bijgewerkt op 03/12/2026
+Versie van de toepassing: **0.26.0** · Bijgewerkt op 07/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.26.0 (07/12/2026)
+
+Escalatie, automatische afsluiting, groepsacties, dochterfiche, impact en urgentie, veelvoorkomende aanvragen, exports en afdrukken van alle lijsten, ronde per gebouw (stap 21 B). **Rechtstreeks op 0.24.0, samen met 0.25.0** (DV-217): `[DB] Migration 023_etape21a appliquée`, `[DB] Migration 024_etape21b appliquée`, daarna `[APP] API 0.26.0 sur le port 3001`. Bijwerking via sectie 3, met migraties en de afhankelijkheid van 0.25.0 (`pdfkit`, bij de bouw van het image), zonder `demo.js`; beide images worden opnieuw gebouwd. `sudo bash recette.sh`: tien regels `OK` (controle 5: `024_etape21b`, 25 tabellen op 25, 19 kolommen op 19). In containers getest op 07/12/2026: 10/10 ervoor en erna. Controle op het scherm: `NOTES_LIVRAISON_v0.26.0.md`.
+
+## 0.25.0 (04/12/2026)
+
+Aannemers, werkbonnen in PDF, wachtdienst, « Mijn meldingen » en dagelijks overzicht, aanwijzing voor dicteren; gebrek D1 van de keuring van 0.24.0 verbeterd. Alleen als archief geleverd: **op NIXUS geïnstalleerd met 0.26.0, rechtstreeks op 0.24.0** (DV-217). Migratie `023_etape21a`, nieuwe afhankelijkheid `pdfkit` (geïnstalleerd bij het bouwen van de image), `demo.js` niet opnieuw; beide images worden opnieuw gebouwd (`nginx.conf` wijzigt). `[DB] Migration 023_etape21a appliquée`, `[APP] API 0.25.0`; `sudo bash recette.sh`: 10/10 (controle 5: `023_etape21a`, 23 tabellen). Rechtstreekse installatie op 0.24.0 op 04/12/2026 in containers geprobeerd: 10/10 voor en na. E-mail nog altijd in testmodus.
 
 ## 0.24.0 (03/12/2026)
 

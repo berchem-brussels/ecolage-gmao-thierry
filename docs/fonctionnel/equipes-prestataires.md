@@ -59,4 +59,4 @@ Aucune donnée de santé ni d'évaluation. Les compétences sont des faits profe
 
 ## Ce qui vient ensuite
 
-Affectation des tâches, suggestion selon le corps de métier et filtres par équipe et par ouvrier : faits en 0.20.0 ; absences des ouvriers et planning : faits en 0.21.0 (fiche « Tâches, affectation, absences et planning ») ; garde à l'étape 21 ; envoi d'une demande au prestataire par courriel (EXT-02) plus tard.
+Affectation des tâches, suggestion selon le corps de métier et filtres par équipe et par ouvrier : faits en 0.20.0 ; absences des ouvriers et planning : faits en 0.21.0 (fiche « Tâches, affectation, absences et planning ») ; garde, tâche confiée à un prestataire et envoi au prestataire par courriel (EXT-01, EXT-02) : faits en 0.25.0 (fiche « Tâches, affectation, absences et planning », règles 13 à 16).

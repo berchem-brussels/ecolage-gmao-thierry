@@ -7,15 +7,20 @@
  * saisie reste (ERG-09). 0.19.0 (GES-04, REF-06) : corps de métier, proposé par la catégorie et changé avec elle tant
  * que la personne suit la proposition ; vide : aucun. Les tâches arrivent à l'étape 21. Pas de compteur de caractères
  * sous les zones de texte : il recouvrirait l'explication (même choix que les Réglages de l'entité, 0.7.0).
+ * 0.26.0 (étape 21 B, point 1 ; PRI-05) : impact (une personne, un service, tout un bâtiment) et urgence (faible,
+ * moyenne, forte), facultatifs mais ensemble ; notés, la priorité proposée est celle de la matrice de l'entité (rendue
+ * par le serveur), la priorité suit la proposition tant que la personne ne s'en écarte pas, et le motif se compte par
+ * rapport à elle. « Effacer » retire les deux.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Radio, Select, Space, Switch, TreeSelect, Typography, message } from 'antd';
+import { Alert, Button, Form, InputNumber, Radio, Select, Space, Switch, TreeSelect, Typography, message } from 'antd';
+import ZoneTexte from '../ZoneTexte';
 import PhotoLieu from './PhotoLieu';
 import dayjs, { type Dayjs } from 'dayjs';
 import api, { ApiError, qs } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
 import type { ArbreCategories, Categorie, PrioriteFiche } from '../../referentiel';
-import { type Demande, type LieuChoisi } from '../../demandes';
+import { type Demande, type LieuChoisi, type Impact, type Urgence, IMPACTS, URGENCES } from '../../demandes';
 import LieuPicker from './LieuPicker';
 import { obligatoire } from '../../validation';
 import { ChampDate, useSaisieRetenue } from '../ChampDate';
@@ -24,7 +29,7 @@ import { ChampDate, useSaisieRetenue } from '../ChampDate';
 const GROUPE_RADIO = { role: 'radiogroup' } as Record<string, string>;
 
 interface ValeurListe { id: number; libelle_fr: string; libelle_nl: string; is_active: number }
-interface Valeurs { corps_metier_id?: number | null; priorite: string; motif_priorite?: string; duree_heures?: number | null; consignes?: string; photos_visibles: boolean; date_convenue?: Dayjs | null }
+interface Valeurs { impact?: Impact | null; urgence?: Urgence | null; corps_metier_id?: number | null; priorite: string; motif_priorite?: string; duree_heures?: number | null; consignes?: string; photos_visibles: boolean; date_convenue?: Dayjs | null }
 
 export default function QualificationForm({ d, onDone, onCancel }: { d: Demande; onDone: (d: Demande) => void; onCancel: () => void }) {
   const { t, lang, hint } = useI18n();
@@ -37,6 +42,8 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const priorite = Form.useWatch('priorite', form);
+  const impact = Form.useWatch('impact', form) ?? null;
+  const urgence = Form.useWatch('urgence', form) ?? null;
 
   const [corpsListe, setCorpsListe] = useState<ValeurListe[]>([]);
   useEffect(() => {
@@ -53,8 +60,12 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
     children: (dom.natures || []).map((n) => ({ value: n.id, title: `${lbl(n)}` })),
   })), [arbre, lang]);
   const cat = categories.find((c) => c.id === categorieId);
-  // Priorité proposée : P1 si un danger est signalé, sinon celle de la catégorie choisie.
-  const proposee = d.danger === 1 ? 'P1' : cat?.priorite_effective || (categorieId === d.categorie_id ? d.priorite_proposee : null) || null;
+  // Priorité proposée : P1 si un danger est signalé, sinon celle de la matrice (impact et urgence notés), sinon celle de
+  // la catégorie choisie.
+  const parMatrice = (i: Impact | null, u: Urgence | null) => (i && u && d.matrice ? d.matrice[i]?.[u] || null : null);
+  const propositionCategorie = cat?.priorite_effective || (categorieId === d.categorie_id && !d.impact ? d.priorite_proposee : null) || null;
+  const proposee = d.danger === 1 ? 'P1' : parMatrice(impact, urgence) || propositionCategorie;
+  const matriceIncomplete = (impact === null) !== (urgence === null);
   const motifRequis = !!proposee && !!priorite && priorite !== proposee;
   const prio = priorites.find((p) => p.code === priorite);
   const sansFin = !!prio && prio.fin === null;
@@ -64,6 +75,14 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
   useEffect(() => {
     if (arbre && d.corps_metier_id == null && !form.isFieldTouched('corps_metier_id') && d.etat === 'a_qualifier') form.setFieldsValue({ corps_metier_id: corpsPropose });
   }, [arbre]);
+
+  /** Impact ou urgence changé : tant que la personne suit la proposition, la priorité suit la nouvelle. */
+  const changerMatrice = (champ: 'impact' | 'urgence', v: string | null) => {
+    const i = champ === 'impact' ? (v as Impact | null) : impact;
+    const u = champ === 'urgence' ? (v as Urgence | null) : urgence;
+    const nouvelle = d.danger === 1 ? 'P1' : parMatrice(i, u) || propositionCategorie;
+    if (nouvelle && form.getFieldValue('priorite') === proposee) form.setFieldsValue({ priorite: nouvelle });
+  };
 
   const choisirCategorie = (id: number) => {
     setCategorieId(id);
@@ -78,11 +97,14 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
   const envoyer = async (v: Valeurs) => {
     if (await verifierSaisie()) return; // 0.21.3 (DV-176) : date ou heure tapée non retenue : rien ne part.
     if (!lieu) return;
+    if (matriceIncomplete) return;
     setEnvoi(true);
     setErreur(null);
     try {
       const corps: Record<string, unknown> = {
         categorie_id: categorieId, lieu_id: lieu.id, priorite: v.priorite, corps_metier_id: v.corps_metier_id ?? null,
+        // Impact et urgence : seulement quand le serveur a rendu la matrice (service technique).
+        ...(d.matrice ? { impact: v.impact ?? null, urgence: v.urgence ?? null } : {}),
         motif_priorite: motifRequis ? v.motif_priorite?.trim() || null : null,
         duree_estimee_minutes: v.duree_heures ? Math.round(v.duree_heures * 60) : null,
         consignes: v.consignes?.trim() || null,
@@ -100,6 +122,7 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
   return (
     <Form<Valeurs> form={form} layout="vertical" onFinish={envoyer} requiredMark="optional"
       initialValues={{
+        impact: d.impact ?? null, urgence: d.urgence ?? null,
         corps_metier_id: d.corps_metier_id ?? null, priorite: d.priorite || proposee || 'P3', motif_priorite: d.motif_priorite || '', consignes: d.consignes || '',
         duree_heures: d.duree_estimee_minutes ? d.duree_estimee_minutes / 60 : null, photos_visibles: d.photos_visibles !== 0,
         date_convenue: d.date_convenue ? dayjs(d.date_convenue) : null,
@@ -117,8 +140,27 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
         <Select<number> className="qualif-corps" allowClear showSearch optionFilterProp="label" aria-label={t('qualif.corps')} placeholder={t('qualif.corps.aucun')}
           options={corpsListe.filter((v) => v.is_active || v.id === d.corps_metier_id).map((v) => ({ value: v.id, label: lbl(v) }))} />
       </Form.Item>
+      {/* 0.26.0 (étape 21 B, point 1 ; PRI-05) : matrice impact et urgence, facultative. */}
+      {d.matrice && (
+        <fieldset className="qualif-matrice" style={{ border: 0, padding: 0, margin: 0 }}>
+          <Form.Item name="impact" label={t('qualif.impact')} tooltip={hint('qualif.impact')}
+            validateStatus={matriceIncomplete && !impact ? 'error' : undefined} help={matriceIncomplete && !impact ? t('qualif.matrice.les_deux') : undefined}>
+            <Radio.Group {...GROUPE_RADIO} optionType="button" aria-label={t('qualif.impact')} onChange={(e) => changerMatrice('impact', e.target.value)}
+              options={IMPACTS.map((x) => ({ value: x, label: t(`qualif.impact.${x}`) }))} />
+          </Form.Item>
+          <Form.Item name="urgence" label={t('qualif.urgence')} tooltip={hint('qualif.urgence')}
+            validateStatus={matriceIncomplete && !urgence ? 'error' : undefined} help={matriceIncomplete && !urgence ? t('qualif.matrice.les_deux') : undefined}>
+            <Radio.Group {...GROUPE_RADIO} optionType="button" aria-label={t('qualif.urgence')} onChange={(e) => changerMatrice('urgence', e.target.value)}
+              options={URGENCES.map((x) => ({ value: x, label: t(`qualif.urgence.${x}`) }))} />
+          </Form.Item>
+          {(impact || urgence) && (
+            <Button size="small" type="link" style={{ paddingInline: 0, marginTop: -12, marginBottom: 12 }}
+              onClick={() => { form.setFieldsValue({ impact: null, urgence: null }); changerMatrice('impact', null); }}>{t('qualif.matrice.effacer')}</Button>
+          )}
+        </fieldset>
+      )}
       <Form.Item name="priorite" label={t('qualif.priorite')} tooltip={hint('qualif.priorite')} rules={[obligatoire(t)]}
-        extra={proposee ? `${t('qualif.proposee')} ${proposee}${d.danger === 1 ? ` (${t('qualif.proposee.danger')})` : ''}` : undefined}>
+        extra={proposee ? `${t('qualif.proposee')} ${proposee}${d.danger === 1 ? ` (${t('qualif.proposee.danger')})` : parMatrice(impact, urgence) ? ` (${t('qualif.proposee.matrice')})` : ''}` : undefined}>
         <Radio.Group {...GROUPE_RADIO} className="qualif-priorite" optionType="button" buttonStyle="solid" aria-label={t('qualif.priorite')}
           options={(priorites.length ? priorites.map((p) => p.code) : ['P1', 'P2', 'P3', 'P4']).map((code) => {
             const p = priorites.find((x) => x.code === code);
@@ -128,7 +170,7 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
       {motifRequis && (
         <Form.Item name="motif_priorite" label={t('qualif.motif')} tooltip={hint('qualif.motif')} extra={t('qualif.motif.aide')}
           rules={[{ required: true, whitespace: true, message: t('qualif.motif.requis') }]}>
-          <Input.TextArea rows={2} maxLength={500} />
+          <ZoneTexte rows={2} maxLength={500} />
         </Form.Item>
       )}
       <Form.Item label={t('qualif.lieu')} required>
@@ -143,7 +185,7 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
         </Form.Item>
       )}
       <Form.Item name="consignes" label={t('qualif.consignes')} tooltip={hint('qualif.consignes')} extra={t('qualif.consignes.aide')}>
-        <Input.TextArea rows={3} maxLength={2000} />
+        <ZoneTexte rows={3} maxLength={2000} />
       </Form.Item>
       <Form.Item name="photos_visibles" label={t('qualif.photos')} tooltip={hint('qualif.photos')} valuePropName="checked" extra={t('qualif.photos.aide')}>
         <Switch aria-label={t('qualif.photos')} checkedChildren={t('qualif.oui')} unCheckedChildren={t('qualif.non')} />

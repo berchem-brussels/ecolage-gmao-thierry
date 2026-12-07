@@ -9,7 +9,8 @@
  * l'écran par le titre de sa fiche quand elle existe (section 13.5).
  * Téléphone (moins de 768 px ; 0.13.0, défaut D1 du contrôle DV-113) : l'en-tête tient dans 320 px, en FR comme en NL.
  * Le niveau de détail, le thème et la langue passent dans le menu de la personne ; marges et écarts resserrés.
- * Cloche de notifications à côté du menu de la personne (0.17.0, étape 13 ; NotificationsCloche.tsx).
+ * Cloche de notifications à côté du menu de la personne (0.17.0, étape 13 ; NotificationsCloche.tsx) ; « Mes
+ * notifications » dans ce menu (0.25.0, NOT-03, NOT-05 ; PreferencesNotificationModal.tsx).
  * Loupe de la recherche globale avant la cloche (0.18.0, point 1, ERG-04 ; RechercheGlobale.tsx) ; sous 360 px, elle
  * passe en tête du menu latéral (l'en-tête dépassait 320 px de 29 px).
  * Visite guidée à la première ouverture (0.18.0, point 4, ERG-07 ; VisiteGuidee.tsx) : éléments marqués data-visite.
@@ -20,7 +21,7 @@ import type { MenuProps } from 'antd';
 import {
   HomeOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined,
   LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined, ControlOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined, AuditOutlined, FieldTimeOutlined,
-  PlusOutlined, SearchOutlined, ProfileOutlined, InboxOutlined, EnvironmentOutlined, AlertOutlined, FlagOutlined, GlobalOutlined, CheckSquareOutlined, ClusterOutlined, ToolOutlined, CalendarOutlined, CarryOutOutlined, PhoneOutlined,
+  PlusOutlined, SearchOutlined, ProfileOutlined, InboxOutlined, EnvironmentOutlined, AlertOutlined, FlagOutlined, GlobalOutlined, CheckSquareOutlined, ClusterOutlined, ToolOutlined, CalendarOutlined, CarryOutOutlined, PhoneOutlined, BellOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -42,6 +43,7 @@ import { topicForPath } from '../help';
 import { hasPermission, useRoles } from '../useRoles';
 import { routeActive, useModules } from '../moduleMap';
 import { actions as actionsAEnvoyer } from '../fileEnvoi';
+import PreferencesNotificationModal from './PreferencesNotificationModal';
 
 const { Header, Sider, Content } = Layout;
 
@@ -82,6 +84,7 @@ export default function AppLayout() {
   };
   const [lieuOpen, setLieuOpen] = useState(false);
   const [telOpen, setTelOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const { user, isAdmin, logout, savePreferences, setEntite, entite, roles } = useAuth();
   const catalogue = useRoles();
@@ -200,6 +203,8 @@ export default function AppLayout() {
       ...(entite ? [{ key: 'lieu', icon: <EnvironmentOutlined />, label: t('profil.lieu.title') }] : []),
       // 0.22.0 (point 6, DV-210) : téléphone professionnel facultatif.
       { key: 'telephone', icon: <PhoneOutlined />, label: t('profil.telephone.title') },
+      // 0.25.0 (étape 21 A, point 2 ; NOT-03, NOT-05) : préférences de notification et résumé quotidien.
+      { key: 'notifications', icon: <BellOutlined />, label: t('notifpref.titre') },
       { key: 'password', icon: <LockOutlined />, label: t('layout.password') },
       { key: 'logout', icon: <LogoutOutlined />, label: t('layout.logout') },
     ],
@@ -209,6 +214,7 @@ export default function AppLayout() {
       else if (key === 'lang') changeLang(lang === 'fr' ? 'nl' : 'fr');
       else if (key === 'lieu') setLieuOpen(true);
       else if (key === 'telephone') setTelOpen(true);
+      else if (key === 'notifications') setNotifOpen(true);
       else if (key === 'password') setPwdOpen(true);
       else void seDeconnecter();
     },
@@ -223,6 +229,7 @@ export default function AppLayout() {
       <VisiteGuidee />
       <LieuHabituelModal open={lieuOpen} onClose={() => setLieuOpen(false)} />
       <TelephoneModal open={telOpen} onClose={() => setTelOpen(false)} />
+      <PreferencesNotificationModal open={notifOpen} onClose={() => setNotifOpen(false)} />
       <Modal open={sortie > 0} onCancel={() => setSortie(0)} onOk={() => { setSortie(0); logout(); }} title={t('envoi.sortie.titre')} width={420}
         okText={t('envoi.sortie.ok')} cancelText={t('common.cancel')} okButtonProps={{ danger: true, size: 'large' }} cancelButtonProps={{ size: 'large' }}>
         <Typography.Paragraph data-testid="sortie-a-envoyer">{t('envoi.sortie.texte').replace('{n}', String(sortie))}</Typography.Paragraph>
@@ -241,7 +248,7 @@ export default function AppLayout() {
           {sidebar}
         </Drawer>
       )}
-      <Layout style={{ marginLeft: isMobile ? 0 : width, transition: 'margin-left 0.2s' }}>
+      <Layout className="app-principal" style={{ marginLeft: isMobile ? 0 : width, transition: 'margin-left 0.2s' }}>
         <Header style={{ padding: isMobile ? '0 8px' : '0 16px', gap: 4, background: 'var(--app-bg-container)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--app-border)', position: 'sticky', top: 0, zIndex: 9, boxShadow: '0 1px 4px rgba(0,0,0,0.04)', height: 56 }}>
           <Button type="text" aria-label={t('layout.menu')}
             icon={isMobile || collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
@@ -282,7 +289,7 @@ export default function AppLayout() {
             {/* 0.17.0 (étape 13) : cloche de notifications (standard, section 12.3). */}
             <NotificationsCloche />
             <Dropdown menu={userMenu} trigger={['click']}>
-              <Button type="text" aria-label={t('layout.compte')} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 44, paddingInline: isMobile ? 4 : undefined }}>
+              <Button type="text" className="app-compte" aria-label={t('layout.compte')} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 44, paddingInline: isMobile ? 4 : undefined }}>
                 <Avatar size={30} style={{ background: 'var(--app-primary)', flexShrink: 0 }}>{user?.first_name?.[0]}{user?.last_name?.[0]}</Avatar>
                 {/* 0.24.0 (point 3) : un nom long (compte « Démo Responsable du service technique ») élargissait l'en-tête de
                     17 px à 1280 px (29 px en NL), défaut présent depuis la 0.21.5, vu par mobile:check : coupé à 160 px, nom complet en infobulle. */}

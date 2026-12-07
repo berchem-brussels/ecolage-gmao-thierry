@@ -62,17 +62,19 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
       // Rouge d'erreur lisible sur fond sombre (E-26, 0.7.0) ; texte foncé sur les boutons de danger pleins.
       token: { ...base.token, colorLink: s.theme.primary_text_dark, colorBgLayout: '#141414', colorBgContainer: '#1f1f1f',
         colorError: ROUGE_ERREUR.sombre, colorErrorText: ROUGE_ERREUR.sombre, colorTextDescription: TEXTE_DISCRET.sombre },
-      components: { ...base.components, Button: { dangerColor: TEXTE_BOUTON_DANGER.sombre }, Table: { headerBg: '#262626', rowHoverBg: 'rgba(95,184,173,0.12)' }, Tree: { nodeSelectedBg: s.theme.selection_dark }, Tabs: { itemSelectedColor: s.theme.primary_text_dark, inkBarColor: s.theme.primary_text_dark } },
+      components: { ...base.components, Button: { dangerColor: TEXTE_BOUTON_DANGER.sombre }, Table: { headerBg: '#262626', rowHoverBg: 'rgba(95,184,173,0.12)', rowSelectedBg: 'rgba(95,184,173,0.20)', rowSelectedHoverBg: 'rgba(95,184,173,0.28)' }, Tree: { nodeSelectedBg: s.theme.selection_dark }, Tabs: { itemSelectedColor: s.theme.primary_text_dark, inkBarColor: s.theme.primary_text_dark } },
     };
   }
   return {
     // Liens à la couleur principale : le bleu par défaut d'Ant Design (#1677ff) n'atteint pas 4,5:1 sur fond blanc.
     // Rouge d'erreur à 4,5:1 au moins sur les fonds clairs (E-26, 0.7.0) : le rouge par défaut d'Ant Design n'atteint que 3,3:1.
+    // 0.26.0 (point 3) : ligne cochée d'un tableau (actions groupées) en vert clair ; la couleur tirée de la couleur principale
+    // était un gris foncé (rgb(149, 166, 164)), vu sur la capture « Actions groupées ».
     // Texte discret (Typography « secondary », « (valeur par défaut) ») à 4,5:1 au moins (0.13.0, D10) : le gris d'Ant Design
     // (45 % de noir) n'atteint que 3,4:1.
     token: { ...base.token, colorLink: s.theme.primary, colorText: '#444', colorTextSecondary: '#666', colorBgLayout: '#f6f6f6', colorBgContainer: '#ffffff',
       colorError: ROUGE_ERREUR.clair, colorErrorText: ROUGE_ERREUR.clair, colorTextDescription: TEXTE_DISCRET.clair },
-    components: { ...base.components, Button: { dangerColor: TEXTE_BOUTON_DANGER.clair }, Table: { headerBg: '#f6f6f6', rowHoverBg: 'rgba(173,212,204,0.25)' }, Tree: { nodeSelectedBg: s.theme.selection } },
+    components: { ...base.components, Button: { dangerColor: TEXTE_BOUTON_DANGER.clair }, Table: { headerBg: '#f6f6f6', rowHoverBg: 'rgba(173,212,204,0.25)', rowSelectedBg: 'rgba(173,212,204,0.40)', rowSelectedHoverBg: 'rgba(173,212,204,0.55)' }, Tree: { nodeSelectedBg: s.theme.selection } },
   };
 }
 

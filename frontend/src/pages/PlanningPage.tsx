@@ -1,6 +1,9 @@
 /**
  * Planning du service technique (0.21.0, étape 17, point 3 ; cahier des charges PLA-03). Règles du serveur :
  * services/planning.js (lecture) et services/taches.js (affectation, seule écriture).
+ * - 0.25.0 (étape 21 A, point 2 ; PLA-09) : sous la grille, les gardes de la période (GardesPanel.tsx).
+ * - 0.25.0 (étape 21 A, point 1 ; PLA-07) : en vue jour, « Bon du jour (PDF) » sous le nom de chaque ouvrier ; une tâche
+ *   confiée à un prestataire n'entre pas dans le planning.
  * - Semaine (lundi à dimanche) ou jour ; une ligne par ouvrier ou par équipe ; dans chaque case, les tâches datées
  *   (numéro de la demande, rang, titre, heure, durée) ; charge en heures par jour ; jour non travaillé grisé ;
  *   indisponibilité dite sans sa cause (PLA-04). Une ligne « Sans affectation » (et, par équipe, « Hors équipe ») reprend
@@ -18,7 +21,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Grid, Modal, Segmented, Select, Space, Spin, Tag, Typography, message, theme } from 'antd';
-import { CalendarOutlined, LeftOutlined, RightOutlined, SwapOutlined, WarningOutlined } from '@ant-design/icons';
+import { CalendarOutlined, EnvironmentOutlined, LeftOutlined, RightOutlined, SwapOutlined, WarningOutlined } from '@ant-design/icons';
 import { Link, useSearchParams } from 'react-router-dom';
 import dayjs, { type Dayjs } from 'dayjs';
 import api, { ApiError, qs } from '../api';
@@ -29,6 +32,11 @@ import { type Conflit, type ConflitAffectation, texteConflits } from '../plannin
 import { ChampDate, useSaisieRetenue } from '../components/ChampDate';
 import { hasPermission, useRoles } from '../useRoles';
 import PageHeader from '../components/PageHeader';
+import BoutonBon from '../components/BoutonBon';
+import GardesPanel from '../components/GardesPanel';
+import BoutonExport from '../components/BoutonExport';
+import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
+import TourneeBatiment, { type Batiment } from '../components/TourneeBatiment';
 
 type Indispo = 'journee' | 'matin' | 'apres_midi' | null;
 interface JourCase { travaille: 0 | 1; indisponible?: Indispo; charge_min: number; nb_taches: number; capacite_min?: number; conflits?: Conflit[] }
@@ -39,6 +47,8 @@ export interface TacheP {
   id: number; demande_id: number; numero: string; rang: number; titre: string; etat: 'a_faire' | 'en_cours' | 'terminee'; date_prevue: string;
   heure_debut: string | null; duree_estimee_min: number | null; equipe_id: number | null; ouvriers: number[];
   lieu_code: string | null; lieu_nom_fr: string | null; lieu_nom_nl: string | null; priorite?: string | null;
+  /** 0.26.0 (PLA-08) : bâtiment d'une tâche non planifiée (règle 9 du serveur). */
+  batiment?: Batiment | null;
 }
 
 interface Planning { du: string; au: string; aujourdhui: string; jours: Jour[]; ouvriers: OuvrierP[]; equipes: EquipeP[]; taches: TacheP[]; non_planifiees?: TacheP[]; repartissables?: number[] | null }
@@ -77,6 +87,8 @@ export default function PlanningPage() {
   const [cibleDate, setCibleDate] = useState<Dayjs | null>(null);
   const [cibleLigne, setCibleLigne] = useState<string | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
+  const { imprimer } = useImpression();
+  const [tournee, setTournee] = useState<Batiment | null>(null);
 
   const changer = (p: Record<string, string | null>) => {
     const n = new URLSearchParams(params);
@@ -91,6 +103,20 @@ export default function PlanningPage() {
   useEffect(() => { charger(); }, [charger]);
 
   const nomEquipe = (q: { nom_fr: string; nom_nl: string }) => (lang === 'nl' ? q.nom_nl : q.nom_fr);
+  /** 0.26.0 (PLA-08) : tâches non planifiées par bâtiment, dans l'ordre du serveur (priorité, échéance) ; sans lieu à la fin. */
+  const parBatiment = useMemo(() => {
+    const groupes: { cle: string; batiment: Batiment | null; nom: string; taches: TacheP[] }[] = [];
+    for (const x of data?.non_planifiees || []) {
+      const cle = x.batiment ? String(x.batiment.id) : 'aucun';
+      let g = groupes.find((y) => y.cle === cle);
+      if (!g) {
+        g = { cle, batiment: x.batiment || null, nom: x.batiment ? `${x.batiment.code} · ${nomEquipe(x.batiment)}` : t('tournee.sans_lieu'), taches: [] };
+        groupes.push(g);
+      }
+      g.taches.push(x);
+    }
+    return [...groupes.filter((g) => g.batiment), ...groupes.filter((g) => !g.batiment)];
+  }, [data, lang]);
   const lignes: Ligne[] = useMemo(() => {
     if (!data) return [];
     const base: Ligne[] = lignesPar === 'equipes'
@@ -270,6 +296,10 @@ export default function PlanningPage() {
           <div role="row" key={l.cle} style={{ display: 'contents' }}>
             <div role="rowheader" style={{ padding: 6, borderBlockStart: `1px solid ${token.colorBorderSecondary}`, fontWeight: mobile ? 600 : 500, overflowWrap: 'anywhere', background: mobile ? token.colorFillQuaternary : undefined }}>
               {l.nom}
+              {/* 0.25.0 (étape 21 A, point 1 ; PLA-07) : bon de la journée de l'ouvrier, dans sa langue. */}
+              {vue === 'jour' && l.type === 'ouvrier' && l.id && (
+                <div style={{ marginTop: 4 }}><BoutonBon chemin={`/taches/bon-du-jour?date=${data.jours[0].date}&ouvrier_id=${l.id}`} libelle={t('bon.jour')} size="small" className="planning-bon" /></div>
+              )}
             </div>
             {data.jours.map((j) => caseDe(l, j))}
           </div>
@@ -281,7 +311,12 @@ export default function PlanningPage() {
   const pas = vue === 'jour' ? 1 : 7;
   return (
     <div className="planning-page">
-      <PageHeader title={t('nav.planning')} />
+      {/* 0.26.0 (point 2 ; IMP-03, M-16) : tâches datées de la période et absences, en Excel ou CSV ; version imprimable. */}
+      <PageHeader title={t('nav.planning')} actions={<>
+        <OutilsListe chemin="/planning/export" filtres={{ du: du.format('YYYY-MM-DD'), au: au.format('YYYY-MM-DD') }} onImprimer={imprimer} />
+        <BoutonExport chemin="/indisponibilites/export" libelle={t('export.absences')} filtres={{ du: du.format('YYYY-MM-DD'), au: au.format('YYYY-MM-DD') }} />
+      </>} />
+      <EnteteImpression titre={`${t('nav.planning')} · ${du.locale(lang).format('D MMMM YYYY')}${vue === 'jour' ? '' : ` – ${au.locale(lang).format('D MMMM YYYY')}`}`} />
       <Typography.Paragraph type="secondary">{t(peutDeplacer ? (mobile ? 'planning.aide.mobile' : 'planning.aide') : 'planning.aide.lecture')}</Typography.Paragraph>
       <Space wrap size={[8, 8]} style={{ marginBottom: 12 }} className="planning-barre">
         <Button icon={<LeftOutlined />} aria-label={t('planning.precedent')} onClick={() => changer({ du: du.subtract(pas, 'day').format('YYYY-MM-DD') })} />
@@ -301,15 +336,30 @@ export default function PlanningPage() {
       {data && (
         <Card size="small" className="planning-non-planifiees" style={{ marginBottom: 12 }}
           title={`${t('planning.non_planifiees')} (${data.non_planifiees?.length || 0})`}>
+          {/* 0.26.0 (point 2 ; PLA-08, M-09) : regroupées par bâtiment ; « Proposer une tournée » pour le service technique. */}
           {data.non_planifiees?.length
-            ? <div role="list" aria-label={t('planning.non_planifiees')} style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
-                {data.non_planifiees.map((x) => <div role="listitem" key={x.id}>{carte(x, false, NON_PLANIFIEE)}</div>)}
-              </div>
+            ? parBatiment.map((g) => (
+              <section key={g.cle} className="planning-batiment" aria-label={g.nom} style={{ marginBottom: 12 }}>
+                <Space wrap size={[8, 4]} style={{ marginBottom: 6 }}>
+                  <EnvironmentOutlined aria-hidden />
+                  <Typography.Text strong>{`${g.nom} (${g.taches.length})`}</Typography.Text>
+                  {service && g.batiment && <Button size="small" onClick={() => setTournee(g.batiment)}>{t('tournee.bouton')}</Button>}
+                </Space>
+                <div role="list" aria-label={`${t('planning.non_planifiees')} · ${g.nom}`} style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
+                  {g.taches.map((x) => <div role="listitem" key={x.id}>{carte(x, false, NON_PLANIFIEE)}</div>)}
+                </div>
+              </section>
+            ))
             : <Typography.Text type="secondary">{t('planning.non_planifiees.aucune')}</Typography.Text>}
         </Card>
       )}
       {!data && !erreur ? <Spin /> : grille}
       {data && !data.ouvriers.length && <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>{t('planning.aucun_ouvrier')}</Typography.Paragraph>}
+      {/* 0.25.0 (étape 21 A, point 2 ; PLA-09) : gardes de la période ; le gestionnaire et le responsable les tiennent. */}
+      {data && <GardesPanel du={data.du} au={data.au} gere={hasPermission(catalogue, roles, 'indisponibilites:gerer')} />}
+      <TourneeBatiment batiment={tournee} jour={data && data.aujourdhui >= data.du && data.aujourdhui <= data.au ? dayjs(data.aujourdhui) : du}
+        taches={parBatiment.find((g) => g.batiment?.id === tournee?.id)?.taches || []} ouvriers={data?.ouvriers || []}
+        onClose={() => setTournee(null)} onFait={charger} />
 
       <Modal open={!!aDeplacer} onCancel={() => setADeplacer(null)} onOk={confirmerDeplacer} okText={t(aDeplacer?.depuis.type === 'non_planifiee' ? 'planning.planifier' : 'planning.deplacer')} cancelText={t('common.cancel')}
         okButtonProps={{ loading: envoi, disabled: !cibleDate || !cibleLigne }} destroyOnHidden width={440} className="planning-deplacer"

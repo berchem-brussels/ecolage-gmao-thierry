@@ -1,7 +1,15 @@
 # Architecture
 
-Application version: **0.24.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+Application version: **0.26.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
 
+
+## Escalation, automatic closure, bulk actions, child request, matrix, frequent requests, exports, printing, round (0.26.0)
+
+Migration `024_etape21b` (`demandes.mere_id`, `impact`, `urgence`; tables `modeles_demande` and `demande_escalades`; requests already late recorded without notice), installable directly on a 0.24.0 database (`023_etape21a` and `024_etape21b` at the same start). Server: escalation in `services/avis.js` (rule 14, P1 or P2 not taken in charge in time, to `demandes:escalade`, once per deadline), automatic closure in `services/cycle.js` (rule 12, setting `demandes.cloture_auto_jours`), `services/actions-groupees.js` (`POST /api/demandes/actions-groupees`), child request (`POST /api/demandes/:id/fille`), matrix in `services/qualification.js` (nine settings `matrice.<impact>_<urgence>`), `services/modeles-demande.js` and `GET /api/demandes/raccourcis`, ten new exports in `services/exports.js` (`GET …/export`, rights and filters of the list), planning: `batiment` of each unscheduled task, `POST /api/planning/tournee` through `taches.affecter`. New permission `demandes:escalade`. Nine MCP tools (219); E-17 thirty routes. Interface: `ActionsGroupees.tsx`, `FilleForm.tsx`, `RaccourcisDemande.tsx`, `ModelesDemandeTab.tsx`, `OutilsListe.tsx` (Export and Print), `TourneeBatiment.tsx`; list screens with Export and Print.
+
+## Contractors, work orders, on-call duty and notification preferences (0.25.0)
+
+Migration `023_etape21a` (contractor, reference and costs of a task; tables `tache_rapports`, `tache_envois`, `notification_preferences`, `notification_reglages`, `resume_elements`, `gardes`, `garde_alertes`; `courriels.pieces`), installable directly on a 0.24.0 database; nine new life-cycle passages to and from `externe`, only through assignment (53 passages in the catalogue). Server: `services/taches.js` rule 24, `services/prestations.js`, `services/bon-travail.js` (`pdfkit` 0.21.0, FR or NL), `services/gardes.js`, `services/preferences-notification.js` (locks in `config/notifications.json`, daily summary inside the 15-minute alerts pass), `services/courriel.js` rule 7 (attachments), `services/avis.js` (on-call alert). Eleven MCP tools (210); four more file routes outside the MCP (E-17, twenty). Interface: `PrestationTache.tsx`, `BoutonBon.tsx`, `PreferencesNotificationModal.tsx`, `GardesPanel.tsx`, `ZoneTexte.tsx` (dictation hint). nginx: contractor reports added to the 11 MB block.
 
 ## Installable application and offline work (0.24.0)
 
@@ -65,7 +73,7 @@ Migration `013_messages`: tables `demande_messages` (author requester, beneficia
 
 ## Life cycle of requests (0.14.0)
 
-Catalogue `backend/config/cycle-de-vie.json` (15 statuses, 44 transitions; seven added in 0.16.0 for approval and merging, nine in 0.20.0 for « Planned », DV-161, two in 0.21.3 to « Work finished » from « Reopened » and « On hold », DV-181), copied at start-up into `demande_transitions` and, per entity, into `demande_etats` (labels for the requester and for the CRM). Migration `012_cycle_de_vie`: tables `demande_transitions`, `demande_etats`, `demande_historique`, `demande_complements`, `demande_avis`, seven columns of `demandes`. Service `services/cycle.js`: order of checks (entity, request 404 or 403, permission 403, module, transition 409), new permission `demandes:traiter`, deadline suspended during a wait for a ticked reason. Nine routes (`/api/demandes/:id/historique`, `/transitions`, `PUT` and `DELETE /api/demandes/:id`, `/pieces`, `/avis`, `/api/etats-demande`), eight MCP tools. Interface: `ChangerEtat.tsx`, `HistoriqueDemande.tsx`, `ActionsDemandeur.tsx`, `EtatsTab.tsx`.
+Catalogue `backend/config/cycle-de-vie.json` (15 statuses, 53 transitions; seven added in 0.16.0 for approval and merging, nine in 0.20.0 for « Planned », DV-161, two in 0.21.3 to « Work finished » from « Reopened » and « On hold », DV-181, nine in 0.25.0 for « Entrusted to an external firm », EXT-01), copied at start-up into `demande_transitions` and, per entity, into `demande_etats` (labels for the requester and for the CRM). Migration `012_cycle_de_vie`: tables `demande_transitions`, `demande_etats`, `demande_historique`, `demande_complements`, `demande_avis`, seven columns of `demandes`. Service `services/cycle.js`: order of checks (entity, request 404 or 403, permission 403, module, transition 409), new permission `demandes:traiter`, deadline suspended during a wait for a ticked reason. Nine routes (`/api/demandes/:id/historique`, `/transitions`, `PUT` and `DELETE /api/demandes/:id`, `/pieces`, `/avis`, `/api/etats-demande`), eight MCP tools. Interface: `ChangerEtat.tsx`, `HistoriqueDemande.tsx`, `ActionsDemandeur.tsx`, `EtatsTab.tsx`.
 
 ## Help per screen and local FAQ (0.12.0)
 

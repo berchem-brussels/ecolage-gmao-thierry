@@ -41,6 +41,12 @@ export interface DelaiAnnonce {
   fin_le: { utc: string; local: string } | null;
 }
 
+/** 0.26.0 (étape 21 B, point 1 ; PRI-05) : impact et urgence de la matrice. */
+export const IMPACTS = ['personne', 'service', 'batiment'] as const;
+export const URGENCES = ['faible', 'moyenne', 'forte'] as const;
+export type Impact = typeof IMPACTS[number];
+export type Urgence = typeof URGENCES[number];
+
 export interface Demande {
   id: number; entite_id: number; numero: string; annee: number; sequence: number; description: string; langue: 'fr' | 'nl';
   etat: Etat; ouverte: 0 | 1; priorite: string | null; canal: string;
@@ -109,6 +115,10 @@ export interface Demande {
   origine?: { tache_id: number; rang: number; demande_id: number; numero: string } | null;
   /** 0.16.0 (GES-06) : demandes issues de celle-ci par découpage ; 1 si la personne peut la découper. */
   issues?: { id: number; numero: string; etat: Etat }[]; decoupable?: 0 | 1;
+  /** 0.26.0 (étape 21 B, point 1 ; GES-10) : mère d'une fiche fille, fiches filles, création possible. */
+  mere_id?: number | null; mere_numero?: string | null; filles?: { id: number; numero: string; etat: Etat }[]; fille_possible?: 0 | 1;
+  /** 0.26.0 (PRI-05) : impact et urgence notés (service seulement) ; matrice de l'entité. */
+  impact?: Impact | null; urgence?: Urgence | null; matrice?: Record<Impact, Record<Urgence, string>>;
   cause_id?: number | null; cause_code?: string | null; cause_libelle_fr?: string | null; cause_libelle_nl?: string | null; compte_rendu?: string | null;
   /** 0.14.0, point 5 (SUI-05) : compléments datés ; ce que le demandeur ou le bénéficiaire peut encore faire. */
   complements?: Complement[]; completable?: 0 | 1; annulable?: 0 | 1;
@@ -264,6 +274,9 @@ export interface Tache {
   en_attente?: 0 | 1; attente_motif?: MotifAttente | null; attente_depuis?: string | null; attente_commentaire?: string | null; attente_possible?: 0 | 1;
   /** 0.23.0 (point 4 ; OUV-09) : signature du responsable du local (service et intervenant ; jamais le demandeur). */
   signature?: SignatureEtat | null;
+  /** 0.25.0 (étape 21 A, point 1 ; EXT-01) : prestataire de la tâche (seul), référence et coûts en centimes (service seulement). */
+  prestataire_id?: number | null; prestataire_nom?: string | null; prestataire_langue?: 'fr' | 'nl' | null; prestataire_actif?: 0 | 1 | null;
+  prestation_reference?: string | null; cout_prevu_cents?: number | null; cout_reel_cents?: number | null;
 }
 /** 0.23.0 (point 2 ; OUV-05) : motif d'attente (liste « motif_attente » de l'entité). */
 export interface MotifAttente { id: number; code: string; libelle_fr: string; libelle_nl: string }

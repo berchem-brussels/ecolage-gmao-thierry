@@ -27,9 +27,18 @@
  *      les rend (conflitsAffectation) et le gestionnaire décide.
  *   9. Tâches non planifiées (PLA-05) : à faire ou en cours, sans date, des demandes où les tâches se modifient
  *      (taches.DEMANDE_MODIFIABLE), triées par priorité puis par échéance de la demande, 200 au plus ; avec leur affectation.
+ *      0.26.0 (PLA-08) : chacune porte son bâtiment, premier lieu de nature « bâtiment » en remontant depuis le lieu de la
+ *      demande ; à défaut le lieu racine (un site sans bâtiment) ; null sans lieu.
+ *  10. Export (0.26.0, IMP-03) : les tâches datées de la période (règle 5), avec le nom de l'équipe et des ouvriers.
+ *  11. Tournée par bâtiment (0.26.0, PLA-08, M-09 ; « demandes:traiter ») : les tâches non planifiées d'un bâtiment (toutes,
+ *      dans l'ordre de la règle 9, 50 au plus, ou celles choisies, dans l'ordre donné) sont confiées une à une à un ouvrier,
+ *      un jour, par taches.affecter (ses contrôles, son journal, son passage de la demande) ; avec une heure de début, les
+ *      heures s'enchaînent selon la durée estimée (une tâche sans durée ne décale pas la suivante ; aucune heure au-delà de
+ *      23:59). Une tâche refusée n'arrête pas les autres. Les conflits rendus sont ceux de l'ouvrier ce jour-là après la
+ *      dernière affectation réussie (règle 8) : jamais bloquants, le gestionnaire décide.
  */
 const { getDb } = require('../database');
-const { AppError } = require('../envelope');
+const { AppError, messageOf } = require('../envelope');
 const { rolesWith } = require('../roles');
 const { porteurs } = require('./equipes');
 
@@ -101,12 +110,13 @@ function calculer(entiteId, du, au, dates) {
     return p[0] || null;
   };
 
-  // Tâches datées de la période (règle 5).
+  // Tâches datées de la période (règle 5) ; 0.25.0 (EXT-01) : sans les tâches confiées à un prestataire.
   const taches = db.prepare(`SELECT t.id, t.demande_id, d.numero, t.rang, t.titre, t.etat, t.date_prevue, t.heure_debut, t.duree_estimee_min, t.equipe_id,
       t.corps_metier_id, v.libelle_fr AS corps_metier_libelle_fr, v.libelle_nl AS corps_metier_libelle_nl,
       d.priorite, d.etat AS demande_etat, l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl
     FROM demande_taches t JOIN demandes d ON d.id = t.demande_id LEFT JOIN lieux l ON l.id = d.lieu_id LEFT JOIN listes_valeurs v ON v.id = t.corps_metier_id
     WHERE t.entite_id = ? AND t.date_prevue BETWEEN ? AND ? AND t.etat IN ('a_faire', 'en_cours', 'terminee')
+      AND t.prestataire_id IS NULL
     ORDER BY t.date_prevue, COALESCE(t.heure_debut, '99:99'), d.numero, t.rang`).all(entiteId, du, au);
   const affectations = (() => {
     if (!taches.length) return [];
@@ -151,16 +161,16 @@ function calculer(entiteId, du, au, dates) {
   return { du, au, aujourdhui: jourBruxelles(), jours, ouvriers, equipes: equipesRendues, taches };
 }
 
-/** Règle 9 : tâches ouvertes sans date (PLA-05). */
+/** Règle 9 : tâches ouvertes sans date (PLA-05) ; une tâche confiée à un prestataire n'y est pas (0.25.0, EXT-01). */
 function nonPlanifiees(entiteId) {
   const { DEMANDE_MODIFIABLE } = require('./taches');
   const db = getDb();
   const inQ = DEMANDE_MODIFIABLE.map(() => '?').join(', ');
   const rows = db.prepare(`SELECT t.id, t.demande_id, d.numero, t.rang, t.titre, t.etat, t.date_prevue, t.heure_debut, t.duree_estimee_min, t.equipe_id,
       t.corps_metier_id, v.libelle_fr AS corps_metier_libelle_fr, v.libelle_nl AS corps_metier_libelle_nl,
-      d.priorite, d.etat AS demande_etat, d.echeance_le, l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl
+      d.priorite, d.etat AS demande_etat, d.echeance_le, d.lieu_id, l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl
     FROM demande_taches t JOIN demandes d ON d.id = t.demande_id LEFT JOIN lieux l ON l.id = d.lieu_id LEFT JOIN listes_valeurs v ON v.id = t.corps_metier_id
-    WHERE t.entite_id = ? AND t.date_prevue IS NULL AND t.etat IN ('a_faire', 'en_cours') AND d.etat IN (${inQ})
+    WHERE t.entite_id = ? AND t.date_prevue IS NULL AND t.etat IN ('a_faire', 'en_cours') AND d.etat IN (${inQ}) AND t.prestataire_id IS NULL
     ORDER BY COALESCE(d.priorite, 'P9'), COALESCE(d.echeance_le, '9999'), d.numero, t.rang LIMIT 200`).all(entiteId, ...DEMANDE_MODIFIABLE);
   if (!rows.length) return rows;
   const ids = rows.map((t) => t.id);
@@ -168,7 +178,77 @@ function nonPlanifiees(entiteId) {
     const inQ = ids.map(() => '?').join(', ');
     return db.prepare(`SELECT tache_id, user_id FROM tache_ouvriers WHERE tache_id IN (${inQ})`).all(...ids);
   })();
-  return rows.map((t) => ({ ...t, ouvriers: aff.filter((a) => a.tache_id === t.id).map((a) => a.user_id) }));
+  const batiment = batiments(entiteId);
+  return rows.map((t) => ({ ...t, ouvriers: aff.filter((a) => a.tache_id === t.id).map((a) => a.user_id), batiment: batiment(t.lieu_id) }));
+}
+
+/** Règle 9 (0.26.0) : bâtiment d'un lieu de l'entité, en remontant ses parents ; à défaut sa racine. */
+function batiments(entiteId) {
+  const lieux = new Map(getDb().prepare('SELECT id, parent_id, nature, code, nom_fr, nom_nl FROM lieux WHERE entite_id = ?').all(entiteId).map((l) => [l.id, l]));
+  return (lieuId) => {
+    let racine = null;
+    for (let l = lieux.get(lieuId), i = 0; l && i < 8; l = lieux.get(l.parent_id), i += 1) {
+      if (l.nature === 'batiment') return { id: l.id, code: l.code, nom_fr: l.nom_fr, nom_nl: l.nom_nl };
+      racine = l;
+    }
+    return racine ? { id: racine.id, code: racine.code, nom_fr: racine.nom_fr, nom_nl: racine.nom_nl } : null;
+  };
+}
+
+/** Règle 10 : lignes de l'export du planning, au format d'une fonction de liste. */
+function lignes(user, query = {}) {
+  const p = lire(user, query);
+  const noms = new Map(p.ouvriers.map((o) => [o.id, `${o.prenom} ${o.nom}`]));
+  const equipes = new Map(p.equipes.map((q) => [q.id, q]));
+  const rows = p.taches.map((t) => ({ ...t, equipe_nom_fr: equipes.get(t.equipe_id)?.nom_fr || '', equipe_nom_nl: equipes.get(t.equipe_id)?.nom_nl || '',
+    ouvriers_noms: t.ouvriers.map((id) => noms.get(id)).filter(Boolean).join(', ') }));
+  return { rows, pagination: { total: rows.length, limit: rows.length, offset: 0 } };
+}
+
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** Règle 11 : contrôles et tâches de la tournée, sans écrire (aussi le résumé du MCP avant confirmation). */
+function preparerTournee(user, { batiment_id: batimentId, ouvrier_id: ouvrierId, date_prevue: date, tache_ids: ids }) {
+  if (!user.entiteId) throw new AppError(403, 'NO_ENTITE');
+  if (!peut(user, 'demandes:traiter')) throw new AppError(403, 'FORBIDDEN');
+  if (!porteurs(user.entiteId, 'interventions:realiser').has(ouvrierId)) throw new AppError(409, 'OUVRIER_INVALIDE', { user_id: ouvrierId });
+  if (date < jourBruxelles()) throw new AppError(409, 'DATE_PASSEE', { date_prevue: date });
+  const candidates = nonPlanifiees(user.entiteId).filter((t) => t.batiment && t.batiment.id === batimentId);
+  if (!candidates.length) throw new AppError(409, 'TOURNEE_VIDE', { batiment_id: batimentId });
+  if (!ids) return candidates.slice(0, 50);
+  const hors = ids.find((id) => !candidates.some((t) => t.id === id));
+  if (hors) throw new AppError(409, 'TACHE_HORS_TOURNEE', { tache_id: hors });
+  return ids.map((id) => candidates.find((t) => t.id === id));
+}
+
+function decrireTournee(user, data) {
+  const choisies = preparerTournee(user, data);
+  const o = getDb().prepare('SELECT first_name, last_name FROM users WHERE id = ?').get(data.ouvrier_id);
+  return { batiment: choisies[0].batiment, ouvrier: `${o.first_name} ${o.last_name}`, date_prevue: data.date_prevue, heure_debut: data.heure_debut || null,
+    taches: choisies.map((t) => ({ tache_id: t.id, numero: t.numero, rang: t.rang, titre: t.titre, duree_estimee_min: t.duree_estimee_min })) };
+}
+
+/** Règle 11 : tournée par bâtiment. Rend { batiment, ouvrier_id, date_prevue, resultats, reussies, conflits }. */
+function tournee(user, data, channel = 'api') {
+  const choisies = preparerTournee(user, data);
+  const taches = require('./taches');
+  let heure = data.heure_debut ? minutes(data.heure_debut) : null;
+  let conflits = [];
+  const resultats = choisies.map((t) => {
+    const h = heure !== null && heure < 24 * 60 ? hhmm(heure) : null;
+    const base = { tache_id: t.id, demande_id: t.demande_id, numero: t.numero, rang: t.rang, titre: t.titre };
+    try {
+      const r = taches.affecter(user, t.id, { ouvriers: [data.ouvrier_id], date_prevue: data.date_prevue, heure_debut: h }, channel);
+      if (heure !== null) heure += t.duree_estimee_min || 0;
+      conflits = r.conflits || [];
+      return { ...base, ok: 1, heure_debut: h };
+    } catch (e) {
+      if (!(e instanceof AppError)) throw e;
+      return { ...base, ok: 0, code: e.code, message: messageOf(user.lang, e) };
+    }
+  });
+  return { batiment: choisies[0].batiment, ouvrier_id: data.ouvrier_id, date_prevue: data.date_prevue, resultats,
+    reussies: resultats.filter((r) => r.ok).length, conflits };
 }
 
 /**
@@ -190,4 +270,4 @@ function conflitsAffectation(entiteId, tache) {
   return sortie;
 }
 
-module.exports = { lire, periode, conflitsAffectation };
+module.exports = { lire, periode, conflitsAffectation, lignes, tournee, decrireTournee };

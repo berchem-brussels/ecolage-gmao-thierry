@@ -39,9 +39,10 @@ test('lecture réservée à l’administrateur, même au responsable du service 
   assert.equal((await tool(resp, 'list_audit')).code, 'FORBIDDEN');
 });
 
+// 0.26.0 (point 2, IMP-03) : l'export du journal est une lecture de plus.
 test('lecture seule : aucune route n’écrit ni n’efface le journal', () => {
   const r = collectRoutes(srv.app).filter((x) => x.path.startsWith('/api/audit'));
-  assert.deepEqual(r.map((x) => `${x.method} ${x.path}`).sort(), ['GET /api/audit', 'GET /api/audit/:id']);
+  assert.deepEqual(r.map((x) => `${x.method} ${x.path}`).sort(), ['GET /api/audit', 'GET /api/audit/:id', 'GET /api/audit/export']);
 });
 
 test('liste : plus récent d’abord, personne, entité, canal, détail ; actions pour le filtre', async () => {

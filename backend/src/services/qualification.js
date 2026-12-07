@@ -192,6 +192,19 @@ const jourBruxelles = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: cal
  * Qualifie une demande (règles 3 à 5). data : categorie_id, lieu_id, priorite (obligatoires), motif_priorite,
  * duree_estimee_minutes, consignes, photos_visibles, date_convenue (facultatifs ; absents = inchangés).
  */
+/**
+ * 0.26.0 (étape 21 B, point 1 ; PRI-05, M-08) : matrice impact et urgence de l'entité (réglages « matrice.<impact>_<urgence> »,
+ * services/parametres-entite.js). À la qualification, impact et urgence se notent ensemble ou pas du tout
+ * (409 MATRICE_INCOMPLETE) ; absents, ceux déjà notés restent ; null les retire. Notés, la priorité proposée est celle de
+ * la matrice au lieu de celle de la catégorie (le danger reste P1) ; le motif d'un changement se compte par rapport à elle.
+ */
+const IMPACTS = ['personne', 'service', 'batiment'];
+const URGENCES = ['faible', 'moyenne', 'forte'];
+function matrice(entiteId) {
+  const pe = require('./parametres-entite');
+  return Object.fromEntries(IMPACTS.map((i) => [i, Object.fromEntries(URGENCES.map((u) => [u, pe.valeur(entiteId, `matrice.${i}_${u}`)]))]));
+}
+
 function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
   if (!user.entiteId) throw new AppError(403, 'NO_ENTITE');
   const entiteId = user.entiteId;
@@ -206,7 +219,10 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
   const demandes = require('./demandes');
   demandes.lieuDeDemande(entiteId, data.lieu_id);
   const cat = demandes.categorieDeDemande(entiteId, data.categorie_id);
-  const proposee = d.danger ? 'P1' : cat.priorite_effective || null;
+  const impact = data.impact !== undefined ? data.impact : d.impact ?? null;
+  const urgence = data.urgence !== undefined ? data.urgence : d.urgence ?? null;
+  if ((impact === null) !== (urgence === null)) throw new AppError(409, 'MATRICE_INCOMPLETE');
+  const proposee = d.danger ? 'P1' : impact ? matrice(entiteId)[impact][urgence] : cat.priorite_effective || null;
   const motif = data.motif_priorite === undefined ? null : data.motif_priorite || null;
   // Un changement de la priorité proposée exige un motif ; une priorité confirmée n'en garde pas.
   if (proposee && data.priorite !== proposee && !motif) throw new AppError(409, 'MOTIF_PRIORITE_REQUIS');
@@ -241,6 +257,8 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
     lieu_id: data.lieu_id,
     priorite: data.priorite,
     priorite_proposee: proposee,
+    impact,
+    urgence,
     motif_priorite: motifGarde,
     duree_estimee_minutes: data.duree_estimee_minutes === undefined ? d.duree_estimee_minutes : data.duree_estimee_minutes,
     consignes: data.consignes === undefined ? d.consignes : data.consignes || null,
@@ -252,10 +270,10 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
   };
   const maintenant = versSql(new Date());
   db.transaction(() => {
-    db.prepare(`UPDATE demandes SET categorie_id = ?, corps_metier_id = ?, lieu_id = ?, priorite = ?, priorite_proposee = ?, motif_priorite = ?,
+    db.prepare(`UPDATE demandes SET categorie_id = ?, corps_metier_id = ?, lieu_id = ?, priorite = ?, priorite_proposee = ?, impact = ?, urgence = ?, motif_priorite = ?,
       duree_estimee_minutes = ?, consignes = ?, photos_visibles = ?, date_convenue = ?, prise_en_charge_le = ?, echeance_le = ?,
       etat = ?, etat_depuis = CASE WHEN etat = ? THEN etat_depuis ELSE ? END, qualifiee_par = ?, qualifiee_le = ?, updated_by = ?, updated_at = ? WHERE id = ?`)
-      .run(champs.categorie_id, champs.corps_metier_id, champs.lieu_id, champs.priorite, champs.priorite_proposee, champs.motif_priorite,
+      .run(champs.categorie_id, champs.corps_metier_id, champs.lieu_id, champs.priorite, champs.priorite_proposee, champs.impact, champs.urgence, champs.motif_priorite,
         champs.duree_estimee_minutes, champs.consignes, champs.photos_visibles, champs.date_convenue, champs.prise_en_charge_le,
         champs.echeance_le, champs.etat, champs.etat, maintenant, user.id, maintenant, user.id, maintenant, d.id);
     // Historique de la fiche (0.14.0, CYC-02) : la qualification qui fait changer d'état s'y inscrit.
@@ -278,8 +296,10 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
     logAudit(user.id, 'demande.qualifier', 'demande', d.id,
       { numero: d.numero, premiere: premiere ? 1 : 0, priorite: champs.priorite, priorite_confirmee: champs.priorite === proposee ? 1 : 0,
         ...(Object.keys(apres).length ? { avant, apres } : {}), ...(terrain ? { auto: 'terrain' } : {}) }, channel, entiteId);
+    // 0.25.0 (étape 21 A, point 2 ; PLA-09) : une demande qualifiée P1 hors des heures de service alerte la garde (une fois).
+    if (champs.priorite === 'P1') require('./avis').garde(db, { demandeId: d.id, auteurId: user.id });
   })();
   return demandes.get(user, d.id);
 }
 
-module.exports = { calculer, completerEcheances, tableauBord, qualifier, filtreEcheance, filtreAttente, etatEcheance, limiteProche, ECHEANCE, EN_COURS, HORS_DELAI, JOURS_PROCHES };
+module.exports = { matrice, IMPACTS, URGENCES, calculer, completerEcheances, tableauBord, qualifier, filtreEcheance, filtreAttente, etatEcheance, limiteProche, ECHEANCE, EN_COURS, HORS_DELAI, JOURS_PROCHES };

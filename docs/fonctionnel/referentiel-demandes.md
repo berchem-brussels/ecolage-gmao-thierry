@@ -1,6 +1,6 @@
 # Référentiel des demandes : catégories, priorités, délais et calendrier
 
-Version 0.23.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.26.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
 
 ## Objet
 
@@ -40,6 +40,8 @@ Préparer ce dont la demande d'intervention aura besoin dès l'étape 5 : les ca
 | 20 | Modèles de réponse au demandeur (0.15.0) : par entité, titre (100) et texte (4 000) en FR et en NL, variables `{numero}`, `{lieu}`, `{etat}`, `{prenom}` seulement (une autre est refusée en la nommant) ; réglés par le responsable, lus par le service ; désactivés avec un motif, réactivés ; quatre modèles livrés, jamais recréés | GES-09, D-11 |
 | 21 | Corps de métier par défaut d'une catégorie (0.19.0) : valeur de la liste « Corps de métier » de l'entité, réglée par le responsable ; une nature sans la sienne prend celle de son domaine ; proposé à la qualification. Valeurs livrées en attendant l'atelier ; à la mise à jour, une catégorie livrée sans corps de métier reçoit celui du catalogue, une catégorie réglée ou créée par le responsable n'est pas touchée | REF-06, DV-154, DV-157 |
 | 22 | Signature exigée (0.23.0) : un domaine porte « Non » (livré) ou « Oui » ; une nature reprend son domaine ou a la sienne. Exigée, l'ouvrier fait signer le responsable du local avant de terminer une tâche de la catégorie ; le service technique n'est pas bloqué (fiche `interventions.md`, règle 17) | OUV-09 |
+| 23 | Demandes fréquentes (0.26.0, DEM-14, M-07) : onglet « Demandes fréquentes » de Catégories et délais (responsable) : titre FR et NL, catégorie admise au dépôt, début de description FR et NL facultatif, ordre ; désactivation avec un motif ; un modèle dont la catégorie n'est plus admise n'est plus proposé | DEM-14, M-07 |
+| 24 | Matrice (0.26.0, PRI-05) : neuf réglages de l'entité (qui est touché × urgence) donnent la priorité proposée ; défauts livrés : une personne P4, P3, P2 ; un service P3, P3, P2 ; tout un bâtiment P3, P2, P1 (faible, moyenne, forte), à revoir en atelier | PRI-05, M-08 |
 
 ## Écrans
 

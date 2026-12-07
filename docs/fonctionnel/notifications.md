@@ -1,6 +1,6 @@
 # Notifications : la cloche et le courriel
 
-Version 0.22.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Créée en 0.17.0 ; avis d'une demande nouvelle au service technique en 0.21.3 ; moins d'avis en 0.22.0 (R4, R5 du test orienté utilisateur, DV-208) ; avis à l'ouvrier en 0.22.0 (OUV-13).
+Version 0.26.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Créée en 0.17.0 ; avis d'une demande nouvelle au service technique en 0.21.3 ; moins d'avis en 0.22.0 (R4, R5 du test orienté utilisateur, DV-208) ; avis à l'ouvrier en 0.22.0 (OUV-13). Préférences de chaque personne, résumé quotidien et alerte de garde en 0.25.0 (NOT-03, NOT-05, PLA-09).
 
 ## Objet
 
@@ -14,6 +14,8 @@ Prévenir chaque personne de ce qui la concerne, au bon moment, sans qu'elle ait
 | Chef de service et suppléant en période | Demande à valider ; demande partie sans son accord pour danger |
 | Ouvrier, chef d'équipe (0.22.0) | Tâche confiée (à lui ou à son équipe), modifiée (date ou heure), retirée, annulée |
 | Service technique (gestionnaire, responsable) | Demande nouvelle arrivée au service (depuis la 0.21.3 ; danger en priorité absolue), message d'un demandeur, mention dans une note interne, échéance proche, demande en retard, signalement à traiter |
+| Personne de garde (0.25.0) | Demande en priorité absolue arrivée hors des heures de service (danger ou qualification P1), toujours, cloche et courriel |
+| Toute personne (0.25.0) | Choisit dans « Mes notifications » (menu de son nom) la cloche et le courriel de chaque avis, ou le résumé quotidien |
 | Administrateur | Règle le courriel et ses modèles dans Paramètres, onglet « Courriel » ; lit le journal des courriels |
 
 ## Parcours
@@ -40,6 +42,20 @@ Prévenir chaque personne de ce qui la concerne, au bon moment, sans qu'elle ait
 | 11 | Suivi d'une demande (0.22.0) : plus d'avis pour « Qualifiée » (l'état se lit sur la fiche) ; un avis non lu du suivi (reçue, validée, refusée, changement d'état, date prévue) est remplacé par le suivant : une demande, une ligne dans la cloche, au dernier état ; un avis déjà lu reste dans l'historique ; messages, mentions et alertes gardent leur ligne. Courriel à la même règle, sauf l'accusé de réception, qui part toujours : en envoi réel, un courriel du suivi attend cinq minutes dans la file et le suivant le remplace ; en mode test, un courriel retenu depuis moins de cinq minutes est remplacé | R5, DV-208, DEM-12 |
 | 12 | Avis à l'ouvrier (0.22.0) : événement `tache.affectation` ; à l'affectation, les nouvelles personnes de la tâche (ouvriers, membres et chef de l'équipe) reçoivent « confiée », les personnes retirées « retirée », les personnes gardées « modifiée » si la date ou l'heure change (pas la durée seule) ; une tâche annulée, à la main ou par la fermeture de la demande, prévient ses personnes ; jamais l'auteur ; date et heure dans le courriel, jamais la description, les consignes ni le motif ; lien vers la fiche d'intervention ; un avis de tâche non lu est remplacé par le suivant sur la même demande, chaque courriel part | OUV-13, M-05 |
 
+| 13 | Préférences (0.25.0, NOT-03) : pour chaque avis, cloche et courriel, par personne ; sans choix, tout est reçu ; trois avis ne se désactivent pas (fixés dans `config/notifications.json`) : danger parti sans validation, danger d'une demande nouvelle, alerte de garde ; refus 409 « Cet avis ne se désactive pas (danger, garde). » | NOT-03, DV-180 |
+| 14 | Résumé quotidien (0.25.0, NOT-05) : au lieu d'un courriel par avis, les courriels sont gardés et partent en un seul, au premier passage du contrôle des alertes (toutes les 15 minutes) après 07:00, heure de Bruxelles ; dans la langue de la personne ; numéro, nature et lien seulement ; les avis verrouillés partent toujours tout de suite ; la cloche n'attend pas | NOT-05, NOT-06 |
+| 15 | Alerte de garde (0.25.0, PLA-09) : danger arrivé au service ou demande qualifiée P1, hors des heures de service de l'entité, aux personnes de garde à cet instant ; une seule fois par demande ; lien vers la fiche pour qui lit les demandes, vers « Ma journée » pour un ouvrier | PLA-09, PRI-03 |
+| 16 | Escalade (0.26.0, PRI-04) : demande P1 ou P2 non prise en charge dans son délai, au responsable (permission `demandes:escalade`), à défaut au service ; cloche et courriel, une fois par échéance ; la variante P1 ne se désactive pas | PRI-04 |
+| 17 | Clôture automatique (0.26.0, CLO-02) : le demandeur reçoit l'avis de clôture habituel | CLO-02 |
+
+## Données personnelles
+
+| Donnée | Personnes | Finalité | Accès | Conservation |
+| --- | --- | --- | --- | --- |
+| Choix de la cloche et du courriel par avis, résumé quotidien (0.25.0) | Toute personne | Recevoir moins d'avis (NOT-03, NOT-05) | La personne ; journal : changement noté sans le détail | Tant que le compte existe |
+| Avis en attente du résumé (0.25.0) | Destinataire | Envoyer un seul courriel par jour | Personne à l'écran ; le serveur | Jusqu'à l'envoi du résumé |
+| Alerte de garde envoyée (0.25.0) | Demande (numéro), personnes de garde | Une seule alerte par demande | Serveur ; avis et courriel : la personne de garde | Avec la demande |
+
 ## Hors périmètre de la version
 
-Préférences de chaque personne par événement et par canal, résumé quotidien (NOT-03, NOT-05, étape 21) ; message Teams et notification sur l'écran du téléphone (NOT-02, D-04, D-05) ; webhooks vers la GRC (étape 38).
+Écran d'administration des avis verrouillés et heure du résumé réglable (atelier) ; message Teams et notification sur l'écran du téléphone (NOT-02, D-04, D-05) ; webhooks vers la GRC (étape 38).
