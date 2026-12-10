@@ -1,7 +1,7 @@
 /**
  * Actions groupées (GES-07) ; 0.26.0, étape 21 B, point 0 : barre et nombre de demandes cochées, corps envoyé pour
- * chaque action, bilan des demandes refusées avec leur raison, demandes faites rendues pour être décochées ; barre
- * absente sans sélection.
+ * chaque action, bilan des demandes refusées avec leur raison, demandes faites rendues pour être décochées. 0.27.0
+ * (point 0, R2) : barre gardée à sa place sans sélection, boutons grisés.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -32,9 +32,19 @@ const monter = (ids: number[], onDone = vi.fn()) => render(
 );
 
 describe('actions groupées (GES-07)', () => {
-  it('sans sélection, aucune barre', () => {
-    monter([]);
-    expect(screen.queryByRole('region', { name: 'Actions groupées' })).toBeNull();
+  // 0.27.0 (point 0, R2, DV-222) : la barre garde sa place sans sélection (boutons grisés), pour ne pas décaler les lignes.
+  it('sans sélection, la barre reste à sa place, boutons grisés ; même contenu une fois cochée', () => {
+    const { rerender } = monter([]);
+    const vide = screen.getByRole('region', { name: 'Actions groupées' });
+    expect(within(vide).getByText('Aucune demande cochée')).toBeInTheDocument();
+    const boutons = within(vide).getAllByRole('button');
+    expect(boutons).toHaveLength(5);
+    expect(boutons.every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+    rerender(<I18nProvider defaultLang="fr"><ActionsGroupees ids={[7]} equipes={EQUIPES} ouvriers={OUVRIERS} onDone={vi.fn()} onVider={vi.fn()} /></I18nProvider>);
+    const pleine = screen.getByRole('region', { name: 'Actions groupées' });
+    expect(pleine).toBe(vide);
+    expect(within(pleine).getByText('1 demande sélectionnée')).toBeInTheDocument();
+    expect(within(pleine).getAllByRole('button').every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
   });
 
   it('mise en attente : motif en boutons, commentaire ; bilan des refusées ; faites rendues', async () => {
@@ -77,5 +87,23 @@ describe('actions groupées (GES-07)', () => {
     fireEvent.click(within(fenetre).getByRole('button', { name: 'Appliquer à la demande' }));
     expect(await within(fenetre).findAllByText('Ce champ est obligatoire')).not.toHaveLength(0);
     expect(appels.some((a) => a.method === 'POST')).toBe(false);
+  });
+});
+
+// 0.27.0 (point 0, « Imprimer » rejoué dans le PDF d'impression de Chromium) : jsdom ne calcule pas l'impression ; les
+// règles sont livrées avec l'écran.
+describe('impression de « Demandes de l’entité » (0.27.0)', () => {
+  it('barre des actions groupées, compteurs, filtres et ombre du tableau hors du papier', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const css = readFileSync(resolve(process.cwd(), 'src', 'index.css'), 'utf8');
+    const print = css.split('@media print').slice(1).join('\n');
+    expect(print).toMatch(/\.actions-groupees \{ display: none !important; \}/);
+    expect(print).toMatch(/\.ant-table-container::after[^{]*\{ box-shadow: none !important; \}/);
+    expect(print).toMatch(/\.no-print \{ display: none !important; \}|\.no-print[,\s]/);
+    const page = readFileSync(resolve(process.cwd(), 'src', 'pages', 'GestionDemandesPage.tsx'), 'utf8');
+    expect(page).toMatch(/className="no-print"[^>]*><TableauBord/);
+    expect(page).toMatch(/<Card size="small" className="no-print"/);
+    expect(page).toMatch(/className="gest-affichage no-print"/);
   });
 });

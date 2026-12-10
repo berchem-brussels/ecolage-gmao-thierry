@@ -17,6 +17,19 @@ const topic: HelpTopic = {
   ],
   overviewShot: 'accueil-overview',
   procedures: [
+    // 0.28.0 (kit de Renaud, E-62) : menu à groupes repliables, « Trouver un écran », vue « Par thèmes » ou « Par parcours ».
+    {
+      title: { fr: 'Trouver un écran et ranger le menu', nl: 'Een scherm vinden en het menu ordenen' },
+      when: { fr: 'Quand vous ne savez plus dans quel groupe du menu est un écran, ou pour ranger le menu à votre façon.', nl: 'Wanneer u niet meer weet in welke groep van het menu een scherm staat, of om het menu op uw manier te ordenen.' },
+      steps: [
+        { fr: 'Tapez un mot dans {{menu.trouver}}, en haut du menu : le nom de l’écran ou un mot voisin (« fuite », « salle », « congé »).', nl: 'Typ een woord in {{menu.trouver}}, bovenaan het menu: de naam van het scherm of een verwant woord (« lek », « zaal », « verlof »).' },
+        { fr: 'Cliquez sur l’écran trouvé, ou appuyez sur Entrée pour ouvrir le premier ; Échap vide le champ.', nl: 'Klik op het gevonden scherm, of druk op Enter om het eerste te openen; Esc maakt het veld leeg.' },
+        { fr: 'Pour ranger le menu autrement, choisissez {{menu.par_themes}} ou {{menu.par_parcours}} sous le champ.', nl: 'Om het menu anders te ordenen, kiest u {{menu.par_themes}} of {{menu.par_parcours}} onder het veld.' },
+      ],
+      result: { fr: 'Un seul groupe reste ouvert : celui de l’écran affiché. Votre choix de rangement est gardé, aussi sur un autre ordinateur. Sur téléphone, le menu s’ouvre par le bouton en haut à gauche.', nl: 'Er blijft maar één groep open: die van het getoonde scherm. Uw keuze van ordening wordt bewaard, ook op een andere computer. Op de telefoon opent het menu via de knop linksboven.' },
+      errors: [{ problem: { fr: '{{menu.aucun}}', nl: '{{menu.aucun}}' }, solution: { fr: 'Essayez un autre mot ; le menu ne montre que les écrans de vos rôles.', nl: 'Probeer een ander woord; het menu toont alleen de schermen van uw rollen.' } }],
+      shots: ['menu-trouver', 'menu-parcours'],
+    },
     // 0.18.0 (point 5 ; ERG-04) : recherche globale, sur chaque écran.
     {
       title: { fr: 'Retrouver une demande ou un lieu', nl: 'Een aanvraag of een plaats terugvinden' },
@@ -99,6 +112,9 @@ const topic: HelpTopic = {
   shots: [
     // 0.18.0 (point 5) : fenêtre de la recherche, remplie de « DI- ».
     { id: 'accueil-recherche', path: '/', actions: [{ clickSel: 'header .recherche-globale' }, { wait: 400 }, { fill: { sel: '.ant-modal input', value: 'DI-' } }, { wait: 1200 }], clip: 'modal', marks: [{ sel: '.ant-modal input' }, { sel: '.ant-modal section' }], caption: { fr: 'Rechercher une demande ou un lieu', nl: 'Een aanvraag of een plaats zoeken' } },
+    // 0.28.0 (kit) : « Trouver un écran » avec un résultat ; vue « Par parcours », groupe de l'écran ouvert (vue remise ensuite).
+    { id: 'menu-trouver', path: '/', actions: [{ fill: { sel: '.app-menu-find input', value: 'planning' } }, { wait: 400 }], marks: [{ sel: '.app-menu-find' }, { sel: '.app-menu-found-first' }], caption: { fr: 'Trouver un écran', nl: 'Een scherm zoeken' } },
+    { id: 'menu-parcours', path: '/planning', actions: [{ clickSel: '.app-menu-view .ant-segmented-item:nth-child(2)' }, { wait: 600 }], marks: [{ sel: '.app-menu-view' }, { sel: '.app-nav .ant-menu-submenu-open' }], caption: { fr: 'Le menu « Par parcours »', nl: 'Het menu « Per traject »' } },
     { id: 'accueil-overview', path: '/', marks: [{ sel: '.home-action-primaire' }, { sel: '.ant-list' }, { sel: '.home-entite' }], caption: { fr: 'Accueil', nl: 'Startpagina' } },
   ],
 };

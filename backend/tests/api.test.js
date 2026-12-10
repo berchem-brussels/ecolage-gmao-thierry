@@ -248,6 +248,19 @@ test('préférences enregistrées en base', async () => {
   assert.equal((await agentA.put('/api/auth/preferences', { user_role: 'admin' })).status, 400);
 });
 
+test('0.28.0 (E-62) : vue du menu « Par thèmes » ou « Par parcours » gardée sur la fiche, rendue par /api/auth/me', async () => {
+  assert.equal((await agentA.get('/api/auth/me')).body.data.ui_menu_view, null, 'vide tant que la personne n’a rien choisi');
+  const r = await agentA.put('/api/auth/preferences', { ui_menu_view: 'journey' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.ui_menu_view, 'journey');
+  assert.equal(r.body.data.preferred_lang, 'nl', 'les autres préférences ne bougent pas');
+  assert.equal((await agentA.get('/api/auth/me')).body.data.ui_menu_view, 'journey', 'retrouvée à la session suivante, sur un autre poste');
+  assert.equal((await agentA.put('/api/auth/preferences', { ui_menu_view: 'colonnes' })).status, 400);
+  assert.equal((await agentA.get('/api/auth/me')).body.data.ui_menu_view, 'journey');
+  assert.equal((await agentA.put('/api/auth/preferences', { ui_menu_view: 'themes' })).body.data.ui_menu_view, 'themes');
+  assert.throws(() => getDb().prepare("UPDATE users SET ui_menu_view = 'autre' WHERE id = ?").run(agentA.id), /CHECK/, 'la base refuse aussi une valeur inconnue');
+});
+
 test('journal d’audit : entités, rôles et changement d’entité active inscrits', () => {
   const actions = new Set(getDb().prepare('SELECT action FROM audit_log').all().map((x) => x.action));
   for (const a of ['install.first_admin', 'entite.create', 'entite.update', 'entite.deactivate', 'role.grant', 'role.update', 'role.retrait', 'session.entite', 'user.create', 'user.update', 'login.success', 'login.failure']) {

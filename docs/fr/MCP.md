@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.26.0** · Mis à jour le 07/12/2026 · Le français fait foi.
+Version de l'application : **0.28.0** · Mis à jour le 10/12/2026 · Le français fait foi.
 
 ## Accès
 
@@ -12,13 +12,26 @@ Version de l'application : **0.26.0** · Mis à jour le 07/12/2026 · Le frança
 ## Règles
 
 - Chaque outil appelle la même fonction de service que la route REST, sous l'identité et les droits de la personne, dans son entité active.
-- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Vingt routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire (écart E-17).
+- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Trente et une routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire, depuis la 0.26.0 les exports des dix autres listes, depuis la 0.27.0 l'export des réservations (écart E-17).
 - Une désactivation, un retrait ou un effacement se fait en deux appels : `prepare_*` décrit l'effet et rend un jeton de cinq minutes lié à la personne, `confirm_*` exécute. Le droit d'écrire est vérifié dès `prepare_*`.
 - Descriptions en français et en néerlandais. Aucun outil de SQL libre.
 - Un module éteint (Paramètres, Modules) retire ses outils de `tools/list` et refuse leur appel (`MODULE_DISABLED`) ; module Patrimoine éteint : `create_lieu`, `update_lieu`, `deactivate_lieu`, `delete_lieu_photo`.
 - Depuis la 0.4.1, les fiches de catégorie, de priorité, de jour de l'horaire et de jour non ouvré portent `trace` (`etat`, `le`, `par`) : qui les a modifiées en dernier et quand, ou « livrée ». Le nom n'est rendu qu'aux personnes de l'entité. Aucun outil nouveau.
 - Depuis la 0.5.0, le serveur retire les espaces de début et de fin de tout texte reçu, par le MCP comme par l'API, sauf les mots de passe ; un champ obligatoire fait seulement d'espaces est refusé (`VALIDATION`), avant tout jeton de confirmation.
 - Les instructions envoyées au client demandent de commencer par `get_profile` : les données métier sont celles de l'entité active ; `select_entite` la change. Elles disent aussi que le MCP ne transporte aucun fichier, et qu'une demande se dépose par `create_demande`, le lieu proposé d'office étant `lieu_propose` dans `get_profile`, et les derniers lieux de ses demandes `lieux_recents` (0.7.5). Depuis la 0.8.0, elles disent que les pièces du brouillon partent avec la demande suivante, même déposée par `create_demande`, et qu'il faut le dire à la personne.
+
+## 0.28.0
+
+Un outil nouveau (235 outils) : `set_preferences_affichage`, même route que l'écran (`PUT /api/auth/preferences`), même liste blanche : langue (`preferred_lang`), mode (`ui_mode`), thème (`theme`) et, depuis cette version, rangement du menu (`ui_menu_view` : `themes` ou `journey`). Une autre valeur est refusée (`VALIDATION`) ; rien d'autre de la fiche ne change ; pas de ligne au journal (préférence de la personne). `get_profile` rend `ui_menu_view` (vide tant que la personne n'a rien choisi). La route entre dans le test de parité ; les exclusions restent trente et une (E-17).
+
+## 0.27.0
+
+Quinze outils nouveaux (étapes 22 et 23 ; 234 outils), module « salles » : éteint, ils sortent de `tools/list` et leur appel est refusé (`MODULE_DISABLED`).
+
+- Salles : `list_salles` (filtres texte, configuration et capacité, équipements, PMR ; salles désactivées pour qui gère), `rechercher_salles` (`date`, `debut`, `fin` à l'heure de Bruxelles, `nombre`, `configuration_id`, `equipements`, `pmr` : salles libres qui acceptent le créneau ; 409 `CRENEAU_PASSE`, `CRENEAU_INVALIDE`), `get_salle`, `get_semaine_salle` (`du` : du lundi au dimanche qui contient la date ; occupations avec leurs détails pour le demandeur et qui gère, les heures seules pour les autres), `create_salle`, `update_salle` (`salles:gerer` ; un local actif de l'entité, une salle par local ; capacités, équipements et horaires envoyés remplacent la liste), `deactivate_salle` (motif, deux appels).
+- Réservations : `list_reservations` (`perimetre` `miennes`, `entite` ou `a_valider` pour qui gère ; `a_venir` : dans l'ordre des dates), `get_reservation` (la sienne, ou toute réservation de l'entité pour qui gère), `create_reservation` (`salle_id`, `date`, `heure_debut`, `heure_fin`, `objet`, `nombre`, `configuration_id`, `beneficiaire` `interne` ou `tiers` avec `beneficiaire_nom`, `services` ; 409 `RESERVATION_HORS_REGLES` avec les motifs, `RESERVATION_CONFLIT` avec les heures occupées, jamais qui), `apercu_serie_reservation` (mêmes champs plus `repetition` : `frequence` `hebdomadaire` ou `mensuelle`, `jusqu_au` ; chaque date avec ses motifs, rien n'est écrit ; 409 `SERIE_DATES`, `SERIE_TROP_LONGUE`), `create_serie_reservation` (les dates sans motif seules ; `creees` et `ecartees` ; 409 `SERIE_VIDE` si aucune ; faire d'abord l'aperçu et montrer les dates écartées), `confirmer_reservation` (`serie` = 1 : aussi les suivantes en attente ; `traitees`), `refuser_reservation` (motif), `annuler_reservation` (deux appels ; le demandeur jusqu'au délai de la salle, qui gère à tout moment avec un motif ; `serie` = 1 : cette date et les suivantes, `gardees` pour celles dont le délai est passé).
+
+Hors MCP (E-17, trente et une routes) : `GET /api/reservations/export` (mêmes lignes par `list_reservations`, sans le contact d'un tiers).
 
 ## 0.26.0
 

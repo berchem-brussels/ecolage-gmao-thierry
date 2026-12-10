@@ -1,8 +1,16 @@
 # After deployment
 
-Application version: **0.26.0** · Updated on 07/12/2026
+Application version: **0.28.0** · Updated on 10/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.28.0 (10/12/2026)
+
+Light menu with collapsible groups, « Find a screen », « By theme » or « By journey », reorganised user guide; security update of `unzipper`. **Installed together with 0.27.0 directly on 0.26.0**: migrations `025_salles` and `026_menu_vue` at the same start. Then rerun `demo.js` (demo rooms, new common password). `recette.sh`: ten `OK` lines (check 5: `026_menu_vue`, 32 tables, 20 columns). Tried in containers on 10/12/2026. Rollback: with the day's backup.
+
+## 0.27.0 (08/12/2026)
+
+Rooms and bookings (steps 22 and 23). Delivered as an archive only: **installed together with 0.28.0 directly on 0.26.0**; migration `025_salles` at the same start. Then rerun `demo.js` (demo rooms, new common password). `recette.sh`: ten `OK` lines (check 5: `025_salles`, 32 tables). Tried in containers on 08/12/2026. Rollback: with the day's backup.
 
 ## 0.26.0 (07/12/2026)
 

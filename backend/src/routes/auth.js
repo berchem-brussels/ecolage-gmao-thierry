@@ -79,13 +79,10 @@ router.put('/password', authMiddleware, validate(S.changePassword), handle((req,
   ok(res, { changed: true }, { resource: 'session' });
 }));
 
-/** Préférences par utilisateur, en base (patron PILOT pref_utilisateur) : langue, niveau de détail, thème. */
+/** Préférences par utilisateur, en base (patron PILOT pref_utilisateur) : langue, niveau de détail, thème, vue du menu. */
+// 0.28.0 : même fonction que l'outil MCP set_preferences_affichage (standard, section 7.4) ; vue du menu comprise (E-62).
 router.put('/preferences', authMiddleware, validate(S.preferences), handle((req, res) => {
-  const db = getDb();
-  for (const [k, v] of Object.entries(req.body)) {
-    db.prepare(`UPDATE users SET ${k} = ?, updated_at = datetime('now') WHERE id = ?`).run(v, req.user.id);
-  }
-  ok(res, session.profil(req.user), { resource: 'session' });
+  ok(res, session.preferences(req.user, req.body), { resource: 'session' });
 }));
 
 module.exports = router;

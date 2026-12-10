@@ -1333,6 +1333,152 @@ const MIGRATIONS = [
   `, (db) => {
     require('./services/avis').rattraperEscalades(db);
   }],
+  // Version 0.27.0 (étape 22, point 1 ; SAL-01, SAL-02) : salles réservables. Une salle est un local du patrimoine (son
+  // nom et sa photo restent ceux du lieu) avec ses règles de réservation : confirmation immédiate ou validation (SAL-05),
+  // accès des personnes à mobilité réduite, règles d'accès FR et NL, tampons avant et après (SAL-06), durée minimale et
+  // maximale, délai de prévenance minimal (heures) et maximal (jours) (SAL-03), délai d'annulation (SAL-12). Capacité par
+  // configuration et équipements : valeurs des listes « configuration_salle » et « equipement_salle » de l'entité.
+  // Horaires d'ouverture : un créneau par jour de la semaine (jour absent : fermée ; fin « 24:00 » admise).
+  // Point 2 (étape 23 ; SAL-03 à 06, 12, 13) : réservations numérotées par entité (type « RS »), un jour, heures de
+  // Bruxelles ; occ_debut et occ_fin (« AAAA-MM-JJ HH:MM », tampons compris, 24:00 écrit 00:00 le lendemain) servent au
+  // refus des doubles réservations ; bénéficiaire interne ou tiers (nom obligatoire) ; services liés demandés (liste
+  // « service_salle », tâches à l'étape 24). Point 3 (SAL-04) : séries chaque semaine ou chaque mois (reservation_series),
+  // une réservation numérotée par date retenue. resume_elements et sequences acceptent aussi les réservations (tables refaites, données gardées).
+  ['025_salles', `
+    CREATE TABLE salles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      lieu_id INTEGER NOT NULL UNIQUE REFERENCES lieux(id) ON DELETE RESTRICT,
+      mode_confirmation TEXT NOT NULL DEFAULT 'validation' CHECK (mode_confirmation IN ('validation', 'immediate')),
+      pmr INTEGER NOT NULL DEFAULT 0 CHECK (pmr IN (0, 1)),
+      regles_fr TEXT CHECK (regles_fr IS NULL OR length(regles_fr) BETWEEN 1 AND 2000),
+      regles_nl TEXT CHECK (regles_nl IS NULL OR length(regles_nl) BETWEEN 1 AND 2000),
+      tampon_avant_min INTEGER NOT NULL DEFAULT 0 CHECK (tampon_avant_min BETWEEN 0 AND 240),
+      tampon_apres_min INTEGER NOT NULL DEFAULT 0 CHECK (tampon_apres_min BETWEEN 0 AND 240),
+      duree_min_min INTEGER NOT NULL DEFAULT 30 CHECK (duree_min_min BETWEEN 15 AND 1440),
+      duree_max_min INTEGER NOT NULL DEFAULT 480 CHECK (duree_max_min BETWEEN 15 AND 1440),
+      prevenance_min_h INTEGER NOT NULL DEFAULT 24 CHECK (prevenance_min_h BETWEEN 0 AND 720),
+      prevenance_max_j INTEGER NOT NULL DEFAULT 180 CHECK (prevenance_max_j BETWEEN 1 AND 730),
+      annulation_delai_h INTEGER NOT NULL DEFAULT 24 CHECK (annulation_delai_h BETWEEN 0 AND 720),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK (duree_max_min >= duree_min_min)
+    );
+    CREATE INDEX idx_salles_entite ON salles(entite_id, is_active);
+    CREATE TABLE salle_capacites (
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      configuration_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      capacite INTEGER NOT NULL CHECK (capacite BETWEEN 1 AND 5000),
+      PRIMARY KEY (salle_id, configuration_id)
+    );
+    CREATE TABLE salle_equipements (
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      valeur_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      PRIMARY KEY (salle_id, valeur_id)
+    );
+    CREATE TABLE salle_horaires (
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      jour INTEGER NOT NULL CHECK (jour BETWEEN 1 AND 7),
+      debut TEXT NOT NULL CHECK (length(debut) = 5),
+      fin TEXT NOT NULL CHECK (length(fin) = 5),
+      PRIMARY KEY (salle_id, jour),
+      CHECK (fin > debut)
+    );
+    CREATE TABLE reservation_series (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      demandeur_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      frequence TEXT NOT NULL CHECK (frequence IN ('hebdomadaire', 'mensuelle')),
+      premier_jour TEXT NOT NULL CHECK (length(premier_jour) = 10),
+      jusqu_au TEXT NOT NULL CHECK (length(jusqu_au) = 10),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK (jusqu_au >= premier_jour)
+    );
+    CREATE TABLE reservations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      numero TEXT NOT NULL UNIQUE CHECK (length(numero) BETWEEN 5 AND 40),
+      annee INTEGER NOT NULL CHECK (annee BETWEEN 2000 AND 2999),
+      sequence INTEGER NOT NULL CHECK (sequence >= 1),
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      demandeur_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      date TEXT NOT NULL CHECK (length(date) = 10),
+      heure_debut TEXT NOT NULL CHECK (length(heure_debut) = 5),
+      heure_fin TEXT NOT NULL CHECK (length(heure_fin) = 5),
+      occ_debut TEXT NOT NULL CHECK (length(occ_debut) = 16),
+      occ_fin TEXT NOT NULL CHECK (length(occ_fin) = 16),
+      objet TEXT NOT NULL CHECK (length(objet) BETWEEN 1 AND 200),
+      nombre INTEGER NOT NULL CHECK (nombre BETWEEN 1 AND 5000),
+      configuration_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      beneficiaire TEXT NOT NULL DEFAULT 'interne' CHECK (beneficiaire IN ('interne', 'tiers')),
+      beneficiaire_nom TEXT CHECK (beneficiaire_nom IS NULL OR length(beneficiaire_nom) BETWEEN 1 AND 200),
+      beneficiaire_contact TEXT CHECK (beneficiaire_contact IS NULL OR length(beneficiaire_contact) BETWEEN 1 AND 200),
+      services_remarque TEXT CHECK (services_remarque IS NULL OR length(services_remarque) BETWEEN 1 AND 1000),
+      etat TEXT NOT NULL CHECK (etat IN ('en_attente', 'confirmee', 'refusee', 'annulee')),
+      motif TEXT CHECK (motif IS NULL OR length(motif) BETWEEN 1 AND 500),
+      decide_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      decide_le TEXT,
+      annule_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      annule_le TEXT,
+      serie_id INTEGER REFERENCES reservation_series(id) ON DELETE RESTRICT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, annee, sequence),
+      CHECK (heure_fin > heure_debut),
+      CHECK (occ_fin > occ_debut),
+      CHECK (beneficiaire = 'interne' OR beneficiaire_nom IS NOT NULL)
+    );
+    CREATE INDEX idx_reservations_salle ON reservations(salle_id, etat, occ_debut);
+    CREATE INDEX idx_reservations_demandeur ON reservations(demandeur_id, date);
+    CREATE INDEX idx_reservations_entite ON reservations(entite_id, etat, date);
+    CREATE INDEX idx_reservations_serie ON reservations(serie_id, date);
+    CREATE TABLE reservation_services (
+      reservation_id INTEGER NOT NULL REFERENCES reservations(id) ON DELETE RESTRICT,
+      valeur_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      PRIMARY KEY (reservation_id, valeur_id)
+    );
+    CREATE TABLE sequences_n (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      type TEXT NOT NULL CHECK (type IN ('demande', 'reservation')),
+      annee INTEGER NOT NULL CHECK (annee = 0 OR annee BETWEEN 2000 AND 2999),
+      dernier INTEGER NOT NULL DEFAULT 0 CHECK (dernier >= 0),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, type, annee)
+    );
+    INSERT INTO sequences_n (id, entite_id, type, annee, dernier, updated_at) SELECT id, entite_id, type, annee, dernier, updated_at FROM sequences;
+    DROP TABLE sequences;
+    ALTER TABLE sequences_n RENAME TO sequences;
+    CREATE TABLE resume_elements_n (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      entite_id INTEGER REFERENCES entites(id) ON DELETE CASCADE,
+      evenement TEXT NOT NULL CHECK (length(evenement) BETWEEN 3 AND 60),
+      variante TEXT NOT NULL DEFAULT 'defaut' CHECK (length(variante) BETWEEN 1 AND 30),
+      objet TEXT NOT NULL CHECK (objet IN ('demande', 'ticket', 'reservation')),
+      objet_id INTEGER NOT NULL,
+      numero TEXT NOT NULL CHECK (length(numero) BETWEEN 1 AND 40),
+      lien TEXT NOT NULL CHECK (length(lien) BETWEEN 1 AND 200),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    INSERT INTO resume_elements_n (id, user_id, entite_id, evenement, variante, objet, objet_id, numero, lien, created_at)
+      SELECT id, user_id, entite_id, evenement, variante, objet, objet_id, numero, lien, created_at FROM resume_elements;
+    DROP TABLE resume_elements;
+    ALTER TABLE resume_elements_n RENAME TO resume_elements;
+    CREATE INDEX idx_resume_elements_user ON resume_elements(user_id, id)
+  `],
+  // 0.28.0 (kit « menu, style et mode d'emploi » de Renaud, E-62, DV-224) : vue du menu gardée sur la fiche de la
+  // personne, pour la retrouver sur un autre poste (« Par thèmes » ou « Par parcours ») ; vide : « Par thèmes ».
+  ['026_menu_vue', `
+    ALTER TABLE users ADD COLUMN ui_menu_view TEXT CHECK (ui_menu_view IS NULL OR ui_menu_view IN ('themes', 'journey'))
+  `],
 ];
 
 function migrate() {

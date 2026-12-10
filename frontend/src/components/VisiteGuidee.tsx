@@ -33,7 +33,8 @@ import { hasPermission, useRoles } from '../useRoles';
 
 export type Profil = 'demandeur' | 'ouvrier' | 'service' | 'lecteur' | 'valideur' | 'admin';
 /** Éléments de l'en-tête présentés, dans l'ordre ; chacun porte l'attribut data-visite. */
-export const CIBLES = ['nouvelle', 'recherche', 'cloche', 'aide', 'signaler', 'assistant'] as const;
+/** 0.28.0 (E-62) : « menu », la recherche d'un écran et la vue du menu (barre latérale ; absente sur téléphone, menu fermé). */
+export const CIBLES = ['menu', 'nouvelle', 'recherche', 'cloche', 'aide', 'signaler', 'assistant'] as const;
 export const CLE_AUTO = 'gmao.visite.auto';
 export const cleVue = (userId: number | string, profils: Profil[]) => `gmao.visite.v1.${userId}.${profils.join('+')}`;
 
@@ -79,12 +80,15 @@ export default function VisiteGuidee() {
    * bord droit de la cible si le panneau tient à sa gauche, sinon bord gauche ; au-dessus de la cible si elle est en bas.
    * Sur téléphone, le panneau prend toute la largeur (index.css) : rien ne change.
    */
-  const placement = (el: HTMLElement): { placement?: 'bottomRight' | 'topRight' | 'bottomLeft' | 'topLeft' } => {
+  const placement = (el: HTMLElement): { placement?: 'bottomRight' | 'topRight' | 'bottomLeft' | 'topLeft' | 'rightTop'; className?: string } => {
     const W = window.innerWidth;
     if (W < 768) return {};
     const r = el.getBoundingClientRect();
     const largeur = Math.min(520, W - 24);
     const haut = r.top > window.innerHeight / 2;
+    // 0.28.0 : cible collée au bord gauche (outils du menu) : le panneau se met à sa droite, sinon il sortait de 6 px.
+    // Tablette : panneau à droite, rétréci à la place qui reste (dessous, il sortait de 6 px même sans flèche).
+    if (r.left < 40) return r.right + largeur + 48 <= W ? { placement: 'rightTop' } : { placement: 'rightTop', className: 'visite-a-droite' };
     if (r.right - largeur >= 8) return { placement: haut ? 'topRight' : 'bottomRight' };
     if (r.left + largeur <= W - 8) return { placement: haut ? 'topLeft' : 'bottomLeft' };
     return {};

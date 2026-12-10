@@ -1,6 +1,14 @@
 # MCP-server
 
-Versie van de toepassing: **0.26.0** · Bijgewerkt op 07/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.28.0** · Bijgewerkt op 10/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.28.0
+
+Eén nieuw hulpmiddel (235): `set_preferences_affichage`, zelfde route als het scherm (`PUT /api/auth/preferences`) en zelfde witte lijst: taal, modus, thema en voortaan de ordening van het menu (`ui_menu_view`: `themes` of `journey`; andere waarde: `VALIDATION`). `get_profile` geeft `ui_menu_view` terug. Uitzonderingen op de pariteit: nog steeds eenendertig (E-17).
+
+## 0.27.0
+
+Vijftien nieuwe tools (stappen 22 en 23; 234 tools), module « salles » (uitgeschakeld: weg uit `tools/list`, oproep geweigerd met `MODULE_DISABLED`): `list_salles`, `rechercher_salles` (vrije zalen voor een tijdslot, uur van Brussel; 409 `CRENEAU_PASSE`, `CRENEAU_INVALIDE`), `get_salle`, `get_semaine_salle` (bezettingen met details alleen voor de aanvrager en wie beheert), `create_salle`, `update_salle` (`salles:gerer`), `deactivate_salle` (reden, twee oproepen); `list_reservations` (`miennes`, `entite`, `a_valider`), `get_reservation`, `create_reservation` (409 `RESERVATION_HORS_REGLES` met redenen, `RESERVATION_CONFLIT` met de bezette uren, nooit wie), `apercu_serie_reservation` (`repetition`: `hebdomadaire` of `mensuelle`, `jusqu_au`; elke datum met zijn redenen, niets geschreven), `create_serie_reservation` (alleen de mogelijke datums; `creees`, `ecartees`; 409 `SERIE_VIDE`), `confirmer_reservation` (`serie` = 1), `refuser_reservation`, `annuler_reservation` (twee oproepen; `serie` = 1: deze datum en de volgende). Buiten MCP (E-17, eenendertig routes): `GET /api/reservations/export`.
 
 ## 0.26.0
 

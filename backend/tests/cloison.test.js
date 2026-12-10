@@ -21,6 +21,9 @@ let gestA;
 let gestB;
 let multi;
 
+/** Jour à N jours d'ici (AAAA-MM-JJ) : les salles refusent une réservation à plus de 180 jours (0.27.0). */
+const dansJours = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+
 /** Objets créés dans chaque entité pour les essais : un lieu et une valeur de liste, par code d'entité. */
 const objets = {};
 
@@ -54,6 +57,10 @@ const RESSOURCES = [
   { route: 'GET /api/modeles-reponse/:id', tool: 'get_modele_reponse', id: (ent) => objets[ent.code].modele },
   // 0.26.0 (point 1, DEM-14) : modèle de demande fréquente.
   { route: 'GET /api/modeles-demande/:id', tool: 'get_modele_demande', id: (ent) => objets[ent.code].modeleDemande },
+  // 0.27.0 (étapes 22 et 23) : salle, semaine d'une salle et réservation de l'autre entité.
+  { route: 'GET /api/salles/:id', tool: 'get_salle', id: (ent) => objets[ent.code].salle },
+  { route: 'GET /api/salles/:id/semaine', tool: 'get_semaine_salle', id: (ent) => objets[ent.code].salle },
+  { route: 'GET /api/reservations/:id', tool: 'get_reservation', id: (ent) => objets[ent.code].reservation },
   { route: 'GET /api/demandes/:id/messages/mentionnables', tool: 'list_mentionnables_demande', id: (ent) => objets[ent.code].demande },
   // 0.17.0 (étape 13) : notification de l'autre entité (accusé de réception de la demande encodée pour le demandeur).
   // Ressource personnelle : une autre personne habilitée dans l'entité reçoit 404 (personnel), jamais l'objet.
@@ -130,6 +137,12 @@ const ECRITURES = [
   { route: 'PUT /api/modeles-demande/:id', body: { titre_fr: 'Piraté' }, tool: 'update_modele_demande', id: (ent) => objets[ent.code].modeleDemande },
   { route: 'DELETE /api/modeles-demande/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_modele_demande', id: (ent) => objets[ent.code].modeleDemande },
   { route: 'POST /api/demandes/:id/fille', body: { description: 'Piraté depuis l’autre entité' }, tool: 'create_demande_fille', id: (ent) => objets[ent.code].demande },
+  // 0.27.0 (étapes 22 et 23) : salle modifiée ou désactivée, réservation confirmée, refusée ou annulée dans l'autre entité.
+  { route: 'PUT /api/salles/:id', body: { regles_fr: 'Piraté', regles_nl: 'Gekaapt' }, tool: 'update_salle', id: (ent) => objets[ent.code].salle },
+  { route: 'DELETE /api/salles/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_salle', id: (ent) => objets[ent.code].salle },
+  { route: 'POST /api/reservations/:id/confirmer', body: {}, tool: 'confirmer_reservation', id: (ent) => objets[ent.code].reservation },
+  { route: 'POST /api/reservations/:id/refuser', body: { motif: 'Piraté' }, tool: 'refuser_reservation', id: (ent) => objets[ent.code].reservation },
+  { route: 'POST /api/reservations/:id/annuler', body: { motif: 'Piraté' }, tool: 'prepare_annuler_reservation', id: (ent) => objets[ent.code].reservation },
   { route: 'DELETE /api/demandes/:id/suivre', body: {}, tool: 'prepare_ne_plus_suivre_demande', id: (ent) => objets[ent.code].demande },
   { route: 'POST /api/demandes/:id/messages/lu', body: {}, tool: 'mark_messages_lus', id: (ent) => objets[ent.code].demande },
   { route: 'PUT /api/notifications/:id/lue', body: {}, tool: 'marquer_notification_lue', id: (ent) => objets[ent.code].notification },
@@ -252,7 +265,18 @@ before(async () => {
     const rapport = (await rapportR.json()).data.id;
     const garde = await c.post('/api/gardes', { user_id: ouvrier.id, debut: '2099-03-06 18:00', fin: '2099-03-09 07:00' });
     assert.equal(garde.status, 201, JSON.stringify(garde.body));
-    objets[ent.code] = { modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
+    // 0.27.0 (étapes 22 et 23) : une salle à valider sur un local de l'entité, et une réservation en attente.
+    const typeSalle = (await c.get('/api/listes-valeurs?liste=type_lieu&limit=200')).body.data.find((v) => v.code === 'salle_reunion').id;
+    const local = await c.post('/api/lieux', { nature: 'local', code: 'SR1', nom_fr: `Salle ${ent.code}`, nom_nl: `Zaal ${ent.code}`, parent_id: lieu.body.data.id, type_id: typeSalle });
+    assert.equal(local.status, 201, JSON.stringify(local.body));
+    const reunion = (await c.get('/api/listes-valeurs?liste=configuration_salle&limit=200')).body.data.find((v) => v.code === 'reunion').id;
+    const salle = await c.post('/api/salles', { lieu_id: local.body.data.id, capacites: [{ configuration_id: reunion, capacite: 20 }],
+      horaires: [1, 2, 3, 4, 5, 6, 7].map((jour) => ({ jour, debut: '07:00', fin: '21:00' })) });
+    assert.equal(salle.status, 201, JSON.stringify(salle.body));
+    const reservation = await demandeur.post('/api/reservations', { salle_id: salle.body.data.id, date: dansJours(10), heure_debut: '10:00', heure_fin: '11:00',
+      objet: `Réunion ${ent.code}`, nombre: 5, configuration_id: reunion, beneficiaire: 'interne', services: [] });
+    assert.equal(reservation.status, 201, JSON.stringify(reservation.body));
+    objets[ent.code] = { salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
 after(() => srv.stop());
@@ -355,7 +379,7 @@ for (const w of ECRITURES) {
 
 test('listes et arbre : chaque entité ne reçoit que ses lieux et ses valeurs', async () => {
   const la = (await gestA.get('/api/lieux')).body.data;
-  assert.deepEqual(la.map((l) => l.entite_id), [ea.id]);
+  assert.ok(la.length >= 1 && la.every((l) => l.entite_id === ea.id), 'lieux de AA seulement (site et local de la salle depuis 0.27.0)');
   const arbre = (await gestB.get('/api/lieux/arbre')).body.data;
   assert.deepEqual(arbre.racines.map((l) => l.nom_fr), ['Site BB']);
   const va = (await gestA.get('/api/listes-valeurs')).body.data;
@@ -441,6 +465,27 @@ test('demandes du même bâtiment et « Moi aussi » (0.7.0) : rien de l’autre
   assert.equal((await gestB.get(`/api/demandes/${objets.BB.demande}`)).body.data.nb_suiveurs, 0, 'aucun suiveur ajouté depuis l’autre entité');
 });
 
+test('salles et réservations (0.27.0) : liste, recherche et réservation limitées à l’entité active ; rien d’écrit dans l’autre', async () => {
+  assert.ok(!(await gestA.get('/api/salles')).body.data.some((s) => s.id === objets.BB.salle), 'salle de BB absente de la liste de AA');
+  const r = await gestA.get(`/api/salles/recherche?date=${dansJours(11)}&debut=10:00&fin=11:00`);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(!r.body.data.some((s) => s.id === objets.BB.salle), 'salle de BB absente de la recherche de AA');
+  for (const perimetre of ['miennes', 'entite', 'a_valider']) {
+    assert.ok(!(await gestA.get(`/api/reservations?perimetre=${perimetre}`)).body.data.some((x) => x.id === objets.BB.reservation), perimetre);
+  }
+  const reunionA = (await gestA.get('/api/listes-valeurs?liste=configuration_salle&limit=200')).body.data.find((v) => v.code === 'reunion').id;
+  const corps = { salle_id: objets.BB.salle, date: dansJours(12), heure_debut: '10:00', heure_fin: '11:00', objet: 'Piraté', nombre: 2, configuration_id: reunionA, beneficiaire: 'interne', services: [] };
+  const p = await gestA.post('/api/reservations', corps);
+  assert.equal(p.status, 403, JSON.stringify(p.body));
+  assert.equal((await tool(gestA, 'create_reservation', corps)).code, 'FORBIDDEN');
+  assert.equal((await gestA.post('/api/reservations/serie', { ...corps, repetition: { frequence: 'hebdomadaire', jusqu_au: dansJours(40) } })).status, 403);
+  assert.equal((await gestA.post('/api/salles', { lieu_id: objets.BB.local, capacites: [{ configuration_id: reunionA, capacite: 5 }] })).body.code, 'SALLE_LIEU_INVALIDE');
+  const s = (await gestB.get(`/api/salles/${objets.BB.salle}`)).body.data;
+  assert.deepEqual([s.is_active, s.regles_fr], [1, null], 'salle de BB intacte');
+  assert.equal((await gestB.get(`/api/reservations/${objets.BB.reservation}`)).body.data.etat, 'en_attente', 'réservation de BB intacte');
+  assert.equal((await gestB.get('/api/reservations?perimetre=entite')).body.pagination.total, 1, 'aucune réservation créée dans BB');
+});
+
 test('membres : un demandeur ne lit pas la liste de sa propre entité', async () => {
   const p = await person(srv.base, admin, 'simple@exemple.test', ea.id);
   assert.equal((await p.get(`/api/entites/${ea.id}/membres`)).status, 403);
@@ -460,6 +505,6 @@ test('toute route qui porte un identifiant d’entité figure dans la liste des 
     const key = `${r.method} ${r.path}`;
     if (/^\/api\/entites\/:id/.test(r.path) && !instance.has(key)) assert.ok(declared.has(key), `${key} hors de la liste`);
     // Ressources métier rattachées à une entité : toute route à identifiant est essayée depuis l'autre entité.
-    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
+    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
   }
 });

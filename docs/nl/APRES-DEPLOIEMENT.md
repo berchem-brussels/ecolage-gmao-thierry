@@ -1,8 +1,16 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.26.0** · Bijgewerkt op 07/12/2026
+Versie van de toepassing: **0.28.0** · Bijgewerkt op 10/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.28.0 (10/12/2026)
+
+Licht menu met inklapbare groepen, « Een scherm zoeken », « Per thema » of « Per traject », vernieuwde handleiding; veiligheidsupdate van `unzipper`. **Samen met 0.27.0 rechtstreeks op 0.26.0 geïnstalleerd**: migraties `025_salles` en `026_menu_vue` bij dezelfde start. Daarna `demo.js` opnieuw (demozalen, nieuw gemeenschappelijk wachtwoord). `recette.sh`: tien keer `OK` (controle 5: `026_menu_vue`, 32 tabellen, 20 kolommen). Getest in containers op 10/12/2026. Terugkeer: met de back-up van de dag.
+
+## 0.27.0 (08/12/2026)
+
+Zalen en reservaties (stappen 22 en 23). Alleen als archief geleverd: **samen met 0.28.0 rechtstreeks op 0.26.0 geïnstalleerd**; migratie `025_salles` bij dezelfde start. Daarna `demo.js` opnieuw (demozalen, nieuw gemeenschappelijk wachtwoord). `recette.sh`: tien keer `OK` (controle 5: `025_salles`, 32 tabellen). Getest in containers op 08/12/2026. Terugkeer: met de back-up van de dag.
 
 ## 0.26.0 (07/12/2026)
 

@@ -3,6 +3,10 @@ import type { HelpTopic } from '../types';
 
 const topic: HelpTopic = {
   id: 'connexion', path: '/login', group: 'aide', titleKey: 'login.title', roles: ['agent', 'admin'],
+  where: {
+    fr: "Page d'arrivée tant que vous n'êtes pas connecté ; elle revient après « Se déconnecter », dans le menu de votre compte.",
+    nl: 'Startpagina zolang u niet aangemeld bent; ze komt terug na « Afmelden », in het menu van uw account.',
+  },
   purpose: {
     fr: "La page de connexion ouvre l'application avec votre compte Microsoft de l'administration, ou avec un mot de passe quand l'administrateur l'a prévu. Depuis Portal, l'application s'ouvre sans rien taper.",
     nl: 'De aanmeldpagina opent de toepassing met uw Microsoft-account van het bestuur, of met een wachtwoord wanneer de beheerder dat voorzag. Vanuit Portal opent de toepassing zonder iets te typen.',
@@ -21,7 +25,7 @@ const topic: HelpTopic = {
         { fr: 'Si Microsoft le demande, choisissez votre compte de l’administration.', nl: 'Als Microsoft erom vraagt, kies uw account van het bestuur.' },
       ],
       result: { fr: 'L’application s’ouvre sur l’écran demandé, ou sur l’accueil.', nl: 'De toepassing opent op het gevraagde scherm, of op de startpagina.' },
-      errors: [{ problem: { fr: 'Microsoft refuse la connexion.', nl: 'Microsoft weigert de aanmelding.' }, solution: { fr: 'Votre compte n’existe peut-être pas encore dans l’application : demandez-le au support (onglet {{help.contact}}).', nl: 'Uw account bestaat misschien nog niet in de toepassing: vraag het aan de support (tabblad {{help.contact}}).' } }],
+      errors: [{ problem: { fr: 'Microsoft refuse la connexion.', nl: 'Microsoft weigert de aanmelding.' }, solution: { fr: 'Votre compte n’existe peut-être pas encore dans l’application : demandez-le au support (groupe {{help.informations}}, {{help.contact}}).', nl: 'Uw account bestaat misschien nog niet in de toepassing: vraag het aan de support (groep {{help.informations}}, {{help.contact}}).' } }],
     },
     {
       title: { fr: 'Se connecter avec un mot de passe', nl: 'Aanmelden met een wachtwoord' },

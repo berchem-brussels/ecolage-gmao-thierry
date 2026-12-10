@@ -32,6 +32,9 @@ export const ACCES_ECRANS: [string, Acces][] = [
   ['/ma-journee', { permission: 'interventions:realiser', module: 'demandes' }],
   ['/a-valider', { permission: 'demandes:valider', module: 'demandes' }],
   ['/patrimoine', { permission: 'lieux:lire', module: 'patrimoine' }],
+  // 0.27.0 (étapes 22 et 23) : salles et réservations, pour toute personne d'une entité.
+  ['/salles', { entite: true, module: 'salles' }],
+  ['/reservations', { entite: true, module: 'salles' }],
   ['/referentiel', { permission: 'categories:gerer' }],
   ['/listes', { permission: 'listes:gerer' }],
   ['/equipes', { permission: 'equipes:lire' }],

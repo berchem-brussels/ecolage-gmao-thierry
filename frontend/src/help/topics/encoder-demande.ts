@@ -4,6 +4,10 @@ import type { HelpTopic } from '../types';
 const topic: HelpTopic = {
   id: 'encoder-demande', path: '/demandes/encoder', group: 'service', titleKey: 'encoder.title', roles: ['gestionnaire', 'responsable'],
   acces: { module: 'demandes', permission: 'demandes:traiter' },
+  where: {
+    fr: "Pas dans le menu : ouvrez {{nav.demandes.entite}} (groupe « Demandes d'intervention », ou « Valider et qualifier » en vue « Par parcours »), puis le bouton {{encoder.bouton}}.",
+    nl: 'Niet in het menu: open {{nav.demandes.entite}} (groep « Interventieaanvragen », of « Goedkeuren en kwalificeren » in de weergave « Per traject »), en daarna de knop {{encoder.bouton}}.',
+  },
   purpose: {
     fr: "Pour une demande reçue par téléphone ou par courriel : vous la déposez au nom de la personne qui demande. Elle la retrouve dans ses demandes et en suit l'avancement, comme si elle l'avait faite elle-même.",
     nl: 'Voor een aanvraag die per telefoon of per e-mail ontvangen werd: u dient ze in namens de persoon die vraagt. Ze vindt ze terug in haar aanvragen en volgt de voortgang, alsof ze die zelf had ingediend.',

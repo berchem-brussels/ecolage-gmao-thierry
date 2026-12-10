@@ -23,13 +23,19 @@ const cycleDeVie = require('../../config/cycle-de-vie.json');
 const EXPORT_MAX = 5000;
 const FORMATS = ['xlsx', 'csv'];
 const LISTES = ['demandes_miennes', 'demandes_entite', 'demandes_a_valider', 'tickets',
-  'lieux', 'equipes', 'ouvriers', 'prestataires', 'indisponibilites', 'planning', 'journal', 'utilisateurs', 'categories', 'services'];
+  'lieux', 'equipes', 'ouvriers', 'prestataires', 'indisponibilites', 'planning', 'journal', 'utilisateurs', 'categories', 'services', 'reservations'];
+
+// 0.27.0 (étape 23, point 2) : états des réservations ; « interne » : bénéficiaire, le service du demandeur.
+const ETAT_RESERVATION = {
+  en_attente: ['À valider', 'Goed te keuren'], confirmee: ['Confirmée', 'Bevestigd'], refusee: ['Refusée', 'Geweigerd'], annulee: ['Annulée', 'Geannuleerd'],
+  interne: ['Son service', 'Eigen dienst'],
+};
 
 const ETAT_SERVICE = {
   brouillon: ['Brouillon', 'Ontwerp'], en_validation: ['En validation', 'Ter goedkeuring'],
   refusee_validation: ['Refusée par le valideur', 'Geweigerd door de goedkeurder'], a_qualifier: ['À qualifier', 'Te kwalificeren'],
   qualifiee: ['Qualifiée', 'Gekwalificeerd'], planifiee: ['Planifiée', 'Gepland'], en_cours: ['En cours', 'Bezig'],
-  en_attente: ['En attente', 'In wacht'], externe: ['Confiée à un prestataire', 'Toevertrouwd aan een aannemer'],
+  en_attente: ['En attente', 'In wacht'], externe: ['Confiée à une entreprise extérieure', 'Toevertrouwd aan een externe firma'],
   terminee: ['Terminée', 'Beëindigd'], cloturee: ['Clôturée', 'Afgesloten'], rouverte: ['Rouverte', 'Heropend'],
   refusee: ['Refusée', 'Geweigerd'], fusionnee: ['Fusionnée', 'Samengevoegd'], annulee: ['Annulée', 'Geannuleerd'],
 };
@@ -47,6 +53,9 @@ const ETAT_TACHE = { a_faire: ['À faire', 'Te doen'], en_cours: ['En cours', 'B
 const OUI_NON = { 1: ['Oui', 'Ja'], 0: ['Non', 'Nee'] };
 const NIVEAU = { domaine: ['Domaine', 'Domein'], nature: ['Nature', 'Soort'] };
 const COL = {
+  // 0.27.0 (étape 23, point 2) : réservations de salles.
+  salle: ['Salle', 'Zaal'], debut: ['Début', 'Begin'], fin: ['Fin', 'Einde'], nombre: ['Personnes', 'Personen'], configuration: ['Configuration', 'Opstelling'],
+  beneficiaire: ['Bénéficiaire', 'Begunstigde'], services_lies: ['Services liés', 'Bijhorende diensten'],
   numero: ['Numéro', 'Nummer'], depose: ['Déposée le', 'Ingediend op'], etat: ['État', 'Status'], priorite: ['Priorité', 'Prioriteit'],
   categorie: ['Catégorie', 'Categorie'], lieu: ['Lieu', 'Plaats'], demandeur: ['Demandeur', 'Aanvrager'], echeance: ['Échéance', 'Termijn'],
   description: ['Description', 'Beschrijving'], reference: ['Référence', 'Referentie'], type: ['Type', 'Type'], titre: ['Titre', 'Titel'],
@@ -70,7 +79,7 @@ const COL = {
 const NOM_FICHIER = {
   demandes_miennes: 'mes-demandes', demandes_entite: 'demandes-entite', demandes_a_valider: 'demandes-a-valider', tickets: 'tickets',
   lieux: 'patrimoine', equipes: 'equipes', ouvriers: 'ouvriers', prestataires: 'prestataires', indisponibilites: 'absences',
-  planning: 'planning', journal: 'journal', utilisateurs: 'utilisateurs', categories: 'categories', services: 'services',
+  planning: 'planning', journal: 'journal', utilisateurs: 'utilisateurs', categories: 'categories', services: 'services', reservations: 'reservations',
 };
 const TITRE = {
   demandes_miennes: ['Mes demandes', 'Mijn aanvragen'], demandes_entite: ["Demandes de l'entité", 'Aanvragen van de entiteit'],
@@ -78,6 +87,7 @@ const TITRE = {
   equipes: ['Équipes', 'Ploegen'], ouvriers: ['Ouvriers', 'Arbeiders'], prestataires: ['Prestataires', 'Aannemers'],
   indisponibilites: ['Absences', 'Afwezigheden'], planning: ['Planning', 'Planning'], journal: ['Journal', 'Logboek'],
   utilisateurs: ['Utilisateurs', 'Gebruikers'], categories: ['Catégories', 'Categorieën'], services: ['Services', 'Diensten'],
+  reservations: ['Réservations de salles', 'Zaalreservaties'],
 };
 
 const i = (lang) => (lang === 'nl' ? 1 : 0);
@@ -199,6 +209,15 @@ function colonnes(liste, lang, options = {}) {
       c('code', (r) => r.code, 16), c('libelle', (r) => (lang === 'nl' ? r.libelle_nl : r.libelle_fr), 32), c('priorite', (r) => r.priorite_effective || '', 9),
       c('validation', (r) => ouiNon(r.validation_effective), 11), c('delai', (r) => r.delai_fin_jours_effectif ?? '', 12), c('actif', (r) => ouiNon(r.is_active), 8)];
   }
+  if (liste === 'reservations') {
+    // Le contact d'un tiers n'est pas exporté (donnée personnelle, lue sur la fiche) ; le nom de l'association l'est.
+    return [c('numero', (r) => r.numero, 18), c('date', (r) => jour(r.date), 12), c('debut', (r) => r.heure_debut, 8), c('fin', (r) => r.heure_fin, 8),
+      c('salle', (r) => `${r.lieu_code} · ${lang === 'nl' ? r.lieu_nom_nl : r.lieu_nom_fr}`, 30), c('objet', (r) => r.objet, 30), c('nombre', (r) => r.nombre, 10),
+      c('configuration', (r) => (lang === 'nl' ? r.configuration_libelle_nl : r.configuration_libelle_fr), 16), c('etat', (r) => lib(ETAT_RESERVATION, r.etat, lang), 14),
+      c('demandeur', (r) => personne(r.demandeur_prenom, r.demandeur_nom), 22),
+      c('beneficiaire', (r) => (r.beneficiaire === 'tiers' ? r.beneficiaire_nom : lib(ETAT_RESERVATION, 'interne', lang)), 24),
+      c('services_lies', (r) => (r.services || []).map((s) => (lang === 'nl' ? s.libelle_nl : s.libelle_fr)).join(', '), 30)];
+  }
   if (liste === 'services') {
     return [c('entite', (r) => r.entite_code || '', 8), c('code', (r) => r.code, 12), c('nom', (r) => nom(r), 30),
       c('valideur', (r) => personne(r.valideur_prenom, r.valideur_nom), 24),
@@ -247,4 +266,4 @@ function envoyer(res, f) {
   res.send(f.buffer);
 }
 
-module.exports = { produire, envoyer, EXPORT_MAX, FORMATS, LISTES, celluleCsv, dateLocale };
+module.exports = { produire, envoyer, EXPORT_MAX, FORMATS, LISTES, ETAT_SERVICE, celluleCsv, dateLocale };

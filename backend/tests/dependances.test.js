@@ -48,6 +48,14 @@ test('0.9.0 : chaque fichier de test du dossier tests est joué par « npm test 
   for (const f of fichiers) assert.ok(script.includes(`tests/${f}`), `${f} absent du script de test`);
 });
 
+test('0.28.0 : `unzipper` sous `exceljs` forcé en 0.12.4 ou au-delà, à chaque emplacement (avis haut GHSA-2756-j7rr-9464, E-50, DV-224)', () => {
+  // exceljs 4.4.0 demande unzipper ^0.10.11 (Zip Slip, corrigé en 0.12.4, hors de sa plage) : forçage par « overrides ».
+  const trouves = Object.entries(VERROU).filter(([k]) => k === 'node_modules/unzipper' || k.endsWith('/node_modules/unzipper'));
+  assert.ok(trouves.length >= 1, 'unzipper présent dans le verrou');
+  for (const [k, p] of trouves) assert.ok(auMoins(p.version, '0.12.4'), `${k} ${p.version} < 0.12.4`);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).overrides?.unzipper, '^0.12.4');
+});
+
 test('0.18.0 : `exceljs` du stack en version 4.4.0 ou au-delà (TEC-03 ; `uuid` 8 en dessous, écart E-50)', () => {
   const v = VERROU['node_modules/exceljs'].version;
   assert.ok(auMoins(v, '4.4.0'), `exceljs ${v}`);

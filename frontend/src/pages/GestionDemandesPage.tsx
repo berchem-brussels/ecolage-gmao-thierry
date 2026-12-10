@@ -308,9 +308,11 @@ export default function GestionDemandesPage() {
         </Space>
       </div>
       <Typography.Paragraph type="secondary">{t('gest.intro')}</Typography.Paragraph>
-      <div style={{ marginBottom: 16 }}><TableauBord titre={false} rafraichir={bordAJour} /></div>
+      {/* 0.27.0 (point 0, « Imprimer » rejoué) : compteurs, filtres et choix de l'affichage ne s'impriment pas ; le tableau
+          commence sur la première page, sous l'en-tête d'impression. */}
+      <div className="no-print" style={{ marginBottom: 16 }}><TableauBord titre={false} rafraichir={bordAJour} /></div>
 
-      <Card size="small" style={{ marginBottom: 12 }}>
+      <Card size="small" className="no-print" style={{ marginBottom: 12 }}>
         {mobile ? (
           <Collapse ghost size="small" items={[{ key: 'filtres', label: `${t('gest.filtres')}${nbFiltres ? ` (${nbFiltres})` : ''}${vue ? ` · ${vue.nom}` : ''}`, children: filtres }]} />
         ) : filtres}
@@ -318,7 +320,7 @@ export default function GestionDemandesPage() {
       <Space wrap style={{ justifyContent: 'space-between', width: '100%', marginBottom: 8 }}>
         {colonnes ? <span /> : <Typography.Paragraph type="secondary" aria-live="polite" style={{ marginBottom: 0 }}>{t(total === 1 ? 'gest.total.un' : 'gest.total').replace('{n}', String(total))}</Typography.Paragraph>}
         {/* 0.16.0 (GES-03) : liste ou colonnes par état. */}
-        <Segmented className="gest-affichage" aria-label={t('colonnes.affichage')} value={colonnes ? 'colonnes' : 'liste'}
+        <Segmented className="gest-affichage no-print" aria-label={t('colonnes.affichage')} value={colonnes ? 'colonnes' : 'liste'}
           onChange={(v) => { const p = new URLSearchParams(params); if (v === 'colonnes') p.set('affichage', 'colonnes'); else p.delete('affichage'); setParams(p, { replace: true }); }}
           options={[{ value: 'liste', label: t('colonnes.liste') }, { value: 'colonnes', label: t('colonnes.titre') }]} />
       </Space>

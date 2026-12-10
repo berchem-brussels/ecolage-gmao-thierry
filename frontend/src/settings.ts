@@ -2,6 +2,7 @@
 import { FALLBACK_SETTINGS, type InstanceSettings } from './contexts/SettingsContext';
 import { poserCouleurTheme } from './installation';
 import { garderParametres, parametresGardes } from './horsLigne';
+import { teintes } from './couleurs';
 
 /**
  * 0.24.0 (étape 20, point 1) : les paramètres publics reçus sont gardés sur l'appareil (nom, couleurs ; aucune donnée
@@ -26,6 +27,10 @@ export function applyThemeVariables(s: InstanceSettings) {
   r.setProperty('--app-menu-bg', s.theme.menu_bg);
   r.setProperty('--app-selection', s.theme.selection);
   r.setProperty('--app-selection-dark', s.theme.selection_dark);
+  // 0.28.0 (E-62) : teinte de l'élément choisi du menu, tirée de la couleur de l'institution (kit, --app-tint-primary).
+  const tt = teintes(s.theme.primary);
+  r.setProperty('--app-tint-primary', tt.clair);
+  r.setProperty('--app-tint-primary-dark', tt.sombre);
   // 0.24.0 (ERG-10) : couleur de la barre d'état et de la fenêtre de l'application installée.
   poserCouleurTheme(s.theme.primary);
 }

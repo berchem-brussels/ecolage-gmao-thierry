@@ -95,6 +95,10 @@
       "libelle_fr": "Code des demandes d'intervention dans le numéro", "libelle_nl": "Code van de interventieaanvragen in het nummer",
       "description_fr": "Une à six lettres majuscules, par exemple DI. Le numéro s'écrit code de l'entité, ce code, année et rang : AC-DI-2026-00001. Le même numéro sert en français et en néerlandais. Un changement vaut pour les demandes suivantes ; un numéro déjà attribué ne change jamais.",
       "description_nl": "Eén tot zes hoofdletters, bijvoorbeeld DI. Het nummer bestaat uit de code van de entiteit, deze code, het jaar en het volgnummer: AC-DI-2026-00001. Hetzelfde nummer geldt in het Frans en het Nederlands. Een wijziging geldt voor de volgende aanvragen; een toegekend nummer verandert nooit." },
+    { "cle": "numerotation.reservation_type", "groupe": "numerotation", "type": "texte", "requis": true, "max": 6, "motif": "^[A-Z]{1,6}$", "defaut": "RS",
+      "libelle_fr": "Code des réservations de salles dans le numéro", "libelle_nl": "Code van de zaalreservaties in het nummer",
+      "description_fr": "Une à six lettres majuscules, par exemple RS : AC-RS-2026-00001. Même règle de rang que les demandes. Un changement vaut pour les réservations suivantes ; un numéro déjà attribué ne change jamais.",
+      "description_nl": "Eén tot zes hoofdletters, bijvoorbeeld RS: AC-RS-2026-00001. Zelfde volgnummerregel als de aanvragen. Een wijziging geldt voor de volgende reservaties; een toegekend nummer verandert nooit." },
     { "cle": "numerotation.remise", "groupe": "numerotation", "type": "choix", "defaut": "annuelle",
       "choix": [
         { "valeur": "annuelle", "libelle_fr": "Remise à un chaque année", "libelle_nl": "Elk jaar opnieuw vanaf één" },

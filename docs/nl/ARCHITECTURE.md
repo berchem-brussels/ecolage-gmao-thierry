@@ -1,6 +1,14 @@
 # Architectuur
 
-Versie van de toepassing: **0.26.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+Versie van de toepassing: **0.28.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+
+## Menu, stijl en handleiding van de kit (0.28.0)
+
+Migratie `026_menu_vue` (kolom `users.ui_menu_view`: `themes`, `journey` of leeg, `CHECK`), via `PUT /api/auth/preferences`, `/api/auth/me` en MCP `set_preferences_affichage`. Schermcatalogus `kit/kit-config.tsx` (22 schermen, groepen « Per thema » en goedgekeurde ordening « Per traject »), `kit/menuNav.tsx`, `kit/SideMenu.tsx` (één groep open, « Een scherm zoeken », keuze bewaard). Lichte stijl `styles/kit.css` (prefix `app-`), tint van de instelling met contrast van minstens 4,5:1 (test). Handleiding in twee kolommen met inhoud links, zes stap-voor-staptrajecten, « Waar te vinden » in beide menu's, groep « Informatie ». `unzipper` geforceerd naar `^0.12.4` via `overrides`.
+
+## Zalen, reservaties, reeksen (0.27.0)
+
+Migratie `025_salles` (tabellen `salles`, `salle_capacites`, `salle_equipements`, `salle_horaires`, `reservation_series`, `reservations`, `reservation_services`; `sequences` en `resume_elements` heropgebouwd voor de reservaties, gegevens bewaard; 32 tabellen gevolgd door `recette-api.js`), samen met 0.28.0 rechtstreeks op een databank 0.26.0 te installeren. Waardelijsten `configuration_salle` (5), `equipement_salle` (8), `service_salle` (4); parameter `numerotation.reservation_type` (`RS`). Nieuwe permissie `salles:gerer` (verantwoordelijke, beheerder reservaties); module `salles` beschikbaar (standaard actief). Server: `services/salles.js` (catalogus, zoeken naar een tijdslot, week met bezettingen: details alleen voor de aanvrager en wie beheert, beheerfiche, deactivering) en `services/reservations.js` (regels van de zaal, geen dubbele reservatie gecontroleerd in de transactie, nummer, bevestiging meteen of na goedkeuring, weigering, annulering; reeksen: `datesSerie` wekelijks of maandelijks, muuruur van Brussel, hoogstens 366 dagen en 52 datums, `apercuSerie` zonder schrijven, `creerSerie` met één melding, de reeks bevestigen of de rest annuleren). Vijftien MCP-tools (234); E-17 telt eenendertig routes. Meldingen `reservation.a_valider`, `confirmee`, `refusee`, `annulee`. Releasenotes: een regel met `module` verschijnt alleen als die module actief is. `demo.js`: demolokalen van het type « vergaderzaal » of « klas » worden zalen. Interface: `SallesPage.tsx`, `SemaineSalle.tsx`, `SalleForm.tsx`, `AssistantReservation.tsx` (« Herhalen », lijst van de datums met hun redenen vóór het bevestigen), `ReservationsPage.tsx`; assistent, hulp (twee fiches, acht schermafbeeldingen FR en NL).
 
 ## Escalatie, automatische afsluiting, groepsacties, dochterfiche, matrix, veelvoorkomende aanvragen, exports, afdrukken, ronde (0.26.0)
 

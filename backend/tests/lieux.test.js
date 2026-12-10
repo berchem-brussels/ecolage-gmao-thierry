@@ -70,8 +70,9 @@ test('une entité créée ensuite reçoit aussi les valeurs livrées', async () 
   const cc = (await admin.post('/api/entites', { code: 'CC', nom_fr: 'Régie fictive', nom_nl: 'Fictieve regie' })).body.data;
   assert.equal(getDb().prepare("SELECT COUNT(*) AS n FROM listes_valeurs WHERE entite_id = ? AND liste = 'type_lieu'").get(cc.id).n, 10);
   // 0.14.0 : motifs d'attente (5), motifs de refus (4) et causes de panne (7) livrés aussi ; 0.19.0 : corps de métier (11)
-  // et compétences (11) ; 0.22.0 : catégories des documents de référence (5).
-  assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM listes_valeurs WHERE entite_id = ?').get(cc.id).n, 53);
+  // et compétences (11) ; 0.22.0 : catégories des documents de référence (5) ; 0.27.0 : configurations (5), équipements (8)
+  // et services liés (4) des salles.
+  assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM listes_valeurs WHERE entite_id = ?').get(cc.id).n, 70);
 });
 
 test('listes : lecture pour tout rôle de l’entité ; écriture par le responsable seul', async () => {

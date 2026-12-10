@@ -93,7 +93,11 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   // rien n'est envoyé).
   '/equipes?onglet=ouvriers#absence', '/planning', '/planning#deplacer-planning', '/planning#planifier',
   // 0.26.0 (étape 21 B) : demandes fréquentes, actions groupées (fenêtre « Affecter » ouverte), tournée (fenêtre ouverte).
-  '/referentiel?onglet=frequentes', '/demandes-entite#groupe', '/planning#tournee'];
+  '/referentiel?onglet=frequentes', '/demandes-entite#groupe', '/planning#tournee',
+  // 0.27.0 (étapes 22 et 23) : salles (fiche et semaine, assistant de réservation, répétition, fiche de gestion) ;
+  // réservations (fiche, « À valider »). Rien n'est envoyé.
+  '/salles', '/salles#salle', '/salles#reserver', '/salles#reserver-serie', '/salles#salle-form', '/reservations', '/reservations#reservation',
+  '/reservations#a-valider-resa'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
   ['iPhone SE (320 px)', devices['iPhone SE'], 'chromium'],
@@ -122,7 +126,7 @@ if (PARCOURS && !hoteLocal(B)) { console.error('MOBILE_PARCOURS=1 écrit dans la
  * faite avant la mesure (voir agir()).
  */
 const COMPTES = [
-  { nom: 'service technique', user: USER, password: PASSWORD, routes: (f) => [...ROUTES, '/#cloche', '/#recherche', '/#chatbot', '/#visite', '/#visite-menu',
+  { nom: 'service technique', user: USER, password: PASSWORD, routes: (f) => [...ROUTES, '/#cloche', '/#recherche', '/#chatbot', '/#visite', '/#visite-menu', '/planning#menu',
     ...(f.mienne ? [`/demandes?demande=${f.mienne}`] : []),
     ...(f.entite ? [`/demandes-entite?demande=${f.entite}`, `/demandes-entite?demande=${f.entite}#note-interne`] : []),
     ...(f.aQualifier ? [`/demandes-entite?demande=${f.aQualifier}#regrouper`, `/demandes-entite?demande=${f.aQualifier}#decouper`,
@@ -244,6 +248,19 @@ async function agir(page, action) {
       return cliquer(lignes.nth(choix).locator('.ant-btn-link'), 'équipe');
     }
     case 'ouvrier': return cliquer(page.locator('.ant-table-row .ant-btn-link'), 'ouvrier');
+    // 0.27.0 : première salle (tableau ou carte), son assistant de réservation (avec « Chaque semaine »), sa fiche de gestion ;
+    // première réservation ; vue « À valider ». Rien n'est envoyé.
+    case 'salle': return cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'salle');
+    case 'reserver':
+    case 'reserver-serie': {
+      const e = await cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'salle')
+        || await cliquer(page.locator('.ant-drawer-open button').filter({ hasText: /^(Réserver|Reserveren)$/ }), '« Réserver »');
+      if (e || action === 'reserver') return e;
+      return cliquer(page.locator('.ant-drawer-open .ant-radio-wrapper').filter({ hasText: /Chaque semaine|Elke week/ }), '« Chaque semaine »');
+    }
+    case 'salle-form': return cliquer(page.locator('.salle-ajouter'), '« Ajouter une salle »');
+    case 'reservation': return cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'réservation');
+    case 'a-valider-resa': return cliquer(page.locator('.vue-a_valider'), '« À valider »');
     case 'prestataire': return cliquer(page.locator('.ant-table-row .ant-btn-link'), 'prestataire');
     // 0.21.0 (point 2) : fiche du premier ouvrier, formulaire d'absence ouvert.
     case 'absence': {
@@ -273,7 +290,8 @@ async function agir(page, action) {
       const cases = page.locator('.gest-liste .ant-checkbox, .ant-table-row .ant-checkbox, .ant-list-item .ant-checkbox');
       if ((await cases.count()) < 2) return 'moins de deux demandes à cocher';
       for (const i of [0, 1]) { const e = await cliquer(cases.nth(i), 'case d’une demande'); if (e) return e; }
-      try { await page.locator('.actions-groupees').first().waitFor({ timeout: 5000 }); } catch { return 'barre des actions groupées absente'; }
+      // 0.27.0 (R2) : la barre est toujours là ; on attend qu'elle compte les demandes cochées.
+      try { await page.locator('.actions-groupees:not(.actions-groupees-vide)').first().waitFor({ timeout: 5000 }); } catch { return 'barre des actions groupées sans sélection'; }
       const e = await cliquer(page.locator('.actions-groupees button').first(), '« Affecter »');
       if (e) return e;
       try { await page.locator('.ant-modal-content').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre « Affecter » non ouverte'; }
@@ -435,6 +453,36 @@ async function agir(page, action) {
         return !!e && !e.closest('.ant-drawer-content');
       }).map((i) => i.textContent.trim().slice(0, 25)));
       if (couverts.length) d.push(`visite : entrées du menu couvertes (${couverts.join(', ')})`);
+      return d.length ? d.join(' ; ') : null;
+    }
+    // 0.28.0 (kit de Renaud, E-62) : menu à groupes repliables. Sous 768 px, le tiroir s'ouvre par le bouton de l'en-tête
+    // (au-delà, le même bouton replie la barre latérale : on ne le touche pas). « Trouver un écran » donne un résultat
+    // dans l'écran ; « Par parcours » range le menu en groupes, puis la vue revient « Par thèmes » (préférence remise).
+    case 'menu': {
+      const etroit = (page.viewportSize()?.width || 0) < 768;
+      if (etroit) {
+        const e = await cliquer(page.locator('header button').first(), 'bouton du menu');
+        if (e) return e;
+      }
+      const outils = page.locator(etroit ? '.ant-drawer-open .app-menu-tools' : '.ant-layout-sider .app-menu-tools');
+      try { await outils.first().waitFor({ timeout: 5000 }); } catch { return 'menu : « Trouver un écran » absent'; }
+      const champ = outils.locator('.app-menu-find input').first();
+      await champ.fill('planning');
+      try { await page.locator('.app-menu-found-item').first().waitFor({ timeout: 5000 }); } catch { return 'menu : aucun résultat pour « planning »'; }
+      const d = [];
+      const hors = await page.evaluate(() => [...document.querySelectorAll('.app-menu-found-item, .app-menu-view, .app-menu-find')]
+        .filter((x) => { const b = x.getBoundingClientRect(); return b.width && (b.left < 0 || b.right > innerWidth + 0.5); }).length);
+      if (hors) d.push(`menu : ${hors} élément(s) de la recherche ou du choix de vue hors de l'écran`);
+      await champ.press('Escape');
+      const vues = outils.locator('.app-menu-view .ant-segmented-item');
+      const e2 = await cliquer(vues.nth(1), '« Par parcours »');
+      if (e2) return e2;
+      const groupes = await page.locator(`${etroit ? '.ant-drawer-open ' : '.ant-layout-sider '}.app-nav .ant-menu-submenu-title`).count();
+      if (groupes < 2) d.push(`menu : ${groupes} groupe(s) en vue « Par parcours »`);
+      const coupe = await page.evaluate(() => [...document.querySelectorAll('.app-menu-view .ant-segmented-item-label, .app-nav .ant-menu-title-content')]
+        .filter((x) => x.getBoundingClientRect().width && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.trim().slice(0, 25)));
+      if (coupe.length) d.push(`menu : libellé(s) coupé(s) (${coupe.join(', ')})`);
+      await cliquer(vues.nth(0), '« Par thèmes »');
       return d.length ? d.join(' ; ') : null;
     }
     // 0.22.0 (point 8) : fenêtre « Mon téléphone » (menu du compte) ; rien n'est envoyé.

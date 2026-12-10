@@ -16,12 +16,17 @@
  *      s'effacent sans envoi.
  *   4. Lecture et écriture par la personne seulement (session) ; API GET et PUT /api/notifications/preferences ; MCP.
  *      Journal notification.preferences : événements changés et choix, jamais rien d'autre.
+ *   5. 0.27.0 (point 0, R1 de la recette de la 0.26.0, DV-222) : la personne ne voit et ne règle que les avis de ses
+ *      rôles. Un événement qui porte « pour » (permissions) n'est listé que si l'un de ses rôles actifs, dans une entité
+ *      active, a l'une de ces permissions ; sans « pour », il concerne tout le monde. Régler un autre avis : 409
+ *      NOTIFICATION_INCONNUE. Les choix déjà enregistrés restent en base : un rôle rendu les retrouve.
  */
 const { getDb } = require('../database');
 const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { estActif } = require('../modules');
 const { getSetting } = require('../settings');
+const { ROLES } = require('../roles');
 const CATALOGUE = require('../../config/notifications.json').evenements;
 
 const PAR_CODE = new Map(CATALOGUE.map((e) => [e.code, e]));
@@ -62,13 +67,26 @@ function ajouterAuResume(db, { userId, entiteId, evenement, variante, objet, obj
 
 const disponibles = () => CATALOGUE.filter((e) => e.disponible && (e.module === null || estActif(e.module)));
 
+/** Règle 5 : permissions de la personne, tous ses rôles actifs dans des entités actives réunis. */
+function permissionsDe(db, userId) {
+  const roles = db.prepare(`SELECT DISTINCT ur.role FROM user_roles ur JOIN entites e ON e.id = ur.entite_id
+    WHERE ur.user_id = ? AND ur.is_active = 1 AND e.is_active = 1`).all(userId).map((r) => r.role);
+  return new Set(ROLES.filter((r) => roles.includes(r.code)).flatMap((r) => r.permissions));
+}
+
+/** Règles 1 et 5 : événements disponibles qui concernent les rôles de la personne. */
+function pourLaPersonne(db, userId) {
+  const perms = permissionsDe(db, userId);
+  return disponibles().filter((e) => !Array.isArray(e.pour) || e.pour.some((p) => perms.has(p)));
+}
+
 /** Règle 4 : préférences de la personne. */
 function lire(user) {
   if (!user || !user.id) throw new AppError(401, 'NO_TOKEN');
   const db = getDb();
   const reglage = db.prepare('SELECT resume_quotidien, resume_dernier FROM notification_reglages WHERE user_id = ?').get(user.id) || {};
   return {
-    evenements: disponibles().map((e) => {
+    evenements: pourLaPersonne(db, user.id).map((e) => {
       const p = de(db, user.id, e.code);
       return { code: e.code, libelle_fr: e.libelle_fr, libelle_nl: e.libelle_nl, destinataires_fr: e.destinataires_fr, destinataires_nl: e.destinataires_nl,
         cloche: e.verrouille ? 1 : p.cloche, courriel: e.verrouille ? 1 : p.courriel, verrouille: e.verrouille ? 1 : 0, variantes_verrouillees: e.verrouillees || [] };
@@ -82,7 +100,7 @@ function lire(user) {
 function regler(user, { preferences = [], resume_quotidien: resume } = {}, channel = 'api') {
   if (!user || !user.id) throw new AppError(401, 'NO_TOKEN');
   const db = getDb();
-  const codes = new Set(disponibles().map((e) => e.code));
+  const codes = new Set(pourLaPersonne(db, user.id).map((e) => e.code));
   for (const p of preferences) {
     if (!codes.has(p.evenement)) throw new AppError(409, 'NOTIFICATION_INCONNUE', { evenement: p.evenement });
     if (PAR_CODE.get(p.evenement).verrouille && (p.cloche === 0 || p.courriel === 0)) throw new AppError(409, 'NOTIFICATION_VERROUILLEE', { evenement: p.evenement });

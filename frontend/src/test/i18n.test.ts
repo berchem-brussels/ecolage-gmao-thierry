@@ -104,6 +104,17 @@ describe('traductions', () => {
     expect(translations['demande.etat.a_qualifier'].fr).not.toBe('À qualifier');
   });
 
+  it('0.27.0 (R3) : « Confiée à une entreprise extérieure » porte un seul nom, au catalogue, pour le demandeur et pour le service, FR et NL', () => {
+    const cycle = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), '..', 'backend', 'config', 'cycle-de-vie.json'), 'utf8'));
+    for (const l of ['fr', 'nl'] as const) {
+      expect(translations['demande.etat_service.externe'][l]).toBe(cycle.etats.externe[l]);
+      expect(translations['demande.etat.externe'][l]).toBe(cycle.etats.externe[l]);
+    }
+    const tout = JSON.stringify(translations);
+    expect(tout).not.toContain('Confiée à un prestataire');
+    expect(tout).not.toContain('Toevertrouwd aan een aannemer');
+  });
+
   it('chaque icône du catalogue des catégories a son pictogramme et son libellé FR et NL (0.4.0)', () => {
     const catalogue = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), '..', 'backend', 'config', 'categories.json'), 'utf8'));
     expect([...ICONE_CODES].sort()).toEqual(catalogue.icones.map((i: { code: string }) => i.code).sort());

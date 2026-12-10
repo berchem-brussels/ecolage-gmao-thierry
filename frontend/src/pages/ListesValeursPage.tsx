@@ -16,7 +16,8 @@ import { seulementEspaces, texteObligatoire } from '../validation';
 /** Listes réglables dans cet écran ; leur catalogue serveur est config/listes-valeurs.json. */
 // 0.14.0 : motifs d'attente, motifs de refus et causes de panne du cycle de vie d'une demande.
 // 0.19.0 (étape 15, ROL-05) : corps de métier et compétences des ouvriers.
-const LISTES = ['type_lieu', 'motif_attente', 'motif_refus', 'cause_panne', 'corps_metier', 'competence'];
+// 0.27.0 (étape 22, point 1 ; SAL-01) : configurations et équipements des salles.
+const LISTES = ['type_lieu', 'motif_attente', 'motif_refus', 'cause_panne', 'corps_metier', 'competence', 'configuration_salle', 'equipement_salle', 'service_salle'];
 
 interface FormValues { libelle_fr: string; libelle_nl: string; ordre?: number; code?: string }
 

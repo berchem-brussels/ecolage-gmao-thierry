@@ -121,7 +121,8 @@ module.exports = {
   changePassword: obj({ current_password: T.reqStr(200), new_password: { type: 'string', minLength: 12, maxLength: 200 } }, ['current_password', 'new_password']),
   // 0.22.0 (étape 18, point 2 ; OUV-02, DV-210) : téléphone facultatif de la personne (null : retiré).
   telephone: obj({ telephone: { type: ['string', 'null'], maxLength: 30, pattern: '^[0-9+ ./()-]*$' } }, ['telephone']),
-  preferences: obj({ preferred_lang: T.en('fr', 'nl'), ui_mode: T.en('simple', 'complet'), theme: T.en('clair', 'sombre') }),
+  // 0.28.0 (E-62) : ui_menu_view, vue du menu « Par thèmes » ou « Par parcours ».
+  preferences: obj({ preferred_lang: T.en('fr', 'nl'), ui_mode: T.en('simple', 'complet'), theme: T.en('clair', 'sombre'), ui_menu_view: T.en('themes', 'journey') }),
   entiteActive: obj({ entite_id: T.int(1) }, ['entite_id']),
 
   entiteList: listQuery({ is_active: flag }),
@@ -586,3 +587,55 @@ module.exports.planningTournee = obj({
   heure_debut: { type: ['string', 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
   tache_ids: { type: 'array', minItems: 1, maxItems: 50, uniqueItems: true, items: T.int(1) },
 }, ['batiment_id', 'ouvrier_id', 'date_prevue']);
+
+// 0.27.0 (étape 22, point 1 ; SAL-01, SAL-02) : salles réservables (services/salles.js).
+const heureDebut = { type: 'string', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' };
+const heureFin = { type: 'string', pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$' };
+const idsCsv = { type: 'string', pattern: '^[1-9][0-9]{0,8}(,[1-9][0-9]{0,8}){0,29}$' };
+const salleChamps = {
+  mode_confirmation: T.en('validation', 'immediate'), pmr: { type: 'integer', enum: [0, 1] },
+  regles_fr: T.str(2000), regles_nl: T.str(2000),
+  tampon_avant_min: T.int(0, 240), tampon_apres_min: T.int(0, 240),
+  duree_min_min: T.int(15, 1440), duree_max_min: T.int(15, 1440),
+  prevenance_min_h: T.int(0, 720), prevenance_max_j: T.int(1, 730), annulation_delai_h: T.int(0, 720),
+  capacites: { type: 'array', minItems: 1, maxItems: 20, items: obj({ configuration_id: T.int(1), capacite: T.int(1, 5000) }, ['configuration_id', 'capacite']) },
+  equipements: { type: 'array', uniqueItems: true, maxItems: 30, items: T.int(1) },
+  horaires: { type: 'array', maxItems: 7, items: obj({ jour: T.int(1, 7), debut: heureDebut, fin: heureFin }, ['jour', 'debut', 'fin']) },
+};
+const salleFiltres = { configuration_id: T.int(1), equipements: idsCsv, pmr: { type: 'integer', enum: [0, 1] } };
+Object.assign(module.exports, {
+  salleList: obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, q: T.str(100),
+    is_active: { type: 'integer', enum: [0, 1] }, capacite_min: T.int(1, 5000), ...salleFiltres }),
+  salleRecherche: obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, q: T.str(100),
+    date: { type: 'string', format: 'date' }, debut: heureDebut, fin: heureFin, personnes: T.int(1, 5000), ...salleFiltres }, ['date', 'debut', 'fin']),
+  salleSemaine: obj({ du: { type: 'string', format: 'date' } }),
+  salleCreate: obj({ lieu_id: T.int(1), ...salleChamps }, ['lieu_id', 'capacites']),
+  salleUpdate: obj({ ...salleChamps, is_active: { type: 'integer', enum: [1] } }),
+  salleDeactivate: obj({ motif: T.reqStr(500) }, ['motif']),
+});
+
+// 0.27.0 (étape 23, point 2 ; SAL-03 à 06, 12, 13) : réservations de salles (services/reservations.js).
+const reservationFiltres = {
+  perimetre: T.en('miennes', 'entite', 'a_valider'), etat: T.en('en_attente', 'confirmee', 'refusee', 'annulee'), salle_id: T.int(1),
+  du: { type: 'string', format: 'date' }, au: { type: 'string', format: 'date' }, q: T.str(100), a_venir: { type: 'integer', enum: [0, 1] },
+};
+Object.assign(module.exports, {
+  reservationList: obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, ...reservationFiltres }),
+  reservationExport: obj({ ...reservationFiltres, format: T.en('xlsx', 'csv') }, ['format']),
+  reservationCreate: obj({
+    salle_id: T.int(1), date: { type: 'string', format: 'date' }, heure_debut: heureDebut, heure_fin: heureFin,
+    objet: T.reqStr(200), nombre: T.int(1, 5000), configuration_id: T.int(1),
+    beneficiaire: T.en('interne', 'tiers'), beneficiaire_nom: { type: ['string', 'null'], maxLength: 200 }, beneficiaire_contact: { type: ['string', 'null'], maxLength: 200 },
+    services: { type: 'array', uniqueItems: true, maxItems: 20, items: T.int(1) }, services_remarque: { type: ['string', 'null'], maxLength: 1000 },
+  }, ['salle_id', 'date', 'heure_debut', 'heure_fin', 'objet', 'nombre', 'configuration_id']),
+  reservationRefus: obj({ motif: T.reqStr(500) }, ['motif']),
+  reservationAnnulation: obj({ motif: { type: ['string', 'null'], maxLength: 500 } }),
+});
+
+// 0.27.0 (étape 23, point 3 ; SAL-04) : séries de réservations ; confirmer ou annuler aussi la suite d'une série.
+module.exports.reservationSerie = obj({
+  ...module.exports.reservationCreate.properties,
+  repetition: obj({ frequence: T.en('hebdomadaire', 'mensuelle'), jusqu_au: { type: 'string', format: 'date' } }, ['frequence', 'jusqu_au']),
+}, [...module.exports.reservationCreate.required, 'repetition']);
+module.exports.reservationConfirmation = obj({ serie: { type: 'integer', enum: [0, 1] } });
+module.exports.reservationAnnulation = obj({ motif: { type: ['string', 'null'], maxLength: 500 }, serie: { type: 'integer', enum: [0, 1] } });

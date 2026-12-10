@@ -1,7 +1,15 @@
 # Architecture
 
-Application version: **0.26.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+Application version: **0.28.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
 
+
+## Kit menu, style and user guide (0.28.0)
+
+Migration `026_menu_vue` (column `users.ui_menu_view`: `themes`, `journey` or empty, `CHECK`), through `PUT /api/auth/preferences`, `/api/auth/me` and MCP `set_preferences_affichage`. Screen catalogue `kit/kit-config.tsx` (22 screens, « By theme » groups and the approved « By journey » arrangement), `kit/menuNav.tsx`, `kit/SideMenu.tsx` (one group open, « Find a screen », choice kept). Light style `styles/kit.css` (prefix `app-`), institution tint with text contrast of at least 4.5:1 (tested). Two-column user guide with the contents on the left, six step-by-step journeys, « Where to find it » in both menus, « Information » group. `unzipper` forced to `^0.12.4` through `overrides`.
+
+## Rooms, bookings, series (0.27.0)
+
+Migration `025_salles` (tables `salles`, `salle_capacites`, `salle_equipements`, `salle_horaires`, `reservation_series`, `reservations`, `reservation_services`; `sequences` and `resume_elements` rebuilt to accept bookings, data kept; 32 tables tracked by `recette-api.js`), installable together with 0.28.0 directly on a 0.26.0 database. Value lists `configuration_salle` (5), `equipement_salle` (8), `service_salle` (4); entity parameter `numerotation.reservation_type` (`RS`). New permission `salles:gerer` (manager, booking manager); module `salles` available (on by default). Server: `services/salles.js` (catalogue, slot search, week with occupations: details for the requester and managers only, management form, deactivation) and `services/reservations.js` (room rules, no double booking checked inside the transaction, number, immediate or approved confirmation, refusal, cancellation; series: `datesSerie` weekly or monthly, Brussels wall-clock time, at most 366 days and 52 dates, `apercuSerie` writes nothing, `creerSerie` with a single notice, confirm the series or cancel the rest). Fifteen MCP tools (234); E-17 at thirty-one routes. Notices `reservation.a_valider`, `confirmee`, `refusee`, `annulee`. Release notes: a line carrying `module` is shown only while that module is on. `demo.js`: demo rooms of type "meeting room" or "classroom" become bookable rooms. Interface: `SallesPage.tsx`, `SemaineSalle.tsx`, `SalleForm.tsx`, `AssistantReservation.tsx` ("Repeat", list of dates with their reasons before confirming), `ReservationsPage.tsx`; assistant, help (two topics, eight screenshots FR and NL).
 
 ## Escalation, automatic closure, bulk actions, child request, matrix, frequent requests, exports, printing, round (0.26.0)
 

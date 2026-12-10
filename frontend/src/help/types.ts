@@ -60,6 +60,11 @@ export interface HelpTopic {
   /** Codes des rôles à qui l'écran sert (config/roles.json), affichés par leur libellé. */
   roles: string[];
   acces?: Acces;
+  /**
+   * 0.28.0 (kit de Renaud, E-62) : où trouver l'écran, pour une fiche sans entrée du menu (encodage, connexion) ; pour les
+   * autres, le chemin dans les deux vues du menu se lit dans le catalogue des écrans (help/ou.ts), jamais écrit à la main.
+   */
+  where?: L;
   purpose: L;
   layout: L[];
   overviewShot?: string;
@@ -67,4 +72,17 @@ export interface HelpTopic {
   faq: { q: L; a: L; acces?: Acces }[];
   seeAlso: string[];
   shots: Shot[];
+}
+
+/**
+ * 0.28.0 (kit de Renaud, E-62) : parcours pas à pas, l'enchaînement de procédures de plusieurs fiches pour une tâche
+ * complète. Une étape renvoie à une fiche (topic) et, au besoin, à une de ses procédures par son titre français exact
+ * (procedure) ; elle n'a de lien que si la personne voit la fiche. Un parcours peut être réservé comme une fiche (acces).
+ */
+export interface Journey {
+  id: string;
+  title: L;
+  acces?: Acces;
+  intro: L;
+  steps: { topic: string; procedure?: string; text: L }[];
 }

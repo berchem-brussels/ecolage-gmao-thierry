@@ -82,7 +82,15 @@ function duree(min, l) {
   const m = min % 60;
   return h ? `${h} ${T[l].heures}${m ? ` ${String(m).padStart(2, '0')}` : ''}` : `${m} ${T[l].minutes}`;
 }
-const horodatage = (l) => new Intl.DateTimeFormat(l === 'nl' ? 'nl-BE' : 'fr-BE', { timeZone: 'Europe/Brussels', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+/**
+ * Heure d'impression, heure de Bruxelles, jj/mm/aaaa hh:mm en FR comme en NL (0.27.0, point 0 : « dateStyle short »
+ * donnait 7/12/26 en FR et 7/12/2026 en NL ; vu en regardant le bon joint au courriel du prestataire).
+ */
+function horodatage(l, date = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}/${p.year}${l === 'nl' ? ' om ' : ' à '}${p.hour}:${p.minute}`;
+}
 
 /** Adresse du lieu : celle du lieu, sinon du plus proche lieu au-dessus de lui qui en a une. */
 function adresseDu(chemin) {
@@ -274,4 +282,4 @@ async function bonDuJour(user, { date, ouvrier_id: ouvrierIdDemande, langue } = 
   return { contenu, nom: `${jour}-${(o.last_name || 'ouvrier').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase() || 'ouvrier'}-${l === 'nl' ? 'werkbon' : 'bon'}.pdf`, langue: l, taches: ids.length };
 }
 
-module.exports = { bonTache, bonDuJour, propre, T };
+module.exports = { bonTache, bonDuJour, propre, horodatage, T };

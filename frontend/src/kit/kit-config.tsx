@@ -1,0 +1,112 @@
+/**
+ * Kit « menu, style et mode d'emploi » de Renaud (SAGA 0.173.0, Stega 7.2.57), appliqué comme norme en 0.28.0 (DV-224,
+ * écart E-62 au standard v3.3 et au gabarit 1.3.0). Seul fichier du kit propre à la GMAO :
+ *   1. catalogue des écrans du menu (adresse, libellé, icône, groupe « Par thèmes », condition d'accès) ;
+ *   2. groupes de la vue « Par thèmes » ;
+ *   3. rangement « Par parcours », proposé par Claude et validé par Thierry le 10/12/2026 (DV-224) ;
+ *   4. mots voisins de « Trouver un écran », en FR et en NL, sans accents.
+ * La condition d'un écran reprend celle du menu d'avant (AppLayout.tsx, 0.27.0) : permission dans l'entité active, module
+ * actif (moduleMap.ts, ROUTE_MODULE), administrateur, entité active. Confort d'affichage : le serveur contrôle chaque appel.
+ * Le mode d'emploi lit le même catalogue pour dire où trouver chaque écran dans les deux vues (help/ou.ts).
+ */
+import React from 'react';
+import {
+  HomeOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined,
+  AuditOutlined, FieldTimeOutlined, PlusOutlined, ProfileOutlined, InboxOutlined, AlertOutlined, CheckSquareOutlined, ClusterOutlined,
+  ToolOutlined, CalendarOutlined, CarryOutOutlined, ShopOutlined, ScheduleOutlined, ControlOutlined, FileTextOutlined, AppstoreOutlined,
+  SendOutlined, FileSearchOutlined, SafetyCertificateOutlined, FormOutlined, ReadOutlined,
+} from '@ant-design/icons';
+import type { Acces } from '../help/types';
+
+export type Lang = 'fr' | 'nl';
+
+/** Un écran du menu : la clé est son adresse. */
+export interface Ecran { key: string; labelKey: string; icon: React.ReactNode; theme: string; acces?: Acces }
+
+/** Groupe « Mon espace » (Accueil) : en tête dans les deux vues, affiché sans titre de groupe. */
+export const MINE_GROUP_KEY = 'g-mon-espace';
+export const HELP_GROUP_KEY = 'g-aide';
+
+/** 2. Groupes de la vue « Par thèmes », dans l'ordre du menu. */
+export const THEMES: { key: string; labelKey: string; icon: React.ReactNode }[] = [
+  { key: MINE_GROUP_KEY, labelKey: 'menu.groupe.mon_espace', icon: <AppstoreOutlined /> },
+  { key: 'g-demandes', labelKey: 'menu.groupe.demandes', icon: <FileTextOutlined /> },
+  { key: 'g-reservations', labelKey: 'menu.groupe.reservations', icon: <ShopOutlined /> },
+  { key: 'g-service-technique', labelKey: 'menu.groupe.service_technique', icon: <ToolOutlined /> },
+  { key: 'g-referentiel', labelKey: 'menu.groupe.referentiel', icon: <ControlOutlined /> },
+  { key: 'g-administration', labelKey: 'menu.groupe.administration', icon: <SettingOutlined /> },
+  { key: HELP_GROUP_KEY, labelKey: 'menu.groupe.aide', icon: <QuestionCircleOutlined /> },
+];
+
+/** 1. Écrans du menu, rangés « Par thèmes » ; l'ordre est celui du menu dans chaque groupe. */
+export const ECRANS: Ecran[] = [
+  { key: '/', labelKey: 'nav.home', icon: <HomeOutlined />, theme: MINE_GROUP_KEY },
+  // Demandes d'intervention (0.5.0) : toute personne qui a un rôle dans l'entité active.
+  { key: '/demandes/nouvelle', labelKey: 'nav.demande.nouvelle', icon: <PlusOutlined />, theme: 'g-demandes', acces: { entite: true, module: 'demandes' } },
+  { key: '/demandes', labelKey: 'nav.demandes', icon: <ProfileOutlined />, theme: 'g-demandes', acces: { entite: true, module: 'demandes' } },
+  // 0.16.0 (étape 11) : le chef de service (rôle « Valideur »).
+  { key: '/a-valider', labelKey: 'nav.avalider', icon: <CheckSquareOutlined />, theme: 'g-demandes', acces: { permission: 'demandes:valider', module: 'demandes' } },
+  { key: '/demandes-entite', labelKey: 'nav.demandes.entite', icon: <InboxOutlined />, theme: 'g-demandes', acces: { permission: 'demandes:entite', module: 'demandes' } },
+  // 0.27.0 (étapes 22 et 23) : salles et réservations, module « salles ».
+  { key: '/salles', labelKey: 'nav.salles', icon: <ShopOutlined />, theme: 'g-reservations', acces: { entite: true, module: 'salles' } },
+  { key: '/reservations', labelKey: 'nav.reservations', icon: <ScheduleOutlined />, theme: 'g-reservations', acces: { entite: true, module: 'salles' } },
+  // 0.22.0 (étape 18) : l'ouvrier et le chef d'équipe ; 0.19.0 et 0.21.0 : équipes et planning du service technique.
+  { key: '/ma-journee', labelKey: 'nav.journee', icon: <CarryOutOutlined />, theme: 'g-service-technique', acces: { permission: 'interventions:realiser', module: 'demandes' } },
+  { key: '/planning', labelKey: 'nav.planning', icon: <CalendarOutlined />, theme: 'g-service-technique', acces: { permission: 'equipes:lire' } },
+  { key: '/equipes', labelKey: 'nav.equipes', icon: <ToolOutlined />, theme: 'g-service-technique', acces: { permission: 'equipes:lire' } },
+  { key: '/patrimoine', labelKey: 'nav.patrimoine', icon: <BankOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:lire', module: 'patrimoine' } },
+  { key: '/referentiel', labelKey: 'nav.referentiel', icon: <FieldTimeOutlined />, theme: 'g-referentiel', acces: { permission: 'categories:gerer' } },
+  { key: '/listes', labelKey: 'nav.listes', icon: <UnorderedListOutlined />, theme: 'g-referentiel', acces: { permission: 'listes:gerer' } },
+  { key: '/reglages-entite', labelKey: 'nav.reglages', icon: <ControlOutlined />, theme: 'g-referentiel', acces: { permission: 'parametres:gerer' } },
+  { key: '/users', labelKey: 'nav.users', icon: <TeamOutlined />, theme: 'g-administration', acces: { admin: true } },
+  { key: '/services', labelKey: 'nav.services', icon: <ClusterOutlined />, theme: 'g-administration', acces: { admin: true } },
+  { key: '/entites', labelKey: 'nav.entites', icon: <ApartmentOutlined />, theme: 'g-administration', acces: { admin: true } },
+  { key: '/parametres', labelKey: 'nav.parametres', icon: <SettingOutlined />, theme: 'g-administration', acces: { admin: true } },
+  { key: '/journal', labelKey: 'nav.journal', icon: <AuditOutlined />, theme: 'g-administration', acces: { admin: true } },
+  { key: '/help', labelKey: 'nav.help', icon: <ReadOutlined />, theme: HELP_GROUP_KEY },
+  { key: '/tickets', labelKey: 'nav.tickets', icon: <AlertOutlined />, theme: HELP_GROUP_KEY },
+  { key: '/accessibility', labelKey: 'nav.accessibility', icon: <EyeOutlined />, theme: HELP_GROUP_KEY },
+];
+
+/**
+ * 3. Rangement « Par parcours » (DV-224) : chaque écran n'y figure qu'une fois ; « Mon espace » (Accueil) reste en tête et
+ * « Aide » en bas ; un écran absent du tableau tombe dans le dernier groupe, pour ne jamais perdre d'écran.
+ * « Suivre et piloter » viendra avec les statistiques (étape 36).
+ */
+export const JOURNEY: { key: string; labelKey: string; icon: React.ReactNode; paths: string[] }[] = [
+  { key: 'j-demander', labelKey: 'menu.parcours.demander', icon: <SendOutlined />, paths: ['/demandes/nouvelle', '/demandes'] },
+  { key: 'j-reserver', labelKey: 'menu.parcours.reserver', icon: <ShopOutlined />, paths: ['/salles', '/reservations'] },
+  { key: 'j-valider', labelKey: 'menu.parcours.valider', icon: <FileSearchOutlined />, paths: ['/a-valider', '/demandes-entite'] },
+  { key: 'j-intervenir', labelKey: 'menu.parcours.intervenir', icon: <CalendarOutlined />, paths: ['/ma-journee', '/planning', '/equipes'] },
+  { key: 'j-referentiel', labelKey: 'menu.parcours.referentiel', icon: <FormOutlined />, paths: ['/patrimoine', '/referentiel', '/listes', '/reglages-entite'] },
+  { key: 'j-administration', labelKey: 'menu.parcours.administration', icon: <SafetyCertificateOutlined />, paths: ['/users', '/services', '/entites', '/parametres', '/journal'] },
+];
+
+/** 4. Mots voisins de « Trouver un écran » (FR et NL, minuscules, sans accents). */
+export const SCREEN_WORDS: Record<string, string> = {
+  '/': 'accueil tableau de bord start startpagina',
+  '/demandes/nouvelle': 'nouvelle demande intervention panne probleme fiche signaler fuite ampoule nieuwe aanvraag interventie defect probleem',
+  '/demandes': 'mes demandes suivi suivre etat fiche mijn aanvragen opvolgen status',
+  '/a-valider': 'valider accord chef de service validation goedkeuren akkoord diensthoofd',
+  '/demandes-entite': 'demandes entite qualifier qualification tri tableau de bord service technique taches affecter export aanvragen entiteit kwalificeren taken toewijzen',
+  '/salles': 'salle reunion local reserver creneau disponibilite zaal vergadering reserveren beschikbaarheid',
+  '/reservations': 'reservations mes reservations a valider serie reservaties reeks goedkeuren',
+  '/ma-journee': 'ma journee mes taches intervention ouvrier demarrer terminer photos bon mijn dag taken arbeider starten afronden',
+  '/planning': 'planning semaine jour agenda absences conge garde tournee affectation week dag afwezigheden verlof wachtdienst',
+  '/equipes': 'equipes ouvriers prestataires entreprise competences corps de metier ploegen arbeiders aannemers vaardigheden',
+  '/patrimoine': 'patrimoine lieux batiments sites locaux photos acces cle patrimonium gebouwen lokalen plaatsen',
+  '/referentiel': 'categories delais priorites horaire jours feries conges fermetures questions etats categorieen termijnen prioriteiten uurrooster feestdagen',
+  '/listes': 'listes de valeurs motifs causes types corps de metier competences configurations equipements waardelijsten redenen',
+  '/reglages-entite': 'reglages entite numerotation contact telephone urgence rgpd pieces jointes matrice cloture instellingen entiteit nummering',
+  '/users': 'utilisateurs roles comptes agents droits gebruikers rollen accounts',
+  '/services': 'services valideurs chefs de service suppleant diensten goedkeurders',
+  '/entites': 'entites ac cpas administration communale entiteiten ocmw gemeente',
+  '/parametres': 'parametres instance modules connexion microsoft courriel email icone tickets parameters instantie',
+  '/journal': 'journal audit historique traces qui a fait quoi auditlogboek historiek',
+  '/help': 'aide mode d emploi faq questions documents nouveautes contact help handleiding vragen',
+  '/tickets': 'tickets signaler bug incident question souhait melden vraag',
+  '/accessibility': 'accessibilite declaration toegankelijkheid verklaring',
+};
+
+/** Clé d'un groupe tirée de son libellé français (kit) : minuscules, sans accents, tirets. */
+export const groupKey = (fr: string) => `g-${fr.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;

@@ -16,6 +16,9 @@ export interface Module {
 /** Écran de l'interface et module qui l'ouvre ; un écran absent de la table appartient au noyau. */
 export const ROUTE_MODULE: Record<string, string> = {
   '/patrimoine': 'patrimoine',
+  // 0.27.0 (étape 22) : salles réservables.
+  '/salles': 'salles',
+  '/reservations': 'salles',
   '/demandes': 'demandes',
   '/demandes/nouvelle': 'demandes',
   '/demandes-entite': 'demandes',

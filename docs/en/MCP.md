@@ -1,6 +1,14 @@
 # MCP server
 
-Application version: **0.26.0** · Updated on 07/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.28.0** · Updated on 10/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.28.0
+
+One new tool (235 tools): `set_preferences_affichage`, same route as the screen (`PUT /api/auth/preferences`) and same allow-list: language, mode, theme and, from this version, the menu arrangement (`ui_menu_view`: `themes` or `journey`; any other value: `VALIDATION`). `get_profile` returns `ui_menu_view`. Parity exclusions still thirty-one (E-17).
+
+## 0.27.0
+
+Fifteen new tools (steps 22 and 23; 234 tools), module « salles » (off: removed from `tools/list`, calls refused with `MODULE_DISABLED`): `list_salles`, `rechercher_salles` (free rooms for a slot, Brussels time; 409 `CRENEAU_PASSE`, `CRENEAU_INVALIDE`), `get_salle`, `get_semaine_salle` (occupations with details for the requester and managers only), `create_salle`, `update_salle` (`salles:gerer`), `deactivate_salle` (reason, two calls); `list_reservations` (`miennes`, `entite`, `a_valider`), `get_reservation`, `create_reservation` (409 `RESERVATION_HORS_REGLES` with reasons, `RESERVATION_CONFLIT` with the busy hours, never who), `apercu_serie_reservation` (`repetition`: `hebdomadaire` or `mensuelle`, `jusqu_au`; each date with its reasons, nothing written), `create_serie_reservation` (possible dates only; `creees`, `ecartees`; 409 `SERIE_VIDE`), `confirmer_reservation` (`serie` = 1), `refuser_reservation`, `annuler_reservation` (two calls; `serie` = 1: this date and the following ones). Outside MCP (E-17, thirty-one routes): `GET /api/reservations/export`.
 
 ## 0.26.0
 
