@@ -116,7 +116,7 @@ const topic: HelpTopic = {
       title: { fr: 'Traiter plusieurs demandes d’un coup', nl: 'Meerdere aanvragen tegelijk behandelen' },
       when: { fr: 'Quand la même action vaut pour plusieurs demandes : un ouvrier pour toute une série, une mise en attente pour la même pièce, des clôtures en fin de semaine.', nl: 'Wanneer dezelfde actie voor meerdere aanvragen geldt: één arbeider voor een hele reeks, een wachttijd voor hetzelfde onderdeel, afsluitingen op het einde van de week.' },
       steps: [
-        { fr: 'Dans la liste, cochez les demandes (celles de la page affichée) ; la barre {{groupe.titre}} apparaît au-dessus.', nl: 'Vink de aanvragen aan in de lijst (die van de getoonde pagina); de balk {{groupe.titre}} verschijnt erboven.' },
+        { fr: 'Dans la liste, cochez les demandes (celles de la page affichée) ; la barre {{groupe.titre}}, au-dessus de la liste, en donne le nombre et ses boutons deviennent actifs.', nl: 'Vink de aanvragen aan in de lijst (die van de getoonde pagina); de balk {{groupe.titre}}, boven de lijst, toont hun aantal en de knoppen worden actief.' },
         { fr: 'Choisissez {{groupe.affecter}}, {{groupe.priorite}}, {{groupe.attente}} ou {{groupe.cloturer}}, remplissez la fenêtre, puis appliquez.', nl: 'Kies {{groupe.affecter}}, {{groupe.priorite}}, {{groupe.attente}} of {{groupe.cloturer}}, vul het venster in en pas toe.' },
       ],
       result: { fr: 'Chaque demande passe par les mêmes contrôles que seule. La fenêtre dit combien ont été traitées et, pour chaque demande refusée, pourquoi ; les refusées restent cochées.', nl: 'Elke aanvraag doorloopt dezelfde controles als alleen. Het venster zegt hoeveel er behandeld zijn en, voor elke geweigerde aanvraag, waarom; de geweigerde blijven aangevinkt.' },

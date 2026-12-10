@@ -4,7 +4,7 @@
  * corps de métier livrés, équipes et prestataires refusés sans session ; 0.20.0 : migration 017_taches, ses deux tables, passages
  * « Planifiée » par l'affectation, tâches refusées sans session ; 0.23.0 : migration 021_etape19 ; 0.24.0 : migration
  * 022_etape20 (table des actions reçues des appareils), manifeste et icône servis sans session ; 0.25.0 : migration
- * 023_etape21a (prestations des tâches, rapports, envois, pièces jointes des courriels) ; 0.26.0 : migration 024_etape21b (escalades) ; 0.22.0 : migrations 019_interventions et 020_documents,
+ * 023_etape21a (prestations des tâches, rapports, envois, pièces jointes des courriels) ; 0.26.0 : migration 024_etape21b (escalades) ; 0.27.0 : migration 025_salles (salles, réservations, séries) ; 0.28.0 : migration 026_menu_vue (vue du menu par personne) ; 0.22.0 : migrations 019_interventions et 020_documents,
  * leurs tables et colonnes, interventions et documents refusés sans session), lancés par recette.sh dans le
  * conteneur de l'API : `docker exec -i <app>-api node src/recette-api.js <version> <adresse>`.
  *
@@ -84,6 +84,7 @@ async function main() {
   // une entreprise extérieure » par l'affectation (4 de plus).
   // 0.26.0 : migration 024_etape21b (escalades des demandes urgentes non prises en charge ; fiche fille, impact et urgence,
   // modèles de demandes fréquentes).
+  // 0.28.0 : migration 026_menu_vue (colonne users.ui_menu_view : vue du menu « Par thèmes » ou « Par parcours »).
   const db = await lireBase();
   const migr = db.exec("SELECT name FROM schema_migrations ORDER BY id DESC LIMIT 1")[0]?.values?.[0]?.[0];
   const colonnes = (table) => (db.exec(`PRAGMA table_info(${table})`)[0]?.values || []).map((x) => x[1]);
@@ -94,13 +95,14 @@ async function main() {
     + (colonnes('demandes').includes('origine_tache_id') ? 1 : 0) + (colonnes('categories').includes('signature') ? 1 : 0)
     + ['prestataire_id', 'prestation_reference', 'cout_prevu_cents', 'cout_reel_cents'].filter((x) => colonnes('demande_taches').includes(x)).length
     + (colonnes('courriels').includes('pieces') ? 1 : 0)
-    + ['mere_id', 'impact', 'urgence'].filter((x) => colonnes('demandes').includes(x)).length;
-  const tables = db.exec("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('equipes', 'equipe_membres', 'equipe_horaires', 'ouvrier_profils', 'ouvrier_competences', 'prestataires', 'prestataire_corps', 'demande_taches', 'tache_ouvriers', 'indisponibilites', 'tache_pauses', 'tache_photos', 'documents', 'document_fichiers', 'tache_signatures', 'actions_appareil', 'tache_rapports', 'tache_envois', 'notification_preferences', 'notification_reglages', 'resume_elements', 'gardes', 'garde_alertes', 'demande_escalades', 'modeles_demande')")[0]?.values?.[0]?.[0];
+    + ['mere_id', 'impact', 'urgence'].filter((x) => colonnes('demandes').includes(x)).length
+    + (colonnes('users').includes('ui_menu_view') ? 1 : 0);
+  const tables = db.exec("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('equipes', 'equipe_membres', 'equipe_horaires', 'ouvrier_profils', 'ouvrier_competences', 'prestataires', 'prestataire_corps', 'demande_taches', 'tache_ouvriers', 'indisponibilites', 'tache_pauses', 'tache_photos', 'documents', 'document_fichiers', 'tache_signatures', 'actions_appareil', 'tache_rapports', 'tache_envois', 'notification_preferences', 'notification_reglages', 'resume_elements', 'gardes', 'garde_alertes', 'demande_escalades', 'modeles_demande', 'salles', 'salle_capacites', 'salle_equipements', 'salle_horaires', 'reservations', 'reservation_services', 'reservation_series')")[0]?.values?.[0]?.[0];
   const affecter = db.exec("SELECT COUNT(*) FROM demande_transitions WHERE via = 'affecter'")[0]?.values?.[0]?.[0] || 0;
   const sansCorps = db.exec("SELECT COUNT(*) FROM entites e WHERE e.is_active = 1 AND NOT EXISTS (SELECT 1 FROM listes_valeurs v WHERE v.entite_id = e.id AND v.liste = 'corps_metier')")[0]?.values?.[0]?.[0];
   const passages = db.exec("SELECT COUNT(*) FROM demande_transitions WHERE acteur = 'valideur'")[0]?.values?.[0]?.[0] || 0;
-  note(migr === '024_etape21b' && tables === 25 && nouvelles === 19 && affecter === 6 && sansCorps === 0 && passages === 2, 5, 'migrations 019_interventions à 024_etape21b appliquées, tables des modèles de demandes, des escalades, des gardes, des préférences de notification et du résumé quotidien, des rapports et des envois aux prestataires, des actions reçues des téléphones, des signatures, des pauses, des photos des tâches, des documents, des indisponibilités, des tâches, des équipes et des prestataires présentes, colonnes compte rendu, attente, origine sur place, signature exigée, accès et clé, téléphone, heures réelles et date annoncée, passages « Planifiée » et « Confiée à une entreprise extérieure » par l’affectation, prestataire, référence et coûts des tâches, pièces jointes des courriels, fiche mère, impact et urgence des demandes, corps de métier livrés, passages du valideur gardés',
-    `${migr}, ${tables ?? 0} table(s) sur 25, ${nouvelles} colonne(s) nouvelle(s) sur 19, ${affecter} passage(s) par l’affectation sur 6, ${sansCorps ?? '?'} entité(s) sans corps de métier, ${passages} passage(s) du valideur sur 2`);
+  note(migr === '026_menu_vue' && tables === 32 && nouvelles === 20 && affecter === 6 && sansCorps === 0 && passages === 2, 5, 'migrations 019_interventions à 026_menu_vue appliquées, vue du menu gardée par personne (0.28.0), tables des salles, des réservations et des séries (0.27.0), des modèles de demandes, des escalades, des gardes, des préférences de notification et du résumé quotidien, des rapports et des envois aux prestataires, des actions reçues des téléphones, des signatures, des pauses, des photos des tâches, des documents, des indisponibilités, des tâches, des équipes et des prestataires présentes, colonnes compte rendu, attente, origine sur place, signature exigée, accès et clé, téléphone, heures réelles et date annoncée, passages « Planifiée » et « Confiée à une entreprise extérieure » par l’affectation, prestataire, référence et coûts des tâches, pièces jointes des courriels, fiche mère, impact et urgence des demandes, corps de métier livrés, passages du valideur gardés',
+    `${migr}, ${tables ?? 0} table(s) sur 32, ${nouvelles} colonne(s) nouvelle(s) sur 20, ${affecter} passage(s) par l’affectation sur 6, ${sansCorps ?? '?'} entité(s) sans corps de métier, ${passages} passage(s) du valideur sur 2`);
 
   // 6. Refus sans session ; 0.18.0 : les trois exports Excel et CSV aussi ; 0.19.0 : équipes, ouvriers, prestataires ;
   // 0.20.0 : tâches (liste d'une demande, fiche, ouvriers proposés). 0.21.0 : planning et indisponibilités.
@@ -109,16 +111,20 @@ async function main() {
     '/api/demandes/export?format=csv', '/api/demandes/a-valider/export?format=csv', '/api/tickets/export?format=csv',
     '/api/equipes', '/api/ouvriers', '/api/prestataires', '/api/demandes/1/taches', '/api/taches/1', '/api/taches/1/suggestions', '/api/planning', '/api/indisponibilites', '/api/indisponibilites/1',
     '/api/taches', '/api/taches/1/intervention', '/api/taches/1/photos', '/api/documents', '/api/documents/1',
-    '/api/taches/1/signature/fichier'].map((u) => anonyme('GET', u)));
+    '/api/taches/1/signature/fichier',
+    // 0.27.0 : salles et réservations, et leur export.
+    '/api/salles', '/api/salles/1', '/api/reservations', '/api/reservations/1', '/api/reservations/export?format=csv'].map((u) => anonyme('GET', u)));
   const pub = await anonyme('GET', '/api/settings/public');
   // 0.24.0 : le manifeste et l'icône de l'application sont publics (le téléphone les lit avant toute connexion).
   const manifeste = await anonyme('GET', '/api/manifest.webmanifest');
   const icone = await anonyme('GET', '/api/icone/192');
   const installable = manifeste.status === 200 && !!manifeste.body?.name && manifeste.body?.display === 'standalone' && icone.status === 200;
   note(sans.every((r) => r.status === 401) && !/business_roles|tickets\./.test(JSON.stringify(pub.body)) && installable, 6,
-    'sans session : demandes, FAQ, tickets, journal, exports, équipes, ouvriers, prestataires, tâches, planning, indisponibilités, interventions et documents refusés (401), réglages des tickets jamais servis ; manifeste et icône de l’application servis', `${sans.map((r) => r.status).join(' ')} ; manifeste ${manifeste.status}, icône ${icone.status}`);
+    'sans session : demandes, FAQ, tickets, journal, exports, équipes, ouvriers, prestataires, tâches, planning, indisponibilités, interventions, documents, salles et réservations refusés (401), réglages des tickets jamais servis ; manifeste et icône de l’application servis', `${sans.map((r) => r.status).join(' ')} ; manifeste ${manifeste.status}, icône ${icone.status}`);
 
-  // 7. Connexion du compte de démonstration et entités.
+  // 7. Connexion du compte de démonstration et entités. L'heure de départ borne le contrôle 9 (0.27.0) : avant, une
+  // connexion des cinq dernières minutes suffisait, celle d'un passage précédent de recette.sh comprise.
+  const debut7 = horodatageSql(new Date());
   const c = client();
   const login = await c('POST', '/api/auth/login', { email: ADRESSE, password: motDePasse });
   const me = (await c('GET', '/api/auth/me')).body?.data;
@@ -146,20 +152,46 @@ async function main() {
   await c('POST', '/api/auth/logout', {});
 
   // 9. Journal : la connexion du contrôle 7 y est, avec l'heure. Le serveur écrit la base une seconde après la
-  // dernière écriture (sql.js) : on attend un peu avant de la relire.
-  await new Promise((r) => setTimeout(r, 2500));
-  const db2 = await lireBase();
-  const req = db2.prepare(`SELECT a.created_at FROM audit_log a JOIN users u ON u.id = a.user_id
-    WHERE a.action = 'login.success' AND u.email = ? AND a.created_at > datetime('now', '-5 minutes') ORDER BY a.id DESC LIMIT 1`);
-  req.bind([ADRESSE]);
-  const ligne = req.step() ? req.get()[0] : null;
-  req.free();
-  note(!!ligne, 9, 'journal d’audit : connexion du contrôle 7 inscrite', ligne ? `${ligne} UTC` : 'absente');
+  // dernière écriture (sql.js), parfois plus sur un NAS chargé : on relit la base toutes les demi-secondes, pendant
+  // ATTENTE_JOURNAL_MS au plus (0.27.0, point 0 ; échec au premier passage sur NIXUS avec une attente fixe de 2,5 s).
+  const { valeur: ligne, essais } = await relire(async () => {
+    const db2 = await lireBase();
+    const req = db2.prepare(`SELECT a.created_at FROM audit_log a JOIN users u ON u.id = a.user_id
+      WHERE a.action = 'login.success' AND u.email = ? AND a.created_at >= ? ORDER BY a.id DESC LIMIT 1`);
+    req.bind([ADRESSE, debut7]);
+    const v = req.step() ? req.get()[0] : null;
+    req.free();
+    db2.close();
+    return v;
+  });
+  note(!!ligne, 9, 'journal d’audit : connexion du contrôle 7 inscrite', ligne ? `${ligne} UTC` : `absente après ${essais} lectures en ${ATTENTE_JOURNAL_MS / 1000} s`);
 
 }
 
+const ATTENTE_JOURNAL_MS = 10000;
+/**
+ * Relit (lire, qui rend une valeur ou null) toutes les pasMs jusqu'à une valeur, pendant delaiMs au plus (première
+ * lecture tout de suite) ; rend la valeur trouvée (ou null) et le nombre de lectures.
+ */
+/** Instant au format de `created_at` du journal (UTC, « AAAA-MM-JJ HH:MM:SS »). */
+function horodatageSql(d) {
+  return d.toISOString().slice(0, 19).replace('T', ' ');
+}
+
+async function relire(lire, { delaiMs = ATTENTE_JOURNAL_MS, pasMs = 500 } = {}) {
+  const fin = Date.now() + delaiMs;
+  let essais = 0;
+  for (;;) {
+    essais += 1;
+    const valeur = await lire();
+    if (valeur) return { valeur, essais };
+    if (Date.now() + pasMs > fin) return { valeur: null, essais };
+    await new Promise((r) => setTimeout(r, pasMs));
+  }
+}
+
 if (require.main !== module) {
-  module.exports = { motifConnexion };
+  module.exports = { motifConnexion, relire, horodatageSql, ATTENTE_JOURNAL_MS };
 } else main()
   .catch((e) => { note(false, 0, 'erreur du script', e.message); })
   .finally(() => {

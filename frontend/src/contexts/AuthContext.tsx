@@ -28,6 +28,8 @@ export interface User {
   preferred_lang: 'fr' | 'nl';
   ui_mode: 'simple' | 'complet';
   theme: 'clair' | 'sombre';
+  /** 0.28.0 (E-62) : vue du menu gardée sur la fiche ; null tant que la personne n'a rien choisi (« Par thèmes »). */
+  ui_menu_view?: 'themes' | 'journey' | null;
   must_change_password: number;
   /** Notes non lues depuis la dernière mise à jour (vide pour un compte nouveau). */
   nouveautes?: NoteVersion[];
@@ -56,7 +58,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
-  savePreferences: (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme'>>) => Promise<void>;
+  savePreferences: (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme' | 'ui_menu_view'>>) => Promise<void>;
   setEntite: (id: number) => Promise<void>;
   /** Marque les nouveautés de la version installée comme lues : la fenêtre ne revient plus. */
   nouveautesLues: () => Promise<void>;
@@ -175,7 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try { setUser(await api.put<User>('/auth/nouveautes', {})); } catch { /* la fenêtre est fermée ; elle reviendra à la prochaine connexion */ }
   }, []);
 
-  const savePreferences = useCallback(async (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme'>>) => {
+  const savePreferences = useCallback(async (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme' | 'ui_menu_view'>>) => {
     setUser((u) => (u ? { ...u, ...p } : u));
     try { setUser(await api.put<User>('/auth/preferences', p)); } catch { /* le choix reste appliqué à l'écran */ }
   }, []);

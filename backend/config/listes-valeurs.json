@@ -102,6 +102,44 @@
         { "code": "phytolicence", "libelle_fr": "Phytolicence", "libelle_nl": "Fytolicentie" },
         { "code": "secourisme", "libelle_fr": "Secourisme", "libelle_nl": "Eerste hulp" }
       ]
+    },
+    "configuration_salle": {
+      "label_fr": "Configurations des salles",
+      "label_nl": "Opstellingen van de zalen",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "reunion", "libelle_fr": "Réunion", "libelle_nl": "Vergadering" },
+        { "code": "theatre", "libelle_fr": "Théâtre", "libelle_nl": "Theater" },
+        { "code": "classe", "libelle_fr": "Classe", "libelle_nl": "Klas" },
+        { "code": "banquet", "libelle_fr": "Banquet", "libelle_nl": "Banket" },
+        { "code": "debout", "libelle_fr": "Debout (réception)", "libelle_nl": "Staand (receptie)" }
+      ]
+    },
+    "equipement_salle": {
+      "label_fr": "Équipements des salles",
+      "label_nl": "Uitrusting van de zalen",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "ecran", "libelle_fr": "Écran ou projecteur", "libelle_nl": "Scherm of projector" },
+        { "code": "visio", "libelle_fr": "Visioconférence", "libelle_nl": "Videoconferentie" },
+        { "code": "sono", "libelle_fr": "Sonorisation et micros", "libelle_nl": "Geluidsinstallatie en microfoons" },
+        { "code": "wifi", "libelle_fr": "Wi-Fi", "libelle_nl": "Wifi" },
+        { "code": "tableau", "libelle_fr": "Tableau blanc ou tableau papier", "libelle_nl": "Whiteboard of flip-over" },
+        { "code": "cuisine", "libelle_fr": "Cuisine ou office", "libelle_nl": "Keuken of office" },
+        { "code": "vestiaire", "libelle_fr": "Vestiaire", "libelle_nl": "Vestiaire" },
+        { "code": "parking", "libelle_fr": "Parking proche", "libelle_nl": "Parking in de buurt" }
+      ]
+    },
+    "service_salle": {
+      "label_fr": "Services liés aux réservations",
+      "label_nl": "Diensten bij de reservaties",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "installation", "libelle_fr": "Installation de la salle", "libelle_nl": "Inrichting van de zaal" },
+        { "code": "nettoyage", "libelle_fr": "Nettoyage après", "libelle_nl": "Schoonmaak nadien" },
+        { "code": "materiel", "libelle_fr": "Matériel à apporter", "libelle_nl": "Mee te brengen materiaal" },
+        { "code": "cles", "libelle_fr": "Clés ou badge", "libelle_nl": "Sleutels of badge" }
+      ]
     }
   }
 }

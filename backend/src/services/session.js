@@ -12,7 +12,7 @@ const demandes = require('./demandes');
 const parametresEntite = require('./parametres-entite');
 const tickets = require('./tickets');
 
-const PROFILE = 'id, email, first_name, last_name, user_role, entite_id, preferred_lang, ui_mode, theme, must_change_password, lieu_habituel_id, telephone';
+const PROFILE = 'id, email, first_name, last_name, user_role, entite_id, preferred_lang, ui_mode, theme, ui_menu_view, must_change_password, lieu_habituel_id, telephone';
 
 function entitesOf(userId) {
   const db = getDb();
@@ -77,4 +77,17 @@ function telephone(user, valeur, channel = 'api') {
   return profil(user);
 }
 
-module.exports = { profil, choisirEntite, entitesOf, nouveautesLues, lieuHabituel, telephone };
+/**
+ * Préférences d'affichage de la personne (langue, niveau de détail, thème ; vue du menu depuis la 0.28.0, E-62) : corps
+ * déjà validé par le schéma « preferences » (liste blanche des colonnes). Préférence d'affichage : pas de ligne au journal.
+ */
+const PREFERENCES = ['preferred_lang', 'ui_mode', 'theme', 'ui_menu_view'];
+function preferences(user, body) {
+  const db = getDb();
+  for (const k of PREFERENCES) {
+    if (k in body) db.prepare(`UPDATE users SET ${k} = ?, updated_at = datetime('now') WHERE id = ?`).run(body[k], user.id);
+  }
+  return profil(user);
+}
+
+module.exports = { profil, choisirEntite, entitesOf, nouveautesLues, lieuHabituel, telephone, preferences };

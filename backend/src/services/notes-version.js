@@ -12,6 +12,7 @@ const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { rolesWith } = require('../roles');
 const { VERSION } = require('../config');
+const { estActif } = require('../modules');
 
 const NOTES = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'config', 'notes-version.json'), 'utf8')).notes;
 
@@ -23,11 +24,14 @@ function comparer(a, b) {
   return 0;
 }
 
-/** Une ligne est pour la personne si son public est « tous », « admin » pour l'administrateur, ou une permission qu'elle porte. */
+/**
+ * Une ligne est pour la personne si son public est « tous », « admin » pour l'administrateur, ou une permission qu'elle porte ;
+ * une ligne qui porte « module » (0.27.0) n'est montrée que si ce module est actif.
+ */
 function pourQui(user) {
-  return (ligne) => ligne.public === 'tous'
+  return (ligne) => (!ligne.module || estActif(ligne.module)) && (ligne.public === 'tous'
     || (ligne.public === 'admin' && user.role === 'admin')
-    || (ligne.public.includes(':') && (user.roles || []).some((r) => rolesWith(ligne.public).includes(r)));
+    || (ligne.public.includes(':') && (user.roles || []).some((r) => rolesWith(ligne.public).includes(r))));
 }
 
 /** Notes publiées (jusqu'à la version installée), lignes filtrées pour la personne, notes vides retirées. */

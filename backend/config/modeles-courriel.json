@@ -1,6 +1,6 @@
 {
   "_description": "Modèles de courriel livrés (cahier des charges NOT-04, NOT-06, LNG-05 ; 0.17.0, étape 13, point 3). Un modèle par événement de config/notifications.json, ou par variante (« demande.recue.validation ») ; à défaut de variante, le modèle de l'événement sert. Sujet (150 caractères) et texte (4 000) en FR et en NL, réglés par l'administrateur dans Paramètres › Courriel ; un modèle modifié n'est jamais remplacé, « Rétablir » rend le texte livré. Variables admises, et seulement elles : le courriel ne porte que le numéro, le lieu, l'état, le délai et le lien ; le détail se lit après connexion (NOT-06). Le pied est ajouté à chaque courriel et ne se modifie pas.",
-  "variables": ["numero", "lieu", "etat", "delai", "date_prevue", "lien", "entite", "application"],
+  "variables": ["numero", "lieu", "etat", "delai", "date_prevue", "creneau", "lien", "entite", "application"],
   "pied": {
     "fr": "—\nCourriel automatique de {application} : n'y répondez pas.",
     "nl": "—\nAutomatische e-mail van {application}: antwoord er niet op."
@@ -15,6 +15,7 @@
     "etat": { "fr": "Reçue par le service technique", "nl": "Ontvangen door de technische dienst" },
     "delai": { "fr": "pour le 20/11/2026", "nl": "tegen 20/11/2026" },
     "date_prevue": "24/11/2026",
+    "creneau": { "fr": "le 16/12/2026 de 10:00 à 12:00", "nl": "op 16/12/2026 van 10:00 tot 12:00" },
     "lien": "/demandes?demande=42"
   },
   "modeles": [
@@ -117,6 +118,22 @@
     { "code": "ticket.reponse", "ordre": 140,
       "sujet_fr": "Réponse à votre signalement {numero}", "sujet_nl": "Antwoord op uw melding {numero}",
       "corps_fr": "Bonjour,\n\nUne réponse vous attend sur le signalement {numero}. Elle se lit après connexion.\n\nOuvrir le signalement : {lien}",
-      "corps_nl": "Goedendag,\n\nEr wacht een antwoord op u bij de melding {numero}. U leest het na aanmelding.\n\nDe melding openen: {lien}" }
+      "corps_nl": "Goedendag,\n\nEr wacht een antwoord op u bij de melding {numero}. U leest het na aanmelding.\n\nDe melding openen: {lien}" },
+    { "code": "reservation.a_valider", "ordre": 150,
+      "sujet_fr": "Réservation {numero} à valider", "sujet_nl": "Reservatie {numero} goed te keuren",
+      "corps_fr": "Bonjour,\n\nLa réservation {numero} attend votre décision.\nSalle : {lieu}\nCréneau : {creneau}\n\nValider ou refuser : {lien}",
+      "corps_nl": "Goedendag,\n\nDe reservatie {numero} wacht op uw beslissing.\nZaal: {lieu}\nTijdslot: {creneau}\n\nGoedkeuren of weigeren: {lien}" },
+    { "code": "reservation.confirmee", "ordre": 160,
+      "sujet_fr": "Réservation {numero} confirmée", "sujet_nl": "Reservatie {numero} bevestigd",
+      "corps_fr": "Bonjour,\n\nVotre réservation {numero} est confirmée.\nSalle : {lieu}\nCréneau : {creneau}\n\nVoir la réservation : {lien}",
+      "corps_nl": "Goedendag,\n\nUw reservatie {numero} is bevestigd.\nZaal: {lieu}\nTijdslot: {creneau}\n\nDe reservatie bekijken: {lien}" },
+    { "code": "reservation.refusee", "ordre": 170,
+      "sujet_fr": "Réservation {numero} refusée", "sujet_nl": "Reservatie {numero} geweigerd",
+      "corps_fr": "Bonjour,\n\nVotre réservation {numero} est refusée. Le motif se lit après connexion.\nSalle : {lieu}\nCréneau : {creneau}\n\nVoir la réservation : {lien}",
+      "corps_nl": "Goedendag,\n\nUw reservatie {numero} is geweigerd. De reden leest u na aanmelding.\nZaal: {lieu}\nTijdslot: {creneau}\n\nDe reservatie bekijken: {lien}" },
+    { "code": "reservation.annulee", "ordre": 180,
+      "sujet_fr": "Réservation {numero} annulée", "sujet_nl": "Reservatie {numero} geannuleerd",
+      "corps_fr": "Bonjour,\n\nVotre réservation {numero} est annulée par le gestionnaire des réservations. Le motif se lit après connexion.\nSalle : {lieu}\nCréneau : {creneau}\n\nVoir la réservation : {lien}",
+      "corps_nl": "Goedendag,\n\nUw reservatie {numero} is geannuleerd door de beheerder reservaties. De reden leest u na aanmelding.\nZaal: {lieu}\nTijdslot: {creneau}\n\nDe reservatie bekijken: {lien}" }
   ]
 }

@@ -297,7 +297,7 @@ test('migration 012 sur une base 0.13.0 : historique repris de la fiche, état d
   assert.equal(up.status, 0, up.stderr);
   assert.match(up.stdout, /\[DB\] Migration 012_cycle_de_vie appliquée/);
   const out = JSON.parse(up.stdout.trim().split('\n').pop());
-  assert.equal(out.migration, '024_etape21b', 'les migrations suivantes passent aussi (0.17.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0)');
+  assert.equal(out.migration, '026_menu_vue', 'les migrations suivantes passent aussi (0.17.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0)');
   assert.deepEqual(out.historique, [
     { demande_id: 1, de_etat: null, vers_etat: 'a_qualifier', canal: 'ecran', created_at: '2026-11-01 08:00:00' },
     { demande_id: 2, de_etat: null, vers_etat: 'a_qualifier', canal: 'mcp', created_at: '2026-11-02 08:00:00' },

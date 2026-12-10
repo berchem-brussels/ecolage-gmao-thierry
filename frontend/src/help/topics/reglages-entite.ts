@@ -22,7 +22,7 @@ const topic: HelpTopic = {
         { fr: 'Le téléphone d’urgence est celui que la case danger du formulaire affiche.', nl: 'Het noodnummer is het nummer dat het vakje gevaar van het formulier toont.' },
         { fr: 'Cliquez sur {{common.save}} sous le bloc.', nl: 'Klik op {{common.save}} onder het blok.' },
       ],
-      result: { fr: 'Le contact apparaît aussitôt dans l’aide, onglet {{help.contact}}, pour les personnes de l’entité.', nl: 'Het contact verschijnt meteen in de hulp, tabblad {{help.contact}}, voor de personen van de entiteit.' },
+      result: { fr: 'Le contact apparaît aussitôt dans l’aide, groupe {{help.informations}}, {{help.contact}}, pour les personnes de l’entité.', nl: 'Het contact verschijnt meteen in de hulp, groep {{help.informations}}, {{help.contact}}, voor de personen van de entiteit.' },
       errors: [{ problem: { fr: 'Le réglage est refusé.', nl: 'De instelling wordt geweigerd.' }, solution: { fr: 'Le message sous le champ nomme la valeur fautive et ce qui est attendu.', nl: 'Het bericht onder het veld noemt de foute waarde en wat verwacht wordt.' } }],
     },
     {

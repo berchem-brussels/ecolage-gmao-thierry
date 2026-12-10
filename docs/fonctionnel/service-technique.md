@@ -1,6 +1,6 @@
 # Service technique : tableau de bord, liste, qualification et cycle de vie des demandes
 
-Version 0.26.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.27.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
 
 ## Objet
 
@@ -56,6 +56,8 @@ Donner au gestionnaire technique et au responsable du service technique de chaqu
 | 28 | Impact et urgence (0.26.0, PRI-05, M-08) : à la qualification, « Qui est touché ? » (une personne, un service, tout un bâtiment) et « Urgence » (faible, moyenne, forte), ensemble ou pas du tout ; la priorité proposée vient alors de la matrice de l'entité (neuf réglages) ; le gestionnaire peut s'en écarter avec un motif ; le danger reste P1 ; jamais montrés au demandeur | PRI-05, M-08 |
 | 29 | Clôture automatique (0.26.0, CLO-02) : si l'entité règle un nombre de jours (0 : jamais, livré), une demande « Travaux terminés » depuis ce nombre de jours calendaires est clôturée par le système, sans cause de panne ; le demandeur est averti et peut la rouvrir dans le délai | CLO-02, DV-215 |
 | 30 | Escalade (0.26.0, PRI-04) : une demande P1 ou P2 encore « À qualifier » ou « Rouverte » après son délai de prise en charge est signalée au responsable (à défaut au service), une fois par échéance ; l'avis d'une P1 ne se désactive pas | PRI-04, DV-215 |
+| 31 | Actions groupées (0.27.0, R2 de la recette de la 0.26.0) : la barre reste en place au-dessus du tableau, « Aucune demande cochée » et boutons grisés tant que rien n'est coché ; rien ne se décale au premier clic ; elle ne s'imprime pas | GES-07 |
+| 32 | Un seul nom pour l'état « externe » (0.27.0, R3) : « Confiée à une entreprise extérieure » pour le demandeur, le service, les exports, l'aide et le courriel | CYC-04 |
 
 ## Écrans
 

@@ -57,6 +57,10 @@ function buildApp() {
   app.use('/api/indisponibilites', require('./routes/indisponibilites'));
   app.use('/api/planning', require('./routes/planning'));
   app.use('/api/prestataires', require('./routes/prestataires'));
+  // 0.27.0 (étape 22, point 1 ; SAL-01, SAL-02) : salles réservables.
+  app.use('/api/salles', require('./routes/salles'));
+  // 0.27.0 (étape 23, point 2 ; SAL-03 à 06, 12, 13) : réservations de salles.
+  app.use('/api/reservations', require('./routes/reservations'));
   // 0.25.0 (étape 21 A, point 2 ; PLA-09) : gardes de l'entité.
   app.use('/api/gardes', require('./routes/gardes'));
   app.use('/api/lieux', require('./routes/lieux'));

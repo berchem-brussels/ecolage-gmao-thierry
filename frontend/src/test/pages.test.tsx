@@ -414,6 +414,27 @@ function wrap(C: React.ComponentType, lang: 'fr' | 'nl', settings = FALLBACK_SET
   );
 }
 
+/**
+ * 0.28.0 (kit de Renaud) : entrée du sommaire de l'écran Aide (menu de gauche). Ant Design rend aussi une copie cachée des
+ * entrées d'un menu ; on clique dans le sommaire affiché (.app-help-menu).
+ */
+async function entreeSommaire(nom: string): Promise<HTMLElement> {
+  let el: HTMLElement | undefined;
+  await waitFor(() => {
+    el = [...document.querySelectorAll<HTMLElement>('.app-help-menu li[role="menuitem"]')].find((x) => x.textContent === nom);
+    expect(el, nom).toBeTruthy();
+  });
+  return el!;
+}
+/** Ouvre une entrée du sommaire : le menu d'Ant Design n'écoute un clic qu'une fois ses entrées enregistrées ; on clique jusqu'à ce qu'elle soit choisie. */
+async function ouvrirSommaire(nom: string): Promise<void> {
+  await waitFor(async () => {
+    const el = await entreeSommaire(nom);
+    if (!el.classList.contains('ant-menu-item-selected')) fireEvent.click(el);
+    expect(el).toHaveClass('ant-menu-item-selected');
+  });
+}
+
 describe('écrans', () => {
   for (const lang of ['fr', 'nl'] as const) {
     for (const [name, C] of PAGES) {
@@ -500,9 +521,13 @@ describe('écrans', () => {
     render(wrap(AppLayout, 'fr'));
     // jsdom n'a pas de largeur d'écran : la mise en page est celle du téléphone, le menu s'ouvre par son bouton.
     fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir ou fermer le menu' }));
+    // 0.28.0 (kit de Renaud) : groupes repliables ; on ouvre le groupe avant de lire ses entrées.
+    fireEvent.click(await screen.findByText('Patrimoine et réglages'));
     expect(await screen.findByText('Patrimoine')).toBeInTheDocument();
     expect(screen.queryByText('Listes de valeurs')).toBeNull();
     expect(screen.queryByText('Catégories et délais')).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText('Trouver un écran'), { target: { value: 'listes' } });
+    expect(await screen.findByText('Aucun écran ne correspond.')).toBeInTheDocument();
   });
 
   it('0.14.0 (CYC-04) : onglet « États des demandes », états en usage seulement, texte modifié signalé, enregistrement', async () => {
@@ -782,18 +807,19 @@ describe('écrans', () => {
 
   it('0.7.0 (RGPD-10) : l’aide donne la mention complète de l’entité et le DPO, ou le renvoi au responsable, en FR et en NL', async () => {
     const { unmount } = render(wrap(HelpPage, 'fr'));
-    fireEvent.click(await screen.findByText('Protection de vos données'));
+    await ouvrirSommaire('Protection de vos données');
     expect(await screen.findByText('Administration fictive traite les données de cette demande.')).toBeInTheDocument();
     expect(screen.getByText(/Délégué à la protection des données \(DPO\) : pas encore renseigné/)).toBeInTheDocument();
     unmount();
     render(wrap(HelpPage, 'nl'));
-    fireEvent.click(await screen.findByText('Bescherming van uw gegevens'));
+    await ouvrirSommaire('Bescherming van uw gegevens');
     expect(await screen.findByText('Fictief bestuur verwerkt de gegevens van deze aanvraag.')).toBeInTheDocument();
   });
 
   it('l’aide donne le contact du service technique de l’entité active et le support', async () => {
     render(wrap(HelpPage, 'fr'));
-    fireEvent.click(await screen.findByRole('tab', { name: 'Contact' }));
+    // 0.28.0 (kit de Renaud) : le contact est dans le groupe « Informations » du sommaire, plus dans un onglet.
+    await ouvrirSommaire('Contact');
     expect(await screen.findByText('Service technique fictif')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '02 000 00 00' })).toHaveAttribute('href', 'tel:020000000');
     expect(screen.getByText('Support informatique (compte, accès)')).toBeInTheDocument();
@@ -1011,15 +1037,15 @@ describe('écrans', () => {
     render(wrap(HelpPage, 'nl', FALLBACK_SETTINGS, ['/help?onglet=nouveautes']));
     expect(await screen.findByText('Fictieve nieuwigheid A')).toBeInTheDocument();
     expect(screen.getByText('Fictieve nieuwigheid B')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Veelgestelde vragen' }));
+    await ouvrirSommaire('Veelgestelde vragen');
     expect(await screen.findByText('De camera blijft zwart of gaat niet open wanneer ik een foto toevoeg. Wat moet ik doen?')).toBeInTheDocument();
   });
 
   it('l’aide explique à tous le calcul des délais et répond sur la date convenue (0.4.0)', async () => {
     render(wrap(HelpPage, 'fr'));
-    fireEvent.click(await screen.findByText('Délais des demandes'));
+    await ouvrirSommaire('Délais des demandes');
     expect(await screen.findByText(/Une demande P1 compte en heures, jour et nuit/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Questions fréquentes' }));
+    await ouvrirSommaire('Questions fréquentes');
     expect(await screen.findByText('Que veut dire « date convenue » ?')).toBeInTheDocument();
     expect(screen.queryByText(/La garde et les balayeurs/)).toBeNull();
   });
@@ -1421,21 +1447,27 @@ describe('aide par écran (0.12.0, standard 13.1, DV-100)', () => {
 
   it('centre d’aide : recherche sans accents dans les fiches et les questions, en FR et en NL', async () => {
     const { unmount } = render(wrap(HelpPage, 'fr'));
+    // 0.28.0 (kit de Renaud) : la recherche donne une liste de résultats (fiche, procédure, question, rubrique) ; un clic ouvre.
     const champ = await screen.findByRole('searchbox', { name: "Chercher dans l'aide" });
+    const resultats = () => [...document.querySelectorAll('.app-help-result strong')].map((e) => e.textContent);
     fireEvent.change(champ, { target: { value: 'IMPRIMER' } });
-    expect(await screen.findByText("Imprimer le mode d'emploi", { selector: '.ant-collapse-header-text' })).toBeInTheDocument();
-    expect(screen.queryByText('Signaler un problème depuis un écran')).toBeNull();
+    await waitFor(() => expect(resultats()).toContain("Mode d'emploi et FAQ : Imprimer le mode d'emploi"));
+    expect(resultats()).not.toContain('Tickets : Signaler un problème depuis un écran');
     fireEvent.change(champ, { target: { value: 'delais des demandes' } });
-    expect(await screen.findByText('Délais des demandes', { selector: '.ant-collapse-header-text' })).toBeInTheDocument();
+    await waitFor(() => expect(resultats()).toContain('Délais des demandes'));
     fireEvent.change(champ, { target: { value: 'week-end' } });
-    fireEvent.click(screen.getByRole('tab', { name: /Questions fréquentes \(\d+\)/ }));
-    expect(await screen.findByText('Qui contacter le week-end ?')).toBeInTheDocument();
+    await waitFor(() => expect(resultats()).toContain('Qui contacter le week-end ?'));
+    fireEvent.click(screen.getByText('Qui contacter le week-end ?'));
+    expect(await screen.findByRole('heading', { name: 'Questions fréquentes', level: 2 })).toBeInTheDocument();
     fireEvent.change(champ, { target: { value: 'zzzz' } });
     expect((await screen.findAllByText('Rien ne correspond à la recherche.')).length).toBeGreaterThan(0);
+    fireEvent.change(champ, { target: { value: 'imprimer le mode' } });
+    fireEvent.click(await screen.findByText("Mode d'emploi et FAQ : Imprimer le mode d'emploi"));
+    expect(await screen.findByText("Imprimer le mode d'emploi", { selector: '.ant-collapse-item-active .ant-collapse-header-text' })).toBeInTheDocument();
     unmount();
     render(wrap(HelpPage, 'nl'));
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Zoeken in de hulp' }), { target: { value: 'afdrukken' } });
-    expect(await screen.findByText('De handleiding afdrukken', { selector: '.ant-collapse-header-text' })).toBeInTheDocument();
+    await waitFor(() => expect(resultats()).toContain('Handleiding en FAQ : De handleiding afdrukken'));
   });
 
   it('FAQ locale : ajout par qui la gère, retrait avec motif obligatoire, sans violation axe-core', async () => {
@@ -1526,9 +1558,8 @@ describe('fiches des écrans du demandeur (0.12.0, point 3)', () => {
 
   it('centre d’aide : les anciennes rubriques du demandeur ont laissé place aux fiches ; la page de connexion a la sienne', async () => {
     render(wrap(HelpPage, 'fr'));
-    expect(await screen.findByText('Demander et suivre')).toBeInTheDocument();
-    expect(screen.queryByText('Mon lieu de travail', { selector: '.ant-collapse-header-text' })).toBeNull();
-    expect(screen.getByText('Connexion', { selector: '.ant-collapse-header-text' })).toBeInTheDocument();
+    await entreeSommaire('Connexion');
+    expect([...document.querySelectorAll('.app-help-menu li[role="menuitem"]')].some((x) => x.textContent === 'Mon lieu de travail')).toBe(false);
   });
 });
 
@@ -1564,11 +1595,18 @@ describe('fiches du service technique et de l’administration (0.12.0, point 4)
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('centre d’aide : fiches rangées en trois groupes, plus aucune ancienne rubrique d’écran ; « ? » sur le formulaire d’une entité', async () => {
-    const { unmount } = render(wrap(HelpPage, 'fr'));
-    for (const g of ['Demander et suivre', 'Service technique', 'Administration', 'Aide']) expect(await screen.findByText(g, { selector: 'h2' })).toBeInTheDocument();
-    const autres = screen.getByRole('region', { name: 'Pour tous les écrans' });
-    expect(within(autres).getAllByRole('button').map((b) => b.textContent)).toEqual(['Protection de vos données', 'Délais des demandes']);
+  it('0.28.0 (kit de Renaud) : sommaire à gauche, parcours, fiches rangées comme le menu « Par thèmes », questions et « Informations » ; « ? » sur le formulaire d’une entité', async () => {
+    const { unmount, container } = render(wrap(HelpPage, 'fr'));
+    const sommaire = await screen.findByRole('navigation', { name: "Sommaire du mode d'emploi" });
+    await within(sommaire).findByText('Parcours pas à pas');
+    const groupes = [...container.querySelectorAll('.app-help-menu .ant-menu-item-group-title')].map((e) => e.textContent);
+    expect(groupes[0]).toBe('Parcours pas à pas');
+    expect(groupes.slice(-2)).toEqual(['Questions générales', 'Informations']);
+    expect(groupes).toEqual(expect.arrayContaining(['Mon espace', "Demandes d'intervention", 'Aide']));
+    const tousGroupes = [...container.querySelectorAll('.app-help-menu .ant-menu-item-group')];
+    const infos = tousGroupes[tousGroupes.length - 1];
+    expect([...infos.querySelectorAll('li[role="menuitem"]')].map((b) => b.textContent)).toEqual(['Documents de référence', 'Nouveautés', 'Contact', 'Protection de vos données', 'Délais des demandes']);
+    await waitFor(async () => expect(await entreeSommaire('Signaler un problème et suivre sa demande')).toHaveClass('ant-menu-item-selected'));
     unmount();
     render(wrap(EntitesPage, 'fr'));
     fireEvent.click(await screen.findByRole('button', { name: /Créer/ }));
@@ -1607,12 +1645,13 @@ describe('téléphones et lien « Voir aussi » (0.13.0, point 1 ; défauts D1 e
 
   it('D4 : dans le mode d’emploi, un lien « Voir aussi » ouvre la fiche liée et referme la précédente', async () => {
     const { container } = render(wrap(HelpPage, 'fr', FALLBACK_SETTINGS, ['/help?fiche=journal']));
-    const ouverte = () => [...container.querySelectorAll('.ant-collapse-item-active > .ant-collapse-header')].map((e) => e.textContent);
+    const ouverte = () => [...container.querySelectorAll('.app-help-main h2')].map((e) => e.textContent);
     await waitFor(() => expect(ouverte()).toEqual(["Journal d'audit"]));
-    const lien = [...container.querySelectorAll('.ant-collapse-item-active a[href="/help?fiche=parametres"]')][0] as HTMLElement;
+    const lien = [...container.querySelectorAll('.app-help-main a[href="/help?fiche=parametres"]')][0] as HTMLElement;
     expect(lien).toBeTruthy();
     fireEvent.click(lien);
     await waitFor(() => expect(ouverte()).toEqual(['Paramètres']));
+    await waitFor(async () => expect(await entreeSommaire('Paramètres')).toHaveClass('ant-menu-item-selected'));
   });
 });
 
@@ -2137,6 +2176,9 @@ describe('recherche globale (0.18.0, point 1 ; ERG-04)', () => {
         return rep(url.includes('perimetre=entite') ? entiteListe : miennes);
       }
       if (url.startsWith('/api/lieux?') && url.includes('q=')) return rep(url.includes('q=rien') ? [] : [local]);
+      // 0.27.0 (étape 22, M-15) : groupe « Salles ».
+      if (url.startsWith('/api/salles?') && url.includes('q=')) return rep(url.includes('q=rien') ? [] : [{ id: 5, lieu: { id: 9, code: 'AA-B1-L02', nom_fr: 'Salle du conseil', nom_nl: 'Raadzaal' },
+        chemin: [{ id: 1, code: 'AA', nom_fr: 'Maison communale', nom_nl: 'Gemeentehuis' }, { id: 9, code: 'AA-B1-L02', nom_fr: 'Salle du conseil', nom_nl: 'Raadzaal' }] }]);
       return base(url, init);
     }));
   };
@@ -2180,6 +2222,10 @@ describe('recherche globale (0.18.0, point 1 ; ERG-04)', () => {
       expect(urls().some((u) => u.includes('perimetre=miennes') && u.includes('q=conseil') && u.includes('limit=5'))).toBe(true);
       expect(urls().some((u) => u.includes('perimetre=entite') && u.includes('q=conseil'))).toBe(true);
       expect(urls().some((u) => u.startsWith('/api/lieux?') && u.includes('q=conseil'))).toBe(true);
+      const sal = within(d).getByRole('region', { name: 'Salles' });
+      expect(within(sal).getByText('Salle du conseil')).toBeInTheDocument();
+      expect(within(sal).getByText('Maison communale')).toBeInTheDocument();
+      expect(urls().some((u) => u.startsWith('/api/salles?') && u.includes('q=conseil') && u.includes('limit=5'))).toBe(true);
       const r = await axe.run(container.ownerDocument.body, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.length} ${v.nodes.map((n) => n.html.slice(0, 200)).join(' | ')}`)).toEqual([]);
       fireEvent.click(within(ent).getByRole('button', { name: /AA-DI-2026-00014/ }));
@@ -2904,6 +2950,24 @@ describe('assistant : tournée, actions groupées, fiche fille, demandes fréque
     expect(answer('fuite au local 104').key).toBe('chat.intent.demande');
     expect(answer('où voir le planning de la semaine ?').key).toBe('chat.intent.planning');
   });
+
+  it('0.27.0 : salles, séries et mes réservations ; module éteint ignoré ; « local » reste au Patrimoine', () => {
+    for (const [q, key, route] of [
+      ['comment réserver une salle de réunion ?', 'chat.intent.salles', '/salles'],
+      ['een vergaderzaal reserveren', 'chat.intent.salles', '/salles'],
+      ['réserver chaque semaine le mardi', 'chat.intent.serie', '/salles'],
+      ['elke maand dezelfde zaal', 'chat.intent.serie', '/salles'],
+      ['annuler ma réservation', 'chat.intent.mes_reservations', '/reservations'],
+      ['mijn reservatie annuleren', 'chat.intent.mes_reservations', '/reservations'],
+    ] as const) {
+      const r = answer(q);
+      expect(r.key, q).toBe(key);
+      expect(r.route, q).toBe(route);
+    }
+    expect(answer('réserver une salle', (m) => m !== 'salles').key).not.toMatch(/salles|serie|reservations/);
+    expect(answer('fuite au local 104').key).toBe('chat.intent.demande');
+    expect(accesEcran('/reservations?reservation=3')).toEqual({ entite: true, module: 'salles' });
+  });
 });
 
 describe('assistant : planning, absences, heures et date déplacée (0.21.0, point 7)', () => {
@@ -3032,7 +3096,9 @@ describe('ma journée (0.22.0, point 4 ; OUV-01, OUV-14, DV-209)', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir ou fermer le menu' }));
       const nav = (await screen.findAllByRole('navigation', { name: 'Ouvrir ou fermer le menu' }))[0];
       await within(nav).findByText('Accueil');
-      const textes = within(nav).getAllByRole('menuitem').map((m) => m.textContent);
+      // 0.28.0 (kit de Renaud) : groupes repliables ; « Trouver un écran » liste les écrans de la personne.
+      fireEvent.change(within(nav).getByPlaceholderText('Trouver un écran'), { target: { value: 'ma journee' } });
+      const textes = [...nav.querySelectorAll('.app-menu-found-item > span')].map((m) => m.textContent);
       r.unmount();
       return textes;
     };

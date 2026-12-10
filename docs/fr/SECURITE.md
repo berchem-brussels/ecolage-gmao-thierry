@@ -2,6 +2,79 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.28.0 (10/12/2026)
+
+Point 0 : avis haut sur `unzipper` fermé (E-50). Kit « menu, style et mode d'emploi » de Renaud (E-62) : style clair, menu à groupes repliables, « Trouver un écran », vue « Par thèmes » ou « Par parcours » gardée par personne, mode d'emploi à deux colonnes avec parcours pas à pas. Installée avec la 0.27.0, directement sur la 0.26.0 (DV-217).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | La vue du menu est une préférence de la personne connectée : `PUT /api/auth/preferences` n'écrit que sa propre fiche, liste blanche fermée (`preferred_lang`, `ui_mode`, `theme`, `ui_menu_view`) ; un champ hors liste (`user_role`) est refusé (400). Le menu ne montre que les écrans permis (mêmes droits que les routes) ; une adresse tapée reste contrôlée par le serveur | Conforme (`api.test.js`, `kit.test.tsx`) |
+| Validation | `ui_menu_view` : `themes` ou `journey` (schéma), et contrainte `CHECK` en base | Conforme (`api.test.js`, `mcp.test.js`) |
+| Données | Aucune donnée personnelle nouvelle ; pas de ligne au journal pour une préférence d'affichage ; recherche d'écran faite dans le navigateur, rien n'est envoyé | Conforme |
+| LLM et MCP | Un outil (`set_preferences_affichage`, 235) ; parité route-outil étendue à la route ; exclusions inchangées (31) | Conforme (`mcp.test.js`) |
+| Interface | Contraste du texte de l'élément choisi d'au moins 4,5:1 en clair et en sombre (palette livrée et palette de secours) ; aucune fiche avec `{` ou `[[` brut ; parcours renvoyant à des procédures existantes ; un seul groupe ouvert ; champ de recherche en 16 px sur téléphone ; `mobile:check` complet (huit appareils, Chromium et WebKit, FR et NL, parcours au doigt) sur l'essai en conteneurs : deux défauts de l'application trouvés et corrigés (Échap dans « Trouver un écran » fermait le tiroir du menu ; panneau de la visite guidée hors de l'écran à 768 et 1280 px), puis rejoués sans défaut ; seules restent les lignes du service worker, refusé par le certificat auto-signé de l'essai (non vérifié ici) | Conforme (`couleurs.test.tsx`, `kit.test.tsx`, `help:check`, `mobile:check`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; captures refaites sur une base de démonstration (noms fictifs, `demo.invalid`, images dessinées, PDF fictifs) | Conforme |
+| Infrastructure | `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés | Conforme |
+| Dépendances | `unzipper` forcé en `^0.12.4` sous `exceljs` (`overrides` ; installé : 0.12.5) : l'avis haut GHSA-2756-j7rr-9464 est fermé. `npm audit --omit=dev --audit-level=high` : **sortie 0** (six avis modérés restent, `glob` et `uuid`, sous le seuil). Classeur Excel écrit puis relu (lecture complète et lecture en flux) avec la nouvelle version | Conforme (`dependances.test.js`) |
+| Migration | `026_menu_vue` : une colonne ajoutée. Essai en conteneurs (Docker 29.10.1, images du `docker-compose.yml`) sur une 0.26.0 garnie (demandes à tous les états, tâches du jour, en retard, à venir, sans date, photos avant et après, document FR et NL, ticket, garde, absence) : mise à jour, `025_salles` puis `026_menu_vue` au même démarrage, `demo.js` relancé (quatre salles), `recette.sh` 10/10 deux fois ; retour arrière vers la 0.26.0 sans restaurer (images reconstruites) : démarre, listes, tâches et création d'une demande fonctionnent, seul le contrôle 5 de son `recette.sh` échoue ; remontée en 0.28.0 sans nouvelle migration, `recette.sh` 10/10, données gardées. Non fait dans l'essai : `recette.sh` de la 0.26.0 avant la mise à jour, `backup.sh` | Conforme |
+
+Preuves d'échec : 10 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| `unzipper` forcé en 0.12.4 ou au-delà (ancien verrou, ancien `package.json`) | `dependances.test.js` |
+| Schéma fermé de `ui_menu_view` | `api.test.js` |
+| Contrainte `CHECK` de la colonne | `api.test.js` |
+| `ui_menu_view` dans la liste blanche des préférences | `api.test.js` |
+| Outil `set_preferences_affichage` | `mcp.test.js` (2) |
+| Un seul groupe ouvert | `kit.test.tsx` |
+| Vue du menu envoyée à la fiche | `kit.test.tsx` |
+| Renvoi d'un parcours à une procédure existante | `kit.test.tsx` |
+| Balise `{…}` existante dans un parcours | `kit.test.tsx` |
+| Teinte de l'élément choisi assez claire (contraste) | `couleurs.test.tsx` (2) |
+
+## 0.27.0 (08/12/2026)
+
+Étapes 22 et 23 : catalogue des salles, recherche et semaine (SAL-01, SAL-02, M-15), réservation en trois étapes, doubles réservations refusées, validation, annulation, bénéficiaire tiers (SAL-03, SAL-05, SAL-06, SAL-12, SAL-13), séries (SAL-04) ; remarques R1 à R3 de la recette de la 0.26.0 (DV-222). Livrée en archive ; installée avec la 0.28.0, directement sur la 0.26.0 (DV-217).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Fiche des salles, confirmation, refus, listes « Toutes » et « À valider », annulation de la réservation d'autrui : `salles:gerer` (responsable, gestionnaire des réservations ; 403 au demandeur et au gestionnaire technique) ; lecture des salles et réservation : toute personne qui a un rôle dans l'entité ; réservation d'autrui : 404 au demandeur ; « Mes notifications » limitée aux avis des rôles de la personne (R1, `NOTIFICATION_INCONNUE`) | Conforme (`salles.test.js`, `reservations.test.js`, `gardes-preferences.test.js`) |
+| Autorisation (cloison) | Salle, semaine et réservation de l'autre entité : 403 par l'API et le MCP ; modification, désactivation, confirmation, refus et annulation dans l'autre entité : 403 ; recherche et listes limitées à l'entité active ; réservation ou série dans une salle de l'autre entité : 403 ; salle sur un local de l'autre entité : `SALLE_LIEU_INVALIDE` ; rien d'écrit dans l'autre entité. Les routes `salles` et `reservations` manquaient à la vérification d'exhaustivité de `cloison.test.js` : ajoutées | Conforme (`cloison.test.js`) |
+| Données (minimisation) | Objet d'une occupation, numéro et état lus par le demandeur et par qui gère seulement, les autres ne voient que les heures ; conflit annoncé avec les heures, jamais qui ; contact d'un tiers jamais exporté (lu sur la fiche) ; journal sans objet ni bénéficiaire ; avis : numéro, salle, créneau (NOT-06) ; ligne d'une note de version d'un module éteint cachée | Conforme (`reservations.test.js`, `notes-version.test.js`) |
+| Intégrité | Aucune double réservation, contrôlée dans la transaction sur l'occupation tampons compris (une réservation en attente bloque aussi) ; numéro pris dans la transaction ; série : dates sur le calendrier et l'heure murale de Bruxelles (passage à l'heure d'été et retour à l'heure d'hiver testés), 366 jours et 52 dates au plus, seules les dates possibles enregistrées, un seul avis ; annulation par le demandeur jusqu'au délai de la salle, dates d'une série au délai passé gardées | Conforme (`reservations.test.js`) |
+| Validation | Schémas des salles et des réservations (heures `HH:MM`, dates `AAAA-MM-JJ`, `repetition` fermée, `serie` 0 ou 1) ; messages FR et NL de chaque code nouveau (`SALLE_*`, `RESERVATION_*`, `CRENEAU_*`, `SERIE_*`, `NOTIFICATION_INCONNUE`) | Conforme (`messages-erreurs.test.js`) |
+| Injections | Requêtes à colonnes constantes (contrôle statique de `securite.test.js`) ; cellule CSV neutralisée dans l'export des réservations | Conforme (`securite.test.js`, `exports.test.js`) |
+| LLM et MCP | Quinze outils (234) ; désactivation d'une salle et annulation d'une réservation en deux appels ; aperçu d'une série sans écriture ; module éteint : outils retirés et refusés ; export des réservations hors MCP (E-17, trente et une routes) | Conforme (`mcp.test.js`, `salles.test.js`, `reservations.test.js`) |
+| Interface | Rien n'est réservé avant « Confirmer la réservation » ou « Réserver ces N dates » ; les dates impossibles d'une série s'affichent avant, avec leur raison ; un refus du serveur s'affiche en tête, la saisie reste | Conforme (`reservations.test.tsx`, `salles.test.tsx`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; captures sur une base de démonstration neuve (noms fictifs, `demo.invalid`) | Conforme |
+| Infrastructure | `nginx.conf` inchangé ; aucune route de dépôt nouvelle | Conforme |
+| Dépendances | Aucune nouvelle. `npm audit --omit=dev --audit-level=high` : **sortie 1** depuis le 07/12/2026 : avis haut GHSA-2756-j7rr-9464 (Zip Slip à la lecture d'une archive) sur `unzipper` 0.10.14, sous `exceljs` 4.4.0 ; correctif en 0.12.4, hors de la plage d'`exceljs` (`^0.10.11`) : il faudrait forcer la version (`overrides`). Chemin non emprunté : `unzipper` ne sert qu'au lecteur de classeur d'`exceljs` (`WorkbookReader`) ; la GMAO écrit des fichiers Excel (`writeBuffer`) et n'en lit jamais | E-50 étendu ; forçage soumis à Renaud (DV-72) ; le travail `tests` de GitHub sera rouge à l'étape d'audit d'ici là |
+| Migration | `025_salles` : sept tables ajoutées, `sequences` et `resume_elements` refaites, données gardées. Essai en conteneurs (Docker 29.9.3, images du `docker-compose.yml`) sur une 0.26.0 garnie : `recette.sh` 10/10 avant ; `backup.sh`, mise à jour par les commandes de la note, `025_salles` appliquée, `demo.js` relancé (quatre salles), `recette.sh` 10/10 ; réservation, double réservation refusée, série, confirmation de la série, export et cloison au travers de nginx en HTTPS ; retour arrière vers la 0.26.0 sans restaurer : démarre, contrôle 5 seul en échec, une demande déposée et numérotée sur la table des séquences refaite ; 0.27.0 reposée sans migration, 10/10, réservations gardées | Conforme |
+| Recette | Contrôle 9 de `recette.sh` borné à la connexion du contrôle 7 : avant, une connexion du compte dans les cinq dernières minutes, celle d'un passage précédent comprise, le faisait passer (vu en conteneurs ; probable au second passage du 07/12/2026 sur NIXUS) ; relecture jusqu'à 10 s (point 0) | Corrigé (`recette.test.js` ; deux passages à la suite en conteneurs, chacun avec sa connexion) |
+
+Preuves d'échec : 17 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test (1 au point 0, 16 au point 3 ; deux protections doublées retirées avec leur seconde couche) :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Préférences d'avis limitées aux rôles de la personne (R1) | `gardes-preferences.test.js` |
+| Gestion des salles réservée à `salles:gerer` | `salles.test.js` (8) |
+| Cloison d'une salle | `cloison.test.js` (7) |
+| Salle désactivée lue par qui gère seulement | `salles.test.js` (3) |
+| Détails d'une occupation au demandeur et à qui gère seulement | `reservations.test.js` |
+| Cloison d'une réservation | `cloison.test.js` (6) |
+| Réservation d'un autre lue par qui gère seulement | `reservations.test.js` |
+| Listes « Toutes » et « À valider » réservées à qui gère | `reservations.test.js` (2) |
+| Aucune double réservation | `reservations.test.js` (4) |
+| Annulation du demandeur dans le délai | `reservations.test.js` (2) |
+| Série : 52 dates au plus | `reservations.test.js` |
+| Contact d'un tiers hors de l'export | `reservations.test.js` |
+| Module « Salles » éteint : réservations refusées | `reservations.test.js` |
+| Note de version d'un module éteint cachée | `notes-version.test.js` |
+| Prochaines réservations d'abord | `reservations.test.js` |
+| Cloison de la salle à la réservation (doublée par `salles.get` : retirée seule, rien ne casse ; avec sa seconde couche) | `cloison.test.js` (7) |
+| Annulation de la réservation d'autrui (doublée par la lecture refusée : retirée seule, rien ne casse ; avec sa seconde couche) | `reservations.test.js` |
+
 ## 0.26.0 (07/12/2026)
 
 Étape 21 B : escalade (PRI-04), clôture automatique (CLO-02), actions groupées (GES-07), fiche fille (GES-10), matrice impact et urgence (PRI-05), modèles de demandes fréquentes (DEM-14), exports des autres listes et versions imprimables (IMP-03, M-16), tournée par bâtiment (PLA-08). Installée sur NIXUS avec la 0.25.0, directement sur la 0.24.0 (DV-217).

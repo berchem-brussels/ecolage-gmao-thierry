@@ -204,3 +204,11 @@ test('cellule CSV et date locale', () => {
   assert.equal(exportsSvc.dateLocale('2026-12-01 09:05:00'), '01/12/2026 10:05', 'heure d’hiver : UTC+1');
   assert.equal(exportsSvc.dateLocale(null), '');
 });
+
+// 0.27.0 (point 0, R3 de la recette de la 0.26.0, DV-222) : chaque état exporté pour le service porte un libellé FR et
+// NL ; « Confiée à une entreprise extérieure » porte le nom du catalogue des états, le même pour le demandeur et le service.
+test('exports : libellé du service de « externe » égal au catalogue des états, FR et NL', () => {
+  const cycle = require('../config/cycle-de-vie.json');
+  for (const e of Object.keys(cycle.etats)) assert.ok(exportsSvc.ETAT_SERVICE[e]?.[0] && exportsSvc.ETAT_SERVICE[e]?.[1], e);
+  assert.deepEqual(exportsSvc.ETAT_SERVICE.externe, [cycle.etats.externe.fr, cycle.etats.externe.nl]);
+});

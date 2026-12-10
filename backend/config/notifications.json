@@ -1,5 +1,5 @@
 {
-  "_description": "Événements notifiables (cahier des charges NOT-01 ; 0.17.0, étape 13). Un événement est déclaré ici avant d'être émis : code, module dont il dépend (null : application de base, toujours active), état « disponible » (émis dans cette version) et textes de la cloche en FR et en NL. Une notification ne garde que des codes et des numéros (NOT-06) : son texte se compose à la lecture, dans la langue de l'écran ou de l'appel. Variables : {numero}. Variantes : texte choisi par l'émetteur selon le destinataire ou l'état ; « defaut » toujours présente. Un événement à venir (disponible false) est listé sans être émis ; son étape du planning (et le point de la 0.17.0) est notée. 0.25.0 (étape 21 A, point 2 ; NOT-03, PLA-09) : « verrouille » (événement entier) et « verrouillees » (variantes) : avis que la personne ne peut pas désactiver dans ses préférences (danger, garde, DV-180) ; « demande.garde » : alerte aux personnes de garde quand une demande en priorité absolue arrive hors des heures de service. 0.26.0 (étape 21 B, point 0 ; PRI-04) : « demande.escalade » : demande P1 ou P2 non prise en charge dans son délai, au responsable ; la variante « p1 » ne se désactive pas.",
+  "_description": "Événements notifiables (cahier des charges NOT-01 ; 0.17.0, étape 13). Un événement est déclaré ici avant d'être émis : code, module dont il dépend (null : application de base, toujours active), état « disponible » (émis dans cette version) et textes de la cloche en FR et en NL. Une notification ne garde que des codes et des numéros (NOT-06) : son texte se compose à la lecture, dans la langue de l'écran ou de l'appel. Variables : {numero}. Variantes : texte choisi par l'émetteur selon le destinataire ou l'état ; « defaut » toujours présente. Un événement à venir (disponible false) est listé sans être émis ; son étape du planning (et le point de la 0.17.0) est notée. 0.25.0 (étape 21 A, point 2 ; NOT-03, PLA-09) : « verrouille » (événement entier) et « verrouillees » (variantes) : avis que la personne ne peut pas désactiver dans ses préférences (danger, garde, DV-180) ; « demande.garde » : alerte aux personnes de garde quand une demande en priorité absolue arrive hors des heures de service. 0.26.0 (étape 21 B, point 0 ; PRI-04) : « demande.escalade » : demande P1 ou P2 non prise en charge dans son délai, au responsable ; la variante « p1 » ne se désactive pas. 0.27.0 (point 0, R1 de la recette de la 0.26.0, DV-222) : « pour » : permissions dont l’une au moins, dans une entité de la personne, lui fait recevoir l’avis ; absent : tout le monde (demandeur, auteur d’un signalement). « Mes notifications » ne liste que les avis des rôles de la personne.",
   "evenements": [
     {
       "code": "demande.recue",
@@ -29,6 +29,7 @@
       "code": "demande.nouvelle",
       "module": "demandes",
       "disponible": true,
+      "pour": ["demandes:traiter"],
       "depuis": "0.21.3",
       "verrouillees": ["danger"],
       "libelle_fr": "Demande nouvelle pour le service technique",
@@ -50,6 +51,7 @@
       "code": "demande.validation_demandee",
       "module": "demandes",
       "disponible": true,
+      "pour": ["demandes:valider"],
       "libelle_fr": "Demande à valider",
       "libelle_nl": "Goed te keuren aanvraag",
       "destinataires_fr": "Chef de service et suppléant",
@@ -98,6 +100,7 @@
       "code": "demande.danger_sans_validation",
       "module": "demandes",
       "disponible": true,
+      "pour": ["demandes:valider"],
       "verrouille": true,
       "libelle_fr": "Danger parti sans validation",
       "libelle_nl": "Gevaar vertrokken zonder goedkeuring",
@@ -199,6 +202,7 @@
       "code": "demande.mention",
       "module": "demandes",
       "disponible": true,
+      "pour": ["demandes:entite"],
       "libelle_fr": "Mention dans une note interne",
       "libelle_nl": "Vermelding in een interne notitie",
       "destinataires_fr": "Collègues du service mentionnés",
@@ -215,6 +219,7 @@
       "code": "demande.echeance_proche",
       "module": "demandes",
       "disponible": true,
+      "pour": ["demandes:entite"],
       "libelle_fr": "Échéance proche",
       "libelle_nl": "Vervaldag nabij",
       "destinataires_fr": "La personne qui a qualifié la demande, sinon le service technique de l'entité",
@@ -231,6 +236,7 @@
       "code": "demande.retard",
       "module": "demandes",
       "disponible": true,
+      "pour": ["demandes:entite"],
       "libelle_fr": "Demande en retard",
       "libelle_nl": "Aanvraag te laat",
       "destinataires_fr": "La personne qui a qualifié la demande, sinon le service technique de l'entité",
@@ -247,6 +253,7 @@
       "code": "demande.escalade",
       "module": "demandes",
       "disponible": true,
+      "pour": ["demandes:traiter"],
       "depuis": "0.26.0",
       "verrouillees": ["p1"],
       "libelle_fr": "Escalade d'une demande urgente non prise en charge",
@@ -268,6 +275,7 @@
       "code": "tache.affectation",
       "module": "demandes",
       "disponible": true,
+      "pour": ["interventions:realiser"],
       "depuis": "0.22.0",
       "libelle_fr": "Tâche confiée, modifiée, retirée ou annulée",
       "libelle_nl": "Taak toevertrouwd, gewijzigd, ingetrokken of geannuleerd",
@@ -296,6 +304,7 @@
       "code": "tache.attente",
       "module": "demandes",
       "disponible": true,
+      "pour": ["demandes:traiter"],
       "depuis": "0.23.0",
       "libelle_fr": "Tâche mise en attente sur le terrain",
       "libelle_nl": "Taak op het terrein in wacht gezet",
@@ -312,6 +321,7 @@
       "code": "demande.garde",
       "module": "demandes",
       "disponible": true,
+      "pour": ["interventions:realiser", "demandes:traiter"],
       "depuis": "0.25.0",
       "verrouille": true,
       "libelle_fr": "Alerte de garde hors des heures de service",
@@ -362,9 +372,27 @@
       "depuis": "0.17.0"
     },
     {
+      "code": "reservation.a_valider",
+      "module": "salles",
+      "disponible": true,
+      "pour": ["salles:gerer"],
+      "etape": 23,
+      "libelle_fr": "Réservation à valider",
+      "libelle_nl": "Te keuren reservatie",
+      "destinataires_fr": "Gestionnaires des réservations de l’entité",
+      "destinataires_nl": "Beheerders reservaties van de entiteit",
+      "variantes": {
+        "defaut": {
+          "fr": "Réservation {numero} à valider.",
+          "nl": "Reservatie {numero} goed te keuren."
+        }
+      },
+      "depuis": "0.27.0"
+    },
+    {
       "code": "reservation.confirmee",
       "module": "salles",
-      "disponible": false,
+      "disponible": true,
       "etape": 23,
       "libelle_fr": "Réservation confirmée",
       "libelle_nl": "Reservatie bevestigd",
@@ -375,12 +403,13 @@
           "fr": "Votre réservation {numero} est confirmée.",
           "nl": "Uw reservatie {numero} is bevestigd."
         }
-      }
+      },
+      "depuis": "0.27.0"
     },
     {
       "code": "reservation.refusee",
       "module": "salles",
-      "disponible": false,
+      "disponible": true,
       "etape": 23,
       "libelle_fr": "Réservation refusée",
       "libelle_nl": "Reservatie geweigerd",
@@ -391,7 +420,25 @@
           "fr": "Votre réservation {numero} est refusée.",
           "nl": "Uw reservatie {numero} is geweigerd."
         }
-      }
+      },
+      "depuis": "0.27.0"
+    },
+    {
+      "code": "reservation.annulee",
+      "module": "salles",
+      "disponible": true,
+      "etape": 23,
+      "libelle_fr": "Réservation annulée par le gestionnaire",
+      "libelle_nl": "Reservatie geannuleerd door de beheerder",
+      "destinataires_fr": "Demandeur de la réservation",
+      "destinataires_nl": "Aanvrager van de reservatie",
+      "variantes": {
+        "defaut": {
+          "fr": "Votre réservation {numero} est annulée.",
+          "nl": "Uw reservatie {numero} is geannuleerd."
+        }
+      },
+      "depuis": "0.27.0"
     },
     {
       "code": "materiel.rappel_retour",

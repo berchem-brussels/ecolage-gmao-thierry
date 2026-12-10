@@ -4,7 +4,8 @@
  *   1. Un modèle par événement de config/notifications.json, ou par variante (« demande.recue.validation ») : sujet
  *      (150 caractères, une ligne) et texte (4 000), en FR et en NL. Livrés par config/modeles-courriel.json, créés
  *      s'ils manquent, jamais remplacés ; « Rétablir » rend le texte livré (journal).
- *   2. Variables admises, et seulement elles : {numero}, {lieu}, {etat}, {delai}, {lien}, {entite}, {application} ;
+ *   2. Variables admises, et seulement elles : {numero}, {lieu}, {etat}, {delai}, {date_prevue}, {creneau} (0.27.0 :
+ *      date et heures d'une réservation), {lien}, {entite}, {application} ;
  *      toute autre accolade nommée est refusée (409 MODELE_VARIABLE). Chaque langue cite {numero} dans son sujet ou son
  *      texte (409 MODELE_SANS_NUMERO) : la personne retrouve la demande. Aucune variable ne porte un texte libre ni un
  *      nom (NOT-06) ; le détail se lit après connexion.
@@ -183,7 +184,8 @@ function apercu(user, code, { langue, sujet, corps }) {
   controler({ ...m, [`sujet_${l}`]: textes.sujet, [`corps_${l}`]: textes.corps });
   const ex = CAT.exemple;
   const entite = getDb().prepare('SELECT nom_fr, nom_nl FROM entites WHERE is_active = 1 ORDER BY code LIMIT 1').get();
-  const v = { numero: ex.numero, lieu: ex.lieu[l], etat: ex.etat[l], delai: ex.delai[l], lien: ex.lien, entite: entite ? entite[`nom_${l}`] : '' };
+  const v = { numero: ex.numero, lieu: ex.lieu[l], etat: ex.etat[l], delai: ex.delai[l], date_prevue: ex.date_prevue, creneau: ex.creneau[l], lien: ex.lien,
+    entite: entite ? entite[`nom_${l}`] : '' };
   return { code, langue: l, ...composer(code, l, v, textes) };
 }
 

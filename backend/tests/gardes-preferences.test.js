@@ -154,6 +154,38 @@ test('préférences : tout reçu par défaut ; cloche ou courriel coupé par év
   assert.equal((await call('set_preferences_notification', { preferences: [{ evenement: 'demande.nouvelle', cloche: 1, courriel: 1 }] })).data.evenements.find((e) => e.code === 'demande.nouvelle').courriel, 1);
 });
 
+test('préférences (0.27.0, R1) : seuls les avis des rôles de la personne, toutes ses entités réunies ; un autre avis refusé', async () => {
+  const codes = async (c) => (await c.get('/api/notifications/preferences')).body.data.evenements.map((e) => e.code);
+  // 0.27.0 (étape 23) : avis des réservations au demandeur (module « salles » allumé).
+  const DEMANDEUR = ['demande.recue', 'demande.validee', 'demande.refusee_validation', 'demande.etat', 'demande.date_prevue', 'demande.message', 'ticket.cree', 'ticket.reponse',
+    'reservation.confirmee', 'reservation.refusee', 'reservation.annulee'];
+  const SERVICE = ['demande.nouvelle', 'demande.mention', 'demande.echeance_proche', 'demande.retard', 'demande.escalade', 'tache.attente'];
+  const a = await codes(agent);
+  assert.deepEqual([...a].sort(), [...DEMANDEUR].sort(), 'le demandeur ne voit que les avis du demandeur');
+  assert.equal((await agent.put('/api/notifications/preferences', { preferences: [{ evenement: 'demande.nouvelle', cloche: 0 }] })).body.code, 'NOTIFICATION_INCONNUE');
+  const o = await codes(o1);
+  assert.ok(o.includes('tache.affectation') && o.includes('demande.garde'), 'ouvrier : tâches et garde');
+  assert.ok(!SERVICE.some((c) => o.includes(c)) && !o.includes('demande.validation_demandee'), 'ouvrier : rien du service ni du valideur');
+  const g = await codes(gest);
+  assert.ok(SERVICE.every((c) => g.includes(c)) && g.includes('demande.garde'), 'gestionnaire : avis du service');
+  assert.ok(!g.includes('tache.affectation') && !g.includes('demande.validation_demandee'));
+  // Un rôle dans l'autre entité compte : valideur au CPAS, l'agent voit les avis du valideur ; rôle retiré, ils partent,
+  // mais son choix reste en base.
+  const eb = getDb().prepare('SELECT id FROM entites WHERE id <> ? ORDER BY id').get(ea.id);
+  const r = await admin.post('/api/roles-utilisateurs', { user_id: agent.id, entite_id: eb.id, role: 'valideur' });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.ok((await codes(agent)).includes('demande.validation_demandee'));
+  assert.equal((await agent.put('/api/notifications/preferences', { preferences: [{ evenement: 'demande.validation_demandee', courriel: 0 }] })).status, 200);
+  assert.equal((await admin.del(`/api/roles-utilisateurs/${r.body.data.id}`, { motif: 'Essai de la 0.27.0' })).status, 200);
+  assert.deepEqual([...(await codes(agent))].sort(), [...DEMANDEUR].sort());
+  assert.equal(getDb().prepare("SELECT courriel FROM notification_preferences WHERE user_id = ? AND evenement = 'demande.validation_demandee'").get(agent.id).courriel, 0);
+  // Chaque événement disponible restreint porte des permissions du catalogue des rôles.
+  const perms = new Set(require('../config/roles.json').roles.flatMap((x) => x.permissions));
+  for (const e of require('../config/notifications.json').evenements.filter((x) => x.pour)) {
+    assert.ok(e.pour.length && e.pour.every((p) => perms.has(p)), e.code);
+  }
+});
+
 test('résumé quotidien : courriels gardés, un seul courriel par jour après l’heure prévue, dans la langue de la personne ; avis verrouillés immédiats', async () => {
   const prefs = require('../src/services/preferences-notification');
   assert.equal((await resp.put('/api/auth/preferences', { preferred_lang: 'nl' })).status, 200);

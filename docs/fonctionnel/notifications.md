@@ -1,6 +1,6 @@
 # Notifications : la cloche et le courriel
 
-Version 0.26.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Créée en 0.17.0 ; avis d'une demande nouvelle au service technique en 0.21.3 ; moins d'avis en 0.22.0 (R4, R5 du test orienté utilisateur, DV-208) ; avis à l'ouvrier en 0.22.0 (OUV-13). Préférences de chaque personne, résumé quotidien et alerte de garde en 0.25.0 (NOT-03, NOT-05, PLA-09).
+Version 0.27.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Créée en 0.17.0 ; avis d'une demande nouvelle au service technique en 0.21.3 ; moins d'avis en 0.22.0 (R4, R5 du test orienté utilisateur, DV-208) ; avis à l'ouvrier en 0.22.0 (OUV-13). Préférences de chaque personne, résumé quotidien et alerte de garde en 0.25.0 (NOT-03, NOT-05, PLA-09).
 
 ## Objet
 
@@ -47,6 +47,8 @@ Prévenir chaque personne de ce qui la concerne, au bon moment, sans qu'elle ait
 | 15 | Alerte de garde (0.25.0, PLA-09) : danger arrivé au service ou demande qualifiée P1, hors des heures de service de l'entité, aux personnes de garde à cet instant ; une seule fois par demande ; lien vers la fiche pour qui lit les demandes, vers « Ma journée » pour un ouvrier | PLA-09, PRI-03 |
 | 16 | Escalade (0.26.0, PRI-04) : demande P1 ou P2 non prise en charge dans son délai, au responsable (permission `demandes:escalade`), à défaut au service ; cloche et courriel, une fois par échéance ; la variante P1 ne se désactive pas | PRI-04 |
 | 17 | Clôture automatique (0.26.0, CLO-02) : le demandeur reçoit l'avis de clôture habituel | CLO-02 |
+| 18 | Pour qui (0.27.0, recette de la 0.26.0, R1) : « Mes notifications », l'API et le MCP ne proposent que les avis que les rôles de la personne peuvent recevoir, toutes ses entités réunies (champ `pour` du catalogue) ; un autre avis se refuse (`NOTIFICATION_INCONNUE`) ; les choix déjà enregistrés sont gardés | NOT-03 |
+| 19 | Réservations de salles (0.27.0, SAL-12, SAL-13) : « réservation à valider » à qui gère les salles (une seule pour une série) ; « confirmée », « refusée », « annulée » au demandeur (une seule pour la confirmation ou l'annulation d'une série) ; jamais d'avis de sa propre action ; texte : numéro, salle, créneau (`{creneau}`) | NOT-01, NOT-06 |
 
 ## Données personnelles
 

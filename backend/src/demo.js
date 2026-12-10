@@ -30,6 +30,9 @@
  * présent n'est jamais modifié ; --retirer désactive les équipes avec les comptes.
  * Prestataires (version 0.19.0, point 3) : deux prestataires fictifs par entité, sans numéro d'entreprise (aucune société
  * réelle visée), courriel en .invalid ; créés s'ils manquent (nom), jamais modifiés ; --retirer les désactive.
+ * Salles (version 0.27.0, étapes 22 et 23) : les locaux de démonstration de type « salle de réunion » ou « classe » deviennent des salles
+ * réservables, marquées is_demo = 1, horaire de l'entité : la première confirmée tout de suite, les autres à valider.
+ * Créées si elles manquent (une par local), jamais modifiées ; --retirer les désactive. Aucune réservation n'est créée.
  */
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
@@ -142,7 +145,10 @@ async function main() {
       .run(MOTIF_RETRAIT);
     const pr = db.prepare("UPDATE prestataires SET is_active = 0, motif_desactivation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 1")
       .run(MOTIF_RETRAIT);
-    logAudit(null, 'demo.retrait', 'user', null, { comptes: r.changes, lieux: l.changes, services: sv.changes, equipes: eq.changes, prestataires: pr.changes }, 'cli');
+    const sa = db.prepare("UPDATE salles SET is_active = 0, motif_desactivation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 1")
+      .run(MOTIF_RETRAIT);
+    logAudit(null, 'demo.retrait', 'user', null, { comptes: r.changes, lieux: l.changes, services: sv.changes, equipes: eq.changes, prestataires: pr.changes,
+      salles: sa.changes }, 'cli');
     saveNow();
     console.log(`[DEMO] ${r.changes} compte(s) et ${l.changes} lieu(x) de démonstration désactivé(s).`);
     return;
@@ -160,6 +166,7 @@ async function main() {
   let services = 0;
   let equipes = 0;
   let prestataires = 0;
+  let salles = 0;
 
   db.transaction(() => {
     for (const e of entites) {
@@ -259,7 +266,34 @@ async function main() {
         prestataires += 1;
       }
     }
-    logAudit(null, 'demo.chargement', 'user', null, { comptes: created.length, lieux, services, equipes, prestataires }, 'cli');
+    // Salles (0.27.0) : réactivées si retirées par --retirer ; une salle par local « salle de réunion » ou « classe » de démonstration qui n'en a pas.
+    db.prepare("UPDATE salles SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
+      .run(MOTIF_RETRAIT);
+    for (const e of entites) {
+      const valeur = (liste, code) => db.prepare('SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = ? AND code = ? AND is_active = 1').get(e.id, liste, code)?.id;
+      const locaux = db.prepare(`SELECT l.id FROM lieux l JOIN listes_valeurs t ON t.id = l.type_id
+        WHERE l.entite_id = ? AND l.is_demo = 1 AND l.is_active = 1 AND l.nature = 'local' AND t.code IN ('salle_reunion', 'classe')
+          AND NOT EXISTS (SELECT 1 FROM salles s WHERE s.lieu_id = l.id) ORDER BY l.code`).all(e.id);
+      const dejaDemo = db.prepare('SELECT COUNT(*) AS n FROM salles WHERE entite_id = ? AND is_demo = 1').get(e.id).n;
+      const horaire = db.prepare('SELECT jour, debut, fin FROM horaires WHERE entite_id = ? AND debut IS NOT NULL AND fin IS NOT NULL ORDER BY jour').all(e.id);
+      locaux.forEach((l, i) => {
+        const immediate = dejaDemo + i === 0;
+        const id = db.prepare(`INSERT INTO salles (entite_id, lieu_id, mode_confirmation, pmr, regles_fr, regles_nl, prevenance_min_h, annulation_delai_h, is_demo)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 24, 1)`).run(e.id, l.id, immediate ? 'immediate' : 'validation', immediate ? 1 : 0,
+          'Laissez la salle rangée et fermez les fenêtres (démo).', 'Laat de zaal opgeruimd achter en sluit de ramen (demo).', immediate ? 2 : 24).lastInsertRowid;
+        for (const [code, n] of [['reunion', immediate ? 20 : 12], ['theatre', immediate ? 40 : 0], ['classe', immediate ? 0 : 10]]) {
+          const v = valeur('configuration_salle', code);
+          if (v && n) db.prepare('INSERT INTO salle_capacites (salle_id, configuration_id, capacite) VALUES (?, ?, ?)').run(id, v, n);
+        }
+        for (const code of immediate ? ['ecran', 'visio', 'wifi'] : ['tableau', 'wifi']) {
+          const v = valeur('equipement_salle', code);
+          if (v) db.prepare('INSERT INTO salle_equipements (salle_id, valeur_id) VALUES (?, ?)').run(id, v);
+        }
+        for (const h of horaire) db.prepare('INSERT INTO salle_horaires (salle_id, jour, debut, fin) VALUES (?, ?, ?, ?)').run(id, h.jour, h.debut, h.fin);
+        salles += 1;
+      });
+    }
+    logAudit(null, 'demo.chargement', 'user', null, { comptes: created.length, lieux, services, equipes, prestataires, salles }, 'cli');
   })();
   saveNow();
 
@@ -269,6 +303,7 @@ async function main() {
   console.log(`[DEMO] ${services} service(s) de démonstration créé(s) (valideur : valideur.<entité>, membre : agent.<entité>).`);
   console.log(`[DEMO] ${equipes} équipe(s) de démonstration créée(s) (Bâtiment, et Propreté du week-end le samedi et le dimanche).`);
   console.log(`[DEMO] ${prestataires} prestataire(s) de démonstration créé(s), sans numéro d'entreprise.`);
+  console.log(`[DEMO] ${salles} salle(s) de démonstration créée(s) (la première confirmée tout de suite, les autres à valider).`);
   console.log(`[DEMO] Mot de passe commun, affiché une seule fois : ${password}`);
   console.log('[DEMO] Relancer la commande donne un nouveau mot de passe ; --retirer désactive ces comptes et ces lieux.');
 }

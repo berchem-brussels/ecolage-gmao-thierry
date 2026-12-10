@@ -159,18 +159,21 @@ export default function ActionsGroupees({ ids, equipes, ouvriers, onDone, onVide
 
   return (
     <>
-      {ids.length > 0 && (
-        <div className="actions-groupees" role="region" aria-label={t('groupe.titre')}
-          style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 12px', marginBottom: 8, border: '1px solid var(--app-primary)', borderRadius: 8 }}>
-          <Typography.Text strong aria-live="polite">{t(ids.length === 1 ? 'groupe.selection.un' : 'groupe.selection').replace('{n}', String(ids.length))}</Typography.Text>
-          <Space wrap size={8}>
-            {(['affecter', 'priorite', 'attente', 'cloturer'] as ActionGroupee[]).map((a) => (
-              <Button key={a} icon={ICONE[a]} className={`groupe-${a}`} onClick={() => ouvrir(a)} style={{ whiteSpace: 'normal', height: 'auto', minHeight: 32 }}>{t(`groupe.${a}`)}</Button>
-            ))}
-            <Button type="text" icon={<CloseOutlined aria-hidden />} onClick={onVider}>{t('groupe.vider')}</Button>
-          </Space>
-        </div>
-      )}
+      {/* 0.27.0 (point 0, R2 de la recette de la 0.26.0, DV-222) : la barre garde sa place, même sans demande cochée
+          (boutons grisés) : cocher une demande ne décale plus les lignes du tableau. */}
+      <div className={`actions-groupees${ids.length ? '' : ' actions-groupees-vide'}`} role="region" aria-label={t('groupe.titre')}
+        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 12px', marginBottom: 8, borderRadius: 8,
+          border: `1px ${ids.length ? 'solid var(--app-primary)' : 'dashed var(--app-border)'}` }}>
+        <Typography.Text strong={ids.length > 0} type={ids.length ? undefined : 'secondary'} aria-live="polite">
+          {ids.length ? t(ids.length === 1 ? 'groupe.selection.un' : 'groupe.selection').replace('{n}', String(ids.length)) : t('groupe.aucune')}
+        </Typography.Text>
+        <Space wrap size={8}>
+          {(['affecter', 'priorite', 'attente', 'cloturer'] as ActionGroupee[]).map((a) => (
+            <Button key={a} icon={ICONE[a]} className={`groupe-${a}`} disabled={!ids.length} onClick={() => ouvrir(a)} style={{ whiteSpace: 'normal', height: 'auto', minHeight: 32 }}>{t(`groupe.${a}`)}</Button>
+          ))}
+          <Button type="text" icon={<CloseOutlined aria-hidden />} disabled={!ids.length} onClick={onVider}>{t('groupe.vider')}</Button>
+        </Space>
+      </div>
       <Modal open={!!action} title={action ? `${t(`groupe.${action}`)} (${nombre})` : ''} onCancel={fermer} destroyOnHidden width={520}
         footer={resultat
           ? <Button type="primary" onClick={fermer}>{t('common.close')}</Button>

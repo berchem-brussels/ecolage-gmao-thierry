@@ -1,19 +1,25 @@
 /**
- * Centre d'aide (standard, section 13.1 ; DV-100, 0.12.0) à la place de la page Aide : le gabarit 1.3.0 (HelpPage.tsx)
- * repris dans les onglets de la GMAO.
+ * Centre d'aide (standard, section 13.1 ; DV-100, 0.12.0), mis en page en 0.28.0 selon le kit « menu, style et mode
+ * d'emploi » de Renaud (E-62, DV-224 ; HelpCenter de SAGA 0.173.0 et de Stega 7.2.57) : à gauche, la recherche et un
+ * sommaire (parcours pas à pas, fiches rangées comme le menu « Par thèmes », questions générales, groupe « Informations ») ;
+ * à droite, le contenu choisi. La GMAO garde ce que le kit ne prévoit pas ou retire :
  *
- * - Mode d'emploi : une fiche par écran (help/topics), rangée comme le menu, montrée seulement si le rôle a accès à
- *   l'écran ; ?fiche=<id> ouvre une fiche (lien « Mode d'emploi complet » du bouton Aide, « Voir aussi ») ; rubriques
- *   transversales (protection des données, délais) ; les rubriques d'avant la 0.12.0 sont devenues des fiches ;
- * - Questions fréquentes : questions écrites dans le code (help.faq.qN) et FAQ locale en base, communes et de l'entité
- *   active ; ajout, modification, retrait avec motif et rétablissement par qui les gère ;
- * - recherche dans les fiches et les questions, FR ou NL selon l'écran ;
- * - impression complète (?print=1 : tout déplié, sans onglets ni boutons, impression lancée) ;
- * - nouveautés et contact, comme avant. L'onglet ouvert est dans l'adresse (?onglet=faq, nouveautes, contact).
+ * - les 24 fiches par écran (help/topics), montrées seulement si le rôle a accès à l'écran, avec « Où le trouver » dans les
+ *   deux vues du menu (help/ou.ts) ;
+ * - la FAQ locale en base, commune et de l'entité active (standard, section 13.5 ; E-44) : ajout, modification, retrait
+ *   avec motif et rétablissement par qui la gère ; les questions écrites dans le code (help.faq.qN) restent ;
+ * - les documents de référence de l'entité (AID-01, 0.22.0), les nouveautés et le contact, dans « Informations » avec la
+ *   protection des données et les délais ;
+ * - la recherche sans accents dans les fiches, les procédures, les questions et les rubriques, FR ou NL selon l'écran ;
+ * - l'impression complète (?print=1 : tout déplié, parcours compris, impression lancée).
+ *
+ * L'élément ouvert est dans l'adresse : ?fiche=<id>, ?parcours=<id>, ?onglet=faq | documents | nouveautes | contact | rgpd
+ * | delais (adresses des versions précédentes gardées) ; sans paramètre, le premier parcours que la personne peut suivre.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Card, Collapse, Descriptions, Empty, Input, List, Space, Switch, Tabs, Tag, Typography, message } from 'antd';
-import { EditOutlined, PlusOutlined, CompassOutlined, PrinterOutlined, StopOutlined, UndoOutlined } from '@ant-design/icons';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Card, Collapse, Descriptions, Empty, Input, List, Menu, Space, Switch, Tag, Typography, message } from 'antd';
+import type { MenuProps } from 'antd';
+import { EditOutlined, PlusOutlined, CompassOutlined, PrinterOutlined, StopOutlined, UndoOutlined, BookOutlined } from '@ant-design/icons';
 import { ouvrirVisite } from '../components/VisiteGuidee';
 import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -27,8 +33,11 @@ import { TOPICS, topicById, useHelpAccess } from '../help';
 import TopicView, { type LocalFaq } from '../help/TopicView';
 import FaqModal, { RetraitFaqModal } from '../help/FaqModal';
 import DocumentsReference from '../help/DocumentsReference';
-import { plain } from '../help/RichText';
-import type { HelpTopic, L } from '../help/types';
+import RichText, { plain } from '../help/RichText';
+import { JOURNEYS } from '../help/journeys';
+import { groupeDeFiche } from '../help/ou';
+import { THEMES } from '../kit/kit-config';
+import type { Journey, L } from '../help/types';
 
 /**
  * Questions écrites dans le code ; une question rattachée à un module n'apparaît que si le module est actif, une question
@@ -49,17 +58,34 @@ const FAQ: { n: number; module?: string; admin?: boolean; permission?: string; t
   // 0.11.0 : tickets ; le traitement pour qui traite une file (service technique ou administrateur).
   { n: 29 }, { n: 30, traitant: true },
 ];
-const ONGLETS = ['guide', 'faq', 'documents', 'nouveautes', 'contact'];
-const GROUPES: HelpTopic['group'][] = ['demandeur', 'service', 'admin', 'aide'];
-const sansAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Rubriques du groupe « Informations » ; « rgpd » seulement quand l'entité active a ses mentions. */
+const INFOS = ['documents', 'nouveautes', 'contact', 'rgpd', 'delais'] as const;
+type Info = typeof INFOS[number];
+const sansAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Élément ouvert, lu dans l'adresse (adresses des versions précédentes comprises). */
+function lireChoix(p: URLSearchParams): string | null {
+  if (p.get('fiche')) return `t:${p.get('fiche')}`;
+  if (p.get('parcours')) return `j:${p.get('parcours')}`;
+  const o = p.get('onglet');
+  if (o === 'faq') return 'faq';
+  if (o && (INFOS as readonly string[]).includes(o)) return `info:${o}`;
+  return null;
+}
+function adresseDe(choix: string): Record<string, string> {
+  const [k, id] = [choix.slice(0, choix.indexOf(':') < 0 ? choix.length : choix.indexOf(':')), choix.slice(choix.indexOf(':') + 1)];
+  if (k === 't') return { fiche: id };
+  if (k === 'j') return { parcours: id };
+  if (k === 'faq') return { onglet: 'faq' };
+  if (k === 'info') return { onglet: id };
+  return {};
+}
 
 export default function HelpPage() {
   const { t, tField, lang } = useI18n();
   const { settings } = useSettings();
   const [search, setSearch] = useSearchParams();
   const printMode = search.get('print') === '1';
-  const fiche = search.get('fiche');
-  const onglet = fiche ? 'guide' : ONGLETS.includes(search.get('onglet') || '') ? search.get('onglet')! : 'guide';
   const { isAdmin, roles, user, entite } = useAuth();
   const catalogue = useRoles();
   const can = (p: string) => hasPermission(catalogue, roles, p);
@@ -69,6 +95,8 @@ export default function HelpPage() {
   const gere = isAdmin || (!!entite && can('faq:gerer'));
   const [query, setQuery] = useState('');
   const q = sansAccents(query.trim());
+  const cherche = q.length >= 2;
+  const tx = (l: L) => l[lang] || l.fr;
 
   // Toutes les notes de version de la personne (filtrées par le serveur selon son rôle), de la plus récente à la plus ancienne.
   const [notes, setNotes] = useState<NoteVersion[] | null>(null);
@@ -117,9 +145,8 @@ export default function HelpPage() {
     </Space>
   ));
 
-  // 0.13.0 (M1 de la recette de la 0.12.0) : l'impression partait 800 ms après l'ouverture, quand 3 captures sur 18
-  // étaient chargées (chargement différé) ; l'aperçu de Chrome devait alors les charger et se recalculer, d'où sa
-  // lenteur. Captures chargées d'emblée, notes de version et FAQ reçues, puis impression ; au plus 8 secondes d'attente.
+  // 0.13.0 (M1 de la recette de la 0.12.0) : impression une fois les captures chargées, les notes de version et la FAQ
+  // reçues ; au plus 8 secondes d'attente.
   useEffect(() => {
     if (!printMode) return undefined;
     let fini = false;
@@ -134,73 +161,85 @@ export default function HelpPage() {
     }, 150);
     return () => { fini = true; window.clearInterval(id); };
   }, [printMode, notes, faqRecue]);
-  // Fiche demandée par l'adresse : on la fait défiler à l'écran une fois affichée. 0.13.0 (D4) : un lien « Voir aussi »
-  // change ?fiche= sans recharger l'écran ; la clé du Collapse suit la fiche, qui s'ouvre (defaultActiveKey ne valait
-  // qu'au premier affichage, la fiche d'avant restait ouverte).
-  useEffect(() => {
-    if (!fiche) return;
-    const id = window.setTimeout(() => document.getElementById(`help-${fiche}`)?.scrollIntoView?.({ block: 'start' }), 200);
-    return () => window.clearTimeout(id);
-  }, [fiche]);
-
-  const tx = (l: L) => l[lang] || l.fr;
-  const texteFiche = (tp: HelpTopic) => sansAccents([t(tp.titleKey), tx(tp.purpose), ...tp.layout.map(tx),
-    ...tp.procedures.filter((p) => voit(p.acces)).flatMap((p) => [tx(p.title), tx(p.when), tx(p.result), ...p.steps.map(tx)]),
-    ...tp.faq.filter((f) => voit(f.acces)).flatMap((f) => [tx(f.q), tx(f.a)])].map((s) => plain(s, t)).join(' '));
-  const texteLocal = (f: LocalFaq) => sansAccents(lang === 'nl' ? `${f.question_nl} ${f.answer_nl}` : `${f.question_fr} ${f.answer_fr}`);
 
   const fiches = useMemo(() => TOPICS.filter((tp) => voit(tp.acces)), [voit]);
-  const fichesTrouvees = fiches.filter((tp) => !q || texteFiche(tp).includes(q) || faq.some((f) => f.topic_id === tp.id && texteLocal(f).includes(q)));
-  const localDe = (id: string) => faq.filter((f) => f.topic_id === id && (!q || texteLocal(f).includes(q) || texteFiche(topicById(id)!).includes(q)));
+  const parcours = useMemo(() => JOURNEYS.filter((j) => voit(j.acces)), [voit]);
+  const localDe = (id: string) => faq.filter((f) => f.topic_id === id);
+  const ficheDe = (id: string | null) => (id ? fiches.find((tp) => tp.id === id) : undefined);
 
-  // Rubriques transversales, hors écran : protection des données et délais.
-  const rubriques = [
-    ...(user?.protection_donnees ? [{ key: 'rgpd', label: t('help.guide.rgpd.titre'), texte: `${lang === 'nl' ? user.protection_donnees.mention_nl : user.protection_donnees.mention_fr}`, children: (
-      <>
-        <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{lang === 'nl' ? user.protection_donnees.mention_nl : user.protection_donnees.mention_fr}</Typography.Paragraph>
-        <Typography.Paragraph type="secondary">{t('help.guide.rgpd.dpo')} : {user.protection_donnees.dpo_contact || t('help.guide.rgpd.dpo.absent')}</Typography.Paragraph>
-      </>
-    ) }] : []),
-    // Entité active et nouveautés : dans la fiche de l'accueil depuis le point 3 de la 0.12.0.
-    { key: 'delais', label: t('help.guide.delais.titre'), texte: t('help.guide.delais') },
-  ] as { key: string; label: string; texte: string; children?: React.ReactNode }[];
-  const rubriquesTrouvees = rubriques.filter((r) => !q || sansAccents(`${r.label} ${r.texte}`).includes(q));
+  // Rubriques transversales, hors écran : protection des données (si l'entité active a ses mentions) et délais.
+  const rgpdTexte = user?.protection_donnees ? (lang === 'nl' ? user.protection_donnees.mention_nl : user.protection_donnees.mention_fr) : '';
+  const infos: { key: Info; label: string }[] = ([
+    { key: 'documents', label: t('help.documents') },
+    { key: 'nouveautes', label: t('help.nouveautes') },
+    { key: 'contact', label: t('help.contact') },
+    ...(user?.protection_donnees ? [{ key: 'rgpd', label: t('help.guide.rgpd.titre') }] : []),
+    { key: 'delais', label: t('help.guide.delais.titre') },
+  ] as { key: Info; label: string }[]);
 
   const faqCode = FAQ.filter((f) => on(f.module) && (!f.admin || isAdmin) && (!f.permission || can(f.permission)) && (!f.traitant || !!user?.files_tickets?.length))
-    .map(({ n }) => ({ key: `q${n}`, label: t(`help.faq.q${n}`), texte: t(`help.faq.a${n}`) }))
-    .filter((f) => !q || sansAccents(`${f.label} ${f.texte}`).includes(q));
-  // 0.13.0 (M3 de la recette de la 0.12.0) : l'onglet Questions fréquentes montre aussi les questions rattachées à un
-  // écran que la personne voit, avec le nom de l'écran ; à l'impression, elles restent dans la fiche de leur écran.
-  const ficheDe = (id: string | null) => (id ? fiches.find((tp) => tp.id === id) : undefined);
-  const generales = faq.filter((f) => (!f.topic_id || (!printMode && !!ficheDe(f.topic_id))) && (!q || texteLocal(f).includes(q)));
+    .map(({ n }) => ({ key: `q${n}`, label: t(`help.faq.q${n}`), texte: t(`help.faq.a${n}`) }));
+  // 0.13.0 (M3) : les questions générales montrent aussi les questions locales rattachées à un écran que la personne voit,
+  // avec le nom de l'écran ; à l'impression, elles restent dans la fiche de leur écran.
+  const generales = faq.filter((f) => !f.topic_id || (!printMode && !!ficheDe(f.topic_id)));
 
-  const guide = (
-    <>
-      {fichesTrouvees.length === 0 && rubriquesTrouvees.length === 0 && <Empty description={t('help.no_result')} />}
-      <div className="help-topics">
-        {GROUPES.map((g) => {
-          const liste = fichesTrouvees.filter((tp) => tp.group === g);
-          if (!liste.length) return null;
-          return (
-            <section key={g} aria-label={t(`help.groupe.${g}`)}>
-              <Typography.Title level={2} style={{ fontSize: 16, marginTop: 8 }}>{t(`help.groupe.${g}`)}</Typography.Title>
-              {printMode
-                ? liste.map((tp) => <Card key={tp.id} style={{ marginBottom: 16, breakInside: 'avoid' }}><TopicView topic={tp} expanded localFaq={localDe(tp.id)} /></Card>)
-                : <Collapse key={q ? `q-${q}` : `tout-${fiche || ''}`} style={{ marginBottom: 16 }} defaultActiveKey={fiche ? [fiche] : q ? liste.map((tp) => tp.id) : []}
-                    items={liste.map((tp) => ({ key: tp.id, label: t(tp.titleKey), children: <TopicView topic={tp} localFaq={localDe(tp.id)} faqActions={actions} /> }))} />}
-            </section>
-          );
-        })}
-      </div>
-      {rubriquesTrouvees.length > 0 && (
-        <section aria-label={t('help.rubriques')}>
-          <Typography.Title level={2} style={{ fontSize: 16, marginTop: 8 }}>{t('help.rubriques')}</Typography.Title>
-          <Collapse defaultActiveKey={printMode ? rubriquesTrouvees.map((r) => r.key) : []}
-            items={rubriquesTrouvees.map((r) => ({ key: r.key, label: r.label, children: r.children || <Typography.Paragraph>{r.texte}</Typography.Paragraph> }))} />
-        </section>
-      )}
-    </>
-  );
+  // Élément ouvert : l'adresse, sinon le premier parcours, sinon la première fiche.
+  const premier = parcours[0] ? `j:${parcours[0].id}` : fiches[0] ? `t:${fiches[0].id}` : 'faq';
+  const choix = lireChoix(search) || premier;
+  const choisir = (c: string) => { setQuery(''); setSearch(adresseDe(c), { replace: true }); };
+  const [ouvrirProc, setOuvrirProc] = useState<string | undefined>(undefined);
+  const premierChoix = useRef(true);
+  useEffect(() => {
+    // L'élément choisi reste visible dans le sommaire quand celui-ci défile (Informations, en bas) ; la page ne bouge pas.
+    const id = window.setTimeout(() => {
+      const cadre = document.querySelector<HTMLElement>('.app-help-side');
+      const el = cadre?.querySelector<HTMLElement>('.app-help-menu .ant-menu-item-selected');
+      if (!cadre || !el || cadre.scrollHeight <= cadre.clientHeight) return;
+      const haut = el.getBoundingClientRect().top - cadre.getBoundingClientRect().top;
+      if (haut < 0 || haut + el.offsetHeight > cadre.clientHeight) cadre.scrollTop += haut - cadre.clientHeight / 3;
+    }, 150);
+    return () => window.clearTimeout(id);
+  }, [choix]);
+  useEffect(() => {
+    // Un lien « Voir aussi » change ?fiche= sans recharger l'écran : le contenu remonte en haut. À l'arrivée sur l'écran,
+    // rien ne défile (le titre et le sommaire restent visibles), ni quand le haut du contenu est déjà dans l'écran.
+    // Arrivée avec une fiche dans l'adresse (bouton « ? » d'un écran) : sur téléphone, la fiche est sous le sommaire et remonte.
+    const arrivee = premierChoix.current;
+    premierChoix.current = false;
+    if (arrivee && !lireChoix(search)) return undefined;
+    const id = window.setTimeout(() => {
+      const el = document.getElementById('app-help-content');
+      const haut = el ? el.getBoundingClientRect().top : 0;
+      // Téléphone : le contenu est sous le sommaire ; il remonte aussi quand il est plus bas que l'écran.
+      if (el && (haut < 0 || haut > window.innerHeight * 0.6)) window.scrollTo?.({ top: Math.max(0, haut + window.scrollY - 72) });
+    }, 100);
+    return () => window.clearTimeout(id);
+  }, [choix]);
+
+  // Recherche (kit) : fiches, procédures, questions de la fiche, questions générales et locales, rubriques ; un clic ouvre.
+  const resultats = useMemo(() => {
+    if (!cherche) return [];
+    const out: { key: string; label: string; sous: string; ouvrir: () => void }[] = [];
+    const inclut = (...s: string[]) => sansAccents(s.map((x) => plain(x, t)).join(' ')).includes(q);
+    for (const tp of fiches) {
+      const titre = t(tp.titleKey);
+      if (inclut(titre, tx(tp.purpose), ...tp.layout.map(tx))) out.push({ key: `t-${tp.id}`, label: titre, sous: plain(tx(tp.purpose), t).slice(0, 140), ouvrir: () => { setOuvrirProc(undefined); choisir(`t:${tp.id}`); } });
+      for (const p of tp.procedures.filter((x) => voit(x.acces))) {
+        if (inclut(tx(p.title), tx(p.when), tx(p.result), ...p.steps.map(tx))) out.push({ key: `p-${tp.id}-${p.title.fr}`, label: `${titre} : ${tx(p.title)}`, sous: plain(tx(p.steps[0] || p.when), t).slice(0, 140), ouvrir: () => { setOuvrirProc(p.title.fr); choisir(`t:${tp.id}`); } });
+      }
+      for (const f of tp.faq.filter((x) => voit(x.acces))) if (inclut(tx(f.q), tx(f.a))) out.push({ key: `fq-${tp.id}-${f.q.fr}`, label: plain(tx(f.q), t), sous: titre, ouvrir: () => choisir(`t:${tp.id}`) });
+    }
+    for (const j of parcours) if (inclut(tx(j.title), tx(j.intro), ...j.steps.map((s) => tx(s.text)))) out.push({ key: `j-${j.id}`, label: tx(j.title), sous: t('help.parcours'), ouvrir: () => choisir(`j:${j.id}`) });
+    for (const f of faqCode) if (inclut(f.label, f.texte)) out.push({ key: `c-${f.key}`, label: f.label, sous: t('help.questions_generales'), ouvrir: () => choisir('faq') });
+    for (const f of faq) {
+      const qf = lang === 'nl' ? f.question_nl : f.question_fr;
+      if (sansAccents(`${qf} ${lang === 'nl' ? f.answer_nl : f.answer_fr}`).includes(q)) out.push({ key: `l-${f.id}`, label: qf, sous: f.topic_id && ficheDe(f.topic_id) ? t(ficheDe(f.topic_id)!.titleKey) : t('help.questions_generales'), ouvrir: () => choisir(f.topic_id && ficheDe(f.topic_id) ? `t:${f.topic_id}` : 'faq') });
+    }
+    if (inclut(t('help.guide.delais.titre'), t('help.guide.delais'))) out.push({ key: 'i-delais', label: t('help.guide.delais.titre'), sous: t('help.informations'), ouvrir: () => choisir('info:delais') });
+    if (rgpdTexte && inclut(t('help.guide.rgpd.titre'), rgpdTexte)) out.push({ key: 'i-rgpd', label: t('help.guide.rgpd.titre'), sous: t('help.informations'), ouvrir: () => choisir('info:rgpd') });
+    return out.slice(0, 60);
+    // Dépendances réduites aux données lues (fonctions de traduction et de choix recréées à chaque rendu).
+  }, [q, lang, fiches, parcours, faq, faqCode.length, rgpdTexte]);
 
   const questions = (
     <>
@@ -229,7 +268,7 @@ export default function HelpPage() {
   const nouveautes = (
     <List loading={notes === null} dataSource={notes || []} rowKey="version" locale={{ emptyText: t('common.nodata') }} renderItem={(n) => (
       <List.Item style={{ display: 'block' }}>
-        <Typography.Title level={2} style={{ fontSize: 15 }}>
+        <Typography.Title level={3} style={{ fontSize: 15 }}>
           {t('nouveautes.version').replace('{v}', n.version)} · {dayjs(n.date).format('L')}
         </Typography.Title>
         <ul style={{ paddingInlineStart: 20, margin: 0 }}>
@@ -241,7 +280,7 @@ export default function HelpPage() {
 
   const contactBloc = (
     <>
-      <Typography.Title level={2} style={{ fontSize: 16 }}>{t('help.contact.technique')}{entite ? ` · ${entite.code}` : ''}</Typography.Title>
+      <Typography.Title level={3} style={{ fontSize: 16 }}>{t('help.contact.technique')}{entite ? ` · ${entite.code}` : ''}</Typography.Title>
       {contactVide ? <Typography.Paragraph type="secondary">{t('help.contact.technique.absent')}</Typography.Paragraph> : (
         <Descriptions column={1} size="small" style={{ marginBottom: 16 }}>
           {nomService && <Descriptions.Item label={t('help.contact.service')}>{nomService}</Descriptions.Item>}
@@ -249,47 +288,125 @@ export default function HelpPage() {
           {contact['contact.courriel'] && <Descriptions.Item label={t('help.contact.courriel')}><a href={`mailto:${contact['contact.courriel']}`}>{contact['contact.courriel']}</a></Descriptions.Item>}
         </Descriptions>
       )}
-      <Typography.Title level={2} style={{ fontSize: 16 }}>{t('help.contact.support')}</Typography.Title>
+      <Typography.Title level={3} style={{ fontSize: 16 }}>{t('help.contact.support')}</Typography.Title>
       <Typography.Paragraph>{settings.app.support_contact || t('help.contact.support.absent')}</Typography.Paragraph>
     </>
   );
 
-  const setOnglet = (k: string) => setSearch(k === 'guide' ? {} : { onglet: k }, { replace: true });
+  const rgpdBloc = user?.protection_donnees ? (
+    <>
+      <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{rgpdTexte}</Typography.Paragraph>
+      <Typography.Paragraph type="secondary">{t('help.guide.rgpd.dpo')} : {user.protection_donnees.dpo_contact || t('help.guide.rgpd.dpo.absent')}</Typography.Paragraph>
+    </>
+  ) : null;
+
+  const infoContenu = (k: string) => (k === 'documents' ? <DocumentsReference recherche={query} />
+    : k === 'nouveautes' ? nouveautes
+      : k === 'contact' ? contactBloc
+        : k === 'rgpd' ? rgpdBloc
+          : <Typography.Paragraph>{t('help.guide.delais')}</Typography.Paragraph>);
+
+  /** Fiches rangées comme le menu « Par thèmes » (kit) ; un groupe vide disparaît. */
+  const groupesFiches = THEMES.map((g) => ({ key: g.key, label: t(g.labelKey), fiches: fiches.filter((tp) => groupeDeFiche(tp) === g.key) })).filter((g) => g.fiches.length);
+
+  const JourneyView = ({ j }: { j: Journey }) => (
+    <div>
+      <Typography.Title level={2} style={{ fontSize: 18, marginTop: 0 }}>{tx(j.title)}</Typography.Title>
+      <Typography.Paragraph style={{ fontSize: 15 }}><RichText text={tx(j.intro)} /></Typography.Paragraph>
+      <ol className="app-help-journey">
+        {j.steps.map((s, i) => {
+          const tp = ficheDe(s.topic);
+          const p = tp?.procedures.find((x) => x.title.fr === s.procedure && voit(x.acces));
+          return (
+            <li key={i}>
+              <div><RichText text={tx(s.text)} /></div>
+              {tp && !printMode && (
+                <Button size="small" type="link" icon={<BookOutlined aria-hidden />} style={{ paddingLeft: 0 }}
+                  onClick={() => { setOuvrirProc(p?.title.fr); choisir(`t:${tp.id}`); }}>
+                  {t(tp.titleKey)}{p ? ` : ${tx(p.title)}` : ''}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+
+  if (printMode) {
+    return (
+      <div className="help-print">
+        <Typography.Title level={1} style={{ fontSize: 22 }}>{t('help.title')}</Typography.Title>
+        <Typography.Paragraph type="secondary">{t('help.print.entete').replace('{date}', dayjs().format('L')).replace('{version}', settings.version || '')}</Typography.Paragraph>
+        {parcours.length > 0 && <Typography.Title level={2} style={{ fontSize: 18 }}>{t('help.parcours')}</Typography.Title>}
+        {parcours.map((j) => <Card key={j.id} style={{ marginBottom: 16, breakInside: 'avoid' }}><JourneyView j={j} /></Card>)}
+        {groupesFiches.map((g) => (
+          <section key={g.key} aria-label={g.label} className="app-help-print-page">
+            <Typography.Title level={2} style={{ fontSize: 18 }}>{g.label}</Typography.Title>
+            {g.fiches.map((tp) => <Card key={tp.id} style={{ marginBottom: 16, breakInside: 'avoid' }}><TopicView topic={tp} expanded localFaq={localDe(tp.id)} /></Card>)}
+          </section>
+        ))}
+        <Typography.Title level={2} style={{ fontSize: 18, marginTop: 24 }}>{t('help.questions_generales')}</Typography.Title>
+        {questions}
+        <Typography.Title level={2} style={{ fontSize: 18, marginTop: 24 }}>{t('help.informations')}</Typography.Title>
+        {rgpdBloc && <><Typography.Title level={3} style={{ fontSize: 16 }}>{t('help.guide.rgpd.titre')}</Typography.Title>{rgpdBloc}</>}
+        <Typography.Title level={3} style={{ fontSize: 16 }}>{t('help.guide.delais.titre')}</Typography.Title>
+        <Typography.Paragraph>{t('help.guide.delais')}</Typography.Paragraph>
+        <Typography.Title level={3} style={{ fontSize: 16 }}>{t('help.contact')}</Typography.Title>
+        {contactBloc}
+      </div>
+    );
+  }
+
+  const menuItems: MenuProps['items'] = [
+    ...(parcours.length ? [{ key: 'g-parcours', type: 'group' as const, label: t('help.parcours'), children: parcours.map((j) => ({ key: `j:${j.id}`, label: tx(j.title) })) }] : []),
+    ...groupesFiches.map((g) => ({ key: `g-${g.key}`, type: 'group' as const, label: g.label, children: g.fiches.map((tp) => ({ key: `t:${tp.id}`, label: t(tp.titleKey) })) })),
+    { key: 'g-faq', type: 'group' as const, label: t('help.questions_generales'), children: [{ key: 'faq', label: t('help.faq') }] },
+    { key: 'g-info', type: 'group' as const, label: t('help.informations'), children: infos.map((i) => ({ key: `info:${i.key}`, label: i.label })) },
+  ];
+  const [kind, id] = [choix.split(':')[0], choix.split(':').slice(1).join(':')];
+  const topic = kind === 't' ? ficheDe(id) : undefined;
+  const journey = kind === 'j' ? parcours.find((j) => j.id === id) : undefined;
+  const info = kind === 'info' ? infos.find((i) => i.key === id) : undefined;
+
+  // Documents de référence ouverts : la recherche filtre la liste des documents sur place (comme avant la 0.28.0).
+  const filtreDocuments = info?.key === 'documents';
+  const contenu = cherche && !filtreDocuments ? (
+    resultats.length ? (
+      <div>
+        <Typography.Title level={2} style={{ fontSize: 18, marginTop: 0 }}>{t('help.resultats').replace('{n}', String(resultats.length))}</Typography.Title>
+        {resultats.map((r) => (
+          <div key={r.key} className="app-help-result" role="button" tabIndex={0} onClick={r.ouvrir}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.ouvrir(); } }}>
+            <Typography.Text strong>{r.label}</Typography.Text><br /><Typography.Text type="secondary">{r.sous}</Typography.Text>
+          </div>
+        ))}
+      </div>
+    ) : <Empty description={t('help.no_result')} />
+  ) : journey ? <JourneyView j={journey} />
+    : topic ? <TopicView key={`${topic.id}-${ouvrirProc || ''}`} topic={topic} localFaq={localDe(topic.id)} faqActions={actions} procedureOuverte={ouvrirProc} />
+      : info ? <><Typography.Title level={2} style={{ fontSize: 18, marginTop: 0 }}>{info.label}</Typography.Title>{infoContenu(info.key)}</>
+        : <><Typography.Title level={2} style={{ fontSize: 18, marginTop: 0 }}>{t('help.faq')}</Typography.Title>{questions}</>;
+
   return (
-    <div className={printMode ? 'help-print' : undefined}>
+    <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0, minWidth: 0 }}>{t('help.title')}</Typography.Title>
-        {!printMode && (
-          <Space wrap className="page-header-actions">
-            {/* 0.18.0 (point 4, ERG-07) : la visite guidée se revoit ici. */}
-            <Button icon={<CompassOutlined />} onClick={ouvrirVisite}>{t('visite.revoir')}</Button>
-            <Button icon={<PrinterOutlined />} onClick={() => window.open(`/help?print=1&t=${Date.now()}`, '_blank')}>{t('help.print')}</Button>
-          </Space>
-        )}
+        <Space wrap className="page-header-actions">
+          {/* 0.18.0 (point 4, ERG-07) : la visite guidée se revoit ici. */}
+          <Button icon={<CompassOutlined />} onClick={ouvrirVisite}>{t('visite.revoir')}</Button>
+          <Button icon={<PrinterOutlined />} onClick={() => window.open(`/help?print=1&t=${Date.now()}`, '_blank')}>{t('help.print')}</Button>
+        </Space>
       </div>
-      {printMode ? (
-        <>
-          <Typography.Paragraph type="secondary">{t('help.print.entete').replace('{date}', dayjs().format('L')).replace('{version}', settings.version || '')}</Typography.Paragraph>
-          {guide}
-          <Typography.Title level={2} style={{ fontSize: 18, marginTop: 24 }}>{t('help.faq')}</Typography.Title>
-          {questions}
-          <Typography.Title level={2} style={{ fontSize: 18, marginTop: 24 }}>{t('help.contact')}</Typography.Title>
-          {contactBloc}
-        </>
-      ) : (
-        <Card>
+      <div className="app-help-center">
+        <nav className="app-help-side" aria-label={t('help.sommaire')}>
           <Input.Search className="help-search" allowClear aria-label={t('help.search')} placeholder={t('help.search')} value={query}
-            onChange={(e) => setQuery(e.target.value)} style={{ maxWidth: 420, marginBottom: 12 }} />
-          <Tabs activeKey={onglet} onChange={setOnglet} items={[
-            { key: 'guide', label: q ? `${t('help.guide')} (${fichesTrouvees.length + rubriquesTrouvees.length})` : t('help.guide'), children: guide },
-            { key: 'faq', label: q ? `${t('help.faq')} (${faqCode.length + generales.length})` : t('help.faq'), children: questions },
-            // 0.22.0 (étape 18, point 7 ; AID-01, standard 13.2) : documents de référence de l'entité, par rôle.
-            { key: 'documents', label: t('help.documents'), children: <DocumentsReference recherche={query} /> },
-            { key: 'nouveautes', label: t('help.nouveautes'), children: nouveautes },
-            { key: 'contact', label: t('help.contact'), children: contactBloc },
-          ]} />
-        </Card>
-      )}
+            onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 8 }} />
+          <Menu className="app-help-menu" mode="inline" selectedKeys={cherche && !filtreDocuments ? [] : [choix]} items={menuItems}
+            onClick={(e) => { setOuvrirProc(undefined); choisir(String(e.key)); }} />
+        </nav>
+        <Card className="app-help-main" id="app-help-content">{contenu}</Card>
+      </div>
       <FaqModal open={!!edition} faq={edition?.faq} topicId={edition?.topicId} onClose={() => setEdition(null)} onSaved={loadFaq} />
       <RetraitFaqModal faq={retrait} onClose={() => setRetrait(null)} onDone={loadFaq} />
     </div>

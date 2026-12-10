@@ -224,7 +224,7 @@ test('migration 019 depuis une base de la 0.21.x : tables et colonnes nouvelles,
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /\[DB\] Migration 019_interventions appliquée/);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migrations.at(-1), '024_etape21b');
+  assert.equal(r.migrations.at(-1), '026_menu_vue');
   assert.ok(r.lieux.includes('acces') && r.users.includes('telephone'));
   assert.deepEqual(r.pauses, ['id', 'tache_id', 'debut', 'fin', 'created_by', 'created_at']);
   assert.deepEqual(r.lieu, { code: 'S', nom_fr: 'Site', acces: null });

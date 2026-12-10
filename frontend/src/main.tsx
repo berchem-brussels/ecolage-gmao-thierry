@@ -10,6 +10,8 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './index.css';
+// 0.28.0 (E-62) : kit « menu, style et mode d'emploi » de Renaud, après la feuille de la GMAO.
+import './styles/kit.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';

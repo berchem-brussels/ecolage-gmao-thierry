@@ -10,6 +10,7 @@
  * ne voit pas (« Demandes à valider » du chef de service) : HELP_USER_<CODE> et, s'il diffère, HELP_PASSWORD_<CODE>
  * (par défaut HELP_PASSWORD). Sans ce compte, la capture est notée FAIL avec la variable qui manque.
  *
+ * 0.28.0 (kit de Renaud) : repères à la couleur du kit (#c2410c, --app-help-mark), menu « Par thèmes » sur chaque capture.
  * GMAO : la fenêtre « Nouveautés » est marquée lue avant les captures ; la langue se règle par le profil ; une
  * capture dont un repère manque est notée FAIL avec le repère, sans arrêter les autres.
  * Résultat : public/aide-captures/<langue>/<id>.jpg (pas public/help : voir shotSrc dans TopicView.tsx) ; rapport OK ou FAIL par capture dans help-capture/rapport-<langue>.txt
@@ -56,10 +57,11 @@ async function mark(page: Page, sel: string, n: number, conteneur: string | null
     }
     const box = document.createElement('div');
     box.className = 'help-capture-mark';
-    Object.assign(box.style, { position: 'absolute', left: `${x - 3}px`, top: `${y - 3}px`, width: `${r.width + 6}px`, height: `${r.height + 6}px`, border: '3px solid #cf1322', borderRadius: '6px', zIndex: '99999', pointerEvents: 'none' });
+    Object.assign(box.style, { position: 'absolute', left: `${x - 3}px`, top: `${y - 3}px`, width: `${r.width + 6}px`, height: `${r.height + 6}px`, border: '3px solid #c2410c', borderRadius: '6px', zIndex: '99999', pointerEvents: 'none' });
     const badge = document.createElement('div');
     badge.textContent = String(n);
-    Object.assign(badge.style, { position: 'absolute', left: '-14px', top: '-14px', width: '24px', height: '24px', borderRadius: '12px', background: '#cf1322', color: '#fff', font: '600 13px Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' });
+    // 0.28.0 : un repère collé au bord gauche ou haut (menu) garde sa pastille dans l'image.
+    Object.assign(badge.style, { position: 'absolute', left: `${Math.max(-14, 2 - (x - 3))}px`, top: `${Math.max(-14, 2 - (y - 3))}px`, width: '24px', height: '24px', borderRadius: '12px', background: '#c2410c', color: '#fff', font: '600 13px Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' });
     box.appendChild(badge);
     (hote || document.body).appendChild(box);
   }, { sel, n, conteneur });
@@ -97,7 +99,7 @@ test('captures de l’aide', async ({ page, browser }) => {
   };
   for (const lang of LANGS) {
     const report: string[] = [];
-    await api(page, 'PUT', '/api/auth/preferences', { preferred_lang: lang, ui_mode: 'simple', theme: 'clair' });
+    await api(page, 'PUT', '/api/auth/preferences', { preferred_lang: lang, ui_mode: 'simple', theme: 'clair', ui_menu_view: 'themes' });
     fs.mkdirSync(path.join(OUT, lang), { recursive: true });
     for (const shot of TOPICS.flatMap((t) => t.shots)) {
       if (ONLY && !ONLY.has(shot.id)) continue;
@@ -119,7 +121,7 @@ test('captures de l’aide', async ({ page, browser }) => {
         }
         page = await session(shot.compte);
         // Langue de l'autre compte, réglée par son profil comme pour le compte principal.
-        if (shot.compte) await api(page, 'PUT', '/api/auth/preferences', { preferred_lang: lang, ui_mode: 'simple', theme: 'clair' });
+        if (shot.compte) await api(page, 'PUT', '/api/auth/preferences', { preferred_lang: lang, ui_mode: 'simple', theme: 'clair', ui_menu_view: 'themes' });
         await page.goto(shot.path);
         // Pas de « networkidle » : le serveur de développement garde une connexion ouverte. On attend la fin des chargements.
         await page.waitForLoadState('load');
@@ -131,7 +133,11 @@ test('captures de l’aide', async ({ page, browser }) => {
         for (const a of shot.actions || []) {
           if (a.wait) await page.waitForTimeout(a.wait);
           if (a.clickSel) await page.locator(a.clickSel).first().click();
-          if (a.click) await page.getByRole('button', { name: translations[a.click]?.[lang] || a.click }).first().click();
+          // 0.28.0 : un bouton du même nom dans la page (« Affecter » des actions groupées) passait avant celui du volet ouvert.
+          if (a.click) {
+            const zone = (await page.locator('.ant-drawer-open').count()) ? page.locator('.ant-drawer-open').last() : page;
+            await zone.getByRole('button', { name: translations[a.click]?.[lang] || a.click }).first().click();
+          }
           if (a.fill) await page.fill(a.fill.sel, a.fill.value);
           // 0.15.0 : le fil de messages est sous la fiche, hors de la partie visible du volet.
           if (a.scrollSel) await page.locator(a.scrollSel).first().scrollIntoViewIfNeeded();
@@ -166,6 +172,11 @@ test('captures de l’aide', async ({ page, browser }) => {
       } finally {
         if (page) {
           await page.evaluate(() => document.querySelectorAll('.help-capture-mark').forEach((n) => n.remove())).catch(() => {});
+          // 0.28.0 : une capture qui passe le menu « Par parcours » (menu-parcours) le remet « Par thèmes » pour les suivantes.
+          if ((await page.evaluate(() => window.localStorage.getItem('gmao.menu_view')).catch(() => null)) === 'journey') {
+            await api(page, 'PUT', '/api/auth/preferences', { ui_menu_view: 'themes' });
+            await page.evaluate(() => window.localStorage.setItem('gmao.menu_view', 'themes')).catch(() => {});
+          }
           await page.keyboard.press('Escape').catch(() => {});
         }
       }

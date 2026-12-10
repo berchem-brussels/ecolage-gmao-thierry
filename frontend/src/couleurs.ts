@@ -29,3 +29,20 @@ export function contraste(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
 }
+
+/**
+ * 0.28.0 (kit « menu, style et mode d'emploi » de Renaud, E-62, DV-224) : teinte de l'élément choisi du menu, tirée de la
+ * couleur de l'institution (aucune couleur d'institution écrite en dur) : 10 % de la couleur sur fond blanc en clair,
+ * 35 % sur le fond sombre des cadres (#1f1f1f) en sombre. Le texte de l'élément choisi (couleur principale en clair,
+ * texte principal sombre en sombre) y garde 4,5:1 au moins (test/couleurs.test.tsx).
+ */
+export function melanger(hex: string, fond: string, part: number): string {
+  const c = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [a, b] = [c(hex), c(fond)];
+  return `#${a.map((x, i) => Math.round(x * part + b[i] * (1 - part)).toString(16).padStart(2, '0')).join('')}`;
+}
+export function teintes(primary: string): { clair: string; sombre: string } {
+  return { clair: melanger(primary, '#ffffff', 0.10), sombre: melanger(primary, '#1f1f1f', 0.35) };
+}
+/** Repère numéroté des captures et pastille [[n]] du mode d'emploi (kit : --app-help-mark), texte blanc à 4,5:1 au moins. */
+export const REPERE = '#c2410c';

@@ -16,7 +16,7 @@ import 'dayjs/locale/nl';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { I18nProvider, useI18n } from './contexts/I18nContext';
 import { SettingsProvider, type InstanceSettings } from './contexts/SettingsContext';
-import { ROUGE_ERREUR, TEXTE_BOUTON_DANGER, TEXTE_DISCRET } from './couleurs';
+import { ROUGE_ERREUR, TEXTE_BOUTON_DANGER, TEXTE_DISCRET, teintes } from './couleurs';
 import AppLayout from './components/AppLayout';
 import LoginPage from './pages/LoginPage';
 import { safeNext } from './connexion';
@@ -28,6 +28,8 @@ const HomePage = React.lazy(() => import('./pages/HomePage'));
 const EntitesPage = React.lazy(() => import('./pages/EntitesPage'));
 const UsersPage = React.lazy(() => import('./pages/UsersPage'));
 const PatrimoinePage = React.lazy(() => import('./pages/PatrimoinePage'));
+const SallesPage = React.lazy(() => import('./pages/SallesPage'));
+const ReservationsPage = React.lazy(() => import('./pages/ReservationsPage'));
 const ListesValeursPage = React.lazy(() => import('./pages/ListesValeursPage'));
 const EquipesPage = React.lazy(() => import('./pages/EquipesPage'));
 const PlanningPage = React.lazy(() => import('./pages/PlanningPage'));
@@ -52,7 +54,9 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
   const base = {
     token: { colorPrimary: s.theme.primary, borderRadius: 6, fontFamily: FONT },
     components: {
-      Menu: { darkItemBg: 'transparent', darkSubMenuItemBg: 'transparent', darkItemSelectedBg: 'rgba(173,212,204,0.2)', darkItemHoverBg: 'rgba(255,255,255,0.08)' },
+      // 0.28.0 (kit de Renaud, E-62) : menus clairs, élément choisi sur la teinte de la couleur de l'institution ; styles/kit.css
+      // remplace la teinte par la variable de chaque thème (le jeton s'applique aussi en sombre).
+      Menu: { groupTitleColor: '#595959', itemBg: 'transparent', itemSelectedBg: teintes(s.theme.primary).clair, itemSelectedColor: s.theme.primary, itemBorderRadius: 0 },
       Card: { headerFontSize: 14 },
     },
   };
@@ -62,7 +66,7 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
       // Rouge d'erreur lisible sur fond sombre (E-26, 0.7.0) ; texte foncé sur les boutons de danger pleins.
       token: { ...base.token, colorLink: s.theme.primary_text_dark, colorBgLayout: '#141414', colorBgContainer: '#1f1f1f',
         colorError: ROUGE_ERREUR.sombre, colorErrorText: ROUGE_ERREUR.sombre, colorTextDescription: TEXTE_DISCRET.sombre },
-      components: { ...base.components, Button: { dangerColor: TEXTE_BOUTON_DANGER.sombre }, Table: { headerBg: '#262626', rowHoverBg: 'rgba(95,184,173,0.12)', rowSelectedBg: 'rgba(95,184,173,0.20)', rowSelectedHoverBg: 'rgba(95,184,173,0.28)' }, Tree: { nodeSelectedBg: s.theme.selection_dark }, Tabs: { itemSelectedColor: s.theme.primary_text_dark, inkBarColor: s.theme.primary_text_dark } },
+      components: { ...base.components, Menu: { ...base.components.Menu, groupTitleColor: TEXTE_DISCRET.sombre, itemSelectedBg: teintes(s.theme.primary).sombre, itemSelectedColor: s.theme.primary_text_dark }, Button: { dangerColor: TEXTE_BOUTON_DANGER.sombre }, Table: { headerBg: '#262626', rowHoverBg: 'rgba(95,184,173,0.12)', rowSelectedBg: 'rgba(95,184,173,0.20)', rowSelectedHoverBg: 'rgba(95,184,173,0.28)' }, Tree: { nodeSelectedBg: s.theme.selection_dark }, Tabs: { itemSelectedColor: s.theme.primary_text_dark, inkBarColor: s.theme.primary_text_dark } },
     };
   }
   return {
@@ -74,7 +78,7 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
     // (45 % de noir) n'atteint que 3,4:1.
     token: { ...base.token, colorLink: s.theme.primary, colorText: '#444', colorTextSecondary: '#666', colorBgLayout: '#f6f6f6', colorBgContainer: '#ffffff',
       colorError: ROUGE_ERREUR.clair, colorErrorText: ROUGE_ERREUR.clair, colorTextDescription: TEXTE_DISCRET.clair },
-    components: { ...base.components, Button: { dangerColor: TEXTE_BOUTON_DANGER.clair }, Table: { headerBg: '#f6f6f6', rowHoverBg: 'rgba(173,212,204,0.25)', rowSelectedBg: 'rgba(173,212,204,0.40)', rowSelectedHoverBg: 'rgba(173,212,204,0.55)' }, Tree: { nodeSelectedBg: s.theme.selection } },
+    components: { ...base.components, Button: { dangerColor: TEXTE_BOUTON_DANGER.clair }, Table: { headerBg: '#fafafa', rowHoverBg: 'rgba(173,212,204,0.25)', rowSelectedBg: 'rgba(173,212,204,0.40)', rowSelectedHoverBg: 'rgba(173,212,204,0.55)' }, Tree: { nodeSelectedBg: s.theme.selection } },
   };
 }
 
@@ -147,6 +151,10 @@ function AppRoutes() {
           {/* 0.22.0 (étape 18, point 4 ; OUV-01) : les tâches de l'ouvrier et de ses équipes. */}
           <Route path="ma-journee" element={<ModuleGate module="demandes"><PermissionOnly permission="interventions:realiser"><MaJourneePage /></PermissionOnly></ModuleGate>} />
           <Route path="a-valider" element={<ModuleGate module="demandes"><PermissionOnly permission="demandes:valider"><AValiderPage /></PermissionOnly></ModuleGate>} />
+          {/* 0.27.0 (étape 22, point 1 ; SAL-01, SAL-02) : salles réservables, toute personne de l'entité ; module « salles ». */}
+          <Route path="salles" element={<ModuleGate module="salles"><SallesPage /></ModuleGate>} />
+          {/* 0.27.0 (étape 23, point 2 ; SAL-05, SAL-12) : réservations, les siennes ; à valider et toutes pour qui gère les salles. */}
+          <Route path="reservations" element={<ModuleGate module="salles"><ReservationsPage /></ModuleGate>} />
           <Route path="patrimoine" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:lire"><PatrimoinePage /></PermissionOnly></ModuleGate>} />
           <Route path="listes" element={<PermissionOnly permission="listes:gerer"><ListesValeursPage /></PermissionOnly>} />
           <Route path="equipes" element={<PermissionOnly permission="equipes:lire"><EquipesPage /></PermissionOnly>} />

@@ -185,7 +185,7 @@ test('MCP : liste des équipes et profil d’un ouvrier, avec la même cloison',
   assert.equal(JSON.parse(o.content[0].text).data.competences.length, 2);
 });
 
-test('démonstration : deux ouvriers, deux équipes et deux prestataires par entité ; rejouable ; retirés et rétablis', () => {
+test('démonstration : deux ouvriers, deux équipes, deux prestataires et les salles (0.27.0) par entité ; rejouable ; retirés et rétablis', () => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
@@ -219,13 +219,28 @@ test('démonstration : deux ouvriers, deux équipes et deux prestataires par ent
   assert.equal(by['CPAS-PROP'].horaire, '6 07:00-13:00,7 07:00-13:00', 'samedi et dimanche');
   const prof = q("SELECT u.email, v.code FROM ouvrier_profils p JOIN users u ON u.id = p.user_id JOIN listes_valeurs v ON v.id = p.corps_metier_id WHERE u.email LIKE '%.ac@%' ORDER BY u.email");
   assert.deepEqual(prof.map((x) => `${x.email.split('.')[0]}:${x.code}`), ['chef-equipe:polyvalent', 'ouvrier-2:plomberie', 'ouvrier-3:proprete', 'ouvrier:electricite']);
+  // Salles (0.27.0) : une par local « salle de réunion » ou « classe » de démonstration ; la première de l'entité confirmée tout de suite.
+  assert.match(r1.stdout, /\d+ salle\(s\) de démonstration créée\(s\)/);
+  const sal = q(`SELECT e.code AS entite, l.code, s.mode_confirmation, s.is_demo, (SELECT COUNT(*) FROM salle_capacites c WHERE c.salle_id = s.id) AS caps
+    FROM salles s JOIN lieux l ON l.id = s.lieu_id JOIN entites e ON e.id = s.entite_id ORDER BY e.code, l.code`);
+  for (const ent of ['AC', 'CPAS']) {
+    const s = sal.filter((x) => x.entite === ent);
+    assert.ok(s.length >= 2, `${ent} : au moins deux salles, dont une à valider`);
+    assert.deepEqual(s.map((x) => x.mode_confirmation), ['immediate', ...s.slice(1).map(() => 'validation')], `${ent} : première immédiate`);
+    assert.ok(s.every((x) => x.is_demo === 1 && x.caps >= 1));
+  }
+  assert.equal(q('SELECT COUNT(*) AS n FROM reservations')[0].n, 0, 'aucune réservation créée');
   run([], `require('./src/database').initDb().then((db) => { db.prepare("UPDATE equipes SET nom_fr = 'Corrigé' WHERE code = 'AC-BAT'").run(); require('./src/database').saveNow(); })`);
-  assert.match(run().stdout, /0 équipe\(s\) de démonstration créée\(s\)/);
+  const r2 = run();
+  assert.match(r2.stdout, /0 équipe\(s\) de démonstration créée\(s\)/);
+  assert.match(r2.stdout, /0 salle\(s\) de démonstration créée\(s\)/, 'salles existantes gardées');
   assert.equal(q("SELECT nom_fr FROM equipes WHERE code = 'AC-BAT'")[0].nom_fr, 'Corrigé', 'équipe existante gardée');
   run(['--retirer']);
   assert.equal(q('SELECT COUNT(*) AS n FROM equipes WHERE is_active = 1')[0].n, 0);
   assert.equal(q('SELECT COUNT(*) AS n FROM prestataires WHERE is_active = 1')[0].n, 0);
+  assert.equal(q('SELECT COUNT(*) AS n FROM salles WHERE is_active = 1')[0].n, 0, 'salles retirées');
   run();
+  assert.equal(q('SELECT COUNT(*) AS n FROM salles WHERE is_active = 1')[0].n, sal.length, 'salles rétablies');
   assert.equal(q('SELECT COUNT(*) AS n FROM equipes WHERE is_active = 1')[0].n, 4, 'rétablies à la relance');
   assert.equal(q('SELECT COUNT(*) AS n FROM prestataires WHERE is_active = 1 AND numero_entreprise IS NULL')[0].n, 4, 'prestataires rétablis, sans numéro');
   assert.ok(q("SELECT courriel FROM prestataires").every((p) => p.courriel.endsWith('@demo.invalid')));

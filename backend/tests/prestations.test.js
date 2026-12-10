@@ -380,3 +380,12 @@ test('migration 023 : appliquée une fois, colonnes et tables présentes', () =>
   assert.ok(db.prepare('PRAGMA table_info(courriels)').all().some((c) => c.name === 'pieces'));
   for (const t of ['tache_rapports', 'tache_envois']) assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t), t);
 });
+
+// 0.27.0 (point 0) : bon joint au courriel du prestataire regardé (non testé à la recette de la 0.26.0, DV-222) ; heure
+// d'impression jj/mm/aaaa hh:mm dans les deux langues, heure de Bruxelles, été comme hiver.
+test('bon de travail : heure d’impression jj/mm/aaaa, heure de Bruxelles, FR et NL', () => {
+  const { horodatage } = require('../src/services/bon-travail');
+  assert.equal(horodatage('fr', new Date('2026-12-07T17:53:00Z')), '07/12/2026 à 18:53');
+  assert.equal(horodatage('nl', new Date('2026-12-07T17:53:00Z')), '07/12/2026 om 18:53');
+  assert.equal(horodatage('fr', new Date('2026-07-01T06:05:00Z')), '01/07/2026 à 08:05');
+});

@@ -1,0 +1,92 @@
+/*
+ * 0.28.0 : kit « menu, style et mode d'emploi » remis par Renaud le 09/12/2026 (SAGA 0.173.0, Stega 7.2.57), appliqué
+ * comme norme (DV-224, écart E-62 au standard v3.3 et au gabarit 1.3.0). Feuille chargée après index.css (main.tsx).
+ *
+ * Variables : celles de la GMAO (--app-…, index.css) gardent leur nom ; le kit en ajoute quatre. La teinte de l'élément
+ * choisi (--app-tint-primary) est calculée depuis la couleur de l'institution par settings.ts (couleurs.ts, teintes()),
+ * jamais écrite ici. Thème sombre : body.app-dark (sélecteur de la GMAO, au lieu de [data-theme="dark"] du kit).
+ * Règle : chaque menu Ant Design reçoit ses règles d'élément choisi (le jeton itemSelectedBg s'applique aussi en sombre).
+ */
+:root {
+  --app-text-strong: #333;
+  --app-tint-warning: #fff8f0;
+  --app-help-mark: #c2410c;
+}
+body.app-dark {
+  --app-tint-primary: var(--app-tint-primary-dark);
+  --app-text-strong: rgba(255, 255, 255, 0.92);
+  --app-tint-warning: #2b2111;
+}
+
+/* Style de la maquette validée le 03/12/2026 : barre latérale claire, élément choisi souligné d'un trait vertical,
+   sélecteurs pleins, en-têtes de tableau et onglets en gras, cartes plus nettes. */
+.app-nav.ant-menu { background: transparent; border-inline-end: none !important; }
+.app-nav .ant-menu-item-group-title { color: var(--app-text-secondary) !important; font-size: 12px; padding: 12px 20px 4px !important; }
+.app-nav .ant-menu-item { color: var(--app-text); border-radius: 0 !important; margin-inline: 0 !important; width: 100% !important; margin-block: 0 !important; }
+.app-nav .ant-menu-item .anticon { color: var(--app-text-secondary); }
+.app-nav .ant-menu-item:hover { background: var(--app-bg-subtle) !important; color: var(--app-text-strong) !important; }
+.app-nav .ant-menu-item-selected, .app-nav .ant-menu-item-selected:hover { background: var(--app-tint-primary) !important; color: var(--app-primary-text) !important; font-weight: 600; box-shadow: inset -3px 0 0 var(--app-primary); }
+.app-nav .ant-menu-item-selected .anticon { color: var(--app-primary-text); }
+.ant-segmented .ant-segmented-item-selected { background: var(--app-primary) !important; color: #ffffff !important; }
+.ant-segmented .ant-segmented-thumb { background: var(--app-primary) !important; }
+.ant-card { border-color: var(--app-border); }
+.ant-table-wrapper .ant-table-thead > tr > th { font-weight: 600; color: var(--app-text-strong); }
+.ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn { font-weight: 600; }
+
+/* Menu repris de Stega : groupes repliables, « Trouver un écran », vue Par thèmes / Par parcours. */
+.app-menu-tools { padding: 10px 12px 6px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.app-menu-find.ant-input-affix-wrapper { background: var(--app-bg-subtle); border-color: var(--app-border-strong); color: var(--app-text); }
+.app-menu-find .ant-input { background: transparent; color: var(--app-text); }
+.app-menu-find .ant-input::placeholder { color: var(--app-text-secondary); opacity: 1; }
+.app-menu-find .ant-input-prefix, .app-menu-find .ant-input-clear-icon { color: var(--app-text-secondary); }
+.app-menu-view.ant-segmented { background: var(--app-bg-subtle); color: var(--app-text); }
+.app-menu-view .ant-segmented-item-selected { background: var(--app-tint-primary) !important; color: var(--app-primary-text) !important; font-weight: 700; }
+.app-menu-view .ant-segmented-thumb { background: var(--app-tint-primary) !important; }
+.app-menu-view .ant-segmented-item:not(.ant-segmented-item-selected):hover { color: var(--app-primary-text); }
+.app-menu-view .ant-segmented-item-label { padding: 0 6px; font-size: 13px; }
+.app-menu-hidden { display: none !important; }
+.app-menu-found { padding: 4px 8px 12px; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow: auto; }
+.app-menu-found-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--app-text); cursor: pointer; text-align: left; font: inherit; font-size: 14px; }
+.app-menu-found-item small { color: var(--app-text-secondary); font-size: 12px; }
+.app-menu-found-item:hover, .app-menu-found-item:focus-visible, .app-menu-found-first { background: var(--app-tint-primary); color: var(--app-primary-text); outline: none; }
+.app-menu-found-item:focus-visible { box-shadow: 0 0 0 2px var(--app-primary); }
+.app-menu-found-item.ant-btn { height: auto; justify-content: flex-start; white-space: normal; }
+.app-menu-found-none { color: var(--app-text-secondary); padding: 8px 10px; font-size: 13px; }
+.app-nav .ant-menu-submenu-title { color: var(--app-text-strong); font-weight: 600; border-radius: 0 !important; margin-inline: 0 !important; width: 100% !important; margin-block: 0 !important; }
+.app-nav .ant-menu-submenu-title .anticon { color: var(--app-text-secondary); }
+.app-nav .ant-menu-submenu-title:hover { background: var(--app-bg-subtle) !important; color: var(--app-text-strong) !important; }
+.app-nav .ant-menu-submenu-selected > .ant-menu-submenu-title, .app-nav .ant-menu-submenu-selected > .ant-menu-submenu-title .anticon { color: var(--app-primary-text) !important; }
+.app-nav .ant-menu-sub.ant-menu-inline { background: transparent !important; }
+.app-nav .ant-menu-sub .ant-menu-item { padding-inline-start: 40px !important; }
+.app-nav .ant-menu-submenu-title, .app-nav .ant-menu-item { height: auto !important; min-height: 40px; line-height: 1.3 !important; padding-block: 10px !important; white-space: normal !important; }
+.app-nav .ant-menu-title-content { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+.app-nav.ant-menu-inline-collapsed .ant-menu-submenu-title, .app-nav.ant-menu-inline-collapsed .ant-menu-item { padding-block: 0 !important; height: 40px !important; }
+/* Fenêtre d'un groupe au survol, barre repliée : même élément choisi. */
+.ant-menu-submenu-popup .ant-menu-item-selected { background: var(--app-tint-primary) !important; color: var(--app-primary-text) !important; font-weight: 600; }
+
+/* Mode d'emploi repris de Stega : écran Aide à deux colonnes, pastilles, parcours. */
+.app-help-mark { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; padding: 0 4px; border-radius: 10px; background: var(--app-help-mark); color: #ffffff; font-size: 12px; font-weight: 700; text-align: center; margin: 0 2px; vertical-align: 1px; }
+.app-help-steps { padding-left: 22px; margin: 8px 0; }
+.app-help-steps li { margin-bottom: 8px; line-height: 1.6; }
+.app-help-errors { margin-top: 12px; padding: 10px 12px; background: var(--app-tint-warning); border: 1px solid var(--app-border); border-radius: 8px; }
+.app-help-error { margin-top: 8px; }
+.app-help-center { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.app-help-side { position: sticky; top: 64px; max-height: calc(100vh - 100px); overflow: auto; background: var(--app-bg-container); border: 1px solid var(--app-border); border-radius: 8px; padding: 12px; }
+.app-help-menu { border-inline-end: none !important; background: transparent !important; }
+.app-help-menu .ant-menu-item { height: auto !important; line-height: 1.35 !important; padding-top: 6px !important; padding-bottom: 6px !important; white-space: normal !important; }
+.app-help-menu .ant-menu-title-content { white-space: normal !important; }
+.app-help-menu .ant-menu-item-selected, .app-help-menu .ant-menu-item-selected:hover { background: var(--app-tint-primary) !important; color: var(--app-primary-text) !important; font-weight: 600; }
+.app-help-menu .ant-menu-item:hover { background: var(--app-bg-subtle) !important; }
+.app-help-menu .ant-menu-item-group-title { color: var(--app-text-secondary) !important; }
+.app-help-main { min-width: 0; }
+.app-help-main > .ant-card-body { max-width: 980px; }
+.app-help-result { padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--app-border); margin-bottom: 8px; }
+.app-help-result:hover, .app-help-result:focus-visible { background: var(--app-tint-primary); outline: 2px solid var(--app-primary); outline-offset: -2px; }
+.app-help-journey li { margin-bottom: 12px; line-height: 1.6; }
+.app-help-journey .ant-btn { white-space: normal; height: auto; text-align: left; }
+.app-help-journey .ant-btn > span:not(.anticon) { white-space: normal; }
+.app-help-ou { margin-bottom: 12px; }
+@media (max-width: 900px) { .app-help-center { grid-template-columns: minmax(0, 1fr); } .app-help-side { position: static; max-height: none; } }
+@media print {
+  .app-help-print-page { break-before: page; }
+}

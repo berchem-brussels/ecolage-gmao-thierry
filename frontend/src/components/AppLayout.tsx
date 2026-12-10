@@ -1,6 +1,6 @@
 /**
  * Mise en page (patron SAGA AppLayout.tsx, standard v3.2 section 12.3) :
- * menu latéral sombre de 230 px replié à 80 px, tiroir de 260 px sous 768 px, en-tête blanc de 56 px collant,
+ * menu latéral de 230 px replié à 80 px, tiroir de 260 px sous 768 px, en-tête blanc de 56 px collant,
  * bascule Simple ou Complet, langue, thème, menu de l'utilisateur, lien d'évitement, chatbot.
  * Sélecteur de l'entité active en boutons (choix exclusif, standard section 12.4 ; cahier des charges ROL-03).
  * Bouton « Signaler » sur chaque écran (standard, section 13.5 ; gabarit 1.3.0, 0.11.0) : l'écran est nommé par son
@@ -14,14 +14,15 @@
  * Loupe de la recherche globale avant la cloche (0.18.0, point 1, ERG-04 ; RechercheGlobale.tsx) ; sous 360 px, elle
  * passe en tête du menu latéral (l'en-tête dépassait 320 px de 29 px).
  * Visite guidée à la première ouverture (0.18.0, point 4, ERG-07 ; VisiteGuidee.tsx) : éléments marqués data-visite.
+ * 0.28.0 (kit « menu, style et mode d'emploi » de Renaud, E-62, DV-224) : barre latérale claire, menu à groupes repliables
+ * avec « Trouver un écran » et la vue « Par thèmes » ou « Par parcours » (kit/SideMenu.tsx, kit/kit-config.tsx).
  */
-import { useEffect, useState } from 'react';
-import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Modal, Segmented, Select, Tag, Tooltip, Typography, message } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Modal, Segmented, Select, Tag, Tooltip, Typography, message } from 'antd';
 import type { MenuProps } from 'antd';
 import {
-  HomeOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined,
-  LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined, ControlOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined, AuditOutlined, FieldTimeOutlined,
-  PlusOutlined, SearchOutlined, ProfileOutlined, InboxOutlined, EnvironmentOutlined, AlertOutlined, FlagOutlined, GlobalOutlined, CheckSquareOutlined, ClusterOutlined, ToolOutlined, CalendarOutlined, CarryOutOutlined, PhoneOutlined, BellOutlined,
+  MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined, ControlOutlined,
+  PlusOutlined, SearchOutlined, EnvironmentOutlined, FlagOutlined, GlobalOutlined, PhoneOutlined, BellOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -39,9 +40,9 @@ import RechercheGlobale, { ouvrirRecherche } from './RechercheGlobale';
 import VisiteGuidee, { EVENEMENT_MENU } from './VisiteGuidee';
 import { useAvisSaisieRefusee } from './ChampDate';
 import HelpButton from '../help/HelpButton';
-import { topicForPath } from '../help';
-import { hasPermission, useRoles } from '../useRoles';
-import { routeActive, useModules } from '../moduleMap';
+import { topicForPath, useHelpAccess } from '../help';
+import SideMenu from '../kit/SideMenu';
+import { ecransVisibles, selectedKeyFor } from '../kit/menuNav';
 import { actions as actionsAEnvoyer } from '../fileEnvoi';
 import PreferencesNotificationModal from './PreferencesNotificationModal';
 
@@ -86,64 +87,27 @@ export default function AppLayout() {
   const [telOpen, setTelOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const { user, isAdmin, logout, savePreferences, setEntite, entite, roles } = useAuth();
-  const catalogue = useRoles();
-  const can = (p: string) => hasPermission(catalogue, roles, p);
-  const { modules } = useModules();
-  const on = (route: string) => routeActive(modules, route);
+  const { user, logout, savePreferences, setEntite, entite } = useAuth();
   const { t, lang, setLang, tField } = useI18n();
   const { settings } = useSettings();
   const navigate = useNavigate();
   const location = useLocation();
   const dark = user?.theme === 'sombre';
 
-  const menuItems: MenuProps['items'] = [
-    { type: 'group', label: t('nav.group.main'), children: [
-      { key: '/', icon: <HomeOutlined />, label: t('nav.home') },
-      // Demandes (0.5.0) : toute personne qui a un rôle dans l'entité active dépose et suit ses demandes (DEM-01, SUI-01).
-      ...(entite ? [
-        { key: '/demandes/nouvelle', icon: <PlusOutlined />, label: t('nav.demande.nouvelle') },
-        { key: '/demandes', icon: <ProfileOutlined />, label: t('nav.demandes') },
-      ] : []),
-      // 0.22.0 (étape 18, point 4 ; OUV-01) : les tâches de l'ouvrier et du chef d'équipe, juste sous l'accueil de leur journée.
-      ...(can('interventions:realiser') && on('/ma-journee') ? [{ key: '/ma-journee', icon: <CarryOutOutlined />, label: t('nav.journee') }] : []),
-      // 0.16.0 (étape 11) : le chef de service (rôle « Valideur ») et ses demandes à valider.
-      ...(can('demandes:valider') ? [{ key: '/a-valider', icon: <CheckSquareOutlined />, label: t('nav.avalider') }] : []),
-      ...(can('demandes:entite') ? [{ key: '/demandes-entite', icon: <InboxOutlined />, label: t('nav.demandes.entite') }] : []),
-      // 0.19.0 (étape 15) : équipes et ouvriers du service technique (lecture : gestionnaire, responsable, chef d'équipe).
-      ...(can('equipes:lire') ? [{ key: '/equipes', icon: <ToolOutlined />, label: t('nav.equipes') }] : []),
-      // 0.21.0 (étape 17, point 3 ; PLA-03) : planning de la semaine et du jour.
-      ...(can('equipes:lire') ? [{ key: '/planning', icon: <CalendarOutlined />, label: t('nav.planning') }] : []),
-      ...(can('lieux:lire') && on('/patrimoine') ? [{ key: '/patrimoine', icon: <BankOutlined />, label: t('nav.patrimoine') }] : []),
-    ] },
-    ...(can('listes:gerer') || can('parametres:gerer') || can('categories:gerer') ? [{ type: 'group' as const, label: t('nav.group.reglages'), children: [
-      ...(can('categories:gerer') ? [{ key: '/referentiel', icon: <FieldTimeOutlined />, label: t('nav.referentiel') }] : []),
-      ...(can('parametres:gerer') ? [{ key: '/reglages-entite', icon: <ControlOutlined />, label: t('nav.reglages') }] : []),
-      ...(can('listes:gerer') ? [{ key: '/listes', icon: <UnorderedListOutlined />, label: t('nav.listes') }] : []),
-    ] }] : []),
-    ...(isAdmin ? [{ type: 'group' as const, label: t('nav.group.admin'), children: [
-      { key: '/entites', icon: <ApartmentOutlined />, label: t('nav.entites') },
-      { key: '/users', icon: <TeamOutlined />, label: t('nav.users') },
-      { key: '/services', icon: <ClusterOutlined />, label: t('nav.services') },
-      { key: '/parametres', icon: <SettingOutlined />, label: t('nav.parametres') },
-      { key: '/journal', icon: <AuditOutlined />, label: t('nav.journal') },
-    ] }] : []),
-    { type: 'group', label: t('nav.group.help'), children: [
-      { key: '/help', icon: <QuestionCircleOutlined />, label: t('nav.help') },
-      { key: '/tickets', icon: <AlertOutlined />, label: t('nav.tickets') },
-      { key: '/accessibility', icon: <EyeOutlined />, label: t('nav.accessibility') },
-    ] },
-  ];
+  // 0.28.0 (kit de Renaud, E-62, DV-224) : écrans du menu tirés du catalogue (kit/kit-config.tsx), filtrés par rôle, module
+  // et administrateur avec la même règle que le mode d'emploi (useHelpAccess), avant tout rangement « Par thèmes » ou
+  // « Par parcours » (kit/SideMenu.tsx).
+  const voit = useHelpAccess();
+  const ecrans = useMemo(() => ecransVisibles(voit), [voit]);
 
   // Nom de l'écran joint au ticket : titre de sa fiche d'aide (0.12.0), sinon libellé du menu de l'adresse la plus proche.
-  const entrees = (menuItems || []).flatMap((g) => ((g as { children?: { key: string; label: string }[] }).children || []));
   const fiche = topicForPath(location.pathname);
-  const ecran = fiche ? t(fiche.titleKey) : entrees.filter((e) => e.key === location.pathname || (e.key !== '/' && location.pathname.startsWith(`${e.key}/`)))
-    .sort((a, b) => b.key.length - a.key.length)[0]?.label || (location.pathname === '/' ? t('nav.home') : location.pathname);
+  const proche = selectedKeyFor(location.pathname, ecrans.map((e) => e.key));
+  const ecran = fiche ? t(fiche.titleKey) : (ecrans.find((e) => e.key === proche) ? t(ecrans.find((e) => e.key === proche)!.labelKey) : location.pathname === '/' ? t('nav.home') : location.pathname);
 
   // 0.20.0 (point 0, DV-159) : le menu prévient la visite guidée, qui se ferme (elle se revoit depuis l'Aide).
   const ouvrirMenu = () => { setDrawerOpen(true); window.dispatchEvent(new Event(EVENEMENT_MENU)); };
-  const go: MenuProps['onClick'] = ({ key }) => { navigate(key); setDrawerOpen(false); };
+  const go = (key: string) => { navigate(key); setDrawerOpen(false); };
   const changeLang = (l: 'fr' | 'nl') => { setLang(l); savePreferences({ preferred_lang: l }); };
   const changeEntite = async (id: number) => {
     try { await setEntite(id); message.success(t('layout.entite.changed')); } catch { message.error(t('common.error')); }
@@ -166,8 +130,8 @@ export default function AppLayout() {
 
   const sidebar = (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <div style={{ height: 64, display: 'flex', alignItems: 'center', justifyContent: collapsed && !isMobile ? 'center' : 'flex-start', padding: collapsed && !isMobile ? '0 8px' : '0 16px', borderBottom: '1px solid rgba(255,255,255,0.12)' }}>
-        <AppMark collapsed={collapsed && !isMobile} onDark />
+      <div style={{ height: 64, display: 'flex', alignItems: 'center', justifyContent: collapsed && !isMobile ? 'center' : 'flex-start', padding: collapsed && !isMobile ? '0 8px' : '0 16px', borderBottom: '1px solid var(--app-border)', flexShrink: 0 }}>
+        <AppMark collapsed={collapsed && !isMobile} />
       </div>
       {isMobile && etroit && entite && (
         <div style={{ padding: '12px 16px 4px' }}>
@@ -177,16 +141,16 @@ export default function AppLayout() {
       )}
       {isMobile && entites.length > 1 && (
         <div style={{ padding: '12px 16px 4px' }}>
-          <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginBottom: 6 }}>{t('layout.entite')}</div>
+          <div style={{ color: 'var(--app-text-secondary)', fontSize: 12, marginBottom: 6 }}>{t('layout.entite')}</div>
           {choixEntite}
         </div>
       )}
-      <nav aria-label={t('layout.menu')} style={{ flex: 1, overflow: 'auto' }}>
-        <Menu mode="inline" theme="dark" selectedKeys={[location.pathname]} items={menuItems} onClick={go}
-          style={{ background: 'transparent', border: 'none', marginTop: 8 }} inlineCollapsed={collapsed && !isMobile} />
+      <nav aria-label={t('layout.menu')} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+        <SideMenu ecrans={ecrans} t={t} pathname={location.pathname} collapsed={collapsed && !isMobile} onNavigate={go}
+          initialView={user?.ui_menu_view} onViewChange={(v) => savePreferences({ ui_menu_view: v })} />
       </nav>
       {!(collapsed && !isMobile) && (
-        <div style={{ padding: '8px 0 12px', textAlign: 'center', fontSize: 11, color: 'rgba(255,255,255,0.8)', letterSpacing: 1 }}>
+        <div style={{ padding: '8px 0 12px', textAlign: 'center', fontSize: 11, color: 'var(--app-text-secondary)', letterSpacing: 1, flexShrink: 0 }}>
           v{settings.version}
         </div>
       )}
@@ -238,13 +202,13 @@ export default function AppLayout() {
       <PasswordModal open={pwdOpen || user?.must_change_password === 1} forced={user?.must_change_password === 1} onClose={() => setPwdOpen(false)} />
       {!isMobile && (
         <Sider trigger={null} collapsible collapsed={collapsed} width={230}
-          style={{ background: 'var(--app-menu-bg)', position: 'fixed', left: 0, top: 0, bottom: 0, zIndex: 10, overflow: 'auto' }}>
+          style={{ background: 'var(--app-bg-container)', borderRight: '1px solid var(--app-border)', position: 'fixed', left: 0, top: 0, bottom: 0, zIndex: 10, overflow: 'auto' }}>
           {sidebar}
         </Sider>
       )}
       {isMobile && (
         <Drawer placement="left" open={drawerOpen} onClose={() => setDrawerOpen(false)} width={260}
-          styles={{ body: { padding: 0, background: 'var(--app-menu-bg)' }, header: { display: 'none' } }}>
+          styles={{ body: { padding: 0, background: 'var(--app-bg-container)' }, header: { display: 'none' } }}>
           {sidebar}
         </Drawer>
       )}

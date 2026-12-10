@@ -48,7 +48,7 @@ const HORS_MCP = new Set(['POST /api/lieux/:id/photo', 'GET /api/lieux/:id/photo
   // 0.26.0 (point 2, IMP-03, M-16) : exports des autres listes ; mêmes lignes par les outils de liste (écart E-17 étendu).
   'GET /api/lieux/export', 'GET /api/equipes/export', 'GET /api/ouvriers/export', 'GET /api/prestataires/export',
   'GET /api/indisponibilites/export', 'GET /api/planning/export', 'GET /api/audit/export', 'GET /api/users/export',
-  'GET /api/categories/export', 'GET /api/services/export',
+  'GET /api/categories/export', 'GET /api/services/export', 'GET /api/reservations/export',
   // 0.22.0 (point 5 bis, OUV-04) : dépôt et fichier d'une photo de tâche (écart E-17 étendu) ; liste et suppression par MCP.
   'POST /api/taches/:id/photos', 'GET /api/taches/photos/:id/fichier',
   // 0.22.0 (point 7, AID-01) : dépôt et téléchargement d'un fichier de document de référence (écart E-17 étendu).
@@ -65,13 +65,22 @@ const HORS_MCP = new Set(['POST /api/lieux/:id/photo', 'GET /api/lieux/:id/photo
 
 test('parité : chaque route de ressource a son outil ; chaque outil a sa route', () => {
   const routes = collectRoutes(srv.app)
-    .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone'].includes(r.path))
+    .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes|salles|reservations)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone', '/api/auth/preferences'].includes(r.path))
     .map((r) => `${r.method} ${r.path}`)
     .filter((r) => !HORS_MCP.has(r));
-  assert.equal(HORS_MCP.size, 30, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0 et 0.26.0)');
+  assert.equal(HORS_MCP.size, 31, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0 et 0.27.0)');
   const covered = TOOLS.map((t) => t.route);
   for (const r of routes) assert.ok(covered.includes(r), `route sans outil MCP : ${r}`);
   for (const c of covered) assert.ok(routes.includes(c), `outil sans route : ${c}`);
+});
+
+test('0.28.0 (E-62) : préférences d’affichage par MCP, vue du menu comprise, même règle que l’API', async () => {
+  const r = await call(agent, 'set_preferences_affichage', { ui_menu_view: 'journey' });
+  assert.equal(r.data.ui_menu_view, 'journey');
+  assert.equal((await call(agent, 'get_profile')).data.ui_menu_view, 'journey');
+  const refus = await call(agent, 'set_preferences_affichage', { ui_menu_view: 'colonnes' });
+  assert.equal(refus.code, 'VALIDATION');
+  await call(agent, 'set_preferences_affichage', { ui_menu_view: 'themes' });
 });
 
 test('profil et changement d’entité active par MCP', async () => {

@@ -47,7 +47,10 @@ test('catalogue des modules lisible par toute personne connectée : noyau, dispo
   assert.ok(by.patrimoine.ferme_fr && by.patrimoine.ferme_nl);
   assert.equal(by.portail_public.actif, false, 'réglage le plus fermé par défaut');
   for (const m of r.body.data) assert.ok(m.libelle_fr && m.libelle_nl && m.description_fr && m.description_nl, m.code);
-  assert.equal((await agent.get('/api/modules?disponible=1')).body.data.length, 2);
+  // 0.27.0 (étape 22) : « salles » rendu disponible.
+  assert.equal(by.salles.disponible, true);
+  assert.ok(by.salles.ferme_fr && by.salles.ferme_nl);
+  assert.equal((await agent.get('/api/modules?disponible=1')).body.data.length, 3);
   assert.equal((await agent.get('/api/modules/inconnu')).status, 400);
 });
 
