@@ -16,7 +16,7 @@ Ce qui arrive pour les utilisateurs :
 - **Sécurité** : `unzipper`, sous `exceljs`, forcé en 0.12.4 ou au-delà (installé : 0.12.5) ; `npm audit --audit-level=high` revient à 0. Exports et lectures de classeurs inchangés à l'écran.
 - Migration `026_menu_vue` (une colonne) ; un outil MCP (`set_preferences_affichage`, 235) ; aucune route hors MCP de plus (trente et une, E-17) ; aucune dépendance nouvelle ; `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés.
 - Aide : une procédure nouvelle (« Trouver un écran et ranger le menu ») et une sur les parcours ; **toutes les captures refaites**, FR et NL, avec le nouveau menu (69 par langue, trois nouvelles) ; textes qui parlaient des onglets de l'aide ou de l'ancien groupe « Réglages du service » mis à jour (assistant compris).
-- Défauts trouvés et corrigés avant livraison : l'écran d'aide défilait à l'arrivée et cachait son titre ; l'élément choisi du sommaire pouvait rester hors de vue (documents, en bas) ; sur téléphone, la fiche choisie restait sous le sommaire ; la recherche dans les documents de référence était perdue ; Échap dans « Trouver un écran » fermait le tiroir du menu sur téléphone ; le panneau de la visite guidée sur le menu sortait de l'écran à 768 et 1280 px ; un repère de capture collé au bord gauche perdait sa pastille ; une capture cliquait le bouton « Affecter » des actions groupées au lieu de celui du volet.
+- Défauts trouvés et corrigés avant livraison : l'écran d'aide défilait à l'arrivée et cachait son titre ; l'élément choisi du sommaire pouvait rester hors de vue (documents, en bas) ; sur téléphone, la fiche choisie restait sous le sommaire ; la recherche dans les documents de référence était perdue ; Échap dans « Trouver un écran » fermait le tiroir du menu sur téléphone ; le panneau de la visite guidée sur le menu sortait de l'écran à 768 et 1280 px ; un repère de capture collé au bord gauche perdait sa pastille ; une capture cliquait le bouton « Affecter » des actions groupées au lieu de celui du volet ; alerte CodeQL de la demande de fusion (heure ou date reçue sous forme de tableau dans les salles et les réservations) : contrôle ajouté dans les services, en plus du schéma des routes.
 
 ## Commandes de mise à jour
 
@@ -172,7 +172,7 @@ Vers la 0.26.0, avec la sauvegarde prise plus haut : mêmes commandes avec `gmao
 | Section | État |
 | --- | --- |
 | Versioning | 0.28.0 dans les deux `package.json` et `package-lock.json` ; note de version (deux lignes pour tous, une pour l'administrateur) |
-| Tests | Serveur et interface : voir le message de livraison et `ETAT.md` ; preuves d'échec (10 retraits) dans `docs/fr/SECURITE.md`, section 0.28.0 |
+| Tests | Serveur et interface : voir le message de livraison et `ETAT.md` ; preuves d'échec (11 retraits) dans `docs/fr/SECURITE.md`, section 0.28.0 |
 | Sécurité | `docs/fr/SECURITE.md`, section 0.28.0 ; préférence d'affichage par liste blanche, schéma fermé et `CHECK` en base ; menu limité aux écrans permis, routes toujours contrôlées par le serveur |
 | RGPD | Aucune donnée personnelle nouvelle (préférence d'affichage) |
 | Bilinguisme | Menu, mots voisins de la recherche, parcours, « Où le trouver » et captures en FR et en NL |

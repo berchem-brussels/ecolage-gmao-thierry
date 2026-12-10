@@ -54,6 +54,10 @@ function gestion(user) {
 
 /** « AAAA-MM-JJ » et « HH:MM » décalés de delta minutes, heure murale (sans effet du changement d'heure) → « AAAA-MM-JJ HH:MM ». */
 function decaler(date, hhmm, delta) {
+  // 0.28.0 (alerte CodeQL) : texte au bon format seulement, jamais un tableau reçu d'une requête ; sinon 400.
+  if (typeof date !== 'string' || typeof hhmm !== 'string') throw new AppError(400, 'VALIDATION');
+  const { heureRecue, dateRecue } = require('./salles');
+  dateRecue(date); heureRecue(hhmm);
   const m = Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) + delta;
   const jours = Math.floor(m / 1440);
   const reste = m - jours * 1440;
@@ -297,6 +301,8 @@ function apercuSerie(user, data, maintenant = new Date()) {
   lecteur(user);
   const p = preparer(user, data);
   const { heure_debut: debut, heure_fin: fin } = data;
+  if (typeof debut !== 'string' || typeof fin !== 'string') throw new AppError(400, 'VALIDATION');
+  require('./salles').heureRecue(debut); require('./salles').heureRecue(fin);
   if (Number(fin.slice(0, 2)) * 60 + Number(fin.slice(3)) <= Number(debut.slice(0, 2)) * 60 + Number(debut.slice(3))) throw new AppError(409, 'CRENEAU_INVALIDE');
   const dates = datesSerie(data.date, data.repetition.frequence, data.repetition.jusqu_au);
   return { salle_id: p.salle.id, frequence: data.repetition.frequence, jusqu_au: data.repetition.jusqu_au,

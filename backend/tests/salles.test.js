@@ -237,3 +237,20 @@ test('module « salles » éteint : tout refusé, lecture comprise, le rôle d�
   }
   assert.equal((await agent.get('/api/salles')).status, 200);
 });
+
+test('0.28.0 (CodeQL) : heure ou date reçue en tableau ou mal formée refusée (400), par l’API et par le service', async () => {
+  const mercredi = prochain(3);
+  for (const q of [`date=${mercredi}&debut=10:00&debut=11:00&fin=12:00`, `date=${mercredi}&date=${mercredi}&debut=10:00&fin=12:00`, `date=${mercredi}&debut=10:00&fin=12:00&fin=13:00`]) {
+    assert.equal((await agent.get(`/api/salles/recherche?${q}`)).status, 400, q);
+  }
+  const svc = require('../src/services/salles');
+  const resa = require('../src/services/reservations');
+  const code = (f) => { try { f(); return null; } catch (e) { return `${e.status} ${e.code}`; } };
+  assert.equal(code(() => svc.controlerCreneau({ date: mercredi, debut: ['10:00', '11:00'], fin: '12:00' })), '400 VALIDATION');
+  assert.equal(code(() => svc.controlerCreneau({ date: [mercredi], debut: '10:00', fin: '12:00' })), '400 VALIDATION');
+  assert.equal(code(() => svc.controlerCreneau({ date: mercredi, debut: '10:00', fin: '25:00' })), '400 VALIDATION');
+  assert.equal(code(() => resa.decaler(mercredi, ['10:00'], 30)), '400 VALIDATION');
+  assert.equal(code(() => resa.decaler(`${mercredi}x`, '10:00', 30)), '400 VALIDATION');
+  assert.equal(resa.decaler(mercredi, '23:30', 60), `${svc.plusJours(mercredi, 1)} 00:30`);
+  assert.equal(code(() => svc.controlerCreneau({ date: mercredi, debut: '10:00', fin: '24:00' })), null, 'minuit admis en fin');
+});

@@ -9,7 +9,7 @@ Point 0 : avis haut sur `unzipper` fermé (E-50). Kit « menu, style et mode d'e
 | Famille | Contrôle | Résultat |
 | --- | --- | --- |
 | Autorisation | La vue du menu est une préférence de la personne connectée : `PUT /api/auth/preferences` n'écrit que sa propre fiche, liste blanche fermée (`preferred_lang`, `ui_mode`, `theme`, `ui_menu_view`) ; un champ hors liste (`user_role`) est refusé (400). Le menu ne montre que les écrans permis (mêmes droits que les routes) ; une adresse tapée reste contrôlée par le serveur | Conforme (`api.test.js`, `kit.test.tsx`) |
-| Validation | `ui_menu_view` : `themes` ou `journey` (schéma), et contrainte `CHECK` en base | Conforme (`api.test.js`, `mcp.test.js`) |
+| Validation | `ui_menu_view` : `themes` ou `journey` (schéma), et contrainte `CHECK` en base. Alerte CodeQL de la demande de fusion (quatre « Type confusion through parameter tampering », code de la 0.27.0) : heures et dates contrôlées aussi dans `services/salles.js` et `services/reservations.js` (texte au format `HH:MM` ou `AAAA-MM-JJ`, sinon 400 `VALIDATION`) ; par l'API, un tableau était déjà refusé par le schéma (400) | Conforme (`api.test.js`, `mcp.test.js`, `salles.test.js`) |
 | Données | Aucune donnée personnelle nouvelle ; pas de ligne au journal pour une préférence d'affichage ; recherche d'écran faite dans le navigateur, rien n'est envoyé | Conforme |
 | LLM et MCP | Un outil (`set_preferences_affichage`, 235) ; parité route-outil étendue à la route ; exclusions inchangées (31) | Conforme (`mcp.test.js`) |
 | Interface | Contraste du texte de l'élément choisi d'au moins 4,5:1 en clair et en sombre (palette livrée et palette de secours) ; aucune fiche avec `{` ou `[[` brut ; parcours renvoyant à des procédures existantes ; un seul groupe ouvert ; champ de recherche en 16 px sur téléphone ; `mobile:check` complet (huit appareils, Chromium et WebKit, FR et NL, parcours au doigt) sur l'essai en conteneurs : deux défauts de l'application trouvés et corrigés (Échap dans « Trouver un écran » fermait le tiroir du menu ; panneau de la visite guidée hors de l'écran à 768 et 1280 px), puis rejoués sans défaut ; seules restent les lignes du service worker, refusé par le certificat auto-signé de l'essai (non vérifié ici) | Conforme (`couleurs.test.tsx`, `kit.test.tsx`, `help:check`, `mobile:check`) |
@@ -18,10 +18,11 @@ Point 0 : avis haut sur `unzipper` fermé (E-50). Kit « menu, style et mode d'e
 | Dépendances | `unzipper` forcé en `^0.12.4` sous `exceljs` (`overrides` ; installé : 0.12.5) : l'avis haut GHSA-2756-j7rr-9464 est fermé. `npm audit --omit=dev --audit-level=high` : **sortie 0** (six avis modérés restent, `glob` et `uuid`, sous le seuil). Classeur Excel écrit puis relu (lecture complète et lecture en flux) avec la nouvelle version | Conforme (`dependances.test.js`) |
 | Migration | `026_menu_vue` : une colonne ajoutée. Essai en conteneurs (Docker 29.10.1, images du `docker-compose.yml`) sur une 0.26.0 garnie (demandes à tous les états, tâches du jour, en retard, à venir, sans date, photos avant et après, document FR et NL, ticket, garde, absence) : mise à jour, `025_salles` puis `026_menu_vue` au même démarrage, `demo.js` relancé (quatre salles), `recette.sh` 10/10 deux fois ; retour arrière vers la 0.26.0 sans restaurer (images reconstruites) : démarre, listes, tâches et création d'une demande fonctionnent, seul le contrôle 5 de son `recette.sh` échoue ; remontée en 0.28.0 sans nouvelle migration, `recette.sh` 10/10, données gardées. Non fait dans l'essai : `recette.sh` de la 0.26.0 avant la mise à jour, `backup.sh` | Conforme |
 
-Preuves d'échec : 10 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test :
+Preuves d'échec : 11 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test :
 
 | Protection retirée | Échec constaté |
 | --- | --- |
+| Heure et date reçues contrôlées comme texte au bon format dans les services des salles et des réservations (alerte CodeQL « Type confusion through parameter tampering » sur la demande de fusion ; le schéma des routes refusait déjà un tableau) | `salles.test.js` |
 | `unzipper` forcé en 0.12.4 ou au-delà (ancien verrou, ancien `package.json`) | `dependances.test.js` |
 | Schéma fermé de `ui_menu_view` | `api.test.js` |
 | Contrainte `CHECK` de la colonne | `api.test.js` |

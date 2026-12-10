@@ -64,7 +64,22 @@ function load(user, id) {
   return s;
 }
 
-const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+// 0.28.0 (alerte CodeQL « Type confusion through parameter tampering ») : une heure ou une date reçue est contrôlée ici
+// aussi, en plus du schéma de la route : un texte au bon format, jamais un tableau (`?debut=10:00&debut=11:00`) ; sinon 400.
+const HHMM = /^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/;
+const JOUR = /^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
+function heureRecue(v) {
+  if (typeof v !== 'string' || !HHMM.test(v)) throw new AppError(400, 'VALIDATION');
+  return v;
+}
+function dateRecue(v) {
+  if (typeof v !== 'string' || !JOUR.test(v)) throw new AppError(400, 'VALIDATION');
+  return v;
+}
+const minutes = (hhmm) => {
+  if (typeof hhmm !== 'string' || !HHMM.test(hhmm)) throw new AppError(400, 'VALIDATION');
+  return Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+};
 /** Jour ISO (1 = lundi … 7 = dimanche) d'une date AAAA-MM-JJ. */
 const jourIso = (date) => new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
 const plusJours = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -152,6 +167,7 @@ function motifsRefus(f, { date, debut, fin, maintenant = new Date(), sansOccupat
 }
 
 function controlerCreneau({ date, debut, fin, maintenant = new Date() }) {
+  dateRecue(date);
   if (minutes(fin) <= minutes(debut)) throw new AppError(409, 'CRENEAU_INVALIDE');
   if (`${date} ${debut}` < local(maintenant)) throw new AppError(409, 'CRENEAU_PASSE');
 }
@@ -326,4 +342,4 @@ function resumeDesactivation(user, id, motif) {
   return { action: 'deactivate_salle', salle: { id: s.id, lieu: f.lieu }, motif };
 }
 
-module.exports = { list, get, rechercher, semaine, create, update, deactivate, resumeDesactivation, motifsRefus, controlerCreneau, occupations, jourIso, plusJours };
+module.exports = { list, get, rechercher, semaine, create, update, deactivate, resumeDesactivation, motifsRefus, controlerCreneau, occupations, jourIso, plusJours, heureRecue, dateRecue };
