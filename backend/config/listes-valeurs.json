@@ -140,6 +140,18 @@
         { "code": "materiel", "libelle_fr": "Matériel à apporter", "libelle_nl": "Mee te brengen materiaal" },
         { "code": "cles", "libelle_fr": "Clés ou badge", "libelle_nl": "Sleutels of badge" }
       ]
+    },
+    "motif_fermeture_salle": {
+      "label_fr": "Motifs de fermeture des salles",
+      "label_nl": "Redenen van sluiting van de zalen",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "travaux", "libelle_fr": "Travaux", "libelle_nl": "Werken" },
+        { "code": "elections", "libelle_fr": "Élections", "libelle_nl": "Verkiezingen" },
+        { "code": "conges", "libelle_fr": "Congés ou fermeture de l'administration", "libelle_nl": "Verlof of sluiting van het bestuur" },
+        { "code": "evenement", "libelle_fr": "Événement de l'administration", "libelle_nl": "Evenement van het bestuur" },
+        { "code": "autre", "libelle_fr": "Autre raison", "libelle_nl": "Andere reden" }
+      ]
     }
   }
 }

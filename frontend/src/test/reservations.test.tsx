@@ -133,6 +133,47 @@ describe('assistant de réservation (SAL-03, SAL-13)', () => {
   });
 });
 
+describe('0.29.0 : remarques de la recette de la 0.28.0 (DV-226)', () => {
+  const grandEcran = () => {
+    const avant = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: /min-width/.test(q), media: q, onchange: null, addListener: () => {}, removeListener: () => {},
+      addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+    return () => { window.matchMedia = avant; };
+  };
+
+  it('R2 : nombre de personnes et configuration de la recherche repris dans l’assistant', async () => {
+    enveloppe('fr', <AssistantReservation salle={SALLE} ouvert creneau={{ date: '2026-12-16', debut: '10:00', fin: '12:00', personnes: 12, configuration_id: 31 }} onClose={() => {}} onDone={() => {}} />);
+    const volet = await screen.findByRole('dialog');
+    fireEvent.click(within(volet).getByRole('button', { name: 'Suivant' }));
+    expect(((await within(volet).findByLabelText('Personnes')) as HTMLInputElement).value).toBe('12');
+    expect(within(volet).getByText('Réunion (20 places)')).toBeInTheDocument();
+  });
+
+  it('R3 : qui gère lit « Annulable par le demandeur » sur la réservation d’un autre ; R4 : « Annuler ces dates » pour la suite d’une série', async () => {
+    mesRoles = ['gestionnaire_reservations'];
+    enveloppe('fr', <ReservationsPage />);
+    fireEvent.click(await screen.findByText('À valider (1)'));
+    fireEvent.click(await screen.findByRole('button', { name: '16/12/2026 · 10:00–12:00' }));
+    const fiche = await screen.findByRole('dialog');
+    expect(within(fiche).getByText('Annulable par le demandeur jusqu’au')).toBeInTheDocument();
+    expect(within(fiche).queryByText('Annulable par vous jusqu’au')).toBeNull();
+    fireEvent.click(within(fiche).getByRole('button', { name: 'Annuler la suite de la série' }));
+    const modale = await screen.findByRole('dialog', { name: 'Annuler la suite de la série' });
+    expect(within(modale).getByRole('button', { name: 'Annuler ces dates' })).toBeInTheDocument();
+    expect(within(modale).queryByRole('button', { name: 'Annuler la réservation' })).toBeNull();
+  });
+
+  it('R1 : sur grand écran, la colonne « Actions » reste fixée à droite du tableau', async () => {
+    const remettre = grandEcran();
+    try {
+      mesRoles = ['gestionnaire_reservations'];
+      enveloppe('fr', <ReservationsPage />);
+      const entete = await screen.findByRole('columnheader', { name: 'Actions' });
+      expect(entete.className).toMatch(/ant-table-cell-fix-right/);
+    } finally { remettre(); }
+  });
+});
+
 describe('séries (SAL-04)', () => {
   it('chaque semaine jusqu’au : dates en conflit montrées avant confirmation, 3 dates réservées, date écartée annoncée ; sans violation axe-core', async () => {
     enveloppe('fr', <AssistantReservation salle={SALLE} ouvert creneau={{ date: '2026-12-16', debut: '10:00', fin: '12:00' }} onClose={() => {}} onDone={() => {}} />);

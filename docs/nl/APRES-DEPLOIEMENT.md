@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.28.0** · Bijgewerkt op 10/12/2026
+Versie van de toepassing: **0.29.0** · Bijgewerkt op 10/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.29.0 (10/12/2026)
+
+Stap 24: diensten van een reservatie naar de technische dienst, deelnemers en agenda-uitnodigingen, sluitingen, sleutels en badges, agenda- en schermadressen; R1 tot R6 van de aanvaarding van 0.28.0. **Wordt rechtstreeks op 0.28.0 geïnstalleerd**, één migratie (`027_etape24`), geen nieuwe afhankelijkheid, `demo.js` niet opnieuw. Logboek: `[DB] Migration 027_etape24 appliquée`, `[APP] API 0.29.0`, misschien `[LOGISTIQUE] …`. `recette.sh`: tien regels `OK` (controle 5: `027_etape24`, 37 tabellen, 21 kolommen). Geprobeerd in containers op een gevulde 0.28.0: 10/10 voor en na; terugkeer naar 0.28.0 zonder herstel start (controle 5 faalt) maar zou een reservatie op een gesloten tijdslot aanvaarden: terugkeer altijd met de back-up van de dag.
 
 ## 0.28.0 (10/12/2026)
 

@@ -95,6 +95,9 @@ export const CODES_ACTION: Record<string, Record<string, string>> = {
   'export.liste': { liste: 'export.liste', format: 'export.format' },
   // 0.26.0 (étape 21 B, point 0 ; GES-07) : action d'une sélection.
   'demande.actions_groupees': { action: 'groupe' },
+  // 0.29.0 (étape 24) : qui a annulé une réservation (demandeur, gestionnaire, fermeture, salle désactivée) ; état à la création.
+  'reservation.cancel': { par: 'audit.par' },
+  'reservation.create': { etat: 'resa.etat' },
 };
 /**
  * Champs redondants selon l'action (0.16.1, R4) : champ masqué → champ qui le dit déjà quand le serveur l'a nommé.
@@ -128,6 +131,9 @@ export const CODES_FAMILLE: Record<string, Record<string, string>> = {
   indisponibilite: { periode: 'indispo.periode' },
   // 0.26.0 (étape 21 B, point 1 ; PRI-05) : impact et urgence notés à la qualification.
   demande: { impact: 'qualif.impact', urgence: 'qualif.urgence' },
+  // 0.29.0 (étape 24, points 2 et 3) : type d'une clé (clé ou badge), d'un jeton (agenda ou écran).
+  cle: { type: 'cles.type' },
+  salle: { type: 'salles.jeton' },
 };
 /** Libellé d'un champ propre à une famille, quand le même nom veut dire autre chose ailleurs (« fin » d'une priorité ou de l'horaire). */
 export const CHAMPS_FAMILLE: Record<string, Record<string, string>> = {

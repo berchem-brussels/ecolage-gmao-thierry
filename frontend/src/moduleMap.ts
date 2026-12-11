@@ -19,6 +19,7 @@ export const ROUTE_MODULE: Record<string, string> = {
   // 0.27.0 (étape 22) : salles réservables.
   '/salles': 'salles',
   '/reservations': 'salles',
+  '/cles': 'salles',
   '/demandes': 'demandes',
   '/demandes/nouvelle': 'demandes',
   '/demandes-entite': 'demandes',

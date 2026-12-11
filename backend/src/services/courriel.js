@@ -104,7 +104,8 @@ const expediteur = () => ({ name: getSetting('mail.from_name') || getSetting('ap
 const codeErreur = (e) => String((e && (e.code || e.responseCode)) || 'ECHEC').replace(/[^A-Za-z0-9_]/g, '').slice(0, 60) || 'ECHEC';
 
 /** Règle 7 : fichier d'une pièce jointe dans le dossier des pièces (nom généré seulement). */
-const NOM_PIECE = /^[a-f0-9]{32}\.(jpg|png|pdf)$/;
+// 0.29.0 (SAL-08) : invitation iCalendar (.ics) jointe aux courriels des réservations.
+const NOM_PIECE = /^[a-f0-9]{32}\.(jpg|png|pdf|ics)$/;
 function cheminPiece(nom) {
   if (!NOM_PIECE.test(String(nom || ''))) return null;
   return path.join(require('../config').PIECES_DIR, nom);

@@ -298,6 +298,9 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
         ...(Object.keys(apres).length ? { avant, apres } : {}), ...(terrain ? { auto: 'terrain' } : {}) }, channel, entiteId);
     // 0.25.0 (étape 21 A, point 2 ; PLA-09) : une demande qualifiée P1 hors des heures de service alerte la garde (une fois).
     if (champs.priorite === 'P1') require('./avis').garde(db, { demandeId: d.id, auteurId: user.id });
+    // 0.29.0 (étape 24, point 1 ; SAL-07) : une demande qui avait déjà des tâches ouvertes datées avant d'être qualifiée
+    // (demande de logistique d'une réservation, tâche datée « À qualifier ») passe « Planifiée » par la date.
+    if (champs.etat === 'qualifiee') require('./taches').replanifier(db, user, d.id, channel);
   })();
   return demandes.get(user, d.id);
 }

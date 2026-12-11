@@ -816,6 +816,31 @@ describe('écrans', () => {
     expect(await screen.findByText('Fictief bestuur verwerkt de gegevens van deze aanvraag.')).toBeInTheDocument();
   });
 
+  it('0.29.0 (R6) : arrivée par ?fiche= sur téléphone, la fiche se recale quand le sommaire raccourcit après le premier défilement', async () => {
+    let y = 0;
+    let retreci = false;
+    const appelsScroll: number[] = [];
+    const avantScroll = window.scrollTo;
+    const desc = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
+    window.scrollTo = ((o: ScrollToOptions) => { y = Number(o.top); appelsScroll.push(y); setTimeout(() => { retreci = true; }, 120); }) as typeof window.scrollTo;
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      // Position du contenu dans la page : 1500 px sous le sommaire déplié, 900 px une fois le sommaire raccourci.
+      const top = this.id === 'app-help-content' ? (retreci ? 900 : 1500) - y : 0;
+      return { top, bottom: top + 400, left: 0, right: 360, width: 360, height: 400, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      render(wrap(HelpPage, 'fr', FALLBACK_SETTINGS, ['/help?fiche=salles']));
+      await waitFor(() => expect(appelsScroll.length).toBeGreaterThanOrEqual(2), { timeout: 3000 });
+      expect(appelsScroll[0]).toBe(1500 - 72);
+      expect(appelsScroll[appelsScroll.length - 1]).toBe(900 - 72);
+    } finally {
+      rect.mockRestore();
+      window.scrollTo = avantScroll;
+      if (desc) Object.defineProperty(window, 'scrollY', desc); else delete (window as unknown as { scrollY?: number }).scrollY;
+    }
+  });
+
   it('l’aide donne le contact du service technique de l’entité active et le support', async () => {
     render(wrap(HelpPage, 'fr'));
     // 0.28.0 (kit de Renaud) : le contact est dans le groupe « Informations » du sommaire, plus dans un onglet.
@@ -1710,6 +1735,10 @@ describe('journal d’audit sans code brut (0.13.0, point 2 ; défauts D2, D3, D
     modeles_demande: 'titre_fr titre_nl categorie_id description_fr description_nl ordre is_active motif_desactivation',
     // 0.26.0 (étape 21 B, point 0 ; GES-07) : actions groupées (nombres seulement).
     actions_groupees: 'action demandes faites refusees',
+    // 0.27.0 et 0.29.0 (étapes 22 à 24) : réservations, séries, fermetures, logistique (jamais l'objet, le bénéficiaire ni le motif).
+    salles_reservations: 'numero salle_id date debut fin etat tiers services serie_id frequence jusqu_au creees ecartees motif_donne par du au heure_debut heure_fin motif_id annulees reservation_id participants type debut',
+    // 0.29.0 (point 3) : clés et badges.
+    cles: 'salle_id type numero avant motif_donne cle_id reservation_id retour_prevu_le en_retard',
     prestataires: 'nom numero_entreprise langue contact_nom telephone courriel adresse code_postal commune reference_marche is_active motif_desactivation corps_metier',
   };
   it('chaque champ écrit au journal a son libellé, en FR et en NL', () => {
@@ -2675,6 +2704,18 @@ describe('planning (0.21.0, point 3 ; PLA-03)', () => {
     } finally { remettre(); }
   });
 
+  it('0.29.0 (R5 de la recette de la 0.28.0) : en-tête du jour à la teinte claire du kit, pas au bleu du thème', async () => {
+    const remettre = grandEcran();
+    try {
+      rendre();
+      await screen.findByRole('table', { name: 'Planning' });
+      const jour = screen.getAllByRole('columnheader').find((h) => h.textContent?.startsWith('mar. 8/12'))!;
+      expect(jour).toHaveClass('planning-aujourdhui');
+      expect(jour.style.background).toBe('var(--app-tint-primary)');
+      expect(screen.getAllByRole('columnheader').filter((h) => h.classList.contains('planning-aujourdhui'))).toHaveLength(1);
+    } finally { remettre(); }
+  });
+
   it('glisser-déposer : tâche d’un ouvrier vers un autre et un autre jour ; tâche d’équipe chez un membre : jour seul ; chez un non-membre : refusée', async () => {
     const remettre = grandEcran();
     const sauve = planningData.ouvriers.slice();
@@ -2967,6 +3008,26 @@ describe('assistant : tournée, actions groupées, fiche fille, demandes fréque
     expect(answer('réserver une salle', (m) => m !== 'salles').key).not.toMatch(/salles|serie|reservations/);
     expect(answer('fuite au local 104').key).toBe('chat.intent.demande');
     expect(accesEcran('/reservations?reservation=3')).toEqual({ entite: true, module: 'salles' });
+  });
+
+  it('0.29.0 : clés et badges, fermeture d’une salle, écran devant la salle, agenda ; l’accès à un lieu et le calendrier gardent les leurs', () => {
+    for (const [q, key, route] of [
+      ['où sont les clés et badges ?', 'chat.intent.cles', '/cles'],
+      ['waar staan de sleutels en badges?', 'chat.intent.cles', '/cles'],
+      ['fermer une salle pour les élections', 'chat.intent.fermeture_salle', '/salles'],
+      ['zaal sluiten voor werken', 'chat.intent.fermeture_salle', '/salles'],
+      ['une tablette devant la porte', 'chat.intent.ecran_salle', '/salles'],
+      ['dans mon agenda outlook', 'chat.intent.agenda', '/reservations'],
+      ['collega’s uitnodigen', 'chat.intent.agenda', '/reservations'],
+    ] as const) {
+      const r = answer(q);
+      expect(r.key, q).toBe(key);
+      expect(r.route, q).toBe(route);
+    }
+    expect(answer('accès et clé du local').key).toBe('chat.intent.acces');
+    expect(answer('jours de fermeture').key).toBe('chat.intent.calendrier');
+    expect(answer('badge', (m) => m !== 'salles').key).not.toBe('chat.intent.cles');
+    expect(accesEcran('/cles?remise=3')).toEqual({ permission: 'salles:gerer', module: 'salles' });
   });
 });
 

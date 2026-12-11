@@ -17,7 +17,20 @@ export interface Salle {
 }
 /** Occupation d'une salle : heures pour tous ; numéro, état et objet pour le demandeur et qui gère les salles. */
 export interface Occupation { date: string; debut: string; fin: string; reservation_id?: number; numero?: string; etat?: 'en_attente' | 'confirmee'; objet?: string; mienne?: number }
-export interface JourSemaine { date: string; jour: number; ouverture: { debut: string; fin: string } | null; occupations: Occupation[] }
+/** 0.29.0 (SAL-11) : fermeture d'un jour (heures, ou toute la journée si debut est vide) ; jour non ouvré de l'administration. */
+export interface FermetureJour { id: number; debut: string | null; fin: string | null; motif_libelle_fr: string; motif_libelle_nl: string; toutes: number }
+export interface NonOuvre { nature: 'ferie' | 'conge' | 'fermeture'; libelle_fr: string; libelle_nl: string }
+export interface JourSemaine { date: string; jour: number; ouverture: { debut: string; fin: string } | null; occupations: Occupation[];
+  fermetures?: FermetureJour[]; non_ouvre?: NonOuvre | null }
+/** 0.29.0 (SAL-11) : fermeture d'une salle ou de toutes les salles de l'entité. */
+export interface Fermeture {
+  id: number; entite_id: number; salle_id: number | null; du: string; au: string; heure_debut: string | null; heure_fin: string | null; motif_id: number;
+  motif_code: string; motif_libelle_fr: string; motif_libelle_nl: string; is_active: number; levee_le: string | null; created_at: string;
+  lieu_code: string | null; lieu_nom_fr: string | null; lieu_nom_nl: string | null;
+}
+/** Réservation que touche une fermeture (aperçu, SAL-11). */
+export interface ReservationTouchee { id: number; numero: string; salle_id: number; date: string; heure_debut: string; heure_fin: string; etat: string;
+  lieu_code: string; lieu_nom_fr: string; lieu_nom_nl: string; demandeur: { id: number; prenom: string | null; nom: string | null } }
 export interface SemaineSalle { salle_id: number; du: string; au: string; aujourd_hui: string; jours: JourSemaine[] }
 
 /** Jours ISO de la semaine, lundi d'abord. */

@@ -134,6 +134,18 @@
     { "code": "reservation.annulee", "ordre": 180,
       "sujet_fr": "Réservation {numero} annulée", "sujet_nl": "Reservatie {numero} geannuleerd",
       "corps_fr": "Bonjour,\n\nVotre réservation {numero} est annulée par le gestionnaire des réservations. Le motif se lit après connexion.\nSalle : {lieu}\nCréneau : {creneau}\n\nVoir la réservation : {lien}",
-      "corps_nl": "Goedendag,\n\nUw reservatie {numero} is geannuleerd door de beheerder reservaties. De reden leest u na aanmelding.\nZaal: {lieu}\nTijdslot: {creneau}\n\nDe reservatie bekijken: {lien}" }
+      "corps_nl": "Goedendag,\n\nUw reservatie {numero} is geannuleerd door de beheerder reservaties. De reden leest u na aanmelding.\nZaal: {lieu}\nTijdslot: {creneau}\n\nDe reservatie bekijken: {lien}" },
+    { "code": "reservation.invitation", "ordre": 190,
+      "sujet_fr": "Invitation : réservation {numero}", "sujet_nl": "Uitnodiging: reservatie {numero}",
+      "corps_fr": "Bonjour,\n\nVous êtes invité à une réunion : réservation {numero}.\nSalle : {lieu}\nCréneau : {creneau}\n\nLe fichier joint ajoute le rendez-vous à votre agenda : ouvrez-le, puis enregistrez-le.\n\nVoir la salle : {lien}",
+      "corps_nl": "Goedendag,\n\nU bent uitgenodigd voor een vergadering: reservatie {numero}.\nZaal: {lieu}\nTijdslot: {creneau}\n\nHet bijgevoegde bestand zet de afspraak in uw agenda: open het en sla het op.\n\nDe zaal bekijken: {lien}" },
+    { "code": "reservation.invitation.annulation", "ordre": 191,
+      "sujet_fr": "Réunion annulée : réservation {numero}", "sujet_nl": "Vergadering geannuleerd: reservatie {numero}",
+      "corps_fr": "Bonjour,\n\nLa réunion de la réservation {numero} est annulée.\nSalle : {lieu}\nCréneau : {creneau}\n\nLe fichier joint retire le rendez-vous de votre agenda.\n\nVoir la salle : {lien}",
+      "corps_nl": "Goedendag,\n\nDe vergadering van reservatie {numero} is geannuleerd.\nZaal: {lieu}\nTijdslot: {creneau}\n\nHet bijgevoegde bestand haalt de afspraak uit uw agenda.\n\nDe zaal bekijken: {lien}" },
+    { "code": "cle.retard", "ordre": 200,
+      "sujet_fr": "Clé ou badge {numero} pas encore rendu", "sujet_nl": "Sleutel of badge {numero} nog niet teruggebracht",
+      "corps_fr": "Bonjour,\n\nLa clé ou le badge {numero} devait être rendu et ne l'est pas encore.\nSalle : {lieu}\n\nVoir les clés et badges : {lien}",
+      "corps_nl": "Goedendag,\n\nDe sleutel of badge {numero} moest teruggebracht worden en is dat nog niet.\nZaal: {lieu}\n\nDe sleutels en badges bekijken: {lien}" }
   ]
 }

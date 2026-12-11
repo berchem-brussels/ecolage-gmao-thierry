@@ -549,9 +549,12 @@ function controlerDateSouhaitee(jour, maintenant) {
   if (jour < aujourdhui || jour > dansUnAn) throw new AppError(409, 'DATE_SOUHAITEE_INVALIDE');
 }
 
-function create(user, data, channel = 'api', { origineTacheId = null, mere = null } = {}) {
-  const entiteId = entiteActive(user);
-  if (!peut(user, 'demandes:creer')) throw new AppError(403, 'FORBIDDEN');
+// 0.29.0 (étape 24, point 1 ; SAL-07, services/logistique-salles.js) : reservation = { id, entiteId, demandeurId } :
+// demande de logistique d'une réservation, créée par le système au nom du demandeur de la réservation, « À qualifier »
+// sans passer par le chef de service (la réservation est déjà décidée) ; rend son identifiant.
+function create(user, data, channel = 'api', { origineTacheId = null, mere = null, reservation = null } = {}) {
+  const entiteId = reservation ? reservation.entiteId : entiteActive(user);
+  if (!reservation && !peut(user, 'demandes:creer')) throw new AppError(403, 'FORBIDDEN');
   assertActif('demandes');
   lieuDeDemande(entiteId, data.lieu_id);
   const cat = categorieDeDemande(entiteId, data.categorie_id);
@@ -559,14 +562,14 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
   const priorite = danger ? 'P1' : cat.priorite_effective || null;
   // Règle 15 (0.16.0) : encodage pour un agent, par le service technique.
   // 0.26.0 (règle 17) : une fiche fille passe par ici, au nom du demandeur de sa mère, sans encodage ni brouillon.
-  const encodage = !mere && (data.demandeur_id !== undefined || data.canal !== undefined);
-  const pourAutrui = encodage || !!mere;
+  const encodage = !mere && !reservation && (data.demandeur_id !== undefined || data.canal !== undefined);
+  const pourAutrui = encodage || !!mere || !!reservation;
   let demandeurId = user.id;
   let langueDemandeur = user.lang;
   if (pourAutrui) {
-    if (!peut(user, 'demandes:traiter')) throw new AppError(403, 'FORBIDDEN');
+    if (!reservation && !peut(user, 'demandes:traiter')) throw new AppError(403, 'FORBIDDEN');
     if (encodage && (!data.demandeur_id || !data.canal)) throw new AppError(409, 'ENCODAGE_INCOMPLET');
-    const agent = getDb().prepare('SELECT id, is_active, preferred_lang FROM users WHERE id = ?').get(mere ? mere.demandeur_id : data.demandeur_id);
+    const agent = getDb().prepare('SELECT id, is_active, preferred_lang FROM users WHERE id = ?').get(mere ? mere.demandeur_id : reservation ? reservation.demandeurId : data.demandeur_id);
     if (!agent || !agent.is_active || !rolesIn(agent.id, entiteId).length) throw new AppError(409, 'DEMANDEUR_HORS_ENTITE');
     demandeurId = agent.id;
     langueDemandeur = agent.preferred_lang;
@@ -594,7 +597,8 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
   const serviceId = svc.serviceDe(demandeurId, entiteId);
   let etat = 'a_qualifier';
   let validation = null;
-  if (cat.validation_effective === 1 && danger) validation = 'danger';
+  if (reservation) validation = null;
+  else if (cat.validation_effective === 1 && danger) validation = 'danger';
   else if (cat.validation_effective === 1) {
     const vs = svc.valideurs(serviceId, maintenant);
     if (!vs.length) validation = 'sans_valideur';
@@ -607,12 +611,12 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
     const n = numerotation.attribuer(entiteId, 'demande', maintenant);
     const r = db.prepare(`INSERT INTO demandes (entite_id, numero, annee, sequence, lieu_id, categorie_id, description, langue, etat,
       priorite, danger, canal, demandeur_id, beneficiaire_id, beneficiaire_texte, date_souhaitee, creneau,
-      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id, mere_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id, mere_id, reservation_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(entiteId, n.numero, n.annee, n.sequence, data.lieu_id, data.categorie_id, data.description, langue, etat,
         priorite, danger, encodage ? data.canal : CANAUX[channel] || 'api', demandeurId, beneficiaireId, beneficiaireTexte, dateSouhaitee, data.creneau || null,
         priorite, ech.prise_en_charge_le, ech.echeance_le, user.id, user.id, versSql(maintenant), versSql(maintenant), versSql(maintenant), serviceId, origineTacheId,
-        mere ? mere.id : null);
+        mere ? mere.id : null, reservation ? reservation.id : null);
     questions.enregistrer(r.lastInsertRowid, reponses);
     // Historique de la fiche (0.14.0, CYC-02) : la réception est sa première étape.
     require('./cycle').ecrire(db, { demandeId: r.lastInsertRowid, entiteId, de: null, vers: etat, userId: user.id, channel, quand: versSql(maintenant) });
@@ -633,10 +637,12 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
       { numero: n.numero, lieu_id: data.lieu_id, categorie_id: data.categorie_id, priorite, danger,
         beneficiaire_id: beneficiaireId, beneficiaire_texte: beneficiaireTexte ? 1 : 0, date_souhaitee: dateSouhaitee,
         reponses: reponses.length, pieces: nbPieces, ...(encodage ? { demandeur_id: demandeurId, canal: data.canal } : {}), ...(validation ? { validation, service_id: serviceId } : {}),
-        ...(terrain ? { origine_tache_id: origineTacheId } : {}), ...(mere ? { mere_id: mere.id } : {}) }, channel, entiteId);
+        ...(terrain ? { origine_tache_id: origineTacheId } : {}), ...(mere ? { mere_id: mere.id } : {}), ...(reservation ? { reservation_id: reservation.id } : {}) }, channel, entiteId);
+    // 0.29.0 : les tâches de la demande de logistique naissent dans la même transaction (tout ou rien).
+    if (reservation && reservation.apres) reservation.apres(db, r.lastInsertRowid);
     return r.lastInsertRowid;
   })();
-  return get(user, id);
+  return reservation ? id : get(user, id);
 }
 
 /**

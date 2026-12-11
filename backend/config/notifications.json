@@ -441,6 +441,45 @@
       "depuis": "0.27.0"
     },
     {
+      "code": "reservation.invitation",
+      "module": "salles",
+      "disponible": true,
+      "etape": 24,
+      "libelle_fr": "Invitation à une réservation de salle",
+      "libelle_nl": "Uitnodiging voor een zaalreservatie",
+      "destinataires_fr": "Participants invités et demandeur de la réservation (courriel avec le fichier d’agenda)",
+      "destinataires_nl": "Uitgenodigde deelnemers en aanvrager van de reservatie (e-mail met het agendabestand)",
+      "variantes": {
+        "defaut": {
+          "fr": "Vous êtes invité : réservation {numero}.",
+          "nl": "U bent uitgenodigd: reservatie {numero}."
+        },
+        "annulation": {
+          "fr": "Réunion annulée : réservation {numero}.",
+          "nl": "Vergadering geannuleerd: reservatie {numero}."
+        }
+      },
+      "depuis": "0.29.0"
+    },
+    {
+      "code": "cle.retard",
+      "module": "salles",
+      "disponible": true,
+      "pour": ["salles:gerer"],
+      "etape": 24,
+      "libelle_fr": "Clé ou badge non rendu à temps",
+      "libelle_nl": "Sleutel of badge niet tijdig teruggebracht",
+      "destinataires_fr": "Gestionnaires des réservations de l’entité",
+      "destinataires_nl": "Beheerders reservaties van de entiteit",
+      "variantes": {
+        "defaut": {
+          "fr": "Clé ou badge {numero} pas encore rendu.",
+          "nl": "Sleutel of badge {numero} nog niet teruggebracht."
+        }
+      },
+      "depuis": "0.29.0"
+    },
+    {
       "code": "materiel.rappel_retour",
       "module": "materiel",
       "disponible": false,

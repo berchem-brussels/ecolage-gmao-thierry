@@ -34,6 +34,15 @@ router.post('/serie', validate(S.reservationSerie), handle((req, res) => {
   ok(res, reservations.creerSerie(req.user, req.body), { resource: 'reservations' }, null, 201);
 }));
 
+// 0.29.0 (étape 24, point 2 ; SAL-08) : « Ajouter à mon agenda » : fichier .ics de la réservation (E-17 : même contenu
+// que get_reservation par le MCP).
+router.get('/:id/ical', validateParams(idParam), handle((req, res) => {
+  const r = reservations.get(req.user, Number(req.params.id));
+  const f = require('../services/invitations-salles').fichier(r, req.user.lang === 'nl' ? 'nl' : 'fr');
+  res.set('Content-Disposition', `attachment; filename="${f.nom.replace(/[^A-Za-z0-9._-]/g, '_')}"`);
+  res.type('text/calendar; charset=utf-8').send(f.texte);
+}));
+
 router.get('/:id', validateParams(idParam), handle((req, res) => {
   ok(res, reservations.get(req.user, Number(req.params.id)), { resource: 'reservations' });
 }));

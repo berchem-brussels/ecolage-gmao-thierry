@@ -31,10 +31,11 @@ import planning from './topics/planning';
 import maJournee from './topics/ma-journee';
 import salles from './topics/salles';
 import reservations from './topics/reservations';
+import cles from './topics/cles';
 
 /** Fiches dans l'ordre du menu : demandeur, service technique, administration, aide. */
 export const TOPICS: HelpTopic[] = [
-  accueil, nouvelleDemande, mesDemandes, salles, reservations, maJournee, aValider, tickets,
+  accueil, nouvelleDemande, mesDemandes, salles, reservations, cles, maJournee, aValider, tickets,
   demandesEntite, encoderDemande, equipes, planning, patrimoine, referentiel, listes, reglagesEntite,
   entites, users, services, parametres, journal,
   help, accessibilite, connexion,

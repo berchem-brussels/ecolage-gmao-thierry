@@ -90,19 +90,40 @@ const topic: HelpTopic = {
       steps: [
         { fr: 'Ouvrez la salle, cliquez sur {{salles.desactiver}} et dites pourquoi.', nl: 'Open de zaal, klik op {{salles.desactiver}} en zeg waarom.' },
       ],
-      result: { fr: 'Elle disparaît de la recherche ; le local reste dans le Patrimoine. {{salles.reactiver}} la rend.', nl: 'Ze verdwijnt uit de zoekfunctie; het lokaal blijft in Patrimonium. {{salles.reactiver}} brengt ze terug.' },
+      result: { fr: 'Elle disparaît de la recherche ; le local reste dans le Patrimoine. Les réservations à venir, annoncées avant de confirmer, sont annulées et leurs demandeurs prévenus. {{salles.reactiver}} la rend.', nl: 'Ze verdwijnt uit de zoekfunctie; het lokaal blijft in Patrimonium. De komende reservaties, aangekondigd vóór de bevestiging, worden geannuleerd en hun aanvragers verwittigd. {{salles.reactiver}} brengt ze terug.' },
+    },
+    // 0.29.0 (étape 24 ; SAL-11, SAL-08, SAL-10).
+    {
+      title: { fr: 'Fermer une salle pour quelques jours', nl: 'Een zaal enkele dagen sluiten' }, acces: { permission: 'salles:gerer' },
+      when: { fr: 'Travaux, élections, congés, événement de la commune : une ou toutes les salles, toute la journée ou quelques heures.', nl: 'Werken, verkiezingen, verlof, evenement van de gemeente: één of alle zalen, de hele dag of enkele uren.' },
+      steps: [
+        { fr: 'Cliquez sur {{salles.fermetures}} puis {{fermeture.ajouter}}.', nl: 'Klik op {{salles.fermetures}} en dan {{fermeture.ajouter}}.' },
+        { fr: 'Choisissez la salle, les jours, les heures et le motif ; regardez les réservations qui seront annulées, puis confirmez.', nl: 'Kies de zaal, de dagen, de uren en de reden; bekijk de reservaties die geannuleerd worden, en bevestig.' },
+      ],
+      result: { fr: 'Les créneaux sont bloqués et la semaine de la salle montre la fermeture ; les demandeurs touchés reçoivent un avis. {{fermeture.lever}} débloque, sans rétablir les réservations annulées.', nl: 'De tijdsloten zijn geblokkeerd en de week van de zaal toont de sluiting; de betrokken aanvragers krijgen een bericht. {{fermeture.lever}} deblokkeert, zonder de geannuleerde reservaties te herstellen.' },
+      shots: ['salles-fermetures'],
+    },
+    {
+      title: { fr: 'Abonner un agenda ou installer un écran devant la salle', nl: 'Een agenda abonneren of een scherm aan de zaal plaatsen' }, acces: { permission: 'salles:gerer' },
+      when: { fr: 'Pour voir l’occupation d’une salle dans Outlook, ou sur une tablette à sa porte.', nl: 'Om de bezetting van een zaal in Outlook te zien, of op een tablet aan haar deur.' },
+      steps: [
+        { fr: 'Ouvrez la salle ; dans {{salles.jetons}}, cliquez sur {{salles.jeton.creer.flux}} ou {{salles.jeton.creer.ecran}}.', nl: 'Open de zaal; klik in {{salles.jetons}} op {{salles.jeton.creer.flux}} of {{salles.jeton.creer.ecran}}.' },
+        { fr: 'Copiez l’adresse tout de suite : elle ne sera plus montrée. Collez-la dans l’agenda (abonnement par adresse) ou ouvrez-la sur la tablette.', nl: 'Kopieer het adres meteen: het wordt niet meer getoond. Plak het in de agenda (abonnement via adres) of open het op de tablet.' },
+      ],
+      result: { fr: 'Seules les heures occupées se voient, jamais l’objet ni les personnes. {{salles.jeton.revoquer}} coupe l’adresse tout de suite.', nl: 'Alleen de bezette uren zijn zichtbaar, nooit het onderwerp of de personen. {{salles.jeton.revoquer}} schakelt het adres meteen uit.' },
     },
   ],
   faq: [
     { q: { fr: 'Pourquoi une salle n’apparaît-elle pas pour mon créneau ?', nl: 'Waarom verschijnt een zaal niet voor mijn tijdslot?' }, a: { fr: 'Elle est fermée à ce moment, trop petite, sans l’équipement demandé, ou le créneau ne respecte pas ses règles : durée minimale et maximale, réservation au moins quelques heures et au plus quelques jours à l’avance. Ces règles sont sur sa fiche.', nl: 'Ze is op dat moment gesloten, te klein, zonder de gevraagde uitrusting, of het tijdslot respecteert haar regels niet: minimale en maximale duur, minstens enkele uren en hoogstens enkele dagen vooraf reserveren. Die regels staan op haar fiche.' } },
     { q: { fr: 'Où ajouter une configuration ou un équipement qui manque ?', nl: 'Waar voeg ik een ontbrekende opstelling of uitrusting toe?' }, a: { fr: 'Le responsable du service technique les ajoute dans Listes de valeurs ({{listes.liste.configuration_salle}}, {{listes.liste.equipement_salle}}).', nl: 'De verantwoordelijke van de technische dienst voegt ze toe in Waardelijsten ({{listes.liste.configuration_salle}}, {{listes.liste.equipement_salle}}).' } },
   ],
-  seeAlso: ['patrimoine', 'listes'],
+  seeAlso: ['reservations', 'cles', 'patrimoine', 'listes'],
   shots: [
     { id: 'salles-overview', path: '/salles', marks: [{ sel: '.salles-recherche' }, { sel: '.ant-table' }], caption: { fr: 'Salles', nl: 'Zalen' } },
     { id: 'salles-recherche', path: '/salles', marks: [{ sel: '.salles-recherche' }], caption: { fr: 'Chercher une salle libre', nl: 'Een vrije zaal zoeken' } },
     { id: 'salles-fiche', path: '/salles', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1200 }], clip: 'drawer', marks: [{ sel: '.salle-semaine' }], caption: { fr: 'Fiche et semaine d’une salle', nl: 'Fiche en week van een zaal' } },
     { id: 'salles-reserver', path: '/salles', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1000 }, { click: 'resa.reserver' }, { wait: 1000 }], clip: 'drawer', caption: { fr: 'Réserver une salle', nl: 'Een zaal reserveren' } },
+    { id: 'salles-fermetures', path: '/salles', compte: 'gestionnaire_reservations', actions: [{ clickSel: '.salles-fermetures' }, { wait: 1200 }], clip: 'drawer', caption: { fr: 'Fermetures des salles', nl: 'Sluitingen van de zalen' } },
     { id: 'salles-form', path: '/salles', actions: [{ clickSel: '.salle-ajouter' }, { wait: 1200 }], clip: 'drawer', marks: [{ sel: '.salle-horaires' }], caption: { fr: 'Rendre un local réservable', nl: 'Een lokaal reserveerbaar maken' } },
   ],
 };

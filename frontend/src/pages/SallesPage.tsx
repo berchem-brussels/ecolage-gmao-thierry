@@ -23,6 +23,9 @@ import { ChampDate, ChampHeure, useSaisieRetenue } from '../components/ChampDate
 import SemaineSalle from '../components/salles/SemaineSalle';
 import SalleForm from '../components/salles/SalleForm';
 import AssistantReservation from '../components/salles/AssistantReservation';
+import FermeturesSalles from '../components/salles/FermeturesSalles';
+import JetonsSalle from '../components/salles/JetonsSalle';
+import { jourFr, type Reservation } from '../reservations';
 import { JOURS, duree, nomSalle, ouSalle, type Salle, type ValeurSalle } from '../salles';
 
 interface Criteres { date?: Dayjs | null; debut?: Dayjs | null; fin?: Dayjs | null; personnes?: number | null; configuration_id?: number; equipements?: number[]; pmr?: boolean; q?: string }
@@ -38,7 +41,7 @@ export default function SallesPage() {
   const [rows, setRows] = useState<Salle[]>([]);
   const [loading, setLoading] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [creneau, setCreneau] = useState<{ date: string; debut: string; fin: string } | null>(null);
+  const [creneau, setCreneau] = useState<{ date: string; debut: string; fin: string; personnes?: number; configuration_id?: number } | null>(null);
   const [configurations, setConfigurations] = useState<ValeurSalle[]>([]);
   const [equipements, setEquipements] = useState<ValeurSalle[]>([]);
   const [fiche, setFiche] = useState<Salle | null>(null);
@@ -47,6 +50,9 @@ export default function SallesPage() {
   const [motif, setMotif] = useState('');
   const [aReserver, setAReserver] = useState<Salle | null>(null);
   const [semaineAJour, setSemaineAJour] = useState(0);
+  // 0.29.0 (point 1 ; SAL-11) : fermetures ; réservations à venir annoncées avant la désactivation d'une salle.
+  const [fermetures, setFermetures] = useState(false);
+  const [aAnnuler, setAAnnuler] = useState<Reservation[]>([]);
   const libelle = (v: { libelle_fr: string; libelle_nl: string }) => tField(v as unknown as Record<string, unknown>, 'libelle');
   const fail = (e: unknown) => message.error(e instanceof ApiError ? e.message : t('common.error'));
   const verifierSaisie = useSaisieRetenue();
@@ -66,7 +72,9 @@ export default function SallesPage() {
         const cr = { date: c.date.format('YYYY-MM-DD'), debut: c.debut.format('HH:mm'), fin: c.fin.format('HH:mm') };
         const r = await api.page<Salle>(`/salles/recherche${qs({ ...cr, personnes: c.personnes ?? undefined, ...filtres, limit: 200 })}`);
         setRows(r.data);
-        setCreneau(cr);
+        // 0.29.0 (R2 de la recette de la 0.28.0) : le nombre de personnes et la configuration cherchés suivent le créneau
+        // jusqu'à l'assistant de réservation.
+        setCreneau({ ...cr, personnes: c.personnes ?? undefined, configuration_id: c.configuration_id });
       } else {
         const r = await api.page<Salle>(`/salles${qs({ ...filtres, capacite_min: c.personnes ?? undefined, limit: 200 })}`);
         setRows(r.data);
@@ -92,6 +100,14 @@ export default function SallesPage() {
   const confirmerDesactivation = async () => {
     if (!fiche || !motif.trim()) return;
     try { const s = await api.del<Salle>(`/salles/${fiche.id}`, { motif: motif.trim() }); setDesactiver(false); setMotif(''); setFiche(s); chercher(); } catch (e) { fail(e); }
+  };
+  const ouvrirDesactivation = async () => {
+    setDesactiver(true);
+    if (!fiche) return;
+    try {
+      const r = await api.page<Reservation>(`/reservations${qs({ perimetre: 'entite', salle_id: fiche.id, a_venir: 1, limit: 200 })}`);
+      setAAnnuler(r.data.filter((x) => x.etat === 'en_attente' || x.etat === 'confirmee'));
+    } catch { setAAnnuler([]); }
   };
   const reactiver = async () => {
     if (!fiche) return;
@@ -122,7 +138,8 @@ export default function SallesPage() {
     ) },
     { title: t('salles.col.equipements'), key: 'equipements', render: (_: unknown, s: Salle) => s.equipements.map((e) => libelle(e)).join(', ') || '—' },
     { title: t('salles.col.conditions'), key: 'conditions', render: (_: unknown, s: Salle) => etiquettes(s) },
-    ...(creneau ? [{ title: t('resa.col.actions'), key: 'reserver', render: (_: unknown, s: Salle) => (
+    // 0.29.0 (R1) : colonne des actions tenue à droite, jamais coupée par le défilement du tableau.
+    ...(creneau ? [{ title: t('resa.col.actions'), key: 'reserver', fixed: 'right' as const, onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' as const } }), render: (_: unknown, s: Salle) => (
       <Button type="primary" size="small" className="salle-reserver" onClick={() => setAReserver(s)}>{t('resa.reserver')}</Button>
     ) }] : []),
   ];
@@ -137,7 +154,12 @@ export default function SallesPage() {
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0 }}>{t('salles.titre')}</Typography.Title>
-        {gerer && <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEdition('nouvelle')} className="salle-ajouter">{t('salles.ajouter')}</Button>}
+        {gerer && (
+          <Space wrap>
+            <Button onClick={() => setFermetures(true)} className="salles-fermetures">{t('salles.fermetures')}</Button>
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEdition('nouvelle')} className="salle-ajouter">{t('salles.ajouter')}</Button>
+          </Space>
+        )}
       </div>
       <Typography.Paragraph type="secondary">{t('salles.intro')}</Typography.Paragraph>
 
@@ -209,7 +231,8 @@ export default function SallesPage() {
               {fiche.is_active ? <Button type="primary" onClick={() => setAReserver(fiche)}>{t('resa.reserver')}</Button> : null}
               {gerer && (<>
                 <Button onClick={() => setEdition(fiche)}>{t('common.edit')}</Button>
-                {fiche.is_active ? <Button danger onClick={() => setDesactiver(true)}>{t('salles.desactiver')}</Button> : <Button onClick={reactiver}>{t('salles.reactiver')}</Button>}
+                <Button onClick={() => setFermetures(true)}>{t('salles.fermetures')}</Button>
+                {fiche.is_active ? <Button danger onClick={ouvrirDesactivation}>{t('salles.desactiver')}</Button> : <Button onClick={reactiver}>{t('salles.reactiver')}</Button>}
               </>)}
             </Space>
             {!fiche.is_active && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={`${t('salles.inactive')} : ${fiche.motif_desactivation || ''}`} />}
@@ -240,6 +263,8 @@ export default function SallesPage() {
             ]} />
             <Typography.Title level={2} style={{ fontSize: 16 }}>{t('salles.semaine.titre')}</Typography.Title>
             <SemaineSalle key={semaineAJour} salleId={fiche.id} depart={creneau?.date} creneau={creneau && rows.some((r) => r.id === fiche.id) ? creneau : null} />
+            {/* 0.29.0 (point 2 ; SAL-08, SAL-10) : adresses d'agenda et d'écran, pour qui gère les salles. */}
+            {gerer && <JetonsSalle salleId={fiche.id} active={!!fiche.is_active} />}
           </>
         )}
       </Drawer>
@@ -248,11 +273,18 @@ export default function SallesPage() {
         creneau={creneau && aReserver && rows.some((r) => r.id === aReserver.id) ? creneau : null}
         onDone={() => { setSemaineAJour((n) => n + 1); chercher(); }} />
 
+      <FermeturesSalles ouvert={fermetures} onClose={() => setFermetures(false)} salleDepart={fiche}
+        onChange={() => { setSemaineAJour((n) => n + 1); chercher(); }} />
+
       <SalleForm salle={edition && edition !== 'nouvelle' ? edition : null} ouvert={!!edition} onClose={() => setEdition(null)} onSaved={apresEnregistrement} />
 
       <Modal open={desactiver} title={t('salles.desactiver')} onCancel={() => { setDesactiver(false); setMotif(''); }}
         okText={t('salles.desactiver')} okButtonProps={{ danger: true, disabled: !motif.trim() }} onOk={confirmerDesactivation}>
         <Typography.Paragraph>{t('salles.desactiver.aide')}</Typography.Paragraph>
+        {aAnnuler.length > 0 && (
+          <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={t('salles.desactiver.touchees')}
+            description={<ul style={{ margin: 0, paddingInlineStart: 18 }}>{aAnnuler.map((r) => <li key={r.id}>{`${r.numero} · ${jourFr(r.date)} ${r.heure_debut}–${r.heure_fin}`}</li>)}</ul>} />
+        )}
         <Input.TextArea value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={500} rows={3} aria-label={t('salles.motif')} placeholder={t('salles.motif')} />
       </Modal>
     </div>

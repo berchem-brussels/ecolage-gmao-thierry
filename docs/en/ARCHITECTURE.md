@@ -1,7 +1,11 @@
 # Architecture
 
-Application version: **0.28.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+Application version: **0.29.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
 
+
+## Step 24: logistics, invitations, closures, keys and badges, door screen (0.29.0)
+
+Point 0: R1 to R6 of the 0.28.0 acceptance (Actions column kept right, search people carried into the booking, cancellation limit shown to managers, « Cancel these dates », planning day header tint, help scroll on phone). Migration `027_etape24`: `demandes.reservation_id` (one logistics request per booking), `salle_fermetures`, `reservation_participants`, `salle_jetons` (SHA-256 of the token, first four characters), `salle_cles`, `cle_remises` (one open handover per key); list `motif_fermeture_salle`. `services/logistique-salles.js`: confirmed bookings with services within 14 days get a « To qualify » request in the requester's name with dated tasks, cancelled with the booking. `services/fermetures-salles.js`: preview, closure cancelling the affected bookings, lift; closed slots refused in the transaction. `services/icalendar.js` (RFC 5545, Europe/Brussels) and `services/invitations-salles.js`: participants (colleagues, 50 at most), `.ics` attached to the confirmation and to the participants' invitation, cancellation file. `services/jetons-salles.js`: 192-bit tokens shown once, revocable; public routes `/api/affichage/:jeton` and `/api/affichage/:jeton/salle.ics` (busy hours only). `services/cles-salles.js`: keys and badges (number only), handover, return, late return notified once (`cle.retard`). Screens: closures drawer, calendar and screen addresses, « Keys and badges » (`/cles`), door screen page `/affichage/:jeton`. Seventeen MCP tools (252); E-17 thirty-three routes.
 
 ## Kit menu, style and user guide (0.28.0)
 

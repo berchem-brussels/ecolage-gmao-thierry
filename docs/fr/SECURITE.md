@@ -2,6 +2,51 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.29.0 (10/12/2026)
+
+Étape 24 : services liés en demande de logistique (SAL-07), participants et invitations d'agenda (SAL-03, SAL-08, M365-06), fermetures (SAL-11), clés et badges (SAL-09), adresses d'agenda et d'écran à jeton (SAL-08, SAL-10, SEC-04) ; remarques R1 à R6 de la recette de la 0.28.0 (DV-226). S'installe directement sur la 0.28.0 (DV-217).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Fermetures, adresses d'agenda et d'écran, clés et remises : `salles:gerer` (403 au demandeur) ; lecture des fermetures : toute personne de l'entité ; participants : collègues actifs qui ont un rôle dans l'entité (`PARTICIPANT_INVALIDE`) ; clé remise à une personne active de l'entité seulement (`CLE_PERSONNE`) ; demande de logistique au nom du demandeur de la réservation, sans circuit de validation, créée par le système seulement | Conforme (`logistique-fermetures.test.js`, `invitations-jetons.test.js`, `cles-badges.test.js`) |
+| Autorisation (cloison) | Fermeture, adresses, clé et remise de l'autre entité : 403 par l'API et le MCP ; levée, création et révocation d'adresse, correction, désactivation et retour d'une clé dans l'autre entité : 403 ; fichier d'agenda d'une réservation de l'autre entité : 403. La vérification d'exhaustivité de `cloison.test.js` couvre désormais `salles/fermetures`, `salles/jetons`, `salles/cles` et `salles/remises` (elle aurait laissé passer ces routes) | Conforme (`cloison.test.js`, 176 tests) |
+| Accès sans session (SEC-04) | Deux routes publiques ajoutées à la liste fermée `PUBLIC_ROUTES` : `GET /api/affichage/:jeton` et `GET /api/affichage/:jeton/salle.ics`. Jeton de 192 bits (`crypto.randomBytes`), montré une seule fois ; la base garde son empreinte SHA-256 et quatre caractères ; jeton inconnu, révoqué, d'un autre type, salle désactivée ou module éteint : 404 sans raison ; une adresse donne une seule salle, en lecture ; dix actives au plus par salle et par type ; révocation immédiate ; le journal ne porte jamais le jeton | Conforme (`invitations-jetons.test.js`, `securite.test.js`) |
+| Données (minimisation) | Flux et écran : heures occupées, « Réservé », fermetures ; jamais l'objet, le demandeur, le bénéficiaire, les participants ni le numéro (UID hachés) ; clé ou badge : type et numéro, rien d'autre (SAL-09) ; demande de logistique : numéro de la réservation et services, jamais l'objet ni les participants ; journal sans nom de personne, sans objet ni texte libre : **le motif d'une annulation de réservation était écrit en clair au journal depuis la 0.27.0, remplacé par `motif_donne`** ; registre RGPD complété (`docs/fonctionnel/salles-reservations.md`) | Conforme (`cles-badges.test.js`, `invitations-jetons.test.js`, libellés du journal dans `pages.test.tsx`) |
+| Intégrité | Une demande de logistique par réservation (index unique partiel, création et tâches dans la même transaction) ; une remise ouverte par clé (index unique partiel et contrôle) ; créneau fermé refusé par la règle de la salle et dans la transaction ; fermeture et annulation des réservations touchées dans une transaction ; retard signalé une seule fois ; réservation annulée ou refusée : demande de logistique et tâches « Annulée » par le cycle de vie | Conforme (`logistique-fermetures.test.js`, `cles-badges.test.js`) |
+| Validation | Schémas fermés (`fermetureCreate`, `jetonCreate`, `cleCreate`, `cleUpdate`, `remiseCreate` avec heure « AAAA-MM-JJ HH:MM », `participants` d'au plus 50 entiers) ; un champ en plus (titulaire d'une clé) refusé (400) ; messages FR et NL des seize codes nouveaux (`FERMETURE_*`, `PARTICIPANT*`, `JETON*`, `CLE_*`) | Conforme (`messages-erreurs.test.js`, `cles-badges.test.js`) |
+| Injections | Requêtes à colonnes constantes (contrôle statique de `securite.test.js`, deux interpolations refusées corrigées en route) ; fichier iCalendar : textes échappés (`;`, `,`, retour à la ligne), lignes repliées ; cellule CSV neutralisée dans l'export des remises | Conforme (`securite.test.js`, `invitations-jetons.test.js`) |
+| LLM et MCP | Dix-sept outils (252) ; levée d'une fermeture, révocation d'une adresse et désactivation d'une clé en deux appels ; jeton jamais rendu par `list_jetons_salle` ni par le résumé de révocation ; module éteint : outils retirés et refusés ; E-17 à trente-trois routes | Conforme (`mcp.test.js`, `invitations-jetons.test.js`, `cles-badges.test.js`) |
+| Interface | Fermeture : aperçu des réservations touchées avant « Fermer et annuler N réservations » ; adresse en lecture seule, montrée une fois ; « Rendu » et « Révoquer » confirmés ; date ou heure non retenue bloque la remise (règle R1) ; écran d'affichage : état écrit en FR et NL, jamais par la couleur seule ; axe-core sans violation sur les écrans nouveaux ; `mobile:check` (voir `ETAT.md`) | Conforme (`fermetures-logistique.test.tsx`, `invitations-affichage.test.tsx`, `cles.test.tsx`, `saisie-date.test.tsx`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; captures sur une base de démonstration (noms fictifs, `demo.invalid`) | Conforme |
+| Infrastructure | `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés ; la page d'écran passe par le renvoi vers `index.html`, le flux par `/api/` | Conforme (essai en conteneurs au travers de nginx en HTTPS) |
+| Dépendances | Aucune nouvelle (iCalendar écrit sans bibliothèque). `npm audit --omit=dev --audit-level=high` : **sortie 0** (six avis modérés inchangés, `glob` et `uuid`, sous le seuil ; E-50) | Conforme |
+| Migration | `027_etape24` : une colonne et cinq tables ajoutées, une liste livrée ; rien de retiré. Essai en conteneurs (Docker 29.10.1, images du `docker-compose.yml`) sur une 0.28.0 garnie (demandes, réservations confirmées avec services, en attente, série) : `recette.sh` 10/10 avant ; `backup.sh` ; 0.29.0 posée dessus : `027_etape24` appliquée, deux demandes de logistique créées au premier passage, `recette.sh` 10/10 ; participants, fermeture, adresses, clés et remise par l'API ; écran et flux au travers de nginx en HTTPS (jeton inconnu : 404) ; retour arrière vers la 0.28.0 sans restaurer : démarre, son `recette.sh` 9/10 (contrôle 5 seul), une demande déposée et numérotée, réservations lues ; 0.29.0 reposée sans migration, 10/10, données gardées | Conforme |
+
+Preuves d'échec : 20 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test (une protection doublée retirée avec sa seconde couche) :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Cloison des jetons : salle de l’autre entité refusée | `cloison.test.js` (3) |
+| Jeton révoqué refusé à la lecture publique | `invitations-jetons.test.js` (1) |
+| Participants : personne active de l’entité | `invitations-jetons.test.js` (4) |
+| Réservations touchées annulées par la fermeture | `logistique-fermetures.test.js` (2) |
+| Clé : une remise ouverte à la fois (contrôle du service ; l'index unique rend alors une erreur 500 au lieu du refus) | `cles-badges.test.js` (3) |
+| Clé de la salle de la réservation seulement | `cles-badges.test.js` (5) |
+| Clé remise à une personne active de l’entité | `cles-badges.test.js` (4) |
+| Retard signalé une seule fois | `cles-badges.test.js` (2) |
+| Aucun retard signalé module éteint | `cles-badges.test.js` (1) |
+| Clés réservées à qui gère les salles | `cles-badges.test.js` (5) |
+| Cloison des remises : remise de l’autre entité refusée | `cloison.test.js` (3) |
+| Routes publiques des jetons déclarées (liste fermée) | `securite.test.js` (1) |
+| Demande de logistique annulée avec la réservation | `logistique-fermetures.test.js` (1) |
+| Créneau fermé refusé (règle de la salle et contrôle dans la transaction, les deux couches) | `logistique-fermetures.test.js` (2) |
+| Remise : seules les clés libres de la salle proposées | `cles.test.tsx` (1) |
+| Remise : date ou heure tapée mais pas retenue arrête l’envoi | `saisie-date.test.tsx` (1) |
+| Adresse d’un jeton en lecture seule, montrée une fois | `invitations-affichage.test.tsx` (1) |
+| Écran d’affichage : état écrit dans les deux langues | `invitations-affichage.test.tsx` (2) |
+| Participants envoyés avec la réservation | `invitations-affichage.test.tsx` (1) |
+| Libellé du journal des clés (FR et NL) | `pages.test.tsx` (1) |
+
 ## 0.28.0 (10/12/2026)
 
 Point 0 : avis haut sur `unzipper` fermé (E-50). Kit « menu, style et mode d'emploi » de Renaud (E-62) : style clair, menu à groupes repliables, « Trouver un écran », vue « Par thèmes » ou « Par parcours » gardée par personne, mode d'emploi à deux colonnes avec parcours pas à pas. Installée avec la 0.27.0, directement sur la 0.26.0 (DV-217).

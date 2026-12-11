@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.28.0** · Bijgewerkt op 10/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.29.0** · Bijgewerkt op 10/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.29.0
+
+Zeventien nieuwe hulpmiddelen (stap 24; 252), module « salles », voor wie de zalen beheert (`salles:gerer`) behalve de twee leesfuncties van sluitingen: sluitingen (`list_fermetures_salles`, `get_fermeture_salle`, `apercu_fermeture_salle` zonder schrijven, `create_fermeture_salle` die de betrokken reservaties annuleert, `lever_fermeture_salle` in twee oproepen); agenda- en schermadressen (`list_jetons_salle` geeft nooit het token, `create_jeton_salle` geeft het één keer, `revoquer_jeton_salle` in twee oproepen); sleutels en badges (`list_cles_salles`, `get_cle_salle`, `create_cle_salle` alleen type en nummer, `update_cle_salle`, `deactivate_cle_salle` in twee oproepen, `list_remises_cles`, `get_remise_cle`, `create_remise_cle`, `rendre_cle`). `create_reservation` aanvaardt `participants` (collega's van de entiteit, hoogstens 50); `get_reservation` geeft `participants`, `cles` en `logistique`. Uitzonderingen op de pariteit: drieëndertig (E-17): het agendabestand van een reservatie en de export van de uitgegeven sleutels.
 
 ## 0.28.0
 

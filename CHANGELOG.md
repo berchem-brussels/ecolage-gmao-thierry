@@ -1,6 +1,16 @@
 # Journal des versions
 
-Version de l'application : **0.28.0** · Mis à jour le 10/12/2026
+Version de l'application : **0.29.0** · Mis à jour le 10/12/2026
+
+## 0.29.0 (10/12/2026)
+
+Étape 24 : services liés en demande au service technique (SAL-07), participants et invitations d'agenda (SAL-03, SAL-08, M365-06), fermetures (SAL-11), clés et badges (SAL-09), adresses d'agenda et d'écran à jeton (SAL-08, SAL-10, SEC-04) ; remarques R1 à R6 de la recette de la 0.28.0 (DV-226). Un seul « go » ; points découpés et enchaînés par Claude (DV-224, DV-227). Migration `027_etape24`. S'installe directement sur la 0.28.0 (DV-217).
+
+- Point 0 (R1 à R6) : colonne « Actions » fixée à droite dans Salles et Réservations ; personnes et configuration de la recherche reprises par l'assistant de réservation ; « Annulable par le demandeur jusqu'au » pour qui gère ; « Annuler ces dates » pour une série ; en-tête du jour du planning à `--app-tint-primary` ; aide ouverte par `?fiche=` sur téléphone : défilement recalé tant que la mise en page bouge (1,5 s), arrêté si la personne fait défiler ; un test arrive par l'adresse.
+- Point 1, logistique et fermetures : migration `027_etape24` (`demandes.reservation_id`, `salle_fermetures`, `reservation_participants`, `salle_jetons`, `salle_cles`, `cle_remises`) et liste `motif_fermeture_salle` ; `services/logistique-salles.js` (demande « À qualifier » au nom du demandeur, tâches datées avant et après, 14 jours au plus tôt, une par réservation, annulée avec la réservation) ; `services/fermetures-salles.js` (aperçu, fermeture qui annule les réservations touchées, levée) ; créneau fermé refusé dans la transaction ; semaine d'une salle avec fermetures et jours non ouvrés ; désactivation d'une salle qui annule ses réservations à venir ; motif d'annulation retiré du journal (`motif_donne`) ; cinq outils MCP.
+- Point 2, invitations et adresses : `services/icalendar.js` (RFC 5545, Europe/Brussels), `services/invitations-salles.js` (participants, `.ics` joint à la confirmation et à l'invitation, fichier d'annulation), `GET /api/reservations/:id/ical` ; avis `reservation.invitation` ; `services/jetons-salles.js` (jetons de 192 bits, montrés une fois, hachés, révocables) et routes publiques `/api/affichage/:jeton` et `/api/affichage/:jeton/salle.ics` ; page `AffichageSallePage.tsx` ; participants dans l'assistant, « Ajouter à mon agenda », section « Agenda et affichage » ; trois outils MCP.
+- Point 3, clés et badges : `services/cles-salles.js` (inventaire au numéro seul, remise pour une réservation, retour, retard signalé une fois par l'avis `cle.retard`), routes `/api/salles/cles` et `/api/salles/remises` (export hors MCP), écran `ClesPage.tsx` (`/cles`, menu Réservations), fenêtre `RemiseCle.tsx` ; neuf outils MCP (252) ; cloison étendue aux routes nouvelles.
+- Point 4, livraison : version 0.29.0, note de version (module « salles ») ; seize messages d'erreur FR et NL ; fiche d'aide « Clés et badges », procédures « Fermer une salle » et « Abonner un agenda ou installer un écran », deux questions des réservations, quatre intentions de l'assistant ; trois captures FR et NL ; `mobile:check` étendu (fermetures, clés, remise) ; formulaires sans fausse marque « (optionnel) » ; colonne « Remis le » laissée à la fiche et à l'export pour que l'état se lise sans défiler ; documentation (architecture, sécurité, exploitation, MCP, fiche fonctionnelle et registre RGPD) ; essai d'installation directe et de retour arrière en conteneurs.
 
 ## 0.28.0 (10/12/2026)
 

@@ -61,6 +61,12 @@ const RESSOURCES = [
   { route: 'GET /api/salles/:id', tool: 'get_salle', id: (ent) => objets[ent.code].salle },
   { route: 'GET /api/salles/:id/semaine', tool: 'get_semaine_salle', id: (ent) => objets[ent.code].salle },
   { route: 'GET /api/reservations/:id', tool: 'get_reservation', id: (ent) => objets[ent.code].reservation },
+  // 0.29.0 (étape 24) : fermeture, adresses d'agenda et d'écran d'une salle, fichier d'agenda d'une réservation de l'autre entité.
+  { route: 'GET /api/salles/fermetures/:id', tool: 'get_fermeture_salle', id: (ent) => objets[ent.code].fermeture },
+  { route: 'GET /api/salles/:id/jetons', tool: 'list_jetons_salle', id: (ent) => objets[ent.code].salle },
+  { route: 'GET /api/reservations/:id/ical', tool: null, id: (ent) => objets[ent.code].reservation },
+  { route: 'GET /api/salles/cles/:id', tool: 'get_cle_salle', id: (ent) => objets[ent.code].cle },
+  { route: 'GET /api/salles/remises/:id', tool: 'get_remise_cle', id: (ent) => objets[ent.code].remise },
   { route: 'GET /api/demandes/:id/messages/mentionnables', tool: 'list_mentionnables_demande', id: (ent) => objets[ent.code].demande },
   // 0.17.0 (étape 13) : notification de l'autre entité (accusé de réception de la demande encodée pour le demandeur).
   // Ressource personnelle : une autre personne habilitée dans l'entité reçoit 404 (personnel), jamais l'objet.
@@ -143,6 +149,14 @@ const ECRITURES = [
   { route: 'POST /api/reservations/:id/confirmer', body: {}, tool: 'confirmer_reservation', id: (ent) => objets[ent.code].reservation },
   { route: 'POST /api/reservations/:id/refuser', body: { motif: 'Piraté' }, tool: 'refuser_reservation', id: (ent) => objets[ent.code].reservation },
   { route: 'POST /api/reservations/:id/annuler', body: { motif: 'Piraté' }, tool: 'prepare_annuler_reservation', id: (ent) => objets[ent.code].reservation },
+  // 0.29.0 (étape 24) : fermeture levée, adresse créée ou révoquée dans l'autre entité.
+  { route: 'DELETE /api/salles/fermetures/:id', body: {}, tool: 'prepare_lever_fermeture_salle', id: (ent) => objets[ent.code].fermeture },
+  { route: 'POST /api/salles/:id/jetons', body: { type: 'ecran' }, tool: 'create_jeton_salle', id: (ent) => objets[ent.code].salle },
+  { route: 'DELETE /api/salles/jetons/:id', body: {}, tool: 'prepare_revoquer_jeton_salle', id: (ent) => objets[ent.code].jeton },
+  // 0.29.0 (point 3 ; SAL-09) : clé corrigée ou désactivée, clé de l'autre entité rendue.
+  { route: 'PUT /api/salles/cles/:id', body: { numero: 'Piraté' }, tool: 'update_cle_salle', id: (ent) => objets[ent.code].cle },
+  { route: 'DELETE /api/salles/cles/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_cle_salle', id: (ent) => objets[ent.code].cle },
+  { route: 'POST /api/salles/remises/:id/retour', body: {}, tool: 'rendre_cle', id: (ent) => objets[ent.code].remise },
   { route: 'DELETE /api/demandes/:id/suivre', body: {}, tool: 'prepare_ne_plus_suivre_demande', id: (ent) => objets[ent.code].demande },
   { route: 'POST /api/demandes/:id/messages/lu', body: {}, tool: 'mark_messages_lus', id: (ent) => objets[ent.code].demande },
   { route: 'PUT /api/notifications/:id/lue', body: {}, tool: 'marquer_notification_lue', id: (ent) => objets[ent.code].notification },
@@ -276,7 +290,18 @@ before(async () => {
     const reservation = await demandeur.post('/api/reservations', { salle_id: salle.body.data.id, date: dansJours(10), heure_debut: '10:00', heure_fin: '11:00',
       objet: `Réunion ${ent.code}`, nombre: 5, configuration_id: reunion, beneficiaire: 'interne', services: [] });
     assert.equal(reservation.status, 201, JSON.stringify(reservation.body));
-    objets[ent.code] = { salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
+    // 0.29.0 (étape 24) : une fermeture lointaine (elle n'annule pas la réservation) et une adresse d'écran.
+    const motifFermeture = (await c.get('/api/listes-valeurs?liste=motif_fermeture_salle&limit=200')).body.data.find((v) => v.code === 'travaux').id;
+    const fermeture = await c.post('/api/salles/fermetures', { salle_id: salle.body.data.id, du: dansJours(100), au: dansJours(101), motif_id: motifFermeture });
+    assert.equal(fermeture.status, 201, JSON.stringify(fermeture.body));
+    const jeton = await c.post(`/api/salles/${salle.body.data.id}/jetons`, { type: 'flux' });
+    assert.equal(jeton.status, 201, JSON.stringify(jeton.body));
+    // 0.29.0 (point 3) : une clé de la salle, remise pour la réservation.
+    const cle = await c.post('/api/salles/cles', { salle_id: salle.body.data.id, type: 'cle', numero: `K-${ent.code}` });
+    assert.equal(cle.status, 201, JSON.stringify(cle.body));
+    const remise = await c.post('/api/salles/remises', { cle_id: cle.body.data.id, reservation_id: reservation.body.data.id, retour_prevu_le: `${dansJours(11)} 18:00` });
+    assert.equal(remise.status, 201, JSON.stringify(remise.body));
+    objets[ent.code] = { cle: cle.body.data.id, remise: remise.body.data.id, fermeture: fermeture.body.data.id, jeton: jeton.body.data.id, salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
 after(() => srv.stop());
@@ -505,6 +530,6 @@ test('toute route qui porte un identifiant d’entité figure dans la liste des 
     const key = `${r.method} ${r.path}`;
     if (/^\/api\/entites\/:id/.test(r.path) && !instance.has(key)) assert.ok(declared.has(key), `${key} hors de la liste`);
     // Ressources métier rattachées à une entité : toute route à identifiant est essayée depuis l'autre entité.
-    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
+    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
   }
 });

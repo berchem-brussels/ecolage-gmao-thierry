@@ -2,6 +2,15 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.29.0",
+      "date": "2026-12-10",
+      "lignes": [
+        { "public": "tous", "module": "salles", "fr": "En réservant une salle, invitez vos collègues : à la confirmation, chacun reçoit l’invitation pour son agenda. « Ajouter à mon agenda » dans la fiche de la réservation fait de même pour vous.", "nl": "Nodig bij het reserveren van een zaal uw collega’s uit: bij de bevestiging krijgt elk de uitnodiging voor zijn agenda. « Aan mijn agenda toevoegen » in de fiche van de reservatie doet hetzelfde voor u." },
+        { "public": "tous", "module": "salles", "fr": "Les services demandés avec une réservation (installation, nettoyage, matériel, clés) arrivent tout seuls au service technique, avant et après la réunion ; la fiche de la réservation montre leur demande.", "nl": "De diensten gevraagd bij een reservatie (opstelling, schoonmaak, materiaal, sleutels) komen vanzelf bij de technische dienst, vóór en na de vergadering; de fiche van de reservatie toont hun aanvraag." },
+        { "public": "salles:gerer", "module": "salles", "fr": "Nouveau : fermer une salle pour des travaux ou des élections (les réservations touchées sont annulées et leurs demandeurs prévenus), adresses d’agenda et d’écran devant la salle, et l’écran « Clés et badges » : remise, retour, retard signalé.", "nl": "Nieuw: een zaal sluiten voor werken of verkiezingen (de betrokken reservaties worden geannuleerd en hun aanvragers verwittigd), agenda- en schermadressen aan de zaal, en het scherm « Sleutels en badges »: uitgifte, teruggave, gemelde vertraging." }
+      ]
+    },
+    {
       "version": "0.28.0",
       "date": "2026-12-10",
       "lignes": [

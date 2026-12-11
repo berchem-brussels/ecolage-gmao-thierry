@@ -71,7 +71,9 @@ test('catalogue (NOT-01) : événements en données, FR et NL ; émis ceux des d
   // 0.25.0 (PLA-09) : alerte de garde. 0.26.0 (PRI-04) : escalade au responsable. 0.27.0 (étape 23) : réservations.
   assert.deepEqual(ev.filter((e) => e.disponible).map((e) => e.code), ['demande.recue', 'demande.nouvelle', 'demande.validation_demandee', 'demande.validee', 'demande.refusee_validation', 'demande.danger_sans_validation', 'demande.etat',
     'demande.date_prevue', 'demande.message', 'demande.mention', 'demande.echeance_proche', 'demande.retard', 'demande.escalade', 'tache.affectation', 'tache.attente', 'demande.garde', 'ticket.cree', 'ticket.reponse',
-    'reservation.a_valider', 'reservation.confirmee', 'reservation.refusee', 'reservation.annulee']);
+    'reservation.a_valider', 'reservation.confirmee', 'reservation.refusee', 'reservation.annulee',
+    // 0.29.0 (étape 24) : invitation des participants d'une réservation, clé ou badge non rendu à temps.
+    'reservation.invitation', 'cle.retard']);
   for (const e of ev) {
     assert.ok(e.libelle_fr && e.libelle_nl && e.destinataires_fr && e.destinataires_nl, e.code);
     assert.ok(e.variantes.find((v) => v.code === 'defaut'), `${e.code} : variante defaut`);

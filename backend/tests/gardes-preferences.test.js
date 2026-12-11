@@ -158,7 +158,9 @@ test('préférences (0.27.0, R1) : seuls les avis des rôles de la personne, tou
   const codes = async (c) => (await c.get('/api/notifications/preferences')).body.data.evenements.map((e) => e.code);
   // 0.27.0 (étape 23) : avis des réservations au demandeur (module « salles » allumé).
   const DEMANDEUR = ['demande.recue', 'demande.validee', 'demande.refusee_validation', 'demande.etat', 'demande.date_prevue', 'demande.message', 'ticket.cree', 'ticket.reponse',
-    'reservation.confirmee', 'reservation.refusee', 'reservation.annulee'];
+    'reservation.confirmee', 'reservation.refusee', 'reservation.annulee',
+    // 0.29.0 (étape 24, point 2 ; SAL-08) : invitation d'un participant.
+    'reservation.invitation'];
   const SERVICE = ['demande.nouvelle', 'demande.mention', 'demande.echeance_proche', 'demande.retard', 'demande.escalade', 'tache.attente'];
   const a = await codes(agent);
   assert.deepEqual([...a].sort(), [...DEMANDEUR].sort(), 'le demandeur ne voit que les avis du demandeur');

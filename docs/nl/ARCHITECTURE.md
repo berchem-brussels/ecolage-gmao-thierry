@@ -1,6 +1,10 @@
 # Architectuur
 
-Versie van de toepassing: **0.28.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+Versie van de toepassing: **0.29.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+
+## Stap 24: logistiek, uitnodigingen, sluitingen, sleutels en badges, scherm aan de zaal (0.29.0)
+
+Punt 0: R1 tot R6 van de aanvaarding van 0.28.0 (kolom Acties rechts gehouden, personen van de zoekopdracht overgenomen, annuleringslimiet getoond aan de beheerder, « Deze data annuleren », kleur van de dag in de planning, scrollen van de hulp op telefoon). Migratie `027_etape24`: `demandes.reservation_id` (één logistieke aanvraag per reservatie), `salle_fermetures`, `reservation_participants`, `salle_jetons` (SHA-256 van het token, eerste vier tekens), `salle_cles`, `cle_remises` (één openstaande uitgifte per sleutel); lijst `motif_fermeture_salle`. `services/logistique-salles.js`: bevestigde reservaties met diensten binnen 14 dagen krijgen een aanvraag « Te kwalificeren » op naam van de aanvrager met gedateerde taken, geannuleerd met de reservatie. `services/fermetures-salles.js`: voorbeeld, sluiting die de betrokken reservaties annuleert, opheffing; gesloten tijdslots geweigerd in de transactie. `services/icalendar.js` (RFC 5545, Europe/Brussels) en `services/invitations-salles.js`: deelnemers (collega's, hoogstens 50), `.ics` bij de bevestiging en de uitnodiging, annuleringsbestand. `services/jetons-salles.js`: tokens van 192 bits, één keer getoond, intrekbaar; publieke routes `/api/affichage/:jeton` en `/api/affichage/:jeton/salle.ics` (alleen bezette uren). `services/cles-salles.js`: sleutels en badges (alleen het nummer), uitgifte, teruggave, vertraging één keer gemeld (`cle.retard`). Schermen: sluitingen, agenda- en schermadressen, « Sleutels en badges » (`/cles`), schermpagina `/affichage/:jeton`. Zeventien MCP-hulpmiddelen (252); E-17 drieëndertig routes.
 
 ## Menu, stijl en handleiding van de kit (0.28.0)
 

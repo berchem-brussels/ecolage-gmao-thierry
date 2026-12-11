@@ -470,5 +470,5 @@ function historique(user, id) {
 
 module.exports = {
   CONFIG, ETATS, FERMES, HORS_DELAI, seedTransitions, seedEntite, seedAll, listEtats, updateEtat, listTransitions, permises,
-  ecrire, decrire, appliquer, passageAuto, cloturerAutomatiquement, demandeDeLEntite, peut, annuler, decrireAnnulation, historique, donnerAvis, avisDe, avisPossible, limiteReouverture,
+  ecrire, executer, COLONNES_TRANSITION, decrire, appliquer, passageAuto, cloturerAutomatiquement, demandeDeLEntite, peut, annuler, decrireAnnulation, historique, donnerAvis, avisDe, avisPossible, limiteReouverture,
 };

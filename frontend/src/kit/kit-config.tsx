@@ -14,7 +14,7 @@ import {
   HomeOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined,
   AuditOutlined, FieldTimeOutlined, PlusOutlined, ProfileOutlined, InboxOutlined, AlertOutlined, CheckSquareOutlined, ClusterOutlined,
   ToolOutlined, CalendarOutlined, CarryOutOutlined, ShopOutlined, ScheduleOutlined, ControlOutlined, FileTextOutlined, AppstoreOutlined,
-  SendOutlined, FileSearchOutlined, SafetyCertificateOutlined, FormOutlined, ReadOutlined,
+  SendOutlined, FileSearchOutlined, SafetyCertificateOutlined, FormOutlined, ReadOutlined, KeyOutlined,
 } from '@ant-design/icons';
 import type { Acces } from '../help/types';
 
@@ -50,6 +50,8 @@ export const ECRANS: Ecran[] = [
   // 0.27.0 (étapes 22 et 23) : salles et réservations, module « salles ».
   { key: '/salles', labelKey: 'nav.salles', icon: <ShopOutlined />, theme: 'g-reservations', acces: { entite: true, module: 'salles' } },
   { key: '/reservations', labelKey: 'nav.reservations', icon: <ScheduleOutlined />, theme: 'g-reservations', acces: { entite: true, module: 'salles' } },
+  // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges, qui gère les salles.
+  { key: '/cles', labelKey: 'nav.cles', icon: <KeyOutlined />, theme: 'g-reservations', acces: { permission: 'salles:gerer', module: 'salles' } },
   // 0.22.0 (étape 18) : l'ouvrier et le chef d'équipe ; 0.19.0 et 0.21.0 : équipes et planning du service technique.
   { key: '/ma-journee', labelKey: 'nav.journee', icon: <CarryOutOutlined />, theme: 'g-service-technique', acces: { permission: 'interventions:realiser', module: 'demandes' } },
   { key: '/planning', labelKey: 'nav.planning', icon: <CalendarOutlined />, theme: 'g-service-technique', acces: { permission: 'equipes:lire' } },
@@ -75,7 +77,7 @@ export const ECRANS: Ecran[] = [
  */
 export const JOURNEY: { key: string; labelKey: string; icon: React.ReactNode; paths: string[] }[] = [
   { key: 'j-demander', labelKey: 'menu.parcours.demander', icon: <SendOutlined />, paths: ['/demandes/nouvelle', '/demandes'] },
-  { key: 'j-reserver', labelKey: 'menu.parcours.reserver', icon: <ShopOutlined />, paths: ['/salles', '/reservations'] },
+  { key: 'j-reserver', labelKey: 'menu.parcours.reserver', icon: <ShopOutlined />, paths: ['/salles', '/reservations', '/cles'] },
   { key: 'j-valider', labelKey: 'menu.parcours.valider', icon: <FileSearchOutlined />, paths: ['/a-valider', '/demandes-entite'] },
   { key: 'j-intervenir', labelKey: 'menu.parcours.intervenir', icon: <CalendarOutlined />, paths: ['/ma-journee', '/planning', '/equipes'] },
   { key: 'j-referentiel', labelKey: 'menu.parcours.referentiel', icon: <FormOutlined />, paths: ['/patrimoine', '/referentiel', '/listes', '/reglages-entite'] },
@@ -91,6 +93,7 @@ export const SCREEN_WORDS: Record<string, string> = {
   '/demandes-entite': 'demandes entite qualifier qualification tri tableau de bord service technique taches affecter export aanvragen entiteit kwalificeren taken toewijzen',
   '/salles': 'salle reunion local reserver creneau disponibilite zaal vergadering reserveren beschikbaarheid',
   '/reservations': 'reservations mes reservations a valider serie reservaties reeks goedkeuren',
+  '/cles': 'cles badges cle badge remise retour retard sleutels sleutel uitgifte teruggave',
   '/ma-journee': 'ma journee mes taches intervention ouvrier demarrer terminer photos bon mijn dag taken arbeider starten afronden',
   '/planning': 'planning semaine jour agenda absences conge garde tournee affectation week dag afwezigheden verlof wachtdienst',
   '/equipes': 'equipes ouvriers prestataires entreprise competences corps de metier ploegen arbeiders aannemers vaardigheden',

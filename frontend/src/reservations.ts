@@ -14,6 +14,12 @@ export interface Reservation {
   passee: number; annulation_jusqu_au: string; peut_annuler: number; peut_decider: number;
   // 0.27.0 (point 3 ; SAL-04) : série.
   serie_id: number | null; serie_frequence: 'hebdomadaire' | 'mensuelle' | null; serie_jusqu_au: string | null; traitees?: number;
+  // 0.29.0 (point 1 ; SAL-07) : demande de logistique créée pour les services liés.
+  logistique?: { id: number; numero: string; etat: string } | null;
+  // 0.29.0 (point 2 ; SAL-03) : participants invités.
+  participants?: { id: number; prenom: string | null; nom: string | null }[];
+  // 0.29.0 (point 3 ; SAL-09) : clés et badges remis pour la réservation.
+  cles?: import('./cles').CleDeReservation[];
 }
 
 /** Couleur d'étiquette Ant Design de chaque état (le texte dit toujours l'état : la couleur n'est jamais seule). */

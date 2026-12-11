@@ -4,12 +4,14 @@
  *   2. Détails : objet, nombre de personnes, configuration (celles de la salle, avec leur capacité), bénéficiaire (son
  *      service, ou un tiers : nom exigé, contact facultatif).
  *   3. Services liés (liste « service_salle ») et remarque, puis le récapitulatif et « Confirmer la réservation ».
+ * Participants (0.29.0, étape 24, point 2 ; SAL-03, SAL-08) : collègues de l'entité cherchés par leur nom (2 lettres),
+ * 50 au plus ; ils recevront l'invitation d'agenda à la confirmation.
  * Répéter (SAL-04, point 3) : une fois, chaque semaine ou chaque mois jusqu'à une date ; à la dernière étape, chaque date
  * s'affiche avec son motif de refus avant toute confirmation ; seules les dates possibles sont réservées.
  * Le serveur contrôle tout (règles, capacité, doubles réservations) : un refus s'affiche en tête, la saisie reste.
  * Après l'envoi, le numéro et l'état (confirmée, ou en attente de validation) s'affichent.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Grid, Input, InputNumber, List, Radio, Result, Select, Space, Steps, Tag, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useNavigate } from 'react-router-dom';
@@ -22,13 +24,14 @@ import { jourFr, type Reservation } from '../../reservations';
 interface Saisie {
   date?: Dayjs | null; debut?: Dayjs | null; fin?: Dayjs | null; objet?: string; nombre?: number; configuration_id?: number;
   beneficiaire: 'interne' | 'tiers'; beneficiaire_nom?: string; beneficiaire_contact?: string; services: number[]; services_remarque?: string;
-  repetition: 'aucune' | 'hebdomadaire' | 'mensuelle'; jusqu_au?: Dayjs | null;
+  repetition: 'aucune' | 'hebdomadaire' | 'mensuelle'; jusqu_au?: Dayjs | null; participants?: number[];
 }
+type Personne = { id: number; prenom: string | null; nom: string | null };
 type DateSerie = { date: string; motifs: string[] };
 type SerieFaite = { creees: Reservation[]; ecartees: DateSerie[] };
 
 export default function AssistantReservation({ salle, creneau, ouvert, onClose, onDone }: {
-  salle: Salle | null; creneau?: { date: string; debut: string; fin: string } | null; ouvert: boolean; onClose: () => void; onDone: (r: Reservation) => void;
+  salle: Salle | null; creneau?: { date: string; debut: string; fin: string; personnes?: number; configuration_id?: number } | null; ouvert: boolean; onClose: () => void; onDone: (r: Reservation) => void;
 }) {
   const { t, lang, tField, hint } = useI18n();
   const mobile = Grid.useBreakpoint().md === false;
@@ -42,6 +45,21 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
   const [apercu, setApercu] = useState<DateSerie[] | null>(null);
   const [serieFaite, setSerieFaite] = useState<SerieFaite | null>(null);
   const verifierSaisie = useSaisieRetenue();
+  // 0.29.0 (SAL-03) : collègues trouvés par la recherche, et ceux déjà choisis (leur nom reste affiché).
+  const [trouves, setTrouves] = useState<Personne[]>([]);
+  const [connus, setConnus] = useState<Record<number, Personne>>({});
+  const minuterie = useRef<ReturnType<typeof setTimeout>>();
+  const nomDe = (p: Personne) => [p.prenom, p.nom].filter(Boolean).join(' ');
+  const chercherCollegues = (texte: string) => {
+    clearTimeout(minuterie.current);
+    if (texte.trim().length < 2) { setTrouves([]); return; }
+    minuterie.current = setTimeout(() => {
+      api.get<Personne[]>(`/demandes/beneficiaires${qs({ q: texte.trim() })}`).then((r) => {
+        setTrouves(r);
+        setConnus((c) => ({ ...c, ...Object.fromEntries(r.map((p) => [p.id, p])) }));
+      }).catch(() => setTrouves([]));
+    }, 250);
+  };
   const libelle = (v: { libelle_fr: string; libelle_nl: string }) => tField(v as unknown as Record<string, unknown>, 'libelle');
   const beneficiaire = Form.useWatch('beneficiaire', form);
   const configuration = Form.useWatch('configuration_id', form);
@@ -54,17 +72,22 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     setFaite(null);
     setApercu(null);
     setSerieFaite(null);
+    setTrouves([]);
     form.resetFields();
     form.setFieldsValue({
       date: creneau ? dayjs(creneau.date) : null, debut: creneau ? dayjs(`2000-01-01T${creneau.debut}`) : null, fin: creneau ? dayjs(`2000-01-01T${creneau.fin === '24:00' ? '23:59' : creneau.fin}`) : null,
-      beneficiaire: 'interne', services: [], repetition: 'aucune', configuration_id: salle.capacites.length === 1 ? salle.capacites[0].configuration_id : undefined,
+      beneficiaire: 'interne', services: [], repetition: 'aucune', participants: [],
+      // 0.29.0 (R2) : configuration et nombre de personnes de la recherche repris ; sinon la seule configuration de la salle.
+      configuration_id: creneau?.configuration_id && salle.capacites.some((c) => c.configuration_id === creneau.configuration_id) ? creneau.configuration_id
+        : salle.capacites.length === 1 ? salle.capacites[0].configuration_id : undefined,
+      nombre: creneau?.personnes ?? undefined,
     });
     api.page<ValeurSalle>(`/listes-valeurs${qs({ liste: 'service_salle', is_active: 1, limit: 200 })}`).then((r) => setServices(r.data)).catch(() => setServices([]));
   }, [ouvert, salle]);
 
   if (!salle) return null;
   const capacite = salle.capacites.find((c) => c.configuration_id === configuration)?.capacite;
-  const CHAMPS: (keyof Saisie)[][] = [['date', 'debut', 'fin', 'repetition', 'jusqu_au'], ['objet', 'nombre', 'configuration_id', 'beneficiaire', 'beneficiaire_nom', 'beneficiaire_contact'], ['services', 'services_remarque']];
+  const CHAMPS: (keyof Saisie)[][] = [['date', 'debut', 'fin', 'repetition', 'jusqu_au'], ['objet', 'nombre', 'configuration_id', 'beneficiaire', 'beneficiaire_nom', 'beneficiaire_contact', 'participants'], ['services', 'services_remarque']];
   const suivant = async () => {
     if (etape === 0 && (await verifierSaisie())) return;
     try { await form.validateFields(CHAMPS[etape]); } catch { return; /* messages sous les champs */ }
@@ -84,7 +107,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
         objet: v.objet!.trim(), nombre: v.nombre, configuration_id: v.configuration_id, beneficiaire: v.beneficiaire,
         beneficiaire_nom: v.beneficiaire === 'tiers' ? v.beneficiaire_nom?.trim() || null : null,
         beneficiaire_contact: v.beneficiaire === 'tiers' ? v.beneficiaire_contact?.trim() || null : null,
-        services: v.services || [], services_remarque: v.services_remarque?.trim() || null,
+        services: v.services || [], services_remarque: v.services_remarque?.trim() || null, participants: v.participants || [],
       ...(v.repetition !== 'aucune' && v.jusqu_au ? { repetition: { frequence: v.repetition, jusqu_au: v.jusqu_au.format('YYYY-MM-DD') } } : {}),
     };
   };
@@ -117,6 +140,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     { key: 'objet', label: t('resa.champ.objet'), children: v.objet },
     { key: 'pers', label: t('resa.champ.nombre'), children: `${v.nombre} · ${libelle(salle.capacites.find((c) => c.configuration_id === v.configuration_id) || { libelle_fr: '', libelle_nl: '' })}` },
     { key: 'benef', label: t('resa.champ.beneficiaire'), children: v.beneficiaire === 'tiers' ? v.beneficiaire_nom : t('resa.beneficiaire.interne') },
+    ...(v.participants && v.participants.length ? [{ key: 'part', label: t('resa.champ.participants'), children: v.participants.map((id) => (connus[id] ? nomDe(connus[id]) : `#${id}`)).join(', ') }] : []),
     ...(v.repetition && v.repetition !== 'aucune' && v.jusqu_au ? [{ key: 'rep', label: t('resa.champ.repetition'), children: `${t(`resa.repetition.${v.repetition}`)}, ${t('resa.serie.jusqua')} ${jourFr(v.jusqu_au.format('YYYY-MM-DD'))}` }] : []),
     { key: 'conf', label: t('salles.champ.mode'), children: t(salle.mode_confirmation === 'immediate' ? 'resa.recap.immediate' : 'resa.recap.validation') },
   ] : [];
@@ -180,6 +204,11 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
               </Space>
               <Form.Item name="beneficiaire" label={t('resa.champ.beneficiaire')} tooltip={hint('resa.beneficiaire')}>
                 <Radio.Group options={[{ value: 'interne', label: t('resa.beneficiaire.interne') }, { value: 'tiers', label: t('resa.beneficiaire.tiers') }]} />
+              </Form.Item>
+              <Form.Item name="participants" label={t('resa.champ.participants')} tooltip={hint('resa.participants')} extra={t('resa.participants.aide')}>
+                <Select mode="multiple" showSearch filterOption={false} onSearch={chercherCollegues} maxCount={50} className="resa-participants"
+                  notFoundContent={null} placeholder={t('resa.participants.chercher')}
+                  options={[...trouves, ...Object.values(connus).filter((p) => !trouves.some((x) => x.id === p.id))].map((p) => ({ value: p.id, label: nomDe(p) }))} />
               </Form.Item>
               {beneficiaire === 'tiers' && (
                 <>
