@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.28.0** · Updated on 10/12/2026
+Application version: **0.29.0** · Updated on 10/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.29.0 (10/12/2026)
+
+Step 24: booking services sent to the technical service, participants and calendar invitations, closures, keys and badges, calendar and door-screen addresses; R1 to R6 of the 0.28.0 acceptance. **Installs directly on 0.28.0**, one migration (`027_etape24`), no new dependency, no `demo.js` rerun. Logs: `[DB] Migration 027_etape24 appliquée`, `[APP] API 0.29.0`, maybe `[LOGISTIQUE] …`. `recette.sh`: ten `OK` lines (check 5: `027_etape24`, 37 tables, 21 columns). Tried in containers on a populated 0.28.0: 10/10 before and after; rollback to 0.28.0 without restore starts (check 5 fails) but would accept a booking on a closed slot: rollback always with the backup of the day.
 
 ## 0.28.0 (10/12/2026)
 

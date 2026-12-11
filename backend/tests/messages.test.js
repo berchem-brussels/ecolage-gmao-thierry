@@ -387,7 +387,7 @@ test('migration 013 sur une base 0.14.0 : table des messages, colonnes des pièc
   assert.equal(up.status, 0, up.stderr);
   assert.match(up.stdout, /\[DB\] Migration 013_messages appliquée/);
   const out = JSON.parse(up.stdout.trim().split('\n').pop());
-  assert.equal(out.migration, '026_menu_vue', 'les migrations suivantes passent aussi (0.17.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0)');
+  assert.equal(out.migration, '027_etape24', 'les migrations suivantes passent aussi (0.17.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0)');
   assert.deepEqual(out.piece, { demande_id: 1, message_id: null, attente_message: 0 });
   assert.equal(out.messages, 0);
   const again = run("require('./src/database').initDb().then((db) => console.log(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n))");

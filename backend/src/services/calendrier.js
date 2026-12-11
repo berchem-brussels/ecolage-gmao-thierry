@@ -249,6 +249,19 @@ function charger(entiteId) {
   };
 }
 
+/**
+ * 0.29.0 (étape 24, point 1 ; SAL-11) : jour férié légal, congé ou fermeture de l'administration (entité) à une date
+ * AAAA-MM-JJ, pour la grille de la semaine d'une salle (information seulement : une salle se ferme par ses fermetures
+ * propres). Rend { nature, libelle_fr, libelle_nl } ou null.
+ */
+function jourNonOuvre(entiteId, date) {
+  const f = feries(Number(date.slice(0, 4))).find((x) => x.date === date);
+  if (f) return { nature: 'ferie', libelle_fr: f.libelle_fr, libelle_nl: f.libelle_nl };
+  const j = getDb().prepare(`SELECT nature, libelle_fr, libelle_nl FROM jours_non_ouvres WHERE entite_id = ? AND is_active = 1
+    AND ((nature = 'conge' AND mois_jour = ?) OR (nature = 'fermeture' AND date_debut <= ? AND date_fin >= ?)) ORDER BY nature LIMIT 1`).get(entiteId, date.slice(5), date, date);
+  return j ? { nature: j.nature, libelle_fr: j.libelle_fr, libelle_nl: j.libelle_nl } : null;
+}
+
 /* ---------- Valeurs livrées ---------- */
 
 /** Horaire et congés livrés d'une entité : créés s'ils manquent ; rien n'est modifié ni réactivé. */
@@ -274,5 +287,5 @@ function seedAll() {
 
 module.exports = {
   CATALOGUE, JOURS, paques, feries, listFeries, listHoraires, getHoraire, updateHoraire, resetHoraire,
-  listJours, getJour, createJour, updateJour, deactivateJour, charger, gestion, seedEntite, seedAll,
+  listJours, getJour, createJour, updateJour, deactivateJour, charger, jourNonOuvre, gestion, seedEntite, seedAll,
 };

@@ -59,11 +59,14 @@ const topic: HelpTopic = {
       result: { fr: 'Le demandeur reçoit un avis et un courriel.', nl: 'De aanvrager krijgt een bericht en een e-mail.' },
     },
   ],
+  // 0.29.0 (étape 24 ; SAL-03, SAL-07, SAL-08).
   faq: [
+    { q: { fr: 'Comment inviter des collègues ?', nl: 'Hoe nodig ik collega’s uit?' }, a: { fr: 'À la deuxième étape de la réservation, tapez leur nom dans {{resa.champ.participants}}. À la confirmation, chacun reçoit un courriel avec l’invitation pour son agenda ; une annulation la retire. {{resa.agenda}} dans la fiche le fait pour vous.', nl: 'Typ bij de tweede stap van de reservatie hun naam in {{resa.champ.participants}}. Bij de bevestiging krijgt elk een e-mail met de uitnodiging voor zijn agenda; een annulering trekt ze in. {{resa.agenda}} in de fiche doet het voor u.' } },
+    { q: { fr: 'Que deviennent les services cochés (installation, nettoyage, matériel, clés) ?', nl: 'Wat gebeurt er met de aangevinkte diensten (opstelling, schoonmaak, materiaal, sleutels)?' }, a: { fr: 'Au plus tôt 14 jours avant, ils deviennent une demande au service technique, avec des tâches avant et après le créneau ; la fiche montre son numéro. Annuler la réservation annule cette demande.', nl: 'Ten vroegste 14 dagen vooraf worden ze een aanvraag aan de technische dienst, met taken vóór en na het tijdslot; de fiche toont haar nummer. De reservatie annuleren annuleert die aanvraag.' } },
     { q: { fr: 'Pourquoi ma réservation est-elle « À valider » ?', nl: 'Waarom is mijn reservatie « Goed te keuren »?' }, a: { fr: 'Cette salle demande l’accord du gestionnaire des réservations. Le créneau vous est gardé en attendant ; vous recevez un avis à sa décision.', nl: 'Deze zaal vraagt het akkoord van de beheerder reservaties. Het tijdslot wordt intussen voor u vastgehouden; u krijgt een bericht bij zijn beslissing.' } },
     { q: { fr: 'Qui voit l’objet de ma réservation ?', nl: 'Wie ziet het onderwerp van mijn reservatie?' }, a: { fr: 'Vous et le gestionnaire des réservations. Les autres voient seulement que la salle est réservée, avec les heures.', nl: 'U en de beheerder reservaties. De anderen zien alleen dat de zaal gereserveerd is, met de uren.' } },
   ],
-  seeAlso: ['salles'],
+  seeAlso: ['salles', 'cles'],
   shots: [
     { id: 'reservations-overview', path: '/reservations', marks: [{ sel: '.ant-table' }], caption: { fr: 'Mes réservations', nl: 'Mijn reservaties' } },
     { id: 'reservations-fiche', path: '/reservations', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1000 }], clip: 'drawer', caption: { fr: 'Fiche d’une réservation', nl: 'Fiche van een reservatie' } },

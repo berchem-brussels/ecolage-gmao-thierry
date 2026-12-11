@@ -22,6 +22,14 @@
  *      la semaine d'une salle, les autres ne voient que les heures occupées.
  *   8. Journal : création (numéro, salle, créneau, état), décision, annulation (motif). Ni l'objet ni le bénéficiaire
  *      (textes libres) ne vont au journal.
+ *  10. Logistique et fermetures (0.29.0, étape 24, point 1 ; SAL-07, SAL-11) : une réservation confirmée qui demande des
+ *      services liés reçoit sa demande de logistique (services/logistique-salles.js) ; une réservation annulée, refusée,
+ *      fermée ou dont la salle est désactivée annule sa demande de logistique encore ouverte. Un créneau qui touche une
+ *      fermeture de la salle est refusé (motif « fermeture », services/fermetures-salles.js), aussi dans la transaction.
+ *      Le journal dit qu'un motif est donné (motif_donne), jamais son texte (règle 8).
+ *  11. Participants et invitations (0.29.0, point 2 ; SAL-03, SAL-08) : collègues de l'entité invités (50 au plus), gardés
+ *      sur la réservation ; à la confirmation, invitation .ics aux participants et au demandeur, à l'annulation d'une
+ *      réservation confirmée, son retrait (services/invitations-salles.js) ; « Ajouter à mon agenda » par GET …/ical.
  *   9. Séries (SAL-04, point 3) : chaque semaine, ou chaque mois le même jour, jusqu'à une date (366 jours, 52 dates au
  *      plus). L'aperçu donne chaque date et ses motifs de refus (passée, règles de la salle, occupée) avant toute
  *      confirmation ; la série enregistre les dates sans motif, une réservation numérotée chacune, dans une transaction,
@@ -102,7 +110,7 @@ function sortie(user, r, maintenant = new Date()) {
   return {
     ...reste,
     demandeur: { id: r.demandeur_id, prenom: r.demandeur_prenom, nom: r.demandeur_nom },
-    services: servicesDe(r.id), passee: passee ? 1 : 0, annulation_jusqu_au: limiteAnnulation({ ...r, annulation_delai_h: delai }),
+    services: servicesDe(r.id), participants: require('./invitations-salles').participantsDe(r.id), cles: require('./cles-salles').deLaReservation(r.id), logistique: require('./logistique-salles').demandeDe(r.id), passee: passee ? 1 : 0, annulation_jusqu_au: limiteAnnulation({ ...r, annulation_delai_h: delai }),
     peut_annuler: ACTIFS.includes(r.etat) && !passee && ((mienne && now <= limiteAnnulation({ ...r, annulation_delai_h: delai })) || gere(user)) ? 1 : 0,
     peut_decider: r.etat === 'en_attente' && !passee && gere(user) ? 1 : 0,
   };
@@ -164,7 +172,7 @@ const creneauTexte = (r, lang) => {
 };
 
 /** Avis d'une réservation : cloche et courriel (préférences de la personne), jamais à qui agit (règle 4 des avis). */
-function avertir(db, { evenement, reservationId, destinataires, auteurId }) {
+function avertir(db, { evenement, reservationId, destinataires, auteurId, pieces = null }) {
   const notifications = require('./notifications');
   const courriel = require('./courriel');
   const modeles = require('./modeles-courriel');
@@ -191,7 +199,7 @@ function avertir(db, { evenement, reservationId, destinataires, auteurId }) {
     const c = modeles.composer(evenement, lang, { numero: r.numero, lieu: `${r.lieu_code} · ${lang === 'nl' ? r.nom_nl : r.nom_fr}`, creneau: creneauTexte(r, lang),
       entite: entite ? entite[`nom_${lang}`] : '', lien });
     courriel.mettreEnFile(db, { destinataire: u.email, userId: u.id, entiteId: r.entite_id, langue: lang, evenement, objet: 'reservation', objetId: r.id,
-      numero: r.numero, sujet: c.sujet, corps: c.corps, auteurId });
+      numero: r.numero, sujet: c.sujet, corps: c.corps, auteurId, ...(pieces ? { pieces: pieces(lang) } : {}) });
   }
 }
 
@@ -216,7 +224,8 @@ function preparer(user, data) {
   const nomTiers = tiers ? String(data.beneficiaire_nom || '').trim() : '';
   if (tiers && !nomTiers) throw new AppError(409, 'RESERVATION_BENEFICIAIRE');
   for (const v of data.services || []) listes.assertUsable(user.entiteId, 'service_salle', v);
-  return { salle, tiers, nomTiers };
+  const participants = require('./invitations-salles').controler(user.entiteId, data.participants || []);
+  return { salle, tiers, nomTiers, participants };
 }
 
 /** Règles 2 et 3 pour une date : motifs de refus (« passe », règles de la salle, « occupee »). */
@@ -228,9 +237,10 @@ function motifsDate(salle, { date, debut, fin, maintenant }) {
 }
 
 /** Enregistre une réservation (dans la transaction de l'appelant) : numéro, ligne, services, journal. Rend son identifiant. */
-function inserer(db, user, { salle, tiers, nomTiers }, data, date, serieId, channel, maintenant) {
+function inserer(db, user, { salle, tiers, nomTiers, participants = [] }, data, date, serieId, channel, maintenant) {
   const { heure_debut: debut, heure_fin: fin } = data;
   const occ = occupation(salle, date, debut, fin);
+  if (require('./fermetures-salles').fermee(salle.id, { date, debut, fin })) throw new AppError(409, 'RESERVATION_HORS_REGLES', { motifs: ['fermeture'] });
   const deja = conflits(salle.id, occ);
   if (deja.length) throw new AppError(409, 'RESERVATION_CONFLIT', { occupe: deja.map((x) => ({ date: x.date, debut: x.heure_debut, fin: x.heure_fin })) });
   const n = numerotation.attribuer(user.entiteId, 'reservation', maintenant);
@@ -243,8 +253,9 @@ function inserer(db, user, { salle, tiers, nomTiers }, data, date, serieId, chan
     tiers ? texte(data.beneficiaire_contact) : null, texte(data.services_remarque), etat, serieId);
   const id = r.lastInsertRowid;
   for (const v of [...new Set(data.services || [])]) db.prepare('INSERT INTO reservation_services (reservation_id, valeur_id) VALUES (?, ?)').run(id, v);
+  require('./invitations-salles').enregistrer(db, id, participants);
   logAudit(user.id, 'reservation.create', 'reservation', id, { numero: n.numero, salle_id: salle.id, date, debut, fin, etat, tiers: tiers ? 1 : 0,
-    services: (data.services || []).length, ...(serieId ? { serie_id: serieId } : {}) }, channel, user.entiteId);
+    services: (data.services || []).length, participants: participants.length, ...(serieId ? { serie_id: serieId } : {}) }, channel, user.entiteId);
   return { id, etat };
 }
 
@@ -263,9 +274,11 @@ function create(user, data, channel = 'api', maintenant = new Date()) {
   const db = getDb();
   const id = db.transaction(() => {
     const r = inserer(db, user, p, data, date, null, channel, maintenant);
+    if (r.etat === 'confirmee') require('./invitations-salles').envoyer(db, { ids: [r.id], auteurId: user.id, demandeur: true });
     if (r.etat === 'en_attente') avertir(db, { evenement: 'reservation.a_valider', reservationId: r.id, destinataires: gestionnaires(db, user.entiteId), auteurId: user.id });
     return r.id;
   })();
+  require('./logistique-salles').apresConfirmation([id], maintenant);
   return sortie(user, charger(user, id), maintenant);
 }
 
@@ -327,8 +340,10 @@ function creerSerie(user, data, channel = 'api', maintenant = new Date()) {
     logAudit(user.id, 'reservation.serie', 'reservation_serie', s.lastInsertRowid, { salle_id: p.salle.id, frequence: data.repetition.frequence, jusqu_au: data.repetition.jusqu_au,
       creees: faites.length, ecartees: apercu.dates.length - faites.length }, channel, user.entiteId);
     if (faites[0].etat === 'en_attente') avertir(db, { evenement: 'reservation.a_valider', reservationId: faites[0].id, destinataires: gestionnaires(db, user.entiteId), auteurId: user.id });
+    else require('./invitations-salles').envoyer(db, { ids: faites.map((x) => x.id), auteurId: user.id, demandeur: true });
     return { serieId: s.lastInsertRowid, ids: faites.map((x) => x.id) };
   })();
+  require('./logistique-salles').apresConfirmation(ids, maintenant);
   return { serie: { id: serieId, frequence: data.repetition.frequence, jusqu_au: data.repetition.jusqu_au },
     creees: ids.map((id) => sortie(user, charger(user, id), maintenant)), ecartees: apercu.dates.filter((d) => d.motifs.length) };
 }
@@ -354,8 +369,14 @@ function confirmer(user, id, channel = 'api', maintenant = new Date(), { serie =
       logAudit(user.id, 'reservation.confirm', 'reservation', x.id, { numero: x.numero, ...(serie ? { serie_id: r.serie_id } : {}) }, channel, r.entite_id);
       alertesLues(db, x.id);
     }
-    avertir(db, { evenement: 'reservation.confirmee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id });
+    // 0.29.0 (SAL-08) : l'invitation .ics est jointe à l'avis du demandeur ; les participants reçoivent la leur.
+    const inv = require('./invitations-salles');
+    const ids = cibles.map((x) => x.id);
+    avertir(db, { evenement: 'reservation.confirmee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id,
+      pieces: inv.piecesPar(cibles.map((x) => ({ ...x, nom_fr: x.lieu_nom_fr, nom_nl: x.lieu_nom_nl, etat: 'confirmee' })), { annulation: false }) });
+    inv.envoyer(db, { ids, auteurId: user.id });
   })();
+  require('./logistique-salles').apresConfirmation(cibles.map((x) => x.id), maintenant);
   return { ...sortie(user, charger(user, id), maintenant), traitees: cibles.length };
 }
 
@@ -368,8 +389,9 @@ function refuser(user, id, motif, channel = 'api', maintenant = new Date()) {
   db.transaction(() => {
     db.prepare("UPDATE reservations SET etat = 'refusee', motif = ?, decide_par = ?, decide_le = datetime('now'), updated_at = datetime('now') WHERE id = ?")
       .run(motif.trim(), user.id, id);
-    logAudit(user.id, 'reservation.refuse', 'reservation', id, { numero: r.numero, motif: motif.trim() }, channel, r.entite_id);
+    logAudit(user.id, 'reservation.refuse', 'reservation', id, { numero: r.numero, motif_donne: 1 }, channel, r.entite_id);
     alertesLues(db, id);
+    require('./logistique-salles').annulerPour(db, id);
     avertir(db, { evenement: 'reservation.refusee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id });
   })();
   return sortie(user, charger(user, id), maintenant);
@@ -409,13 +431,43 @@ function annuler(user, id, motif, channel = 'api', maintenant = new Date(), { se
     for (const { x, commeGestionnaire } of cibles) {
       db.prepare("UPDATE reservations SET etat = 'annulee', motif = ?, annule_par = ?, annule_le = datetime('now'), updated_at = datetime('now') WHERE id = ?")
         .run(texte, user.id, x.id);
-      logAudit(user.id, 'reservation.cancel', 'reservation', x.id, { numero: x.numero, motif: texte, par: commeGestionnaire ? 'gestionnaire' : 'demandeur',
+      logAudit(user.id, 'reservation.cancel', 'reservation', x.id, { numero: x.numero, motif_donne: texte ? 1 : 0, par: commeGestionnaire ? 'gestionnaire' : 'demandeur',
         ...(serie && r.serie_id ? { serie_id: r.serie_id } : {}) }, channel, r.entite_id);
       alertesLues(db, x.id);
+      require('./logistique-salles').annulerPour(db, x.id);
     }
-    if (r.demandeur_id !== user.id) avertir(db, { evenement: 'reservation.annulee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id });
+    // 0.29.0 (SAL-08) : les participants des dates confirmées reçoivent l'annulation, avec le fichier qui retire le rendez-vous.
+    const inv = require('./invitations-salles');
+    const confirmees = cibles.filter(({ x }) => x.etat === 'confirmee').map(({ x }) => x);
+    if (confirmees.length) inv.envoyer(db, { ids: confirmees.map((x) => x.id), auteurId: user.id, annulation: true });
+    if (r.demandeur_id !== user.id) avertir(db, { evenement: 'reservation.annulee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id,
+      pieces: confirmees.length ? inv.piecesPar(confirmees.map((x) => ({ ...x, nom_fr: x.lieu_nom_fr, nom_nl: x.lieu_nom_nl })), { annulation: true }) : null });
   })();
   return { ...sortie(user, charger(user, id), maintenant), traitees: cibles.length, gardees };
+}
+
+/**
+ * Règle 10 : annulation par une fermeture ou la désactivation de la salle (cause « fermeture » ou « salle »), dans la
+ * transaction de l'appelant : motif dans la langue du demandeur, qui est averti ; demande de logistique annulée.
+ */
+function annulerParLeSysteme(db, user, id, motifs, cause, channel = 'api') {
+  const r = db.prepare(`SELECT r.id, r.numero, r.entite_id, r.etat, r.demandeur_id, u.preferred_lang FROM reservations r JOIN users u ON u.id = r.demandeur_id WHERE r.id = ?`).get(id);
+  if (!r || !ACTIFS.includes(r.etat)) return false;
+  const texte = (r.preferred_lang === 'nl' ? motifs.nl : motifs.fr).slice(0, 500);
+  db.prepare("UPDATE reservations SET etat = 'annulee', motif = ?, annule_par = ?, annule_le = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(texte, user.id, id);
+  logAudit(user.id, 'reservation.cancel', 'reservation', id, { numero: r.numero, motif_donne: 1, par: cause }, channel, r.entite_id);
+  alertesLues(db, id);
+  const inv = require('./invitations-salles');
+  if (r.etat === 'confirmee') inv.envoyer(db, { ids: [id], auteurId: user.id, annulation: true });
+  avertir(db, { evenement: 'reservation.annulee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id });
+  require('./logistique-salles').annulerPour(db, id);
+  return true;
+}
+
+/** Règle 10 : réservations en attente ou confirmées d'une salle, pas encore finies (désactivation de la salle). */
+function aVenirDeLaSalle(salleId, maintenant = new Date()) {
+  return getDb().prepare(`SELECT id, numero, date, heure_debut, heure_fin FROM reservations WHERE salle_id = ? AND etat IN ('en_attente', 'confirmee')
+    AND date || ' ' || heure_fin > ? ORDER BY date, heure_debut`).all(salleId, local(maintenant));
 }
 
 function resumeAnnulation(user, id, motif) {
@@ -425,4 +477,4 @@ function resumeAnnulation(user, id, motif) {
   return { action: 'annuler_reservation', reservation: { id: r.id, numero: r.numero, salle: `${r.lieu_code} · ${r.lieu_nom_fr}`, date: r.date, debut: r.heure_debut, fin: r.heure_fin }, motif: motif || null };
 }
 
-module.exports = { list, get, create, apercuSerie, creerSerie, datesSerie, confirmer, refuser, annuler, resumeAnnulation, conflits, occupation, occupationsSalle, decaler, gere };
+module.exports = { gestionnaires, annulerParLeSysteme, aVenirDeLaSalle, list, get, create, apercuSerie, creerSerie, datesSerie, confirmer, refuser, annuler, resumeAnnulation, conflits, occupation, occupationsSalle, decaler, gere };

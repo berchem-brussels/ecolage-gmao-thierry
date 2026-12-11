@@ -8,6 +8,10 @@ const { validate, validateQuery, validateParams, idParam } = require('../validat
 const { ok, handle } = require('../envelope');
 const S = require('../schemas');
 const salles = require('../services/salles');
+const fermetures = require('../services/fermetures-salles');
+const jetons = require('../services/jetons-salles');
+const cles = require('../services/cles-salles');
+const exports_ = require('../services/exports');
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -21,6 +25,72 @@ router.get('/', validateQuery(S.salleList), handle((req, res) => {
 router.get('/recherche', validateQuery(S.salleRecherche), handle((req, res) => {
   const { rows, pagination, creneau } = salles.rechercher(req.user, req.query);
   ok(res, rows, { resource: 'salles', creneau }, pagination);
+}));
+
+// 0.29.0 (étape 24, point 1 ; SAL-11) : fermetures des salles (avant /:id).
+router.get('/fermetures', validateQuery(S.fermetureList), handle((req, res) => {
+  const { rows, pagination } = fermetures.list(req.user, req.query);
+  ok(res, rows, { resource: 'fermetures' }, pagination);
+}));
+router.post('/fermetures/apercu', validate(S.fermetureCreate), handle((req, res) => {
+  ok(res, fermetures.apercu(req.user, req.body), { resource: 'fermetures' });
+}));
+router.post('/fermetures', validate(S.fermetureCreate), handle((req, res) => {
+  ok(res, fermetures.create(req.user, req.body), { resource: 'fermetures' }, null, 201);
+}));
+router.get('/fermetures/:id', validateParams(idParam), handle((req, res) => {
+  ok(res, fermetures.get(req.user, Number(req.params.id)), { resource: 'fermetures' });
+}));
+router.delete('/fermetures/:id', validateParams(idParam), handle((req, res) => {
+  ok(res, fermetures.lever(req.user, Number(req.params.id)), { resource: 'fermetures' });
+}));
+
+// 0.29.0 (étape 24, point 2 ; SAL-08, SAL-10, SEC-04) : jetons des flux d'agenda et des écrans d'affichage.
+router.delete('/jetons/:id', validateParams(idParam), handle((req, res) => {
+  ok(res, jetons.revoquer(req.user, Number(req.params.id)), { resource: 'jetons' });
+}));
+// 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges, remises et retours (avant /:id).
+router.get('/cles', validateQuery(S.cleList), handle((req, res) => {
+  const { rows, pagination } = cles.list(req.user, req.query);
+  ok(res, rows, { resource: 'cles' }, pagination);
+}));
+router.post('/cles', validate(S.cleCreate), handle((req, res) => {
+  ok(res, cles.create(req.user, req.body), { resource: 'cles' }, null, 201);
+}));
+router.get('/cles/:id', validateParams(idParam), handle((req, res) => {
+  ok(res, cles.get(req.user, Number(req.params.id)), { resource: 'cles' });
+}));
+router.put('/cles/:id', validateParams(idParam), validate(S.cleUpdate), handle((req, res) => {
+  ok(res, cles.update(req.user, Number(req.params.id), req.body), { resource: 'cles' });
+}));
+router.delete('/cles/:id', validateParams(idParam), validate(S.cleDeactivate), handle((req, res) => {
+  ok(res, cles.deactivate(req.user, Number(req.params.id), req.body.motif), { resource: 'cles' });
+}));
+router.get('/remises', validateQuery(S.remiseList), handle((req, res) => {
+  const { rows, pagination } = cles.remises(req.user, req.query);
+  ok(res, rows, { resource: 'remises' }, pagination);
+}));
+// Export Excel ou CSV de la liste des remises (IMP-03) : mêmes droits et mêmes filtres ; hors MCP comme les autres exports (E-17).
+router.get('/remises/export', validateQuery(S.remiseExport), handle(async (req, res) => {
+  const { format, ...filtres } = req.query;
+  exports_.envoyer(res, await exports_.produire(req.user, { liste: 'remises_cles', format, lang: req.user.lang,
+    lire: (limit) => cles.remises(req.user, { ...filtres, limit, offset: 0 }) }));
+}));
+router.post('/remises', validate(S.remiseCreate), handle((req, res) => {
+  ok(res, cles.remettre(req.user, req.body), { resource: 'remises' }, null, 201);
+}));
+router.get('/remises/:id', validateParams(idParam), handle((req, res) => {
+  ok(res, cles.getRemise(req.user, Number(req.params.id)), { resource: 'remises' });
+}));
+router.post('/remises/:id/retour', validateParams(idParam), handle((req, res) => {
+  ok(res, cles.rendre(req.user, Number(req.params.id)), { resource: 'remises' });
+}));
+
+router.get('/:id/jetons', validateParams(idParam), handle((req, res) => {
+  ok(res, jetons.list(req.user, Number(req.params.id)), { resource: 'jetons' });
+}));
+router.post('/:id/jetons', validateParams(idParam), validate(S.jetonCreate), handle((req, res) => {
+  ok(res, jetons.create(req.user, Number(req.params.id), req.body.type), { resource: 'jetons' }, null, 201);
 }));
 
 router.get('/:id', validateParams(idParam), handle((req, res) => {

@@ -1,8 +1,21 @@
 # Manifeste
 
-Version de l'application : **0.28.0** · Mis à jour le 10/12/2026
+Version de l'application : **0.29.0** · Mis à jour le 10/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.29.0 (10/12/2026)
+
+Fichiers comparés à l'archive 0.28.0 (`gmao-v0_28_0.tar.gz`, SHA-256 `7a6f6c14…e129`) par `git diff --name-status` des fichiers que Git verse (hors `node_modules` et `dist`) : 26 nouveaux, 85 modifiés, aucun retiré. **Pour le contrôle du `git status` de GitHub (depuis `v0.28.0`) : 26 lignes `A`, aucune ligne `D`.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.29.0.md` ; serveur `src/services/logistique-salles.js`, `fermetures-salles.js`, `icalendar.js`, `invitations-salles.js`, `jetons-salles.js`, `cles-salles.js`, tests `logistique-fermetures.test.js`, `invitations-jetons.test.js`, `cles-badges.test.js` ; interface `src/cles.ts`, `components/salles/FermeturesSalles.tsx`, `JetonsSalle.tsx`, `RemiseCle.tsx`, `pages/ClesPage.tsx`, `pages/AffichageSallePage.tsx`, `help/topics/cles.ts`, tests `fermetures-logistique.test.tsx`, `invitations-affichage.test.tsx`, `cles.test.tsx` ; captures `cles-overview`, `cles-remise`, `salles-fermetures` (FR et NL, `public/aide-captures`).
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.29.0) ; `config/listes-valeurs.json` (`motif_fermeture_salle`), `config/notifications.json` (`reservation.invitation`, `cle.retard`), `config/modeles-courriel.json` (trois modèles), `config/notes-version.json` (note 0.29.0) ; `src/database.js` (`027_etape24`), `src/i18n-server.js` (seize messages), `src/mcp.js` (dix-sept outils), `src/recette-api.js` (contrôle 5), `src/schemas.js` ; routes `public.js` (deux routes à jeton), `reservations.js` (`/:id/ical`), `salles.js` (fermetures, jetons, clés, remises) ; services `avis.js` (boucle : logistique, retards), `calendrier.js` (`jourNonOuvre`), `courriel.js` (pièce `.ics`), `cycle.js`, `demandes.js` (option `reservation`), `exports.js` (`remises_cles`), `modeles-courriel.js`, `qualification.js`, `reservations.js` (participants, fermetures, logistique, `motif_donne`), `salles.js` (fermetures, désactivation), `taches.js` ; tests `cloison`, `gardes-preferences`, `lieux`, `mcp`, `notes-version`, `notifications`, et dernière migration dans `categories`, `compte-rendu`, `corps-categories`, `cycle`, `heures-taches`, `messages`, `numerotation`, `parametres`, `pointage`, `taches`, `validation`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.29.0) ; `src/App.tsx` (routes `/cles` et `/affichage/:jeton`), `components/Chatbot.tsx`, `components/salles/AssistantReservation.tsx` (participants, R2), `SemaineSalle.tsx` (fermetures), `pages/HelpPage.tsx` (R6), `JournalPage.tsx`, `PlanningPage.tsx` (R5), `ReservationsPage.tsx` (R1, R3, R4, participants, agenda, clés, logistique), `SallesPage.tsx` (R1, R2, fermetures, adresses), `reservations.ts`, `salles.ts`, `moduleMap.ts`, `kit/kit-config.tsx` (écran « Clés et badges »), `help/index.ts`, fiches `reservations` et `salles`, `hints.ts`, `i18n.ts` ; tests `pages.test.tsx`, `reservations.test.tsx` ; `mobile-check/verifier-mobile.mjs` (six écrans) ; `dist/` reconstruit.
+- Modifiés, documentation : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md` ; `docs/fr`, `docs/en`, `docs/nl` : `APRES-DEPLOIEMENT.md`, `ARCHITECTURE.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md` ; `docs/fonctionnel/salles-reservations.md` (registre RGPD).
+- Dépendances : aucune ajoutée, retirée ni changée de version.
+- Suites de la 0.29.0 (Node 20.20.2) : parcours `ci.yml` sur les fichiers versés (`git archive`, 685 fichiers avant les notes de livraison) : serveur 990/990, audit **sortie 0**, interface 639 (+1 sauté) en 524 s, construction 0 erreur, accessibilité 0 erreur ; `help:check` 11/11 ; `mobile:check` (voir `ETAT.md`).
+- Essai en conteneurs (images du `docker-compose.yml`, Docker 29.10.1) : 0.28.0 garnie, `recette.sh` 10/10, `backup.sh`, 0.29.0 posée dessus (`027_etape24`), `recette.sh` 10/10 ; retour arrière vers la 0.28.0 sans restaurer (9/10, contrôle 5 seul) ; 0.29.0 reposée sans migration, 10/10.
+- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.29.0 (20 retraits).
 
 ## 0.28.0 (10/12/2026)
 

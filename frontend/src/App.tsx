@@ -45,6 +45,8 @@ const AccessibilityPage = React.lazy(() => import('./pages/AccessibilityPage'));
 const AValiderPage = React.lazy(() => import('./pages/AValiderPage'));
 const MaJourneePage = React.lazy(() => import('./pages/MaJourneePage'));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage'));
+const AffichageSallePage = React.lazy(() => import('./pages/AffichageSallePage'));
+const ClesPage = React.lazy(() => import('./pages/ClesPage'));
 
 dayjs.extend(localizedFormat);
 
@@ -141,6 +143,8 @@ function AppRoutes() {
   return (
     <React.Suspense fallback={<Loading />}>
       <Routes>
+        {/* 0.29.0 (étape 24, point 2 ; SAL-10, SEC-04) : écran devant une salle, public, par une adresse à jeton. */}
+        <Route path="/affichage/:jeton" element={<AffichageSallePage />} />
         <Route path="/login" element={user ? <AfterLogin /> : <LoginPage />} />
         <Route path="/" element={user ? <AppLayout /> : <ToLogin />}>
           <Route index element={<HomePage />} />
@@ -155,6 +159,8 @@ function AppRoutes() {
           <Route path="salles" element={<ModuleGate module="salles"><SallesPage /></ModuleGate>} />
           {/* 0.27.0 (étape 23, point 2 ; SAL-05, SAL-12) : réservations, les siennes ; à valider et toutes pour qui gère les salles. */}
           <Route path="reservations" element={<ModuleGate module="salles"><ReservationsPage /></ModuleGate>} />
+          {/* 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges, qui gère les salles ; module « salles ». */}
+          <Route path="cles" element={<ModuleGate module="salles"><PermissionOnly permission="salles:gerer"><ClesPage /></PermissionOnly></ModuleGate>} />
           <Route path="patrimoine" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:lire"><PatrimoinePage /></PermissionOnly></ModuleGate>} />
           <Route path="listes" element={<PermissionOnly permission="listes:gerer"><ListesValeursPage /></PermissionOnly>} />
           <Route path="equipes" element={<PermissionOnly permission="equipes:lire"><EquipesPage /></PermissionOnly>} />

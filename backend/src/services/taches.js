@@ -1135,4 +1135,6 @@ module.exports = {
   mettreEnAttente, reprendreApresAttente, leverAttentes, signaler, origineDe, repartition, idsRepartissables, intervenantsMontres,
   // 0.22.0 (point 5 bis) : contrôles partagés avec services/photos-taches.js (et signatures-taches.js, 0.23.0).
   controlerIntervenant, intervenant, charger: load,
+  // 0.29.0 (point 1) : date annoncée et passage « Planifiée » par la date, pour la logistique des réservations et la qualification.
+  suivreDate, replanifier,
 };

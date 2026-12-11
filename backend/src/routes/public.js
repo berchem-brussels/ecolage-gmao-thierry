@@ -99,9 +99,29 @@ router.post('/install', validate(S.installation), handle((req, res) => {
   ok(res, { installed: true, csrf_token: csrf }, { resource: 'install' }, null, 201);
 }));
 
+/**
+ * 0.29.0 (étape 24, point 2 ; SAL-08, SAL-10, SEC-04) : flux iCalendar et écran d'affichage d'une salle, sans session,
+ * par un jeton aléatoire, haché en base, révocable, limité à une salle et en lecture seule (services/jetons-salles.js).
+ * Un jeton inconnu ou révoqué rend 404. Jamais l'objet, le demandeur ni le numéro d'une réservation.
+ */
+router.get('/affichage/:jeton/salle.ics', handle((req, res) => {
+  const f = require('../services/jetons-salles').flux(req.params.jeton, req.query.lang === 'nl' ? 'nl' : 'fr');
+  if (!f) return fail(res, req, 404, 'NOT_FOUND');
+  res.set('Cache-Control', 'no-cache');
+  res.set('Content-Disposition', `inline; filename="${f.nom.replace(/[^A-Za-z0-9._-]/g, '_')}"`);
+  return res.type('text/calendar; charset=utf-8').send(f.texte);
+}));
+router.get('/affichage/:jeton', handle((req, res) => {
+  const e = require('../services/jetons-salles').ecran(req.params.jeton);
+  if (!e) return fail(res, req, 404, 'NOT_FOUND');
+  return ok(res, e, { resource: 'affichage' });
+}));
+
 router.PUBLIC_ROUTES = ['GET /api/health', 'GET /api/version', 'GET /api/settings/public', 'POST /api/install', 'POST /api/auth/login',
   'GET /api/auth/config', 'GET /api/auth/sso/start', 'GET /api/auth/callback',
   // 0.24.0 (ERG-10) : manifeste web et icônes de l'application installable.
-  'GET /api/manifest.webmanifest', 'GET /api/icone/:taille'];
+  'GET /api/manifest.webmanifest', 'GET /api/icone/:taille',
+  // 0.29.0 (SAL-08, SAL-10, SEC-04) : flux iCalendar et écran d'affichage d'une salle, par jeton.
+  'GET /api/affichage/:jeton/salle.ics', 'GET /api/affichage/:jeton'];
 
 module.exports = router;

@@ -69,6 +69,8 @@
  * 0.26.0 (étape 21 B, point 3) : onglet « Demandes fréquentes » ; deux demandes cochées, barre des actions groupées et
  *   fenêtre « Affecter » ouverte ; fenêtre « Créer une fiche fille » ; fenêtre de la tournée du premier bâtiment (rien
  *   n'est envoyé).
+ * 0.29.0 (étape 24, point 4) : fermetures des salles (liste et formulaire ouvert), « Clés et badges » (remises, inventaire,
+ *   formulaire d'ajout ouvert) et fenêtre « Remettre une clé » ouverte depuis une réservation (rien n'est envoyé).
  */
 
 import { chromium, webkit, devices } from '@playwright/test';
@@ -97,7 +99,10 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   // 0.27.0 (étapes 22 et 23) : salles (fiche et semaine, assistant de réservation, répétition, fiche de gestion) ;
   // réservations (fiche, « À valider »). Rien n'est envoyé.
   '/salles', '/salles#salle', '/salles#reserver', '/salles#reserver-serie', '/salles#salle-form', '/reservations', '/reservations#reservation',
-  '/reservations#a-valider-resa'];
+  '/reservations#a-valider-resa',
+  // 0.29.0 (étape 24) : fermetures (liste et formulaire ouvert), « Clés et badges » (remises, inventaire, ajout ouvert),
+  // « Remettre une clé » ouvert depuis une réservation à venir. Rien n'est envoyé.
+  '/salles#fermetures', '/salles#fermeture-ajout', '/cles', '/cles#cles-inventaire', '/cles#cle-ajout', '/reservations#remise-cle'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
   ['iPhone SE (320 px)', devices['iPhone SE'], 'chromium'],
@@ -261,6 +266,22 @@ async function agir(page, action) {
     case 'salle-form': return cliquer(page.locator('.salle-ajouter'), '« Ajouter une salle »');
     case 'reservation': return cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'réservation');
     case 'a-valider-resa': return cliquer(page.locator('.vue-a_valider'), '« À valider »');
+    // 0.29.0 (étape 24) : fermetures, clés et badges, remise d'une clé. Rien n'est envoyé.
+    case 'fermetures': return cliquer(page.locator('.salles-fermetures'), '« Fermetures »');
+    case 'fermeture-ajout': {
+      const e = await cliquer(page.locator('.salles-fermetures'), '« Fermetures »');
+      return e || cliquer(page.locator('.ant-drawer-open button').filter({ hasText: /Ajouter une fermeture|Een sluiting toevoegen/ }), '« Ajouter une fermeture »');
+    }
+    case 'cles-inventaire': return cliquer(page.locator('.ant-segmented-item').filter({ hasText: /^(Clés et badges|Sleutels en badges)$/ }), '« Clés et badges »');
+    case 'cle-ajout': {
+      const e = await cliquer(page.locator('.ant-segmented-item').filter({ hasText: /^(Clés et badges|Sleutels en badges)$/ }), '« Clés et badges »');
+      return e || cliquer(page.locator('.cles-ajouter'), '« Ajouter une clé ou un badge »');
+    }
+    case 'remise-cle': {
+      const e = await cliquer(page.locator('.vue-entite'), '« Toutes »')
+        || await cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'réservation');
+      return e || cliquer(page.locator('.resa-remettre-cle'), '« Remettre une clé »');
+    }
     case 'prestataire': return cliquer(page.locator('.ant-table-row .ant-btn-link'), 'prestataire');
     // 0.21.0 (point 2) : fiche du premier ouvrier, formulaire d'absence ouvert.
     case 'absence': {

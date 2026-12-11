@@ -2,6 +2,10 @@
 
 The French text (`docs/fr/SECURITE.md`) prevails and holds the full grid per version.
 
+## 0.29.0 (10/12/2026)
+
+Step 24. New routes for closures, calendar and screen addresses, keys and handovers: `salles:gerer`, entity wall tested on every new route (the exhaustiveness check of `cloison.test.js` now covers them). Two public token routes added to the closed `PUBLIC_ROUTES` list: 192-bit random token shown once, stored as SHA-256 with four characters, one room read-only, revocable at once, 404 without reason otherwise; busy hours only, never subject, requester, beneficiary or participants. Keys and badges: number only. Journal without names or free text: the cancellation reason of a booking, written in clear since 0.27.0, replaced by `motif_donne`. No new dependency; `npm audit --audit-level=high`: exit 0. Migration `027_etape24` tried in containers on a populated 0.28.0, with rollback. Failure proofs: 20 removals, each failing at least one test.
+
 ## 0.28.0 (10/12/2026)
 
 Point 0: high advisory on `unzipper` closed (`overrides` to `^0.12.4`, installed 0.12.5; `npm audit --audit-level=high`: exit 0). Renaud's kit: light style, collapsible menu groups, « Find a screen », « By theme » or « By journey » kept per person (migration `026_menu_vue`, `CHECK`, allow-list of `PUT /api/auth/preferences`, MCP `set_preferences_affichage`, 235), two-column user guide. Contrast of at least 4.5:1 tested; no raw `{` or `[[`; `mobile:check` complet (huit appareils, Chromium et WebKit, FR et NL, parcours au doigt) sur l'essai en conteneurs : deux défauts de l'application trouvés et corrigés (Échap dans « Trouver un écran » fermait le tiroir du menu ; panneau de la visite guidée hors de l'écran à 768 et 1280 px), puis rejoués sans défaut ; seules restent les lignes du service worker, refusé par le certificat auto-signé de l'essai (non vérifié ici). Container trial on a filled 0.26.0: `recette.sh` 10/10 twice, rollback without restore tried. Eleven failure proofs (including the CodeQL alert: time and date checked as text in the room and booking services) (see the French text).

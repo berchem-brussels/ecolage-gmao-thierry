@@ -499,6 +499,10 @@ function demarrerAlertes() {
     // 0.26.0 (étape 21 B, point 0 ; PRI-04, CLO-02) : escalades au responsable, puis clôture automatique des travaux terminés.
     try { const n = verifierEscalades(); if (n) console.log(`[ESCALADES] ${n} escalade(s)`); } catch (e) { console.error('[ESCALADES]', e.message); }
     try { const n = require('./cycle').cloturerAutomatiquement(); if (n) console.log(`[CLOTURE] ${n} demande(s) clôturée(s) automatiquement`); } catch (e) { console.error('[CLOTURE]', e.message); }
+    // 0.29.0 (étape 24, point 1 ; SAL-07) : demandes de logistique des réservations confirmées des 14 prochains jours.
+    try { const n = require('./logistique-salles').generer(); if (n) console.log(`[LOGISTIQUE] ${n} demande(s) de logistique de réservation`); } catch (e) { console.error('[LOGISTIQUE]', e.message); }
+    // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges non rendus à temps.
+    try { const n = require('./cles-salles').verifierRetards(); if (n) console.log(`[CLES] ${n} retard(s) de clé ou de badge signalé(s)`); } catch (e) { console.error('[CLES]', e.message); }
     // 0.25.0 (étape 21 A, point 2 ; NOT-05) : résumés quotidiens, au premier passage après l'heure prévue.
     try { const n = preferences.envoyerResumes(); if (n) console.log(`[RESUMES] ${n} résumé(s) quotidien(s)`); } catch (e) { console.error('[RESUMES]', e.message); }
   };

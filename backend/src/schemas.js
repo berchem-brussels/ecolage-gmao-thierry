@@ -627,6 +627,8 @@ Object.assign(module.exports, {
     objet: T.reqStr(200), nombre: T.int(1, 5000), configuration_id: T.int(1),
     beneficiaire: T.en('interne', 'tiers'), beneficiaire_nom: { type: ['string', 'null'], maxLength: 200 }, beneficiaire_contact: { type: ['string', 'null'], maxLength: 200 },
     services: { type: 'array', uniqueItems: true, maxItems: 20, items: T.int(1) }, services_remarque: { type: ['string', 'null'], maxLength: 1000 },
+    // 0.29.0 (étape 24, point 2 ; SAL-03, SAL-08) : participants invités (collègues de l'entité).
+    participants: { type: 'array', uniqueItems: true, maxItems: 50, items: T.int(1) },
   }, ['salle_id', 'date', 'heure_debut', 'heure_fin', 'objet', 'nombre', 'configuration_id']),
   reservationRefus: obj({ motif: T.reqStr(500) }, ['motif']),
   reservationAnnulation: obj({ motif: { type: ['string', 'null'], maxLength: 500 } }),
@@ -639,3 +641,27 @@ module.exports.reservationSerie = obj({
 }, [...module.exports.reservationCreate.required, 'repetition']);
 module.exports.reservationConfirmation = obj({ serie: { type: 'integer', enum: [0, 1] } });
 module.exports.reservationAnnulation = obj({ motif: { type: ['string', 'null'], maxLength: 500 }, serie: { type: 'integer', enum: [0, 1] } });
+
+// 0.29.0 (étape 24, point 1 ; SAL-11) : fermetures des salles (services/fermetures-salles.js).
+module.exports.fermetureList = obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, salle_id: T.int(1),
+  a_venir: { type: 'integer', enum: [0, 1] }, is_active: { type: 'integer', enum: [0, 1] } });
+module.exports.fermetureCreate = obj({
+  salle_id: { type: ['integer', 'null'], minimum: 1 }, du: { type: 'string', format: 'date' }, au: { type: 'string', format: 'date' },
+  heure_debut: { ...heureDebut, type: ['string', 'null'] }, heure_fin: { type: ['string', 'null'], pattern: heureFin.pattern }, motif_id: T.int(1),
+}, ['du', 'au', 'motif_id']);
+
+// 0.29.0 (étape 24, point 2 ; SAL-08, SAL-10, SEC-04) : jeton d'un flux d'agenda ou d'un écran d'affichage.
+module.exports.jetonCreate = obj({ type: T.en('flux', 'ecran') }, ['type']);
+
+// 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges, remises et retours ; aucune donnée au-delà du numéro.
+const numeroCle = { type: 'string', minLength: 1, maxLength: 30 };
+const heureLocale = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2} ([01]\\d|2[0-3]):[0-5]\\d$' };
+module.exports.cleList = obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, q: T.str(100), salle_id: T.int(1),
+  type: T.en('cle', 'badge'), is_active: { type: 'integer', enum: [0, 1] } });
+module.exports.cleCreate = obj({ salle_id: T.int(1), type: T.en('cle', 'badge'), numero: numeroCle }, ['salle_id', 'type', 'numero']);
+module.exports.cleUpdate = obj({ numero: numeroCle }, ['numero']);
+module.exports.cleDeactivate = obj({ motif: T.reqStr(500) }, ['motif']);
+const remiseFiltres = { etat: { ...T.en('en_cours', 'en_retard', 'rendues', 'toutes'), default: 'en_cours' }, salle_id: T.int(1), reservation_id: T.int(1) };
+module.exports.remiseList = obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, ...remiseFiltres });
+module.exports.remiseExport = obj({ ...remiseFiltres, format: T.en('xlsx', 'csv') }, ['format']);
+module.exports.remiseCreate = obj({ cle_id: T.int(1), reservation_id: T.int(1), user_id: T.int(1), retour_prevu_le: heureLocale }, ['cle_id', 'reservation_id', 'retour_prevu_le']);

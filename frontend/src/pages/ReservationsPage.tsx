@@ -17,6 +17,8 @@ import { useI18n } from '../contexts/I18nContext';
 import { hasPermission, useRoles } from '../useRoles';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 import { COULEUR_ETAT, jourFr, momentLisible, nomSalleReservation, type Reservation } from '../reservations';
+import RemiseCle from '../components/salles/RemiseCle';
+import { COULEUR_REMISE, heureLisible, personneDe } from '../cles';
 
 type Vue = 'miennes' | 'a_valider' | 'entite';
 
@@ -38,6 +40,8 @@ export default function ReservationsPage() {
   const [action, setAction] = useState<'refuser' | 'annuler' | null>(null);
   const [motif, setMotif] = useState('');
   const [serie, setSerie] = useState(false);
+  // 0.29.0 (point 3 ; SAL-09) : remise d'une clé ou d'un badge depuis la fiche.
+  const [remise, setRemise] = useState(false);
   const { enImpression, imprimer } = useImpression();
   const fail = (e: unknown) => message.error(e instanceof ApiError ? e.message : t('common.error'));
   const filtres = { perimetre: vue, a_venir: aVenir && vue !== 'a_valider' ? 1 : undefined };
@@ -94,7 +98,8 @@ export default function ReservationsPage() {
     { title: t('resa.champ.objet'), key: 'objet', render: (_: unknown, r: Reservation) => <span>{r.objet}{r.serie_id ? <Tag color="blue" style={{ marginLeft: 6 }}>{t('resa.serie.court')}</Tag> : null}</span> },
     ...(vue !== 'miennes' ? [{ title: t('resa.col.demandeur'), key: 'demandeur', render: (_: unknown, r: Reservation) => [r.demandeur.prenom, r.demandeur.nom].filter(Boolean).join(' ') }] : []),
     { title: t('resa.col.etat'), key: 'etat', render: (_: unknown, r: Reservation) => etat(r) },
-    ...(enImpression ? [] : [{ title: t('resa.col.actions'), key: 'actions', render: (_: unknown, r: Reservation) => (
+    // 0.29.0 (R1 de la recette de la 0.28.0) : colonne des actions tenue à droite, jamais coupée par le défilement du tableau.
+    ...(enImpression ? [] : [{ title: t('resa.col.actions'), key: 'actions', fixed: 'right' as const, onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' as const } }), render: (_: unknown, r: Reservation) => (
       <Space wrap size={4} className="no-print">
         {r.peut_decider ? <Button size="small" type="primary" onClick={() => confirmer(r)}>{t('resa.confirmer.court')}</Button> : null}
         {r.peut_decider ? <Button size="small" onClick={() => { setFiche(r); setAction('refuser'); }}>{t('resa.refuser')}</Button> : null}
@@ -148,7 +153,9 @@ export default function ReservationsPage() {
           pagination={enImpression ? false : { pageSize: 25, hideOnSinglePage: true }} locale={{ emptyText: <Empty description={t(`resa.vide.${vue}`)} /> }} />
       )}
 
-      <Drawer open={!!fiche && !action} onClose={fermer} width={mobile ? '100%' : 560} title={fiche ? `${fiche.numero}` : ''} className="reservation-fiche" destroyOnHidden>
+      {fiche && gerer && <RemiseCle reservation={fiche} ouvert={remise} onClose={() => setRemise(false)}
+        onDone={() => { setRemise(false); api.get<Reservation>(`/reservations/${fiche.id}`).then(setFiche).catch(fail); }} />}
+      <Drawer open={!!fiche && !action && !remise} onClose={fermer} width={mobile ? '100%' : 560} title={fiche ? `${fiche.numero}` : ''} className="reservation-fiche" destroyOnHidden>
         {fiche && (
           <>
             <Space wrap style={{ marginBottom: 12 }}>{etat(fiche)}{fiche.passee ? <Tag>{t('resa.passee')}</Tag> : null}
@@ -160,6 +167,13 @@ export default function ReservationsPage() {
               {fiche.peut_annuler ? <Button danger onClick={() => setAction('annuler')}>{t('resa.annuler')}</Button> : null}
               {fiche.serie_id && fiche.peut_decider ? <Button onClick={() => confirmer(fiche, true)}>{t('resa.serie.confirmer_tout')}</Button> : null}
               {fiche.serie_id && fiche.peut_annuler ? <Button danger onClick={() => { setSerie(true); setAction('annuler'); }}>{t('resa.serie.annuler_suite')}</Button> : null}
+              {/* 0.29.0 (point 2 ; SAL-08) : le rendez-vous dans son agenda (fichier .ics). */}
+              {['confirmee', 'en_attente'].includes(fiche.etat) && !fiche.passee
+                ? <Button href={`/api/reservations/${fiche.id}/ical`} className="resa-agenda" download>{t('resa.agenda')}</Button> : null}
+              {/* 0.29.0 (point 3 ; SAL-09) : remettre une clé ou un badge de la salle, qui gère les salles. */}
+              {gerer && ['confirmee', 'en_attente'].includes(fiche.etat) && !fiche.passee
+                ? <Button onClick={() => setRemise(true)} className="resa-remettre-cle"
+                  type={fiche.services.some((s) => s.code === 'cles') && !(fiche.cles || []).some((c) => !c.retour_le) ? 'primary' : 'default'}>{t('cles.remettre')}</Button> : null}
             </Space>
             {fiche.motif && <Alert type={fiche.etat === 'refusee' ? 'error' : 'warning'} showIcon style={{ marginBottom: 12 }} message={`${t('salles.motif')} : ${fiche.motif}`} />}
             {fiche.etat === 'en_attente' && <Alert type="info" showIcon style={{ marginBottom: 12 }} message={t('resa.attente.aide')} />}
@@ -172,16 +186,35 @@ export default function ReservationsPage() {
                 ? [fiche.beneficiaire_nom, fiche.beneficiaire_contact].filter(Boolean).join(' · ') : t('resa.beneficiaire.interne') },
               { key: 'demandeur', label: t('resa.col.demandeur'), children: [fiche.demandeur.prenom, fiche.demandeur.nom].filter(Boolean).join(' ') },
               { key: 'services', label: t('resa.champ.services'), children: fiche.services.map((s) => tField(s as unknown as Record<string, unknown>, 'libelle')).join(', ') || '—' },
+              // 0.29.0 (point 2 ; SAL-03, SAL-08) : participants invités.
+              ...(fiche.participants && fiche.participants.length ? [{ key: 'part', label: t('resa.champ.participants'),
+                children: fiche.participants.map((p) => [p.prenom, p.nom].filter(Boolean).join(' ')).join(', ') }] : []),
+              // 0.29.0 (point 3 ; SAL-09) : clés et badges remis pour la réservation.
+              ...(fiche.cles && fiche.cles.length ? [{ key: 'cles', label: t('cles.fiche'), children: (
+                <Space direction="vertical" size={2}>
+                  {fiche.cles.map((c) => (
+                    <span key={c.id}>
+                      {`${t(`cles.type.${c.type}`)} ${c.numero} · ${personneDe(c)} · ${c.retour_le ? `${t('cles.col.retour_le')} ${heureLisible(c.retour_le)}` : `${t('cles.col.retour_prevu')} ${heureLisible(c.retour_prevu_le)}`} `}
+                      <Tag color={COULEUR_REMISE[c.etat]}>{t(`cles.etat.${c.etat}`)}</Tag>
+                    </span>
+                  ))}
+                  {gerer && <Link to="/cles">{t('nav.cles')}</Link>}
+                </Space>
+              ) }] : []),
+              // 0.29.0 (point 1 ; SAL-07) : demande de logistique des services liés ; le demandeur l'ouvre dans « Mes demandes ».
+              ...(fiche.logistique ? [{ key: 'logi', label: t('resa.logistique'), children: fiche.demandeur.id === user?.id
+                ? <Link to={`/demandes?demande=${fiche.logistique.id}`}>{fiche.logistique.numero}</Link> : <span>{fiche.logistique.numero}</span> }] : []),
               ...(fiche.services_remarque ? [{ key: 'rem', label: t('resa.champ.remarque'), children: <span style={{ whiteSpace: 'pre-wrap' }}>{fiche.services_remarque}</span> }] : []),
-              ...(['en_attente', 'confirmee'].includes(fiche.etat) && !fiche.passee ? [{ key: 'annul', label: t('resa.annulation.jusqua'), children: momentLisible(fiche.annulation_jusqu_au, lang) }] : []),
+              // 0.29.0 (R3) : qui gère lit le délai du demandeur, pas « Annulable par vous ».
+              ...(['en_attente', 'confirmee'].includes(fiche.etat) && !fiche.passee ? [{ key: 'annul', label: t(fiche.demandeur.id === user?.id ? 'resa.annulation.jusqua' : 'resa.annulation.jusqua.demandeur'), children: momentLisible(fiche.annulation_jusqu_au, lang) }] : []),
             ]} />
-            {fiche.services.length > 0 && <Typography.Paragraph type="secondary" style={{ marginTop: 8, fontSize: 13 }}>{t('resa.services.aide')}</Typography.Paragraph>}
+            {fiche.services.length > 0 && <Typography.Paragraph type="secondary" style={{ marginTop: 8, fontSize: 13 }}>{t(fiche.logistique ? 'resa.logistique.aide' : 'resa.services.aide')}</Typography.Paragraph>}
           </>
         )}
       </Drawer>
 
       <Modal open={!!action} title={action === 'refuser' ? t('resa.refuser.titre') : t(serie ? 'resa.serie.annuler_suite' : 'resa.annuler.titre')} onCancel={() => { setAction(null); setMotif(''); setSerie(false); }}
-        okText={action === 'refuser' ? t('resa.refuser') : t('resa.annuler')} okButtonProps={{ danger: true, disabled: motifExige && !motif.trim() }} onOk={valider}>
+        okText={action === 'refuser' ? t('resa.refuser') : t(serie ? 'resa.serie.annuler_ok' : 'resa.annuler')} okButtonProps={{ danger: true, disabled: motifExige && !motif.trim() }} onOk={valider}>
         {fiche && <Typography.Paragraph>{`${fiche.numero} · ${quand(fiche)} · ${salle(fiche)}`}</Typography.Paragraph>}
         {serie && <Typography.Paragraph>{t('resa.serie.annuler_aide')}</Typography.Paragraph>}
         <Typography.Paragraph type="secondary">{t(motifExige ? 'resa.motif.exige' : 'resa.motif.facultatif')}</Typography.Paragraph>

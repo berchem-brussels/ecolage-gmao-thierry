@@ -24,7 +24,9 @@ const EVENEMENTS = require('../../config/notifications.json').evenements;
 const VARIABLES = CAT.variables;
 const PAR_CODE = new Map(CAT.modeles.map((m) => [m.code, m]));
 const CHAMPS = ['sujet_fr', 'sujet_nl', 'corps_fr', 'corps_nl'];
-const VARIANTES = { validation: { fr: 'demande à valider', nl: 'goed te keuren aanvraag' }, beneficiaire: { fr: 'bénéficiaire', nl: 'begunstigde' }, traiter: { fr: 'personnes qui traitent', nl: 'behandelaars' } };
+const VARIANTES = { validation: { fr: 'demande à valider', nl: 'goed te keuren aanvraag' }, beneficiaire: { fr: 'bénéficiaire', nl: 'begunstigde' }, traiter: { fr: 'personnes qui traitent', nl: 'behandelaars' },
+  // 0.29.0 (SAL-08) : annulation d'une réunion pour les participants.
+  annulation: { fr: 'annulation', nl: 'annulering' } };
 const COLUMNS = 'code, sujet_fr, sujet_nl, corps_fr, corps_nl, retabli, updated_by, updated_at';
 
 const admin = (user) => { if (!user || user.role !== 'admin') throw new AppError(403, 'FORBIDDEN'); };

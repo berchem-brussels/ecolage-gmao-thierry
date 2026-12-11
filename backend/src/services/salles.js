@@ -19,6 +19,10 @@
  *   4. Semaine d'une salle : du lundi au dimanche de la date donnée (aujourd'hui sinon), ouverture de chaque jour et
  *      occupations (réservations en attente ou confirmées). Numéro, objet et état ne sont donnés qu'au demandeur de la
  *      réservation et à qui gère les salles ; les autres voient les heures occupées.
+ *   6. Fermetures (0.29.0, étape 24, point 1 ; SAL-11) : un créneau qui touche une fermeture de la salle (ou de toutes les
+ *      salles de l'entité) est refusé (motif « fermeture », services/fermetures-salles.js) ; la semaine montre les
+ *      fermetures et, pour information, les jours fériés, congés et fermetures de l'administration (jour non ouvré).
+ *      Désactiver une salle annule ses réservations à venir, avec le motif donné ; leurs demandeurs sont avertis.
  *   5. Aucune suppression : DELETE désactive avec un motif ; PUT is_active = 1 réactive. Journal : création (lieu),
  *      champs changés, capacités, équipements et horaires changés, désactivation avec son motif.
  */
@@ -156,6 +160,8 @@ function motifsRefus(f, { date, debut, fin, maintenant = new Date(), sansOccupat
   if (!h || debut < h.debut || fin > h.fin) motifs.push('fermee');
   const duree = minutes(fin) - minutes(debut);
   if (duree < f.duree_min_min || duree > f.duree_max_min) motifs.push('duree');
+  // 0.29.0 (SAL-11) : fermeture de la salle (ou de toutes les salles de l'entité).
+  if (f.id && require('./fermetures-salles').fermee(f.id, { date, debut, fin })) motifs.push('fermeture');
   const depart = `${date} ${debut}`;
   if (depart < local(new Date(maintenant.getTime() + f.prevenance_min_h * 3600000))) motifs.push('prevenance_min');
   if (depart > local(new Date(maintenant.getTime() + f.prevenance_max_j * 86400000))) motifs.push('prevenance_max');
@@ -194,10 +200,16 @@ function semaine(user, id, { du } = {}) {
   const dimanche = plusJours(lundi, 6);
   const horaires = horairesDe(s.id);
   const occ = occupations(user, s.id, lundi, dimanche);
+  const fermetures = require('./fermetures-salles').deLaSalle(s.id, lundi, dimanche);
+  const calendrier = require('./calendrier');
   const jours = Array.from({ length: 7 }, (_, i) => {
     const date = plusJours(lundi, i);
     const h = horaires.find((x) => x.jour === i + 1);
-    return { date, jour: i + 1, ouverture: h ? { debut: h.debut, fin: h.fin } : null, occupations: occ.filter((o) => o.date === date) };
+    return { date, jour: i + 1, ouverture: h ? { debut: h.debut, fin: h.fin } : null, occupations: occ.filter((o) => o.date === date),
+      // 0.29.0 (SAL-11) : fermetures du jour (motif, heures ou journée entière) et jour non ouvré de l'administration.
+      fermetures: fermetures.filter((x) => x.du <= date && date <= x.au).map((x) => ({ id: x.id, debut: x.heure_debut, fin: x.heure_fin,
+        motif_libelle_fr: x.motif_libelle_fr, motif_libelle_nl: x.motif_libelle_nl, toutes: x.salle_id ? 0 : 1 })),
+      non_ouvre: calendrier.jourNonOuvre(s.entite_id, date) };
   });
   return { salle_id: s.id, du: lundi, au: dimanche, aujourd_hui: local(new Date()).slice(0, 10), jours };
 }
@@ -329,8 +341,15 @@ function deactivate(user, id, motif, channel = 'api') {
   gestion(user);
   const s = load(user, id);
   if (!s.is_active) throw new AppError(409, 'CANCELLED');
-  getDb().prepare("UPDATE salles SET is_active = 0, motif_desactivation = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?").run(motif, user.id, id);
-  logAudit(user.id, 'salle.deactivate', 'salle', id, { motif }, channel, s.entite_id);
+  const db = getDb();
+  const resa = require('./reservations');
+  db.transaction(() => {
+    db.prepare("UPDATE salles SET is_active = 0, motif_desactivation = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?").run(motif, user.id, id);
+    // 0.29.0 (règle 6) : les réservations à venir sont annulées, avec le motif donné ; leurs demandeurs sont avertis.
+    const aVenir = resa.aVenirDeLaSalle(id);
+    for (const r of aVenir) resa.annulerParLeSysteme(db, user, r.id, { fr: `Salle désactivée : ${motif}`, nl: `Zaal gedeactiveerd: ${motif}` }, 'salle', channel);
+    logAudit(user.id, 'salle.deactivate', 'salle', id, { motif, annulees: aVenir.length }, channel, s.entite_id);
+  })();
   return fiche(user, load(user, id));
 }
 
@@ -339,7 +358,8 @@ function resumeDesactivation(user, id, motif) {
   const s = load(user, id);
   if (!s.is_active) throw new AppError(409, 'CANCELLED');
   const f = fiche(user, s);
-  return { action: 'deactivate_salle', salle: { id: s.id, lieu: f.lieu }, motif };
+  return { action: 'deactivate_salle', salle: { id: s.id, lieu: f.lieu }, motif,
+    reservations_annulees: require('./reservations').aVenirDeLaSalle(id).map((r) => ({ numero: r.numero, date: r.date, debut: r.heure_debut, fin: r.heure_fin })) };
 }
 
 module.exports = { list, get, rechercher, semaine, create, update, deactivate, resumeDesactivation, motifsRefus, controlerCreneau, occupations, jourIso, plusJours, heureRecue, dateRecue };

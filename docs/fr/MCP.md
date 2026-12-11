@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.28.0** · Mis à jour le 10/12/2026 · Le français fait foi.
+Version de l'application : **0.29.0** · Mis à jour le 10/12/2026 · Le français fait foi.
 
 ## Accès
 
@@ -12,13 +12,23 @@ Version de l'application : **0.28.0** · Mis à jour le 10/12/2026 · Le frança
 ## Règles
 
 - Chaque outil appelle la même fonction de service que la route REST, sous l'identité et les droits de la personne, dans son entité active.
-- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Trente et une routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire, depuis la 0.26.0 les exports des dix autres listes, depuis la 0.27.0 l'export des réservations (écart E-17).
+- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Trente-trois routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire, depuis la 0.26.0 les exports des dix autres listes, depuis la 0.27.0 l'export des réservations, depuis la 0.29.0 le fichier d'agenda d'une réservation et l'export des clés et badges remis (écart E-17). Les deux routes publiques à jeton de l'écran et du flux d'agenda d'une salle (`/api/affichage/…`) sont sans session : hors MCP par nature.
 - Une désactivation, un retrait ou un effacement se fait en deux appels : `prepare_*` décrit l'effet et rend un jeton de cinq minutes lié à la personne, `confirm_*` exécute. Le droit d'écrire est vérifié dès `prepare_*`.
 - Descriptions en français et en néerlandais. Aucun outil de SQL libre.
 - Un module éteint (Paramètres, Modules) retire ses outils de `tools/list` et refuse leur appel (`MODULE_DISABLED`) ; module Patrimoine éteint : `create_lieu`, `update_lieu`, `deactivate_lieu`, `delete_lieu_photo`.
 - Depuis la 0.4.1, les fiches de catégorie, de priorité, de jour de l'horaire et de jour non ouvré portent `trace` (`etat`, `le`, `par`) : qui les a modifiées en dernier et quand, ou « livrée ». Le nom n'est rendu qu'aux personnes de l'entité. Aucun outil nouveau.
 - Depuis la 0.5.0, le serveur retire les espaces de début et de fin de tout texte reçu, par le MCP comme par l'API, sauf les mots de passe ; un champ obligatoire fait seulement d'espaces est refusé (`VALIDATION`), avant tout jeton de confirmation.
 - Les instructions envoyées au client demandent de commencer par `get_profile` : les données métier sont celles de l'entité active ; `select_entite` la change. Elles disent aussi que le MCP ne transporte aucun fichier, et qu'une demande se dépose par `create_demande`, le lieu proposé d'office étant `lieu_propose` dans `get_profile`, et les derniers lieux de ses demandes `lieux_recents` (0.7.5). Depuis la 0.8.0, elles disent que les pièces du brouillon partent avec la demande suivante, même déposée par `create_demande`, et qu'il faut le dire à la personne.
+
+## 0.29.0
+
+Dix-sept outils nouveaux (étape 24 ; 252 outils), module « salles » (éteint : retirés de `tools/list`, appel refusé `MODULE_DISABLED`), tous pour qui gère les salles (`salles:gerer`) sauf `list_fermetures_salles` et `get_fermeture_salle` (toute personne de l'entité) :
+
+- Fermetures (SAL-11) : `list_fermetures_salles` (filtres `salle_id`, `a_venir`, `is_active`), `get_fermeture_salle`, `apercu_fermeture_salle` (sans écriture : réservations qu'elle annulerait), `create_fermeture_salle` (`salle_id` vide : toutes les salles ; `du`, `au`, `heure_debut` et `heure_fin` vides : toute la journée ; `motif_id` de la liste `motif_fermeture_salle` ; annule les réservations touchées, demandeurs prévenus), `lever_fermeture_salle` (deux appels).
+- Adresses d'agenda et d'écran (SAL-08, SAL-10, SEC-04) : `list_jetons_salle` (jamais le jeton : ses quatre premiers caractères), `create_jeton_salle` (`type` `flux` ou `ecran` ; rend une seule fois le jeton et son adresse ; 409 `JETONS_TROP` au-delà de dix actifs), `revoquer_jeton_salle` (deux appels).
+- Clés et badges (SAL-09) : `list_cles_salles`, `get_cle_salle` (remise ouverte et vingt dernières), `create_cle_salle` (`salle_id`, `type` `cle` ou `badge`, `numero` ; rien d'autre), `update_cle_salle`, `deactivate_cle_salle` (deux appels ; 409 `CLE_REMISE` pendant une remise), `list_remises_cles` (`etat` `en_cours`, `en_retard`, `rendues`, `toutes`), `get_remise_cle`, `create_remise_cle` (`cle_id`, `reservation_id`, `user_id` facultatif, `retour_prevu_le` « AAAA-MM-JJ HH:MM » à Bruxelles), `rendre_cle`.
+
+Changements sans outil nouveau : `create_reservation` et `create_serie_reservation` acceptent `participants` (identifiants de collègues de l'entité, 50 au plus ; 409 `PARTICIPANT_INVALIDE`, `PARTICIPANTS_TROP`) ; `get_reservation` rend `participants`, `cles` (clés remises) et `logistique` (numéro et état de la demande de logistique) ; un créneau fermé est refusé (`RESERVATION_HORS_REGLES`, motif `fermeture`) ; `get_semaine_salle` rend les fermetures et les jours non ouvrés. Hors MCP (E-17, trente-trois routes) : `GET /api/reservations/:id/ical` (fichier d'agenda ; mêmes données par `get_reservation`) et `GET /api/salles/remises/export` (mêmes lignes par `list_remises_cles`).
 
 ## 0.28.0
 

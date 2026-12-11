@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.28.0** · Updated on 10/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.29.0** · Updated on 10/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.29.0
+
+Seventeen new tools (step 24; 252 tools), module « salles », for room managers (`salles:gerer`) except the two closure readers: closures (`list_fermetures_salles`, `get_fermeture_salle`, `apercu_fermeture_salle` without writing, `create_fermeture_salle` cancelling the affected bookings, `lever_fermeture_salle` in two calls); calendar and screen addresses (`list_jetons_salle` never returns the token, `create_jeton_salle` returns it once, `revoquer_jeton_salle` in two calls); keys and badges (`list_cles_salles`, `get_cle_salle`, `create_cle_salle` type and number only, `update_cle_salle`, `deactivate_cle_salle` in two calls, `list_remises_cles`, `get_remise_cle`, `create_remise_cle`, `rendre_cle`). `create_reservation` accepts `participants` (colleagues of the entity, 50 at most); `get_reservation` returns `participants`, `cles` and `logistique`. Parity exclusions: thirty-three (E-17): the booking calendar file and the key-handover export.
 
 ## 0.28.0
 

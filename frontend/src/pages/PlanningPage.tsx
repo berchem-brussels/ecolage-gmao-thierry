@@ -286,7 +286,7 @@ export default function PlanningPage() {
           <div role="row" style={{ display: 'contents' }}>
             <div role="columnheader" style={{ padding: 6, fontWeight: 600 }}>{t(lignesPar === 'equipes' ? 'planning.equipe' : 'planning.ouvrier')}</div>
             {data.jours.map((j) => (
-              <div role="columnheader" key={j.date} style={{ padding: 6, fontWeight: 600, background: j.date === data.aujourdhui ? token.colorPrimaryBg : undefined }}>
+              <div role="columnheader" key={j.date} style={{ padding: 6, fontWeight: 600, background: j.date === data.aujourdhui ? 'var(--app-tint-primary)' : undefined }} className={j.date === data.aujourdhui ? 'planning-aujourdhui' : undefined}>
                 {libelleJour(j)}{!j.ouvre_entite && <Typography.Text type="secondary" style={{ fontWeight: 400 }}>{` · ${t('planning.non_ouvre')}`}</Typography.Text>}
               </div>
             ))}

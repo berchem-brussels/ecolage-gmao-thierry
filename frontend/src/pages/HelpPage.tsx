@@ -204,16 +204,43 @@ export default function HelpPage() {
     // Un lien « Voir aussi » change ?fiche= sans recharger l'écran : le contenu remonte en haut. À l'arrivée sur l'écran,
     // rien ne défile (le titre et le sommaire restent visibles), ni quand le haut du contenu est déjà dans l'écran.
     // Arrivée avec une fiche dans l'adresse (bouton « ? » d'un écran) : sur téléphone, la fiche est sous le sommaire et remonte.
+    // 0.29.0 (R6 de la recette de la 0.28.0) : sur téléphone, le sommaire raccourcit encore après le premier défilement
+    // (groupes refermés, questions locales arrivées) ; la fiche remontait alors trop haut. Le contenu est recalé tant que
+    // la mise en page bouge (1,5 s au plus), sauf si la personne a défilé elle-même entre-temps.
     const arrivee = premierChoix.current;
     premierChoix.current = false;
     if (arrivee && !lireChoix(search)) return undefined;
-    const id = window.setTimeout(() => {
+    let pose: number | null = null;
+    let arret = false;
+    let minuteur = 0;
+    const debut = Date.now();
+    const parLaPersonne = () => { arret = true; };
+    window.addEventListener('wheel', parLaPersonne, { passive: true });
+    window.addEventListener('touchstart', parLaPersonne, { passive: true });
+    window.addEventListener('keydown', parLaPersonne);
+    const tic = () => {
+      if (arret) return;
       const el = document.getElementById('app-help-content');
-      const haut = el ? el.getBoundingClientRect().top : 0;
-      // Téléphone : le contenu est sous le sommaire ; il remonte aussi quand il est plus bas que l'écran.
-      if (el && (haut < 0 || haut > window.innerHeight * 0.6)) window.scrollTo?.({ top: Math.max(0, haut + window.scrollY - 72) });
-    }, 100);
-    return () => window.clearTimeout(id);
+      if (el) {
+        const haut = el.getBoundingClientRect().top;
+        const cible = Math.max(0, Math.round(haut + window.scrollY - 72));
+        if (pose === null) {
+          // Téléphone : le contenu est sous le sommaire ; il remonte aussi quand il est plus bas que l'écran.
+          if (haut < 0 || haut > window.innerHeight * 0.6) { pose = cible; window.scrollTo?.({ top: cible }); }
+        } else if (Math.abs(window.scrollY - pose) > 8) {
+          arret = true; // la personne a défilé : on ne touche plus à rien
+        } else if (Math.abs(cible - pose) > 8) { pose = cible; window.scrollTo?.({ top: cible }); }
+      }
+      if (!arret && Date.now() - debut < 1500) minuteur = window.setTimeout(tic, 150);
+    };
+    minuteur = window.setTimeout(tic, 100);
+    return () => {
+      arret = true;
+      window.clearTimeout(minuteur);
+      window.removeEventListener('wheel', parLaPersonne);
+      window.removeEventListener('touchstart', parLaPersonne);
+      window.removeEventListener('keydown', parLaPersonne);
+    };
   }, [choix]);
 
   // Recherche (kit) : fiches, procédures, questions de la fiche, questions générales et locales, rubriques ; un clic ouvre.

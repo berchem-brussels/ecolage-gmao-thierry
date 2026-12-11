@@ -1479,6 +1479,84 @@ const MIGRATIONS = [
   ['026_menu_vue', `
     ALTER TABLE users ADD COLUMN ui_menu_view TEXT CHECK (ui_menu_view IS NULL OR ui_menu_view IN ('themes', 'journey'))
   `],
+  // 0.29.0 (étape 24 ; SAL-07 à SAL-11, M365-06, SEC-04) : demande de logistique d'une réservation (services liés en
+  // tâches), fermetures des salles, participants d'une réservation, jetons des flux iCalendar et des écrans d'affichage
+  // (hachés, révocables, une salle), clés et badges et leurs remises.
+  ['027_etape24', `
+    ALTER TABLE demandes ADD COLUMN reservation_id INTEGER REFERENCES reservations(id) ON DELETE RESTRICT;
+    CREATE UNIQUE INDEX idx_demandes_reservation ON demandes(reservation_id) WHERE reservation_id IS NOT NULL;
+    CREATE TABLE salle_fermetures (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      salle_id INTEGER REFERENCES salles(id) ON DELETE RESTRICT,
+      du TEXT NOT NULL CHECK (length(du) = 10),
+      au TEXT NOT NULL CHECK (length(au) = 10),
+      heure_debut TEXT CHECK (heure_debut IS NULL OR length(heure_debut) = 5),
+      heure_fin TEXT CHECK (heure_fin IS NULL OR length(heure_fin) = 5),
+      motif_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      levee_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      levee_le TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK (au >= du),
+      CHECK ((heure_debut IS NULL) = (heure_fin IS NULL)),
+      CHECK (heure_fin IS NULL OR heure_fin > heure_debut)
+    );
+    CREATE INDEX idx_salle_fermetures ON salle_fermetures(entite_id, is_active, du, au);
+    CREATE TABLE reservation_participants (
+      reservation_id INTEGER NOT NULL REFERENCES reservations(id) ON DELETE RESTRICT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      PRIMARY KEY (reservation_id, user_id)
+    );
+    CREATE INDEX idx_reservation_participants_user ON reservation_participants(user_id);
+    CREATE TABLE salle_jetons (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      type TEXT NOT NULL CHECK (type IN ('flux', 'ecran')),
+      empreinte TEXT NOT NULL UNIQUE CHECK (length(empreinte) = 64),
+      debut TEXT NOT NULL CHECK (length(debut) = 4),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      dernier_usage_le TEXT,
+      revoque_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      revoque_le TEXT
+    );
+    CREATE INDEX idx_salle_jetons_salle ON salle_jetons(salle_id, type);
+    CREATE TABLE salle_cles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      type TEXT NOT NULL CHECK (type IN ('cle', 'badge')),
+      numero TEXT NOT NULL CHECK (length(numero) BETWEEN 1 AND 30),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT CHECK (motif_desactivation IS NULL OR length(motif_desactivation) BETWEEN 1 AND 500),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, type, numero)
+    );
+    CREATE INDEX idx_salle_cles_salle ON salle_cles(salle_id, is_active);
+    CREATE TABLE cle_remises (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      cle_id INTEGER NOT NULL REFERENCES salle_cles(id) ON DELETE RESTRICT,
+      reservation_id INTEGER REFERENCES reservations(id) ON DELETE RESTRICT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      remise_le TEXT NOT NULL CHECK (length(remise_le) = 16),
+      retour_prevu_le TEXT NOT NULL CHECK (length(retour_prevu_le) = 16),
+      retour_le TEXT CHECK (retour_le IS NULL OR length(retour_le) = 16),
+      retard_signale_le TEXT,
+      remise_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      retour_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK (retour_prevu_le > remise_le)
+    );
+    CREATE INDEX idx_cle_remises_cle ON cle_remises(cle_id, retour_le);
+    CREATE UNIQUE INDEX idx_cle_remises_ouverte ON cle_remises(cle_id) WHERE retour_le IS NULL
+  `],
 ];
 
 function migrate() {

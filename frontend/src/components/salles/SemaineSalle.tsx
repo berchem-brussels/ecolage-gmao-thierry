@@ -12,7 +12,7 @@ import 'dayjs/locale/fr';
 import 'dayjs/locale/nl';
 import api, { ApiError, qs } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
-import { bande, plageSemaine, plusJours, type JourSemaine, type Occupation, type SemaineSalle as Semaine } from '../../salles';
+import { bande, plageSemaine, plusJours, type FermetureJour, type JourSemaine, type Occupation, type SemaineSalle as Semaine } from '../../salles';
 
 const HACHURES = 'repeating-linear-gradient(45deg, var(--app-bg-muted), var(--app-bg-muted) 6px, var(--app-bg-subtle) 6px, var(--app-bg-subtle) 12px)';
 
@@ -38,9 +38,16 @@ export default function SemaineSalle({ salleId, depart, creneau }: { salleId: nu
 
   const fmt = (d: string, f: string) => dayjs(d).locale(lang === 'nl' ? 'nl' : 'fr').format(f);
   const titreJour = (j: JourSemaine) => fmt(j.date, 'ddd D/MM');
+  // 0.29.0 (SAL-11) : fermetures du jour et jour non ouvré de l'administration, écrits aussi en texte.
+  const libelle = (x: { libelle_fr?: string; libelle_nl?: string; motif_libelle_fr?: string; motif_libelle_nl?: string }) =>
+    (lang === 'nl' ? x.motif_libelle_nl ?? x.libelle_nl : x.motif_libelle_fr ?? x.libelle_fr) || '';
+  const texteFermeture = (f: FermetureJour) => `${t('salles.semaine.fermeture')} ${f.debut ? `${f.debut}–${f.fin} ` : `${t('salles.semaine.journee')} `}(${libelle(f)})`;
+  const toutFerme = (j: JourSemaine) => (j.fermetures || []).some((f) => !f.debut);
   const texteJour = (j: JourSemaine) => (j.ouverture
     ? `${t('salles.semaine.ouverte')} ${j.ouverture.debut}–${j.ouverture.fin}${j.occupations.length ? ` · ${t('salles.semaine.reservee')} ${j.occupations.map((o) => `${o.debut}–${o.fin}`).join(', ')}` : ''}`
-    : t('salles.semaine.fermee')) + (creneau && creneau.date === j.date ? ` · ${t('salles.semaine.creneau')} ${creneau.debut}–${creneau.fin}` : '');
+    : t('salles.semaine.fermee')) + (j.fermetures || []).map((f) => ` · ${texteFermeture(f)}`).join('')
+    + (j.non_ouvre ? ` · ${t(`salles.semaine.non_ouvre.${j.non_ouvre.nature}`)} : ${libelle(j.non_ouvre)}` : '')
+    + (creneau && creneau.date === j.date ? ` · ${t('salles.semaine.creneau')} ${creneau.debut}–${creneau.fin}` : '');
   // Réservation d'autrui : heures seulement (le serveur ne donne rien d'autre) ; la sienne ou, pour qui gère, numéro et état.
   const texteOccupation = (o: Occupation) => [`${o.debut}–${o.fin}`, o.numero, o.etat ? t(`resa.etat.${o.etat}`) : t('salles.semaine.reservee'), o.objet].filter(Boolean).join(' · ');
   const plage = plageSemaine(semaine.jours);
@@ -60,9 +67,9 @@ export default function SemaineSalle({ salleId, depart, creneau }: { salleId: nu
       {mobile ? (
         <ul className="salle-semaine-liste" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {semaine.jours.map((j) => (
-            <li key={j.date} className={j.ouverture ? 'jour-ouvert' : 'jour-ferme'}
+            <li key={j.date} className={j.ouverture && !toutFerme(j) ? 'jour-ouvert' : 'jour-ferme'}
               style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 8px', borderBottom: '1px solid var(--app-border)',
-                background: j.ouverture ? undefined : HACHURES, outline: creneau && creneau.date === j.date ? '2px dashed var(--app-primary)' : undefined, fontWeight: j.date === semaine.aujourd_hui ? 600 : undefined }}>
+                background: j.ouverture && !toutFerme(j) ? undefined : HACHURES, outline: creneau && creneau.date === j.date ? '2px dashed var(--app-primary)' : undefined, fontWeight: j.date === semaine.aujourd_hui ? 600 : undefined }}>
               <span>{titreJour(j)}</span>
               <span>{texteJour(j)}</span>
             </li>
@@ -72,7 +79,10 @@ export default function SemaineSalle({ salleId, depart, creneau }: { salleId: nu
         <div className="salle-semaine-grille" style={{ display: 'grid', gridTemplateColumns: '44px repeat(7, 1fr)', gap: 4 }}>
           <div />
           {semaine.jours.map((j) => (
-            <div key={`t${j.date}`} style={{ textAlign: 'center', fontSize: 13, fontWeight: j.date === semaine.aujourd_hui ? 700 : 500 }}>{titreJour(j)}</div>
+            <div key={`t${j.date}`} style={{ textAlign: 'center', fontSize: 13, fontWeight: j.date === semaine.aujourd_hui ? 700 : 500 }}>
+              {titreJour(j)}
+              {j.non_ouvre && <div className="salle-non-ouvre" style={{ fontSize: 11, fontWeight: 400, color: 'var(--app-text-secondary)', overflowWrap: 'anywhere' }}>{libelle(j.non_ouvre)}</div>}
+            </div>
           ))}
           <div style={{ position: 'relative', height: HAUTEUR }} aria-hidden>
             {heures.map((h) => (
@@ -94,6 +104,16 @@ export default function SemaineSalle({ salleId, depart, creneau }: { salleId: nu
                 <div className="salle-creneau" style={{ position: 'absolute', left: 2, right: 2, ...bande(creneau.debut, creneau.fin, plage), border: '2px dashed var(--app-primary)',
                   borderRadius: 4, fontSize: 11, padding: '0 3px', color: 'var(--app-text)', fontWeight: 600 }}>{t('salles.semaine.creneau')}</div>
               )}
+              {(j.fermetures || []).map((f) => {
+                const pos = f.debut ? bande(f.debut, f.fin!, plage) : { top: '0%', height: '100%' };
+                return (
+                  <div key={`f${f.id}`} className="salle-fermeture" title={texteFermeture(f)}
+                    style={{ position: 'absolute', left: 0, right: 0, ...pos, background: HACHURES, borderTop: '2px solid var(--app-text-secondary)', borderBottom: '2px solid var(--app-text-secondary)',
+                      fontSize: 11, padding: '0 4px', color: 'var(--app-text)', overflow: 'hidden', zIndex: 1 }}>
+                    {`${t('salles.semaine.fermeture')} · ${libelle(f)}`}
+                  </div>
+                );
+              })}
               {j.occupations.map((o) => (
                 <div key={`${o.debut}${o.fin}`} className={`salle-occupation${o.etat === 'en_attente' ? ' occupation-attente' : ''}`} title={texteOccupation(o)}
                   style={{ position: 'absolute', left: 3, right: 3, ...bande(o.debut, o.fin, plage), borderRadius: 4, fontSize: 11, padding: '0 4px', overflow: 'hidden',

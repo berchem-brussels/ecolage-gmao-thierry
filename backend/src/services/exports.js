@@ -23,7 +23,7 @@ const cycleDeVie = require('../../config/cycle-de-vie.json');
 const EXPORT_MAX = 5000;
 const FORMATS = ['xlsx', 'csv'];
 const LISTES = ['demandes_miennes', 'demandes_entite', 'demandes_a_valider', 'tickets',
-  'lieux', 'equipes', 'ouvriers', 'prestataires', 'indisponibilites', 'planning', 'journal', 'utilisateurs', 'categories', 'services', 'reservations'];
+  'lieux', 'equipes', 'ouvriers', 'prestataires', 'indisponibilites', 'planning', 'journal', 'utilisateurs', 'categories', 'services', 'reservations', 'remises_cles'];
 
 // 0.27.0 (étape 23, point 2) : états des réservations ; « interne » : bénéficiaire, le service du demandeur.
 const ETAT_RESERVATION = {
@@ -53,6 +53,9 @@ const ETAT_TACHE = { a_faire: ['À faire', 'Te doen'], en_cours: ['En cours', 'B
 const OUI_NON = { 1: ['Oui', 'Ja'], 0: ['Non', 'Nee'] };
 const NIVEAU = { domaine: ['Domaine', 'Domein'], nature: ['Nature', 'Soort'] };
 const COL = {
+  // 0.29.0 (étape 24, point 3) : clés et badges remis.
+  cle: ['Clé ou badge', 'Sleutel of badge'], reservation: ['Réservation', 'Reservatie'], remise_le: ['Remise le', 'Uitgegeven op'],
+  retour_prevu_le: ['À rendre le', 'Terug te brengen op'], retour_le: ['Rendue le', 'Teruggebracht op'],
   // 0.27.0 (étape 23, point 2) : réservations de salles.
   salle: ['Salle', 'Zaal'], debut: ['Début', 'Begin'], fin: ['Fin', 'Einde'], nombre: ['Personnes', 'Personen'], configuration: ['Configuration', 'Opstelling'],
   beneficiaire: ['Bénéficiaire', 'Begunstigde'], services_lies: ['Services liés', 'Bijhorende diensten'],
@@ -79,7 +82,7 @@ const COL = {
 const NOM_FICHIER = {
   demandes_miennes: 'mes-demandes', demandes_entite: 'demandes-entite', demandes_a_valider: 'demandes-a-valider', tickets: 'tickets',
   lieux: 'patrimoine', equipes: 'equipes', ouvriers: 'ouvriers', prestataires: 'prestataires', indisponibilites: 'absences',
-  planning: 'planning', journal: 'journal', utilisateurs: 'utilisateurs', categories: 'categories', services: 'services', reservations: 'reservations',
+  planning: 'planning', journal: 'journal', utilisateurs: 'utilisateurs', categories: 'categories', services: 'services', reservations: 'reservations', remises_cles: 'cles-remises',
 };
 const TITRE = {
   demandes_miennes: ['Mes demandes', 'Mijn aanvragen'], demandes_entite: ["Demandes de l'entité", 'Aanvragen van de entiteit'],
@@ -87,8 +90,11 @@ const TITRE = {
   equipes: ['Équipes', 'Ploegen'], ouvriers: ['Ouvriers', 'Arbeiders'], prestataires: ['Prestataires', 'Aannemers'],
   indisponibilites: ['Absences', 'Afwezigheden'], planning: ['Planning', 'Planning'], journal: ['Journal', 'Logboek'],
   utilisateurs: ['Utilisateurs', 'Gebruikers'], categories: ['Catégories', 'Categorieën'], services: ['Services', 'Diensten'],
-  reservations: ['Réservations de salles', 'Zaalreservaties'],
+  reservations: ['Réservations de salles', 'Zaalreservaties'], remises_cles: ['Clés et badges remis', 'Uitgegeven sleutels en badges'],
 };
+// 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges remis.
+const TYPE_CLE = { cle: ['Clé', 'Sleutel'], badge: ['Badge', 'Badge'] };
+const ETAT_REMISE = { en_cours: ['Remise', 'Uitgegeven'], en_retard: ['En retard', 'Te laat'], rendue: ['Rendue', 'Teruggebracht'] };
 
 const i = (lang) => (lang === 'nl' ? 1 : 0);
 const lib = (table, code, lang) => (table[code] ? table[code][i(lang)] : (code || ''));
@@ -217,6 +223,14 @@ function colonnes(liste, lang, options = {}) {
       c('demandeur', (r) => personne(r.demandeur_prenom, r.demandeur_nom), 22),
       c('beneficiaire', (r) => (r.beneficiaire === 'tiers' ? r.beneficiaire_nom : lib(ETAT_RESERVATION, 'interne', lang)), 24),
       c('services_lies', (r) => (r.services || []).map((s) => (lang === 'nl' ? s.libelle_nl : s.libelle_fr)).join(', '), 30)];
+  }
+  if (liste === 'remises_cles') {
+    // Heures déjà à Bruxelles (« AAAA-MM-JJ HH:MM ») ; la personne est celle qui a la clé (ce que montre la liste).
+    const quand = (s) => (s ? `${jour(s.slice(0, 10))} ${s.slice(11, 16)}` : '');
+    return [c('type', (r) => lib(TYPE_CLE, r.type, lang), 9), c('cle', (r) => r.numero, 14), c('salle', (r) => nomLieu(r), 30),
+      c('reservation', (r) => `${r.reservation_numero} · ${jour(r.reservation_date)} ${r.reservation_debut}–${r.reservation_fin}`, 36),
+      c('personne', (r) => personne(r.personne_prenom, r.personne_nom), 22), c('remise_le', (r) => quand(r.remise_le), 17),
+      c('retour_prevu_le', (r) => quand(r.retour_prevu_le), 17), c('retour_le', (r) => quand(r.retour_le), 17), c('etat', (r) => lib(ETAT_REMISE, r.etat, lang), 12)];
   }
   if (liste === 'services') {
     return [c('entite', (r) => r.entite_code || '', 8), c('code', (r) => r.code, 12), c('nom', (r) => nom(r), 30),
