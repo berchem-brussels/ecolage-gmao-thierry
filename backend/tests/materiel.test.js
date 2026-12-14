@@ -168,6 +168,13 @@ test('MAT-02 : disponibilité calculée par le serveur : prêts qui se chevauche
   assert.equal(liste.data.find((a) => a.id === chaises.id).disponible, 40);
   assert.equal((await agent.get(`/api/materiel/${chaises.id}/disponibilite?debut=${j}%2012:00&fin=${j}%2009:00`)).body.code, 'PERIODE_INVALIDE');
   assert.equal((await agent.get(`/api/materiel/${chaises.id}/disponibilite?debut=${j}&fin=${j}`)).status, 400);
+  // Paramètre répété (tableau) : refusé par l'API, et par le service appelé directement, même un tableau d'une seule
+  // valeur que le motif de l'heure accepterait une fois converti en texte (alerte CodeQL, 0.31.0).
+  assert.equal((await agent.get(`/api/materiel/${chaises.id}/disponibilite?debut=${j}%2009:00&debut=${j}%2010:00&fin=${j}%2012:00`)).status, 400);
+  assert.equal((await agent.get(`/api/materiel?debut=${j}%2009:00&debut=${j}%2010:00&fin=${j}%2012:00`)).status, 400);
+  const materiel = require('../src/services/materiel');
+  const u = { id: resa.id, entiteId: chaises.entite_id, roles: ['gestionnaire_reservations'], role: 'agent' };
+  assert.throws(() => materiel.disponibilite(u, chaises.id, { debut: [`${j} 09:00`], fin: `${j} 12:00` }), (e) => e.status === 400);
   const cal = (await agent.get(`/api/materiel/${chaises.id}/calendrier?du=${j}`)).body.data;
   assert.equal(cal.jours.length, 14);
   assert.deepEqual([cal.jours[0].prete, cal.jours[0].disponible], [80, 40]);

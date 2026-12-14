@@ -220,6 +220,9 @@ function get(user, id) {
 /** Période d'une recherche de disponibilité : les deux ou aucune, début avant fin. */
 function periodeRecue(debut, fin) {
   if (debut === undefined && fin === undefined) return null;
+  // Contrôle de type écrit ici, avant tout usage (alerte CodeQL « type confusion » de la demande de fusion de la 0.31.0 :
+  // un paramètre répété dans l'adresse arrive en tableau ; momentRecu le refusait déjà, CodeQL ne le voit pas).
+  if (typeof debut !== 'string' || typeof fin !== 'string') throw new AppError(400, 'VALIDATION');
   momentRecu(debut); momentRecu(fin);
   if (fin <= debut) throw new AppError(409, 'PERIODE_INVALIDE');
   return { debut, fin };
