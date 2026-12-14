@@ -20,6 +20,9 @@ export const ROUTE_MODULE: Record<string, string> = {
   '/salles': 'salles',
   '/reservations': 'salles',
   '/cles': 'salles',
+  // 0.30.0 (étape 25) : matériel prêtable et prêts.
+  '/materiel': 'materiel',
+  '/prets': 'materiel',
   '/demandes': 'demandes',
   '/demandes/nouvelle': 'demandes',
   '/demandes-entite': 'demandes',

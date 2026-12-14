@@ -1,8 +1,16 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.29.0** · Bijgewerkt op 10/12/2026
+Versie van de toepassing: **0.31.0** · Bijgewerkt op 14/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.31.0 (14/12/2026)
+
+Stap 26: logistiek van de uitleningen in taken, ondertekende afgifte, terugkeer per artikel (ontbrekend, beschadigd, bedrag volgens het tarief, buiten dienst, herstelaanvraag), uitleenbon in PDF. Rechtstreeks te installeren op 0.29.0, met 0.30.0: `028_etape25` en `029_etape26` bij dezelfde start. Demomateriaal met tarief: `node src/demo.js --materiel` (server eerst gestopt; accounts en wachtwoorden ongewijzigd). `recette.sh`: tien regels `OK` (controle 5: `029_etape26`, 45 tabellen). Proef in containers op 14/12/2026: 10/10 vóór en na; terugkeer naar 0.29.0 met de back-up van de dag.
+
+## 0.30.0 (11/12/2026)
+
+Stap 25: uitleenbaar materiaal (catalogus, beschikbaarheid berekend door de server, buiten dienst, uitleenaanvragen en arbitrage van de hoeveelheden, materiaal besteld bij een zaal). Alleen als archief geleverd: te installeren op NIXUS met 0.31.0, rechtstreeks op 0.29.0 (migratie `028_etape25`). Demomateriaal zonder de volledige `demo.js` opnieuw te draaien: `node src/demo.js --materiel` (accounts en wachtwoorden ongewijzigd).
 
 ## 0.29.0 (10/12/2026)
 

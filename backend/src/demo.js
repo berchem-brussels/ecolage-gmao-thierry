@@ -33,6 +33,11 @@
  * Salles (version 0.27.0, étapes 22 et 23) : les locaux de démonstration de type « salle de réunion » ou « classe » deviennent des salles
  * réservables, marquées is_demo = 1, horaire de l'entité : la première confirmée tout de suite, les autres à valider.
  * Créées si elles manquent (une par local), jamais modifiées ; --retirer les désactive. Aucune réservation n'est créée.
+ * Matériel (version 0.30.0, étape 25) : six articles prêtables fictifs par entité (chaises, tables, tonnelles, barrières,
+ * podium, sono à l'unité), marqués is_demo = 1, rangés à l'atelier ou au local technique de démonstration quand il
+ * existe ; créés s'ils manquent (code), jamais modifiés ; --retirer les désactive. Aucun prêt n'est créé.
+ *   node src/demo.js --materiel  ajoute seulement le matériel de démonstration qui manque, sans toucher aux comptes ni
+ *                                 aux mots de passe (mise à jour d'une installation déjà garnie).
  */
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
@@ -107,6 +112,41 @@ const MODELES = [
   ],
 ];
 const ADRESSE = { adresse: 'Rue Fictive 1', code_postal: '9999', commune: 'Démoville / Demostad' };
+/**
+ * Matériel prêtable de démonstration : [code, nom FR, nom NL, suivi, quantité ou numéros, préparation h, retour h, conditions FR, conditions NL,
+ * barème du manque, barème du dégât (centimes, montants fictifs ; 0.31.0)].
+ */
+const MATERIEL = [
+  ['CH-01', 'Chaise pliante (démo)', 'Klapstoel (demo)', 'quantite', 120, 24, 24, 'Rendre les chaises propres, pliées et empilées par dix.', 'Stoelen proper, geplooid en per tien gestapeld terugbrengen.', 2500, 800],
+  ['TB-01', 'Table pliante 180 × 75 cm (démo)', 'Klaptafel 180 × 75 cm (demo)', 'quantite', 30, 24, 24, 'Rendre les tables propres, sans ruban adhésif.', 'Tafels proper terugbrengen, zonder plakband.', 6000, 2000],
+  ['TN-01', 'Tonnelle 3 × 3 m (démo)', 'Partytent 3 × 3 m (demo)', 'quantite', 6, 48, 48, 'Montage par deux personnes ; ne pas monter par vent fort.', 'Opbouw door twee personen; niet opzetten bij harde wind.', 30000, 8000],
+  ['BA-01', 'Barrière Nadar (démo)', 'Nadarhek (demo)', 'quantite', 40, 24, 24, null, null, 9000, 3000],
+  ['PO-01', 'Élément de podium 2 × 1 m (démo)', 'Podiumelement 2 × 1 m (demo)', 'quantite', 8, 48, 48, 'Montage par le service technique seulement.', 'Opbouw alleen door de technische dienst.', 25000, 6000],
+  ['SO-01', 'Sono portable avec micro (démo)', 'Draagbare geluidsinstallatie met micro (demo)', 'unite', ['SO-1', 'SO-2'], 2, 2, 'Rendre avec les câbles et le micro.', 'Terugbrengen met de kabels en de micro.', 40000, 15000],
+];
+
+/** Crée le matériel de démonstration qui manque dans l'entité ; rend le nombre d'articles créés. */
+function seedMateriel(db, entite) {
+  let n = 0;
+  const stockage = db.prepare(`SELECT l.id FROM lieux l JOIN listes_valeurs t ON t.id = l.type_id WHERE l.entite_id = ? AND l.is_demo = 1 AND l.is_active = 1
+    AND t.code IN ('atelier', 'garage', 'local_technique') ORDER BY l.code LIMIT 1`).get(entite.id)?.id || null;
+  db.prepare("UPDATE materiel_articles SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE entite_id = ? AND is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
+    .run(entite.id, MOTIF_RETRAIT);
+  for (const [code, fr, nl, suivi, quantite, prep, retour, cfr, cnl, manque, degat] of MATERIEL) {
+    if (db.prepare('SELECT 1 FROM materiel_articles WHERE entite_id = ? AND code = ?').get(entite.id, code)) {
+      // 0.31.0 : un article de démonstration d'une version précédente reçoit son barème, s'il n'en a pas.
+      db.prepare(`UPDATE materiel_articles SET bareme_manque_cents = ?, bareme_degat_cents = ? WHERE entite_id = ? AND code = ? AND is_demo = 1
+        AND bareme_manque_cents IS NULL AND bareme_degat_cents IS NULL`).run(manque, degat, entite.id, code);
+      continue;
+    }
+    const id = db.prepare(`INSERT INTO materiel_articles (entite_id, code, nom_fr, nom_nl, conditions_fr, conditions_nl, suivi, quantite_totale, lieu_stockage_id,
+      preparation_h, retour_h, bareme_manque_cents, bareme_degat_cents, is_demo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
+      .run(entite.id, code, fr, nl, cfr, cnl, suivi, suivi === 'quantite' ? quantite : null, stockage, prep, retour, manque, degat).lastInsertRowid;
+    if (suivi === 'unite') for (const u of quantite) db.prepare('INSERT INTO materiel_unites (entite_id, article_id, numero) VALUES (?, ?, ?)').run(entite.id, id, u);
+    n += 1;
+  }
+  return n;
+}
 const MOTIF_RETRAIT = 'Retrait des données de démonstration';
 
 /** Crée les lieux du modèle qui manquent dans l'entité ; rend le nombre de lieux créés. */
@@ -147,8 +187,10 @@ async function main() {
       .run(MOTIF_RETRAIT);
     const sa = db.prepare("UPDATE salles SET is_active = 0, motif_desactivation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 1")
       .run(MOTIF_RETRAIT);
+    const ma = db.prepare("UPDATE materiel_articles SET is_active = 0, motif_desactivation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 1")
+      .run(MOTIF_RETRAIT);
     logAudit(null, 'demo.retrait', 'user', null, { comptes: r.changes, lieux: l.changes, services: sv.changes, equipes: eq.changes, prestataires: pr.changes,
-      salles: sa.changes }, 'cli');
+      salles: sa.changes, materiel: ma.changes }, 'cli');
     saveNow();
     console.log(`[DEMO] ${r.changes} compte(s) et ${l.changes} lieu(x) de démonstration désactivé(s).`);
     return;
@@ -157,6 +199,18 @@ async function main() {
   if (!db.prepare('SELECT COUNT(*) AS n FROM users').get().n) fail("Refusé : l'installation n'est pas faite. Créez d'abord l'administrateur dans le navigateur.");
   const entites = db.prepare('SELECT id, code FROM entites WHERE is_active = 1 ORDER BY code').all();
   if (!entites.length) fail('Refusé : aucune entité active.');
+
+  // 0.30.0 : --materiel ajoute le seul matériel de démonstration, sans comptes ni mot de passe nouveau.
+  if (process.argv.includes('--materiel')) {
+    let n = 0;
+    db.transaction(() => {
+      for (const e of entites) n += seedMateriel(db, e);
+      logAudit(null, 'demo.chargement', 'user', null, { materiel: n }, 'cli');
+    })();
+    saveNow();
+    console.log(`[DEMO] ${n} article(s) de matériel de démonstration créé(s) ; les comptes et les mots de passe ne changent pas.`);
+    return;
+  }
 
   const password = crypto.randomBytes(12).toString('base64url');
   const hash = bcrypt.hashSync(password, 10);
@@ -167,6 +221,7 @@ async function main() {
   let equipes = 0;
   let prestataires = 0;
   let salles = 0;
+  let materiel = 0;
 
   db.transaction(() => {
     for (const e of entites) {
@@ -293,7 +348,9 @@ async function main() {
         salles += 1;
       });
     }
-    logAudit(null, 'demo.chargement', 'user', null, { comptes: created.length, lieux, services, equipes, prestataires, salles }, 'cli');
+    // Matériel (0.30.0) : articles de démonstration qui manquent.
+    for (const e of entites) materiel += seedMateriel(db, e);
+    logAudit(null, 'demo.chargement', 'user', null, { comptes: created.length, lieux, services, equipes, prestataires, salles, materiel }, 'cli');
   })();
   saveNow();
 
@@ -304,6 +361,7 @@ async function main() {
   console.log(`[DEMO] ${equipes} équipe(s) de démonstration créée(s) (Bâtiment, et Propreté du week-end le samedi et le dimanche).`);
   console.log(`[DEMO] ${prestataires} prestataire(s) de démonstration créé(s), sans numéro d'entreprise.`);
   console.log(`[DEMO] ${salles} salle(s) de démonstration créée(s) (la première confirmée tout de suite, les autres à valider).`);
+  console.log(`[DEMO] ${materiel} article(s) de matériel de démonstration créé(s) (chaises, tables, tonnelles, barrières, podium, sono).`);
   console.log(`[DEMO] Mot de passe commun, affiché une seule fois : ${password}`);
   console.log('[DEMO] Relancer la commande donne un nouveau mot de passe ; --retirer désactive ces comptes et ces lieux.');
 }

@@ -2,6 +2,14 @@
 
 The French text (`docs/fr/SECURITE.md`) prevails and holds the full grid per version.
 
+## 0.31.0 (14/12/2026)
+
+Step 26: loan logistics as tasks, item-by-item return, signed hand-over and loan slip. New routes under `/api/prets`: hand-over, return, signature, photos and signature image for equipment managers (`materiel:gerer`), slip and photo for the requester and managers; entity wall tested on every new route. Name of the recipient or signer, return remark and images never in the audit log. Quantities bounded by the server (approved, handed out), units checked, pricing on the scale by the server, one logistics request per loan (check and unique index), signature frozen outside its state, ten photos at most. 3 MCP tools (276), E-17 at 40 routes. 27 failure proofs (five tests strengthened); two CodeQL « type confusion » alerts fixed before the merge (type checked in `periodeRecue` and `decalerH`). Container trial on 14/12/2026: populated 0.29.0 10/10, direct install of 0.31.0 10/10, rollback without restore 9/10 (check 5 only), with the backup 10/10, back to 0.31.0 10/10. Full table: French text.
+
+## 0.30.0 (11/12/2026)
+
+Step 25: lendable equipment and loans. New routes `/api/materiel` and `/api/prets`: writing by `materiel:gerer`, entity wall tested on every new route (exhaustiveness check extended), loan purpose, beneficiary and remark never in the audit log, quantities bounded by server-computed availability checked before and inside the transaction, photo handled like a place photo. 21 MCP tools (273), E-17 at 35 routes. 16 failure proofs. Container trial not run (with 0.31.0).
+
 ## 0.29.0 (10/12/2026)
 
 Step 24. New routes for closures, calendar and screen addresses, keys and handovers: `salles:gerer`, entity wall tested on every new route (the exhaustiveness check of `cloison.test.js` now covers them). Two public token routes added to the closed `PUBLIC_ROUTES` list: 192-bit random token shown once, stored as SHA-256 with four characters, one room read-only, revocable at once, 404 without reason otherwise; busy hours only, never subject, requester, beneficiary or participants. Keys and badges: number only. Journal without names or free text: the cancellation reason of a booking, written in clear since 0.27.0, replaced by `motif_donne`. No new dependency; `npm audit --audit-level=high`: exit 0. Migration `027_etape24` tried in containers on a populated 0.28.0, with rollback. Failure proofs: 20 removals, each failing at least one test.
@@ -20,7 +28,7 @@ Step 21 B: escalation, automatic closure, bulk actions, child request, impact an
 
 ## 0.25.0 (04/12/2026)
 
-Step 21 A: task entrusted to a contractor and sent by e-mail, PDF work orders, on-call duty, notification preferences and daily summary, RGPD-11; at point 0, defect D1 of the 0.24.0 acceptance test. Contractor version of the work order and e-mail without access, key or requester (unless the box is ticked, unticked by default); ten routes added to the entity partition checks; locked notifications refused (409); one on-call alert per request; contractor reports in the 11 MB nginx block (defect found at proofreading, seen in containers: a 2 MB report refused by nginx before the fix). `pdfkit` 0.21.0; audit unchanged (E-50). Direct installation on 0.24.0 tried in containers: `recette.sh` 10/10. 15 failure proofs.
+Step 21 A: task entrusted to a contractor and sent by e-mail, PDF work orders, on-call duty, notification preferences and daily summary, RGPD-11; at point 0, defect D1 of the 0.24.0 acceptance test. Contractor version of the work order and e-mail without access, key or requester (unless the box is ticked, unticked by default); ten routes added to the entity partition checks; locked notifications refused (409); one on-call alert per request; contractor reports in the 11 MB nginx block (defect found at proofreading, seen in containers: a 2 MB report refused by nginx before the fix). `pdfkit` 0.21.0; audit unchanged (E-50). Direct installation on 0.24.0 tried in containers: `recette.sh` 10/10. 16 failure proofs.
 
 ## 0.24.0 (03/12/2026)
 

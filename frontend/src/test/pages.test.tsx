@@ -1739,6 +1739,15 @@ describe('journal d’audit sans code brut (0.13.0, point 2 ; défauts D2, D3, D
     salles_reservations: 'numero salle_id date debut fin etat tiers services serie_id frequence jusqu_au creees ecartees motif_donne par du au heure_debut heure_fin motif_id annulees reservation_id participants type debut',
     // 0.29.0 (point 3) : clés et badges.
     cles: 'salle_id type numero avant motif_donne cle_id reservation_id retour_prevu_le en_retard',
+    // 0.30.0 (étape 25) : matériel prêtable (colonnes suivies par changements(), textes libres en présence seulement),
+    // unités, photo, hors service, prêts ; chargement de démonstration (jamais l'objet, le bénéficiaire, la remarque ni un motif).
+    materiel_articles: 'code nom_fr nom_nl description_fr description_nl conditions_fr conditions_nl quantite_totale lieu_stockage_id preparation_h retour_h is_active avant apres bareme_manque_cents bareme_degat_cents',
+    materiel: 'code suivi quantite lieu_stockage_id motif_donne article_id numero avant reactivee type octets unite_id demande_id',
+    prets: 'numero debut fin mode tiers lignes reservation_id reduite motif_donne par',
+    demo_materiel: 'materiel',
+    // 0.31.0 (étape 26) : logistique d'un prêt, remise, retour, signature, photo, réparation, bon (jamais le nom de la personne
+    // qui reçoit ou qui signe, ni la remarque).
+    prets_sortie_retour: 'pret_id remis_a_donne unites montant_cents hors_service remarque_donnee prets_touches moment octets remplacee langue retour demande_id article_id lignes numero',
     prestataires: 'nom numero_entreprise langue contact_nom telephone courriel adresse code_postal commune reference_marche is_active motif_desactivation corps_metier',
   };
   it('chaque champ écrit au journal a son libellé, en FR et en NL', () => {

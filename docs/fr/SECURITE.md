@@ -2,6 +2,99 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.31.0 (14/12/2026)
+
+Étape 26 : logistique des prêts en tâches (MAT-04), retour article par article (MAT-05), remise signée et bon de prêt (MAT-06, LNG-06). Facturation d'un manque à un tiers (MAT-07) reportée à l'étape 45. Installée avec la 0.30.0 directement sur la 0.29.0 (DV-217).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Remise, retour, signature, image d'une signature, ajout et suppression d'une photo : `materiel:gerer` (403 au demandeur) ; bon de prêt et fichier d'une photo : le demandeur et qui gère (404 à un autre agent) ; un prêt d'autrui : 404 | Conforme (`retours-prets.test.js`) |
+| Autorisation (cloison) | Remise, retour, signature, photo, bon, image d'une signature d'un prêt de l'autre entité : 403 par l'API et le MCP ; `cloison.test.js` étendu (bon, image de signature ; quatre écritures) | Conforme (`cloison.test.js`, `retours-prets.test.js`) |
+| Données (minimisation) | Nom de la personne qui reçoit ou signe, remarque du retour, images : jamais au journal (« nom donné », « remarque donnée », taille) ; demande de logistique et de réparation sans l'objet ni le bénéficiaire du prêt ; photos supprimées réellement | Conforme (tests du journal) |
+| Intégrité | Remise de sept jours avant le début jusqu'à la fin ; quantités sorties bornées par l'accordée ; unités actives, ni hors service ni sorties ailleurs, en nombre égal à la quantité ; manquant et abîmé bornés par la sortie ; chiffrage au barème par le serveur ; une demande de logistique par prêt (contrôle et index unique partiel) ; signature figée hors de l'état du moment ; dix photos au plus ; rappel et retard une fois chacun ; contraintes `CHECK` qui lient l'état aux dates | Conforme |
+| Validation | Schémas fermés (`pretRemise`, `pretRetour`, `pretSignature`, `pretPhoto`, `pretBon`, barème de 0 à 1 000 000 €) ; moment d'une signature contrôlé par expression régulière dans l'adresse ; messages FR et NL des 7 codes nouveaux | Conforme (`messages-erreurs.test.js`) |
+| Validation (CodeQL, demande de fusion) | Deux alertes « Type confusion through parameter tampering » sur `debut` et `fin` (catalogue et disponibilité du matériel, code de la 0.30.0) : un paramètre répété arrive en tableau ; déjà refusé par `momentRecu` et par le calcul de l'heure, mais le contrôle était hors de la vue de CodeQL ; contrôle de type écrit en ligne dans `periodeRecue`, puis, les alertes restant ouvertes au second commit, dans `decalerH` même (le point signalé, comme le propose CodeQL) ; test d'un paramètre répété, d'un tableau d'une seule valeur et d'un décalage d'un tableau | Corrigé avant la fusion (`materiel.test.js`) |
+| Fichiers | Signature : PNG en adresse de données, type et taille contrôlés, relue ; photo du retour : chemin commun des pièces (contrôle du contenu, nom généré, écriture atomique, droits contrôlés avant la lecture du corps) ; noms de fichier vérifiés avant tout accès disque | Conforme (`retours-prets.test.js`) |
+| LLM et MCP | 3 outils (276) ; suppression d'une photo en deux appels ; module éteint : outils retirés et refusés ; E-17 à quarante routes (bon, signature et image, dépôt et lecture d'une photo) | Conforme (`mcp.test.js`) |
+| Interface | Remise impossible sans nom ni avec un nombre d'unités faux ; retour bloqué si le manquant et l'abîmé dépassent la sortie ; boutons de remise, de retour, de photo et de suppression absents pour le demandeur ; sans violation axe-core (fenêtres de remise et de retour, fiche) | Conforme (`sortie-retour.test.tsx`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; captures sur une base de démonstration locale (noms fictifs, `demo.invalid`, signature et photo dessinées) | Conforme |
+| Infrastructure | `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés ; essai en conteneurs le 14/12/2026 (Docker 29.10.1, images du `docker-compose.yml`) : 0.29.0 garnie 10/10, installation directe de la 0.31.0 (`028_etape25` puis `029_etape26` au même démarrage), `demo.js --materiel`, 10/10 ; prêt accordé, logistique, remise, retour, réparation et bon à travers nginx ; retour arrière sans restaurer 9/10 (contrôle 5 seul), avec la sauvegarde 10/10 ; remontée 10/10 | Conforme |
+| Dépendances | Aucune nouvelle. `npm audit --omit=dev --audit-level=high` : sortie 0 (six avis modérés inchangés) | Conforme |
+| Migration | `029_etape26` : `prets` refaite avec ses données (contrainte de clé étrangère gardée, contrôlée) et neuf colonnes ; trois tables ajoutées, huit colonnes dans quatre autres tables ; passée par les tests de migration et par l'installation directe sur une 0.29.0 garnie (données de la 0.29.0 relues après) | Conforme |
+
+Preuves d'échec : 27 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test (quatre tests renforcés après un premier passage où le retrait n'était pas vu : plafond des photos, rappel une fois, prêt en retard, logistique jamais recréée ; un test de l'interface renforcé : photo du demandeur) :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Cloison d'un prêt (remise, retour, signature, photo, bon) | `retours-prets.test.js` (2) |
+| Remise réservée à qui gère | `retours-prets.test.js` (4) |
+| Remise au plus tôt sept jours avant le début | `retours-prets.test.js` (1) |
+| Quantité sortie au plus l'accordée | `retours-prets.test.js` (4) |
+| Unité sortie ailleurs ou hors service refusée | `retours-prets.test.js` (1) |
+| Nombre d'unités égal à la quantité sortie | `retours-prets.test.js` (2) |
+| Nom de la personne qui reçoit hors du journal | `retours-prets.test.js` (1) |
+| Manquant et abîmé au plus la sortie | `retours-prets.test.js` (1) |
+| Chiffrage du dégât au barème | `retours-prets.test.js` (1) |
+| Manquant mis hors service | `retours-prets.test.js` (1) |
+| Hors service de l'abîmé lié à la réparation | `retours-prets.test.js` (1) |
+| Signature figée hors de l'état du moment | `retours-prets.test.js` (1) |
+| Image d'une signature pour qui gère seulement | `retours-prets.test.js` (1) |
+| Dix photos au plus (test renforcé) | `retours-prets.test.js` (1) |
+| Rappel de retour une fois (test renforcé) | `retours-prets.test.js` (1) |
+| Retard signalé aussi à qui gère | `retours-prets.test.js` (1) |
+| Prêt en retard qui occupe jusqu'à maintenant (test renforcé) | `retours-prets.test.js` (1) |
+| Une demande de logistique par prêt (test renforcé ; l'index unique reste la seconde couche) | `retours-prets.test.js` (1) |
+| Logistique pas avant quatorze jours | `retours-prets.test.js` (1) |
+| Logistique annulée avec le prêt | `retours-prets.test.js` (1) |
+| Retour bloqué au-delà de la sortie (interface) | `sortie-retour.test.tsx` (1) |
+| Remise : autant d'unités que la quantité (interface) | `sortie-retour.test.tsx` (1) |
+| Demandeur sans bouton de photo (test renforcé) | `sortie-retour.test.tsx` (1) |
+| Demandeur sans suppression de photo (test renforcé) | `sortie-retour.test.tsx` (1) |
+| Barème saisi en euros, envoyé en centimes | `sortie-retour.test.tsx` (1) |
+| Intention « bon de prêt » avant le bon de travail | `sortie-retour.test.tsx` (1) |
+| Type d'une heure contrôlé dans `decalerH` (alerte CodeQL ; le contrôle de `periodeRecue` seul n'a pas de preuve : deux autres couches refusent encore) | `materiel.test.js` (1) |
+
+## 0.30.0 (11/12/2026)
+
+Étape 25 : matériel prêtable (MAT-01), disponibilité (MAT-02), demande de prêt et arbitrage (MAT-03), hors service (MAT-08), matériel avec une salle (MAT-09) ; remarques R1 à R3 de la recette de la 0.29.0. Livrée en archive seulement, à installer avec la 0.31.0 directement sur la 0.29.0 (DV-217).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Écriture du catalogue, des unités, de la photo, du hors service, arbitrage et refus : `materiel:gerer` (403 au demandeur et au gestionnaire technique) ; lecture du catalogue et de la disponibilité : toute personne de l'entité, articles et unités désactivés cachés ; détail des prêts qui occupent un article : qui gère seulement ; un prêt d'autrui : 404 au demandeur | Conforme (`materiel.test.js`, `prets.test.js`) |
+| Autorisation (cloison) | Article, disponibilité, calendrier, photo, unité, mise hors service, prêt de l'autre entité : 403 par l'API et le MCP ; écritures dans l'autre entité refusées (12 routes, API et MCP) ; exhaustivité de `cloison.test.js` étendue à `materiel`, `materiel/unites`, `materiel/hors-service`, `prets` ; lieu de stockage, lieu de livraison et demande de réparation de l'autre entité refusés | Conforme (`cloison.test.js`, `materiel.test.js`, `prets.test.js`) |
+| Données (minimisation) | Objet, bénéficiaire et remarque d'un prêt lus par le demandeur et qui gère ; jamais au journal ; textes libres d'un article au journal en présence seulement ; motif d'un refus, d'une annulation, d'une désactivation ou d'une mise hors service : « motif donné » seulement | Conforme (tests du journal) |
+| Intégrité | Quantité demandée et accordée bornées par le disponible, contrôlé avant et dans la transaction ; un prêt par réservation (index unique partiel) ; prêt et réservation dans la même transaction ; quantité réduite, unité ou article désactivé, mise hors service refusés s'ils feraient manquer un prêt ; contraintes `CHECK` (suivi et quantité, textes FR et NL ensemble, livraison et lieu, quantité accordée au plus demandée) | Conforme |
+| Validation | Schémas fermés (`materielCreate`, `materielUpdate`, `uniteCreate`, `horsServiceCreate`, `pretCreate`, `pretConfirmation`, lignes de 30 articles au plus) ; heures « AAAA-MM-JJ HH:MM » contrôlées aussi dans le service (jamais un tableau) ; messages FR et NL des 29 codes nouveaux | Conforme (`messages-erreurs.test.js`) |
+| Injections | Requêtes à colonnes constantes (contrôle statique : deux interpolations refusées corrigées en route) ; recherche du catalogue faite en mémoire, sans `LIKE` construit | Conforme (`securite.test.js`) |
+| Fichiers | Photo d'un article : même chemin que celle d'un lieu (contrôle du contenu, nom généré, écriture atomique, effacement réel, droits contrôlés avant la lecture du corps) | Conforme (`materiel.test.js`, `cloison.test.js`) |
+| LLM et MCP | 21 outils (273) ; désactivation d'un article ou d'une unité, effacement de la photo et annulation d'un prêt en deux appels ; module éteint : outils retirés et refusés ; E-17 à trente-cinq routes (dépôt et lecture de la photo) | Conforme (`mcp.test.js`) |
+| Interface | Quantité demandée bornée au disponible ; arbitrage proposé au disponible, « Accorder » refusé sans article ; motif exigé d'un refus et d'une annulation par qui gère ; sans violation axe-core (catalogue, demande de prêt, prêts, arbitrage, assistant de réservation) | Conforme (`materiel.test.tsx`) |
+| Secrets commités | Aucun secret ni valeur de NIXUS ; captures sur une base de démonstration locale (noms fictifs, `demo.invalid`) | Conforme |
+| Infrastructure | `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés ; dépôt de la photo sous la limite commune des photos | Conforme ; essai en conteneurs **non joué** (à faire avec la 0.31.0) |
+| Dépendances | Aucune nouvelle. `npm audit --omit=dev --audit-level=high` : sortie 0 (six avis modérés inchangés) | Conforme |
+| Migration | `028_etape25` : cinq tables ajoutées ; `sequences` et `resume_elements` refaites avec leurs données (types « pret ») ; passée par les tests de migration depuis les bases 0.3.1 à 0.22.x ; installation directe sur une 0.29.0 garnie **non jouée** | Partiel |
+
+Preuves d'échec : 16 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test (la double vérification du disponible retirée avec sa seconde couche) :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Cloison d'un article | `materiel.test.js` (1) |
+| Cloison d'un prêt | `prets.test.js` (1) |
+| Disponible contrôlé avant et dans la transaction (les deux) | `prets.test.js` (2) |
+| Temps de préparation dans la période | `materiel.test.js` (1) |
+| Pointe des prêts plutôt que leur somme (test ajouté : deux prêts qui se suivent) | `materiel.test.js` (1) |
+| Quantité accordée au plus demandée | `prets.test.js` (4) |
+| Hors service refusé s'il manque à un prêt accordé | `materiel.test.js` (1) |
+| Fin de la mise hors service avec la demande terminée | `materiel.test.js` (1) |
+| Prêt annulé avec sa réservation | `prets.test.js` (1) |
+| Motif hors du journal | `materiel.test.js` (1) |
+| Module éteint pour les prêts | `prets.test.js` (1) |
+| Fichier `.ics` d'annulation au demandeur (R1) | `logistique-fermetures.test.js` (2) |
+| R1 et R2 ensemble : code d'avant la correction (courriel sans le fichier et sans la cause) | `logistique-fermetures.test.js` (2) |
+| « Une salle » par défaut (R3) | `fermetures-logistique.test.tsx` (1) |
+| Message de l'action visé, pas celui d'un test précédent (sous Node 22) | `demandes.test.tsx` (1) |
+| Ligne de la note de version liée au module « materiel » | `notes-version.test.js` (1) |
+
 ## 0.29.0 (10/12/2026)
 
 Étape 24 : services liés en demande de logistique (SAL-07), participants et invitations d'agenda (SAL-03, SAL-08, M365-06), fermetures (SAL-11), clés et badges (SAL-09), adresses d'agenda et d'écran à jeton (SAL-08, SAL-10, SEC-04) ; remarques R1 à R6 de la recette de la 0.28.0 (DV-226). S'installe directement sur la 0.28.0 (DV-217).

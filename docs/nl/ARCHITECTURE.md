@@ -1,6 +1,14 @@
 # Architectuur
 
-Versie van de toepassing: **0.29.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+Versie van de toepassing: **0.31.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+
+## Stap 26: logistiek van de uitleningen, ondertekende afgifte, terugkeer, uitleenbon (0.31.0)
+
+Migratie `029_etape26` (tabel `prets` herbouwd voor de staten `remis` en `rendu`; uitgaande eenheden, handtekeningen, foto's van de terugkeer, tarief per artikel, `demandes.pret_id`). `services/logistique-prets.js`: een toegestane uitlening krijgt een logistieke aanvraag met gedateerde taken (voorbereiding, levering, ophaling, controle en opbergen), geannuleerd met de uitlening. `services/prets.js`: afgifte (vanaf zeven dagen vóór het begin; hoeveelheden, eenheden, ontvanger), terugkeer (berekening volgens het tarief, ontbrekend en beschadigd materiaal buiten dienst, herstelaanvraag op keuze), handtekeningen, foto's, herinnering 24 u vóór het einde en te laat. `services/bon-pret.js`: uitleenbon in PDF, FR of NL. Acht routes, drie MCP-tools (276), E-17 op veertig routes. Interface: `SortieRetourPret.tsx`, weergave « Uitgeleend ».
+
+## Stap 25: uitleenbaar materiaal, beschikbaarheid, uitleningen, materiaal bij een zaal (0.30.0)
+
+Migratie `028_etape25` (materiaal, eenheden, buiten dienst, uitleningen en hun regels). `services/materiel.js`: catalogus, beschikbaarheid = hoeveelheid − buiten dienst − piek van de overlappende uitleningen (voorbereidings- en terugbrengtijd inbegrepen), buiten dienst gekoppeld aan een herstelaanvraag; `services/prets.js`: uitleenaanvraag binnen de beschikbaarheid, arbitrage van de hoeveelheden, annulering, uitlening bij een zaalreservatie. Routes `/api/materiel` en `/api/prets`, 21 MCP-tools (273). Schermen « Materiaal » en « Uitleningen ».
 
 ## Stap 24: logistiek, uitnodigingen, sluitingen, sleutels en badges, scherm aan de zaal (0.29.0)
 

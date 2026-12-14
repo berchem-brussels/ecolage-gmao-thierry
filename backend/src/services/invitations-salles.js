@@ -138,4 +138,4 @@ function fichier(reservation, lang) {
   return { nom: `${reservation.numero}.ics`, texte: contenu(rs, lang, { annulation: reservation.etat === 'annulee' || reservation.etat === 'refusee' }) };
 }
 
-module.exports = { controler, enregistrer, participantsDe, envoyer, piecesPar, contenu, fichier, MAX_PARTICIPANTS };
+module.exports = { controler, enregistrer, participantsDe, envoyer, piecesPar, contenu, fichier, lignes, MAX_PARTICIPANTS };

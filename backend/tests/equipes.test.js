@@ -244,4 +244,21 @@ test('démonstration : deux ouvriers, deux équipes, deux prestataires et les sa
   assert.equal(q('SELECT COUNT(*) AS n FROM equipes WHERE is_active = 1')[0].n, 4, 'rétablies à la relance');
   assert.equal(q('SELECT COUNT(*) AS n FROM prestataires WHERE is_active = 1 AND numero_entreprise IS NULL')[0].n, 4, 'prestataires rétablis, sans numéro');
   assert.ok(q("SELECT courriel FROM prestataires").every((p) => p.courriel.endsWith('@demo.invalid')));
+  // 0.30.0 (étape 25) : six articles de matériel par entité, la sono à l'unité, rangés à l'atelier ; retirés puis rétablis.
+  const mat = q("SELECT e.code AS entite, a.code, a.suivi, a.is_demo, a.is_active, (SELECT COUNT(*) FROM materiel_unites u WHERE u.article_id = a.id) AS unites FROM materiel_articles a JOIN entites e ON e.id = a.entite_id ORDER BY e.code, a.code");
+  assert.deepEqual(mat.filter((x) => x.entite === 'AC').map((x) => x.code), ['BA-01', 'CH-01', 'PO-01', 'SO-01', 'TB-01', 'TN-01']);
+  assert.ok(mat.every((x) => x.is_demo === 1 && x.is_active === 1));
+  assert.equal(mat.find((x) => x.code === 'SO-01').unites, 2);
+  // --materiel : ajoute ce qui manque, sans compte ni mot de passe nouveau.
+  run([], "require('./src/database').initDb().then((db) => { db.prepare(\"DELETE FROM materiel_unites WHERE article_id IN (SELECT id FROM materiel_articles WHERE code = 'SO-01')\").run(); db.prepare(\"DELETE FROM materiel_articles WHERE code = 'SO-01'\").run(); require('./src/database').saveNow(); })");
+  const hashes = q('SELECT password_hash FROM users WHERE is_demo = 1 ORDER BY id').map((x) => x.password_hash);
+  const r3 = run(['--materiel']);
+  assert.equal(r3.status, 0, r3.stderr);
+  assert.match(r3.stdout, /2 article\(s\) de matériel de démonstration créé\(s\) ; les comptes et les mots de passe ne changent pas/);
+  assert.doesNotMatch(r3.stdout, /Mot de passe/);
+  assert.deepEqual(q('SELECT password_hash FROM users WHERE is_demo = 1 ORDER BY id').map((x) => x.password_hash), hashes, 'mots de passe inchangés');
+  run(['--retirer']);
+  assert.equal(q('SELECT COUNT(*) AS n FROM materiel_articles WHERE is_active = 1')[0].n, 0, 'matériel retiré');
+  run(['--materiel']);
+  assert.equal(q('SELECT COUNT(*) AS n FROM materiel_articles WHERE is_active = 1')[0].n, 12, 'matériel rétabli');
 });

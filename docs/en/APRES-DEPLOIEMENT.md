@@ -1,8 +1,16 @@
 # After deployment
 
-Application version: **0.29.0** · Updated on 10/12/2026
+Application version: **0.31.0** · Updated on 14/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.31.0 (14/12/2026)
+
+Step 26: loan logistics as tasks, signed hand-over, item-by-item return (missing, damaged, amount on the price scale, out of service, repair request), loan slip PDF. To be installed directly on top of 0.29.0, with 0.30.0: `028_etape25` and `029_etape26` run at the same start. Demo equipment with its price scale: `node src/demo.js --materiel` (server stopped first; accounts and passwords unchanged). `recette.sh`: ten `OK` lines (check 5: `029_etape26`, 45 tables). Container trial on 14/12/2026: 10/10 before and after; rollback to 0.29.0 with the day's backup.
+
+## 0.30.0 (11/12/2026)
+
+Step 25: lendable equipment (catalogue, server-computed availability, out of service, loan requests and quantity arbitration, equipment ordered with a room). Delivered as an archive only: to be installed on NIXUS with 0.31.0, directly on top of 0.29.0 (migration `028_etape25`). Demo equipment without re-running the full `demo.js`: `node src/demo.js --materiel` (accounts and passwords unchanged).
 
 ## 0.29.0 (10/12/2026)
 

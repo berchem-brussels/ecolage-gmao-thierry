@@ -30,6 +30,10 @@
  *  11. Participants et invitations (0.29.0, point 2 ; SAL-03, SAL-08) : collègues de l'entité invités (50 au plus), gardés
  *      sur la réservation ; à la confirmation, invitation .ics aux participants et au demandeur, à l'annulation d'une
  *      réservation confirmée, son retrait (services/invitations-salles.js) ; « Ajouter à mon agenda » par GET …/ical.
+ *  12. Matériel avec la salle (0.30.0, étape 25, point 4 ; MAT-09) : une réservation seule (pas une série) peut commander
+ *      du matériel du catalogue (materiel : [{ article_id, quantite }]) ; un prêt naît avec elle, sur son créneau, livré à
+ *      la salle, en attente de l'arbitrage de qui gère le matériel (services/prets.js). Annulée ou refusée, elle annule
+ *      son prêt encore actif.
  *   9. Séries (SAL-04, point 3) : chaque semaine, ou chaque mois le même jour, jusqu'à une date (366 jours, 52 dates au
  *      plus). L'aperçu donne chaque date et ses motifs de refus (passée, règles de la salle, occupée) avant toute
  *      confirmation ; la série enregistre les dates sans motif, une réservation numérotée chacune, dans une transaction,
@@ -110,7 +114,7 @@ function sortie(user, r, maintenant = new Date()) {
   return {
     ...reste,
     demandeur: { id: r.demandeur_id, prenom: r.demandeur_prenom, nom: r.demandeur_nom },
-    services: servicesDe(r.id), participants: require('./invitations-salles').participantsDe(r.id), cles: require('./cles-salles').deLaReservation(r.id), logistique: require('./logistique-salles').demandeDe(r.id), passee: passee ? 1 : 0, annulation_jusqu_au: limiteAnnulation({ ...r, annulation_delai_h: delai }),
+    services: servicesDe(r.id), participants: require('./invitations-salles').participantsDe(r.id), cles: require('./cles-salles').deLaReservation(r.id), logistique: require('./logistique-salles').demandeDe(r.id), pret: require('./prets').deLaReservation(r.id), passee: passee ? 1 : 0, annulation_jusqu_au: limiteAnnulation({ ...r, annulation_delai_h: delai }),
     peut_annuler: ACTIFS.includes(r.etat) && !passee && ((mienne && now <= limiteAnnulation({ ...r, annulation_delai_h: delai })) || gere(user)) ? 1 : 0,
     peut_decider: r.etat === 'en_attente' && !passee && gere(user) ? 1 : 0,
   };
@@ -172,7 +176,7 @@ const creneauTexte = (r, lang) => {
 };
 
 /** Avis d'une réservation : cloche et courriel (préférences de la personne), jamais à qui agit (règle 4 des avis). */
-function avertir(db, { evenement, reservationId, destinataires, auteurId, pieces = null }) {
+function avertir(db, { evenement, reservationId, destinataires, auteurId, pieces = null, modele = null }) {
   const notifications = require('./notifications');
   const courriel = require('./courriel');
   const modeles = require('./modeles-courriel');
@@ -196,7 +200,7 @@ function avertir(db, { evenement, reservationId, destinataires, auteurId, pieces
       continue;
     }
     const lang = u.preferred_lang === 'nl' ? 'nl' : 'fr';
-    const c = modeles.composer(evenement, lang, { numero: r.numero, lieu: `${r.lieu_code} · ${lang === 'nl' ? r.nom_nl : r.nom_fr}`, creneau: creneauTexte(r, lang),
+    const c = modeles.composer(modele || evenement, lang, { numero: r.numero, lieu: `${r.lieu_code} · ${lang === 'nl' ? r.nom_nl : r.nom_fr}`, creneau: creneauTexte(r, lang),
       entite: entite ? entite[`nom_${lang}`] : '', lien });
     courriel.mettreEnFile(db, { destinataire: u.email, userId: u.id, entiteId: r.entite_id, langue: lang, evenement, objet: 'reservation', objetId: r.id,
       numero: r.numero, sujet: c.sujet, corps: c.corps, auteurId, ...(pieces ? { pieces: pieces(lang) } : {}) });
@@ -271,9 +275,15 @@ function create(user, data, channel = 'api', maintenant = new Date()) {
   salles.controlerCreneau({ date, debut, fin, maintenant });
   const motifs = salles.motifsRefus(p.salle, { date, debut, fin, maintenant, sansOccupation: true });
   if (motifs.length) throw new AppError(409, 'RESERVATION_HORS_REGLES', { motifs });
+  // 0.30.0 (règle 12, MAT-09) : matériel commandé avec la salle, contrôlé avant la transaction (disponibilité).
+  const prets = require('./prets');
+  const avecMateriel = { salleLieuId: p.salle.lieu_id, date, debut, fin, materiel: data.materiel };
+  prets.controlerPourReservation(user, avecMateriel, maintenant);
   const db = getDb();
   const id = db.transaction(() => {
     const r = inserer(db, user, p, data, date, null, channel, maintenant);
+    prets.pourReservation(db, user, { ...avecMateriel, reservationId: r.id, objet: data.objet, beneficiaire: data.beneficiaire, beneficiaireNom: data.beneficiaire_nom,
+      beneficiaireContact: data.beneficiaire_contact, remarque: null }, channel, maintenant);
     if (r.etat === 'confirmee') require('./invitations-salles').envoyer(db, { ids: [r.id], auteurId: user.id, demandeur: true });
     if (r.etat === 'en_attente') avertir(db, { evenement: 'reservation.a_valider', reservationId: r.id, destinataires: gestionnaires(db, user.entiteId), auteurId: user.id });
     return r.id;
@@ -312,6 +322,8 @@ function datesSerie(premier, frequence, jusquAu) {
 /** Règle 9 : aperçu d'une série avant confirmation : chaque date et ses motifs de refus (vide : elle sera réservée). */
 function apercuSerie(user, data, maintenant = new Date()) {
   lecteur(user);
+  // 0.30.0 (règle 12) : le matériel se commande avec une réservation seule, pas avec une série.
+  if ((data.materiel || []).length) throw new AppError(409, 'RESERVATION_MATERIEL_SERIE');
   const p = preparer(user, data);
   const { heure_debut: debut, heure_fin: fin } = data;
   if (typeof debut !== 'string' || typeof fin !== 'string') throw new AppError(400, 'VALIDATION');
@@ -392,6 +404,7 @@ function refuser(user, id, motif, channel = 'api', maintenant = new Date()) {
     logAudit(user.id, 'reservation.refuse', 'reservation', id, { numero: r.numero, motif_donne: 1 }, channel, r.entite_id);
     alertesLues(db, id);
     require('./logistique-salles').annulerPour(db, id);
+    require('./prets').annulerPourReservation(db, user, id, channel);
     avertir(db, { evenement: 'reservation.refusee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id });
   })();
   return sortie(user, charger(user, id), maintenant);
@@ -435,6 +448,7 @@ function annuler(user, id, motif, channel = 'api', maintenant = new Date(), { se
         ...(serie && r.serie_id ? { serie_id: r.serie_id } : {}) }, channel, r.entite_id);
       alertesLues(db, x.id);
       require('./logistique-salles').annulerPour(db, x.id);
+      require('./prets').annulerPourReservation(db, user, x.id, channel);
     }
     // 0.29.0 (SAL-08) : les participants des dates confirmées reçoivent l'annulation, avec le fichier qui retire le rendez-vous.
     const inv = require('./invitations-salles');
@@ -448,7 +462,8 @@ function annuler(user, id, motif, channel = 'api', maintenant = new Date(), { se
 
 /**
  * Règle 10 : annulation par une fermeture ou la désactivation de la salle (cause « fermeture » ou « salle »), dans la
- * transaction de l'appelant : motif dans la langue du demandeur, qui est averti ; demande de logistique annulée.
+ * transaction de l'appelant : motif dans la langue du demandeur, qui est averti par un courriel qui dit la cause (avec
+ * le fichier .ics d'annulation si elle était confirmée, 0.30.0) ; demande de logistique annulée.
  */
 function annulerParLeSysteme(db, user, id, motifs, cause, channel = 'api') {
   const r = db.prepare(`SELECT r.id, r.numero, r.entite_id, r.etat, r.demandeur_id, u.preferred_lang FROM reservations r JOIN users u ON u.id = r.demandeur_id WHERE r.id = ?`).get(id);
@@ -458,9 +473,15 @@ function annulerParLeSysteme(db, user, id, motifs, cause, channel = 'api') {
   logAudit(user.id, 'reservation.cancel', 'reservation', id, { numero: r.numero, motif_donne: 1, par: cause }, channel, r.entite_id);
   alertesLues(db, id);
   const inv = require('./invitations-salles');
+  // 0.30.0 (point 0, R1 de la recette de la 0.29.0) : le demandeur d'une réservation confirmée reçoit aussi le fichier
+  // qui retire le rendez-vous de son agenda, comme les participants. R2 : le courriel dit la cause (modèle
+  // « reservation.annulee.fermeture » ou « reservation.annulee.salle »), pas « par le gestionnaire des réservations ».
+  const pieces = r.etat === 'confirmee' ? inv.piecesPar(inv.lignes(db, [id]), { annulation: true }) : null;
   if (r.etat === 'confirmee') inv.envoyer(db, { ids: [id], auteurId: user.id, annulation: true });
-  avertir(db, { evenement: 'reservation.annulee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id });
+  avertir(db, { evenement: 'reservation.annulee', reservationId: id, destinataires: [r.demandeur_id], auteurId: user.id, pieces,
+    modele: `reservation.annulee.${cause === 'fermeture' ? 'fermeture' : 'salle'}` });
   require('./logistique-salles').annulerPour(db, id);
+  require('./prets').annulerPourReservation(db, user, id, channel);
   return true;
 }
 

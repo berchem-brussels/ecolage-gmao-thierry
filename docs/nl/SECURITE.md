@@ -2,6 +2,14 @@
 
 De Franse tekst (`docs/fr/SECURITE.md`) is rechtsgeldig en bevat het volledige rooster per versie.
 
+## 0.31.0 (14/12/2026)
+
+Stap 26: logistiek van de uitleningen in taken, terugkeer per artikel, ondertekende afgifte en uitleenbon. Nieuwe routes onder `/api/prets`: afgifte, terugkeer, handtekening, foto's en beeld van een handtekening voor wie het materiaal beheert (`materiel:gerer`), bon en foto voor de aanvrager en wie beheert; scheiding tussen entiteiten getest op elke nieuwe route. Naam van wie ontvangt of tekent, opmerking van de terugkeer en beelden nooit in het logboek. Hoeveelheden begrensd door de server (toegestane, uitgaande), eenheden gecontroleerd, berekening volgens het tarief door de server, één logistieke aanvraag per uitlening (controle en unieke index), handtekening vastgezet buiten de staat van het moment, tien foto's maximum. 3 MCP-tools (276), E-17 op 40 routes. 27 faalbewijzen (vijf tests versterkt); twee CodeQL-meldingen « type confusion » vóór de samenvoeging opgelost (type gecontroleerd in `periodeRecue` en `decalerH`). Proef in containers op 14/12/2026: 0.29.0 met gegevens 10/10, rechtstreekse installatie van 0.31.0 10/10, terugkeer zonder herstel 9/10 (enkel controle 5), met de back-up 10/10, opnieuw 0.31.0 10/10. Volledig rooster: Franse tekst.
+
+## 0.30.0 (11/12/2026)
+
+Stap 25: uitleenbaar materiaal en uitleningen. Nieuwe routes `/api/materiel` en `/api/prets`: schrijven door `materiel:gerer`, scheiding tussen entiteiten getest op elke nieuwe route (volledigheidscontrole uitgebreid), doel, begunstigde en opmerking van een uitlening nooit in het logboek, hoeveelheden begrensd door de beschikbaarheid berekend door de server, gecontroleerd vóór en in de transactie, foto behandeld zoals die van een plaats. 21 MCP-tools (273), E-17 op 35 routes. 16 faalbewijzen. Proef in containers niet gedraaid (met 0.31.0).
+
 ## 0.29.0 (10/12/2026)
 
 Stap 24. Nieuwe routes voor sluitingen, agenda- en schermadressen, sleutels en uitgiften: `salles:gerer`, scheiding tussen entiteiten getest op elke nieuwe route (de volledigheidscontrole van `cloison.test.js` dekt ze nu). Twee publieke tokenroutes in de gesloten lijst `PUBLIC_ROUTES`: willekeurig token van 192 bits, één keer getoond, bewaard als SHA-256 met vier tekens, één zaal in lezing, meteen intrekbaar, anders 404 zonder reden; alleen bezette uren, nooit onderwerp, aanvrager, begunstigde of deelnemers. Sleutels en badges: alleen het nummer. Logboek zonder namen of vrije tekst: de reden van een annulering, sinds 0.27.0 in klare tekst geschreven, vervangen door `motif_donne`. Geen nieuwe afhankelijkheid; `npm audit --audit-level=high`: uitgang 0. Migratie `027_etape24` geprobeerd in containers op een gevulde 0.28.0, met terugkeer. Faalbewijzen: 20 verwijderingen, elk met minstens één falende test.

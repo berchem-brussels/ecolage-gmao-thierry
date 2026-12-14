@@ -8,11 +8,16 @@
  * 50 au plus ; ils recevront l'invitation d'agenda à la confirmation.
  * Répéter (SAL-04, point 3) : une fois, chaque semaine ou chaque mois jusqu'à une date ; à la dernière étape, chaque date
  * s'affiche avec son motif de refus avant toute confirmation ; seules les dates possibles sont réservées.
+ * Matériel (0.30.0, étape 25, point 4 ; MAT-09) : pour une réservation d'un seul jour, à la dernière étape, chaque article
+ * du catalogue avec sa quantité disponible sur le créneau ; le matériel choisi part en demande de prêt jointe à la
+ * réservation, livrée à la salle, que le gestionnaire des réservations accorde à part (module « materiel » allumé).
  * Le serveur contrôle tout (règles, capacité, doubles réservations) : un refus s'affiche en tête, la saisie reste.
  * Après l'envoi, le numéro et l'état (confirmée, ou en attente de validation) s'affichent.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Grid, Input, InputNumber, List, Radio, Result, Select, Space, Steps, Tag, Typography } from 'antd';
+import { moduleActif, useModules } from '../../moduleMap';
+import { nomArticle, type Article } from '../../materiel';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import api, { ApiError, qs } from '../../api';
@@ -44,6 +49,11 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
   const [faite, setFaite] = useState<Reservation | null>(null);
   const [apercu, setApercu] = useState<DateSerie[] | null>(null);
   const [serieFaite, setSerieFaite] = useState<SerieFaite | null>(null);
+  // 0.30.0 (MAT-09) : matériel du catalogue, disponible sur le créneau, et quantités choisies.
+  const { modules } = useModules();
+  const avecMateriel = moduleActif(modules, 'materiel');
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [quantites, setQuantites] = useState<Record<number, number | null>>({});
   const verifierSaisie = useSaisieRetenue();
   // 0.29.0 (SAL-03) : collègues trouvés par la recherche, et ceux déjà choisis (leur nom reste affiché).
   const [trouves, setTrouves] = useState<Personne[]>([]);
@@ -73,6 +83,8 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     setApercu(null);
     setSerieFaite(null);
     setTrouves([]);
+    setArticles([]);
+    setQuantites({});
     form.resetFields();
     form.setFieldsValue({
       date: creneau ? dayjs(creneau.date) : null, debut: creneau ? dayjs(`2000-01-01T${creneau.debut}`) : null, fin: creneau ? dayjs(`2000-01-01T${creneau.fin === '24:00' ? '23:59' : creneau.fin}`) : null,
@@ -95,8 +107,15 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     if (etape === 1 && form.getFieldValue('repetition') !== 'aucune') {
       try { setApercu((await api.post<{ dates: DateSerie[] }>('/reservations/serie/apercu', corps())).dates); } catch (e) { setApercu(null); setErreur(e instanceof ApiError ? e.message : t('common.error')); return; }
     } else setApercu(null);
+    // 0.30.0 (MAT-09) : le matériel disponible sur le créneau, pour une réservation d'un seul jour.
+    if (etape === 1 && avecMateriel && form.getFieldValue('repetition') === 'aucune') {
+      const c = corps();
+      api.page<Article>(`/materiel${qs({ debut: `${c.date} ${c.heure_debut}`, fin: `${c.date} ${c.heure_fin === '24:00' ? '23:59' : c.heure_fin}`, limit: 200 })}`)
+        .then((r) => setArticles(r.data.filter((a) => a.is_active))).catch(() => setArticles([]));
+    } else if (etape === 1) setArticles([]);
     setEtape(etape + 1);
   };
+  const materielChoisi = () => (articles.length ? Object.entries(quantites).filter(([, q]) => q && q > 0).map(([id, q]) => ({ article_id: Number(id), quantite: q as number })) : []);
   const fin24 = (d: Dayjs) => (d.format('HH:mm') === '23:59' ? '24:00' : d.format('HH:mm'));
 
   /** Corps de la réservation (et de la série si elle se répète), depuis la saisie des trois étapes. */
@@ -109,6 +128,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
         beneficiaire_contact: v.beneficiaire === 'tiers' ? v.beneficiaire_contact?.trim() || null : null,
         services: v.services || [], services_remarque: v.services_remarque?.trim() || null, participants: v.participants || [],
       ...(v.repetition !== 'aucune' && v.jusqu_au ? { repetition: { frequence: v.repetition, jusqu_au: v.jusqu_au.format('YYYY-MM-DD') } } : {}),
+      ...(v.repetition === 'aucune' && materielChoisi().length ? { materiel: materielChoisi() } : {}),
     };
   };
   const envoyer = async () => {
@@ -130,6 +150,8 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
       setErreur(e instanceof ApiError ? e.message : t('common.error'));
       if (e instanceof ApiError && ['RESERVATION_HORS_REGLES', 'RESERVATION_CONFLIT', 'CRENEAU_PASSE', 'CRENEAU_INVALIDE', 'SERIE_DATES', 'SERIE_TROP_LONGUE', 'SERIE_VIDE'].includes(e.code)) setEtape(0);
       if (e instanceof ApiError && ['RESERVATION_CAPACITE', 'RESERVATION_CONFIGURATION', 'RESERVATION_BENEFICIAIRE'].includes(e.code)) setEtape(1);
+      // 0.30.0 (MAT-09) : matériel plus disponible : la dernière étape reste ouverte, quantités à revoir.
+      if (e instanceof ApiError && e.code === 'PRET_INDISPONIBLE') setEtape(2);
     } finally { setEnvoi(false); }
   };
 
@@ -143,6 +165,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     ...(v.participants && v.participants.length ? [{ key: 'part', label: t('resa.champ.participants'), children: v.participants.map((id) => (connus[id] ? nomDe(connus[id]) : `#${id}`)).join(', ') }] : []),
     ...(v.repetition && v.repetition !== 'aucune' && v.jusqu_au ? [{ key: 'rep', label: t('resa.champ.repetition'), children: `${t(`resa.repetition.${v.repetition}`)}, ${t('resa.serie.jusqua')} ${jourFr(v.jusqu_au.format('YYYY-MM-DD'))}` }] : []),
     { key: 'conf', label: t('salles.champ.mode'), children: t(salle.mode_confirmation === 'immediate' ? 'resa.recap.immediate' : 'resa.recap.validation') },
+    ...(materielChoisi().length ? [{ key: 'mat', label: t('pret.col.materiel'), children: `${materielChoisi().map((m) => `${m.quantite} × ${nomArticle(articles.find((a) => a.id === m.article_id) || { nom_fr: '', nom_nl: '' }, lang)}`).join(', ')} (${t('resa.materiel.attente')})` }] : []),
   ] : [];
 
   return (
@@ -228,6 +251,21 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
               <Form.Item name="services_remarque" label={t('resa.champ.remarque')} tooltip={hint('resa.remarque')}>
                 <Input.TextArea rows={3} maxLength={1000} showCount />
               </Form.Item>
+              {articles.length > 0 && (
+                <div className="resa-materiel" style={{ marginBottom: 12 }}>
+                  <Typography.Text strong>{t('resa.materiel')}</Typography.Text>
+                  <Typography.Paragraph type="secondary" style={{ marginBottom: 4 }}>{t('resa.materiel.aide')}</Typography.Paragraph>
+                  <List size="small" dataSource={articles} renderItem={(a) => (
+                    <List.Item key={a.id}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, width: '100%', flexWrap: 'wrap' }}>
+                        <span>{nomArticle(a, lang)} <Tag color={a.disponible ? 'green' : 'red'}>{t('mat.disponible.n').replace('{n}', String(a.disponible ?? 0))}</Tag></span>
+                        <InputNumber min={0} max={a.disponible ?? 0} precision={0} value={quantites[a.id] ?? null} disabled={!a.disponible} placeholder="0" style={{ width: 100 }}
+                          aria-label={t('pret.quantite.pour').replace('{article}', nomArticle(a, lang))} onChange={(q) => setQuantites((x) => ({ ...x, [a.id]: q }))} />
+                      </div>
+                    </List.Item>
+                  )} />
+                </div>
+              )}
               {recap.length > 0 && <Descriptions size="small" column={1} bordered title={t('resa.recap.titre')} items={recap} />}
               {apercu && (
                 <div className="resa-dates" style={{ marginTop: 12 }}>

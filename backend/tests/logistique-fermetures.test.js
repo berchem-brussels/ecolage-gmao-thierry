@@ -7,7 +7,10 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, setup, person } = require('./helpers');
+const fs = require('fs');
+const path = require('path');
 const { getDb } = require('../src/database');
+const { PIECES_DIR } = require('../src/config');
 const logistique = require('../src/services/logistique-salles');
 
 let srv; let admin; let ea; let eb; let resa; let resp; let agent; let agent2; let respB;
@@ -26,6 +29,11 @@ const SEMAINE = [1, 2, 3, 4, 5].map((jour) => ({ jour, debut: '08:00', fin: '18:
 const corps = (salle, extra = {}) => ({ salle_id: salle.id, date: PROCHE, heure_debut: '10:00', heure_fin: '12:00', objet: 'Réunion', nombre: 8, configuration_id: conf.reunion, ...extra });
 const demandeDe = (reservationId) => getDb().prepare('SELECT * FROM demandes WHERE reservation_id = ?').get(reservationId);
 const tachesDe = (demandeId) => getDb().prepare('SELECT * FROM demande_taches WHERE demande_id = ? ORDER BY rang').all(demandeId);
+const courriels = (userId, ev) => getDb().prepare('SELECT * FROM courriels WHERE user_id = ? AND evenement = ? ORDER BY id').all(userId, ev);
+const ics = (c) => {
+  const p = JSON.parse(c.pieces || '[]').find((x) => x.type === 'text/calendar');
+  return p ? fs.readFileSync(path.join(PIECES_DIR, p.fichier), 'utf8') : null;
+};
 const journal = (action, id) => getDb().prepare('SELECT details_json FROM audit_log WHERE action = ? AND entity_id = ? ORDER BY id').all(action, id).map((x) => JSON.parse(x.details_json));
 
 before(async () => {
@@ -152,6 +160,17 @@ test('SAL-11 : aperçu puis fermeture : réservations touchées annulées et pr�
   assert.equal(annulee.motif, 'Salle fermée : Travaux');
   assert.equal((await agent.get(`/api/reservations/${intacte.body.data.id}`)).body.data.etat, 'confirmee');
   assert.equal(getDb().prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND evenement = 'reservation.annulee' AND objet_id = ?").get(agent.id, r.body.data.id).n, 1);
+  // 0.30.0 (point 0, R1 et R2 de la recette de la 0.29.0) : le demandeur reçoit le fichier qui retire le rendez-vous de
+  // son agenda, et le courriel dit la cause (fermeture de la salle), pas « par le gestionnaire des réservations ».
+  const mail = courriels(agent.id, 'reservation.annulee').filter((c) => c.objet_id === r.body.data.id);
+  assert.equal(mail.length, 1);
+  assert.match(mail[0].sujet, /salle fermée/);
+  assert.match(mail[0].corps, /fermeture de la salle/);
+  assert.ok(!/gestionnaire des réservations/.test(mail[0].corps), mail[0].corps);
+  const fichier = ics(mail[0]);
+  assert.ok(fichier, 'fichier .ics joint au courriel du demandeur');
+  assert.match(fichier, /STATUS:CANCELLED/);
+  assert.match(fichier, new RegExp(`UID:${r.body.data.numero}@gmao`));
   assert.equal(demandeDe(r.body.data.id).etat, 'annulee', 'logistique annulée');
   const refus = await agent2.post('/api/reservations', corps(autre, { heure_debut: '15:00', heure_fin: '16:00' }));
   assert.equal(refus.body.code, 'RESERVATION_HORS_REGLES');
@@ -211,6 +230,11 @@ test('désactiver une salle annule ses réservations à venir, avec le motif, et
   assert.equal(x.etat, 'annulee');
   assert.equal(x.motif, 'Salle désactivée : Dégât des eaux');
   assert.equal(journal('salle.deactivate', immediate.id)[0].annulees >= 1, true);
+  // 0.30.0 (point 0, R1 et R2) : courriel qui dit la cause, avec le fichier qui retire le rendez-vous.
+  const mail = courriels(agent.id, 'reservation.annulee').find((c) => c.objet_id === r.body.data.id);
+  assert.match(mail.sujet, /plus réservable/);
+  assert.ok(!/gestionnaire des réservations/.test(mail.corps));
+  assert.match(ics(mail), /STATUS:CANCELLED/);
 });
 
 test('MCP : fermetures listées, aperçu ; module éteint : 403', async () => {

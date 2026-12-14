@@ -87,6 +87,9 @@ async function main() {
   // 0.28.0 : migration 026_menu_vue (colonne users.ui_menu_view : vue du menu « Par thèmes » ou « Par parcours »).
   // 0.29.0 : migration 027_etape24 (fermetures des salles, participants, jetons des flux et des écrans, clés et badges et
   // leurs remises ; colonne demandes.reservation_id de la demande de logistique d'une réservation).
+  // 0.30.0 : migration 028_etape25 (matériel prêtable, unités, hors service, prêts et leurs lignes).
+  // 0.31.0 : migration 029_etape26 (table des prêts refaite : remise, retour, montant ; unités sorties, signatures et photos
+  // d'un prêt ; quantité sortie des lignes ; barème des articles ; colonne demandes.pret_id de la logistique d'un prêt).
   const db = await lireBase();
   const migr = db.exec("SELECT name FROM schema_migrations ORDER BY id DESC LIMIT 1")[0]?.values?.[0]?.[0];
   const colonnes = (table) => (db.exec(`PRAGMA table_info(${table})`)[0]?.values || []).map((x) => x[1]);
@@ -99,13 +102,17 @@ async function main() {
     + (colonnes('courriels').includes('pieces') ? 1 : 0)
     + ['mere_id', 'impact', 'urgence'].filter((x) => colonnes('demandes').includes(x)).length
     + (colonnes('users').includes('ui_menu_view') ? 1 : 0)
-    + (colonnes('demandes').includes('reservation_id') ? 1 : 0);
-  const tables = db.exec("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('equipes', 'equipe_membres', 'equipe_horaires', 'ouvrier_profils', 'ouvrier_competences', 'prestataires', 'prestataire_corps', 'demande_taches', 'tache_ouvriers', 'indisponibilites', 'tache_pauses', 'tache_photos', 'documents', 'document_fichiers', 'tache_signatures', 'actions_appareil', 'tache_rapports', 'tache_envois', 'notification_preferences', 'notification_reglages', 'resume_elements', 'gardes', 'garde_alertes', 'demande_escalades', 'modeles_demande', 'salles', 'salle_capacites', 'salle_equipements', 'salle_horaires', 'reservations', 'reservation_services', 'reservation_series', 'salle_fermetures', 'reservation_participants', 'salle_jetons', 'salle_cles', 'cle_remises')")[0]?.values?.[0]?.[0];
+    + (colonnes('demandes').includes('reservation_id') ? 1 : 0)
+    + (colonnes('demandes').includes('pret_id') ? 1 : 0)
+    + ['bareme_manque_cents', 'bareme_degat_cents'].filter((x) => colonnes('materiel_articles').includes(x)).length
+    + ['remis_le', 'rendu_le', 'montant_cents'].filter((x) => colonnes('prets').includes(x)).length
+    + (colonnes('pret_lignes').includes('quantite_sortie') ? 1 : 0);
+  const tables = db.exec("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('equipes', 'equipe_membres', 'equipe_horaires', 'ouvrier_profils', 'ouvrier_competences', 'prestataires', 'prestataire_corps', 'demande_taches', 'tache_ouvriers', 'indisponibilites', 'tache_pauses', 'tache_photos', 'documents', 'document_fichiers', 'tache_signatures', 'actions_appareil', 'tache_rapports', 'tache_envois', 'notification_preferences', 'notification_reglages', 'resume_elements', 'gardes', 'garde_alertes', 'demande_escalades', 'modeles_demande', 'salles', 'salle_capacites', 'salle_equipements', 'salle_horaires', 'reservations', 'reservation_services', 'reservation_series', 'salle_fermetures', 'reservation_participants', 'salle_jetons', 'salle_cles', 'cle_remises', 'materiel_articles', 'materiel_unites', 'materiel_hors_service', 'prets', 'pret_lignes', 'pret_unites', 'pret_signatures', 'pret_photos')")[0]?.values?.[0]?.[0];
   const affecter = db.exec("SELECT COUNT(*) FROM demande_transitions WHERE via = 'affecter'")[0]?.values?.[0]?.[0] || 0;
   const sansCorps = db.exec("SELECT COUNT(*) FROM entites e WHERE e.is_active = 1 AND NOT EXISTS (SELECT 1 FROM listes_valeurs v WHERE v.entite_id = e.id AND v.liste = 'corps_metier')")[0]?.values?.[0]?.[0];
   const passages = db.exec("SELECT COUNT(*) FROM demande_transitions WHERE acteur = 'valideur'")[0]?.values?.[0]?.[0] || 0;
-  note(migr === '027_etape24' && tables === 37 && nouvelles === 21 && affecter === 6 && sansCorps === 0 && passages === 2, 5, 'migrations 019_interventions à 027_etape24 appliquées, fermetures des salles, participants, jetons des flux et des écrans, clés et badges, demande de logistique d’une réservation (0.29.0), vue du menu gardée par personne (0.28.0), tables des salles, des réservations et des séries (0.27.0), des modèles de demandes, des escalades, des gardes, des préférences de notification et du résumé quotidien, des rapports et des envois aux prestataires, des actions reçues des téléphones, des signatures, des pauses, des photos des tâches, des documents, des indisponibilités, des tâches, des équipes et des prestataires présentes, colonnes compte rendu, attente, origine sur place, signature exigée, accès et clé, téléphone, heures réelles et date annoncée, passages « Planifiée » et « Confiée à une entreprise extérieure » par l’affectation, prestataire, référence et coûts des tâches, pièces jointes des courriels, fiche mère, impact et urgence des demandes, corps de métier livrés, passages du valideur gardés',
-    `${migr}, ${tables ?? 0} table(s) sur 37, ${nouvelles} colonne(s) nouvelle(s) sur 21, ${affecter} passage(s) par l’affectation sur 6, ${sansCorps ?? '?'} entité(s) sans corps de métier, ${passages} passage(s) du valideur sur 2`);
+  note(migr === '029_etape26' && tables === 45 && nouvelles === 28 && affecter === 6 && sansCorps === 0 && passages === 2, 5, 'migrations 019_interventions à 029_etape26 appliquées, remise, retour, signatures, photos des prêts, barème et logistique d’un prêt (0.31.0), matériel prêtable, hors service et prêts (0.30.0), fermetures des salles, participants, jetons des flux et des écrans, clés et badges, demande de logistique d’une réservation (0.29.0), vue du menu gardée par personne (0.28.0), tables des salles, des réservations et des séries (0.27.0), des modèles de demandes, des escalades, des gardes, des préférences de notification et du résumé quotidien, des rapports et des envois aux prestataires, des actions reçues des téléphones, des signatures, des pauses, des photos des tâches, des documents, des indisponibilités, des tâches, des équipes et des prestataires présentes, colonnes compte rendu, attente, origine sur place, signature exigée, accès et clé, téléphone, heures réelles et date annoncée, passages « Planifiée » et « Confiée à une entreprise extérieure » par l’affectation, prestataire, référence et coûts des tâches, pièces jointes des courriels, fiche mère, impact et urgence des demandes, corps de métier livrés, passages du valideur gardés',
+    `${migr}, ${tables ?? 0} table(s) sur 45, ${nouvelles} colonne(s) nouvelle(s) sur 28, ${affecter} passage(s) par l’affectation sur 6, ${sansCorps ?? '?'} entité(s) sans corps de métier, ${passages} passage(s) du valideur sur 2`);
 
   // 6. Refus sans session ; 0.18.0 : les trois exports Excel et CSV aussi ; 0.19.0 : équipes, ouvriers, prestataires ;
   // 0.20.0 : tâches (liste d'une demande, fiche, ouvriers proposés). 0.21.0 : planning et indisponibilités.
@@ -116,14 +123,18 @@ async function main() {
     '/api/taches', '/api/taches/1/intervention', '/api/taches/1/photos', '/api/documents', '/api/documents/1',
     '/api/taches/1/signature/fichier',
     // 0.27.0 : salles et réservations, et leur export.
-    '/api/salles', '/api/salles/1', '/api/reservations', '/api/reservations/1', '/api/reservations/export?format=csv'].map((u) => anonyme('GET', u)));
+    '/api/salles', '/api/salles/1', '/api/reservations', '/api/reservations/1', '/api/reservations/export?format=csv',
+    // 0.30.0 : matériel et prêts.
+    '/api/materiel', '/api/materiel/1', '/api/prets',
+    // 0.31.0 : bon de prêt et photo du retour.
+    '/api/prets/1/bon', '/api/prets/photos/1/fichier'].map((u) => anonyme('GET', u)));
   const pub = await anonyme('GET', '/api/settings/public');
   // 0.24.0 : le manifeste et l'icône de l'application sont publics (le téléphone les lit avant toute connexion).
   const manifeste = await anonyme('GET', '/api/manifest.webmanifest');
   const icone = await anonyme('GET', '/api/icone/192');
   const installable = manifeste.status === 200 && !!manifeste.body?.name && manifeste.body?.display === 'standalone' && icone.status === 200;
   note(sans.every((r) => r.status === 401) && !/business_roles|tickets\./.test(JSON.stringify(pub.body)) && installable, 6,
-    'sans session : demandes, FAQ, tickets, journal, exports, équipes, ouvriers, prestataires, tâches, planning, indisponibilités, interventions, documents, salles et réservations refusés (401), réglages des tickets jamais servis ; manifeste et icône de l’application servis', `${sans.map((r) => r.status).join(' ')} ; manifeste ${manifeste.status}, icône ${icone.status}`);
+    'sans session : demandes, FAQ, tickets, journal, exports, équipes, ouvriers, prestataires, tâches, planning, indisponibilités, interventions, documents, salles, réservations, matériel et prêts refusés (401), réglages des tickets jamais servis ; manifeste et icône de l’application servis', `${sans.map((r) => r.status).join(' ')} ; manifeste ${manifeste.status}, icône ${icone.status}`);
 
   // 7. Connexion du compte de démonstration et entités. L'heure de départ borne le contrôle 9 (0.27.0) : avant, une
   // connexion des cinq dernières minutes suffisait, celle d'un passage précédent de recette.sh comprise.

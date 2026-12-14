@@ -160,7 +160,11 @@ test('préférences (0.27.0, R1) : seuls les avis des rôles de la personne, tou
   const DEMANDEUR = ['demande.recue', 'demande.validee', 'demande.refusee_validation', 'demande.etat', 'demande.date_prevue', 'demande.message', 'ticket.cree', 'ticket.reponse',
     'reservation.confirmee', 'reservation.refusee', 'reservation.annulee',
     // 0.29.0 (étape 24, point 2 ; SAL-08) : invitation d'un participant.
-    'reservation.invitation'];
+    'reservation.invitation',
+    // 0.30.0 (étape 25, point 3) : avis des prêts de matériel au demandeur (module « materiel » allumé).
+    'pret.confirmee', 'pret.refusee', 'pret.annulee',
+    // 0.31.0 (étape 26) : rappel de retour et retour enregistré.
+    'materiel.rappel_retour', 'pret.rendu'];
   const SERVICE = ['demande.nouvelle', 'demande.mention', 'demande.echeance_proche', 'demande.retard', 'demande.escalade', 'tache.attente'];
   const a = await codes(agent);
   assert.deepEqual([...a].sort(), [...DEMANDEUR].sort(), 'le demandeur ne voit que les avis du demandeur');

@@ -66,14 +66,22 @@ const HORS_MCP = new Set(['POST /api/lieux/:id/photo', 'GET /api/lieux/:id/photo
   'GET /api/taches/bon-du-jour', 'GET /api/taches/:id/bon', 'POST /api/taches/:id/rapports', 'GET /api/taches/rapports/:id/fichier',
   // 0.29.0 (étape 24, point 2 ; SAL-08) : fichier .ics d'une réservation, « Ajouter à mon agenda » (écart E-17 étendu) ;
   // mêmes données par get_reservation.
-  'GET /api/reservations/:id/ical']);
+  'GET /api/reservations/:id/ical',
+  // 0.30.0 (étape 25, point 1 ; MAT-01) : dépôt et lecture de la photo d'un article, comme celle d'un lieu (écart E-17
+  // étendu) ; suppression par delete_materiel_photo, fiche par get_materiel.
+  'POST /api/materiel/:id/photo', 'GET /api/materiel/:id/photo',
+  // 0.31.0 (étape 26, points 2 et 3 ; MAT-05, MAT-06) : photo du retour (dépôt, fichier), signature de la remise ou du
+  // retour dessinée sur l'écran et son image, bon de prêt en PDF (écart E-17 étendu) ; get_pret dit les signatures et
+  // les photos, delete_photo_pret supprime une photo.
+  'POST /api/prets/:id/photos', 'GET /api/prets/photos/:id/fichier', 'POST /api/prets/:id/signature', 'GET /api/prets/:id/signature/:moment/fichier',
+  'GET /api/prets/:id/bon']);
 
 test('parité : chaque route de ressource a son outil ; chaque outil a sa route', () => {
   const routes = collectRoutes(srv.app)
-    .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes|salles|reservations)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone', '/api/auth/preferences'].includes(r.path))
+    .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes|salles|reservations|materiel|prets)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone', '/api/auth/preferences'].includes(r.path))
     .map((r) => `${r.method} ${r.path}`)
     .filter((r) => !HORS_MCP.has(r));
-  assert.equal(HORS_MCP.size, 33, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0 et 0.29.0)');
+  assert.equal(HORS_MCP.size, 40, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.29.0, 0.30.0 et 0.31.0)');
   const covered = TOOLS.map((t) => t.route);
   for (const r of routes) assert.ok(covered.includes(r), `route sans outil MCP : ${r}`);
   for (const c of covered) assert.ok(routes.includes(c), `outil sans route : ${c}`);

@@ -96,6 +96,10 @@ describe('fermetures des salles (SAL-11)', () => {
     expect(within(volet).getByText(/11\/01\/2027 → 12\/01\/2027 · Toute la journée · Travaux/)).toBeInTheDocument();
     fireEvent.click(within(volet).getByRole('button', { name: /Ajouter une fermeture/ }));
     const modale = await fenetre('Ajouter une fermeture');
+    // 0.30.0 (point 0, R3) : « Une salle » par défaut, même sans salle de départ ; « Toutes les salles » se choisit.
+    expect(within(modale).getByLabelText('Une salle')).toBeChecked();
+    expect(within(modale).getByLabelText('Toutes les salles')).not.toBeChecked();
+    fireEvent.click(within(modale).getByLabelText('Toutes les salles'));
     const vide = await axe.run(modale, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(vide.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.html.slice(0, 400)} ${n.failureSummary}`).join(' | ')}`)).toEqual([]);
     await taper(within(modale).getByLabelText('Du') as HTMLInputElement, '11/01/2027');

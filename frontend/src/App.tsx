@@ -47,6 +47,8 @@ const MaJourneePage = React.lazy(() => import('./pages/MaJourneePage'));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage'));
 const AffichageSallePage = React.lazy(() => import('./pages/AffichageSallePage'));
 const ClesPage = React.lazy(() => import('./pages/ClesPage'));
+const MaterielPage = React.lazy(() => import('./pages/MaterielPage'));
+const PretsPage = React.lazy(() => import('./pages/PretsPage'));
 
 dayjs.extend(localizedFormat);
 
@@ -161,6 +163,9 @@ function AppRoutes() {
           <Route path="reservations" element={<ModuleGate module="salles"><ReservationsPage /></ModuleGate>} />
           {/* 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges, qui gère les salles ; module « salles ». */}
           <Route path="cles" element={<ModuleGate module="salles"><PermissionOnly permission="salles:gerer"><ClesPage /></PermissionOnly></ModuleGate>} />
+          {/* 0.30.0 (étape 25 ; MAT-01 à 03, 08) : matériel prêtable et prêts, toute personne de l'entité ; module « materiel ». */}
+          <Route path="materiel" element={<ModuleGate module="materiel"><MaterielPage /></ModuleGate>} />
+          <Route path="prets" element={<ModuleGate module="materiel"><PretsPage /></ModuleGate>} />
           <Route path="patrimoine" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:lire"><PatrimoinePage /></PermissionOnly></ModuleGate>} />
           <Route path="listes" element={<PermissionOnly permission="listes:gerer"><ListesValeursPage /></PermissionOnly>} />
           <Route path="equipes" element={<PermissionOnly permission="equipes:lire"><EquipesPage /></PermissionOnly>} />

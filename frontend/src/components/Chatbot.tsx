@@ -37,6 +37,9 @@ export const ACCES_ECRANS: [string, Acces][] = [
   ['/reservations', { entite: true, module: 'salles' }],
   // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges, pour qui gère les salles.
   ['/cles', { permission: 'salles:gerer', module: 'salles' }],
+  // 0.30.0 (étape 25) : matériel et prêts, pour toute personne d'une entité.
+  ['/materiel', { entite: true, module: 'materiel' }],
+  ['/prets', { entite: true, module: 'materiel' }],
   ['/referentiel', { permission: 'categories:gerer' }],
   ['/listes', { permission: 'listes:gerer' }],
   ['/equipes', { permission: 'equipes:lire' }],

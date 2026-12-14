@@ -1,7 +1,15 @@
 # Architecture
 
-Application version: **0.29.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+Application version: **0.31.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
 
+
+## Step 26: loan logistics, signed hand-over, returns, loan slip (0.31.0)
+
+Migration `029_etape26` (table `prets` rebuilt for states `remis` and `rendu`; units handed out, signatures, return photos, per-item price scale, `demandes.pret_id`). `services/logistique-prets.js`: an approved loan gets a logistics request with dated tasks (preparation, delivery, pick-up, check and storage), cancelled with the loan. `services/prets.js`: hand-over (from seven days before the start; quantities, units, recipient), return (priced on the scale, missing and damaged equipment out of service, optional repair request), signatures, photos, reminder 24 h before the end and when overdue. `services/bon-pret.js`: loan slip PDF, FR or NL. Eight routes, three MCP tools (276), E-17 at forty routes. Interface: `SortieRetourPret.tsx`, « Sortis » view.
+
+## Step 25: lendable equipment, availability, loans, equipment with a room (0.30.0)
+
+Migration `028_etape25` (equipment, units, out of service, loans and their lines). `services/materiel.js`: catalogue, availability = quantity − out of service − peak of overlapping loans (preparation and return times included), out of service linked to a repair request; `services/prets.js`: loan request limited to availability, quantity arbitration, cancellation, loan created with a room booking. Routes `/api/materiel` and `/api/prets`, 21 MCP tools (273). Screens « Matériel » and « Prêts ».
 
 ## Step 24: logistics, invitations, closures, keys and badges, door screen (0.29.0)
 
