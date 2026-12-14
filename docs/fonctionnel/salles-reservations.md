@@ -1,6 +1,6 @@
 # Salles et réservations
 
-Version 0.29.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Étapes 22 à 24 du planning (SAL-01 à SAL-13, M-15, M365-06, SEC-04).
+Version 0.31.1 · Fiche fonctionnelle (modèle du standard, section 17.8). Étapes 22 à 24 du planning (SAL-01 à SAL-13, M-15, M365-06, SEC-04).
 
 ## Objet
 
@@ -44,7 +44,7 @@ Permettre à tout agent de l'AC et du CPAS de trouver une salle libre et de la r
 | --- | --- | --- |
 | Salles (menu Principal) | Recherche : date, heures, personnes, configuration, équipements, PMR, nom ; salles libres pour le créneau, ou toutes les salles ; sur téléphone, une carte par salle | Chercher, ouvrir une salle, réserver |
 | Fiche d'une salle (volet) | Actions sous le titre ; chemin du local, photo, capacités, équipements, PMR, confirmation, durées, délais, heures d'ouverture, règles ; grille de la semaine (ouverture, jours fermés hachurés, réservations pleines ou en pointillé si en attente, « la vôtre ») | Réserver, semaine précédente ou suivante ; qui gère : Modifier, Désactiver la salle, Réactiver |
-| Réserver (assistant en trois étapes) | 1. Créneau et « Répéter » (une fois, chaque semaine, chaque mois, jusqu'au) ; 2. objet, personnes, configuration, pour qui (mon service, ou une association avec nom et contact) ; 3. services à prévoir, récapitulatif, et pour une série la liste des dates (libres en vert, impossibles en rouge avec la raison) | Suivant, Précédent, Confirmer la réservation ou « Réserver ces N dates » |
+| Réserver (assistant en trois étapes) | 1. Créneau et « Répéter » (une fois, chaque semaine, chaque mois, jusqu'au) ; 2. objet, personnes, configuration, pour qui (mon service, ou une association avec nom et contact) ; 3. services à prévoir, récapitulatif (depuis la 0.31.1 avec les services cochés et la remarque), et pour une série la liste des dates (libres en vert, impossibles en rouge avec la raison) | Suivant, Précédent, Confirmer la réservation ou « Réserver ces N dates » |
 | Réservations (menu « Mes réservations ») | Les siennes, à venir dans l'ordre des dates (interrupteur « À venir seulement ») ; qui gère : « À valider (n) » et « Toutes » (sur téléphone, l'une sous l'autre) ; repère « Série » | Ouvrir, annuler ; qui gère : confirmer, refuser, Exporter, Imprimer |
 | Fiche d'une réservation (volet) | État, repère de série (fréquence, jusqu'au), salle, quand, objet, personnes, pour qui, demandeur, services, participants, clés et badges remis, demande de logistique, limite d'annulation, motif d'un refus ou d'une annulation | Annuler la réservation, Annuler la suite de la série, Ajouter à mon agenda ; qui gère : Confirmer, Refuser, Confirmer la série, Remettre une clé |
 | Fermetures (volet, depuis Salles, qui gère) | Fermetures en cours et à venir (ou toutes) : salle ou toutes, jours, heures, motif | Ajouter une fermeture (aperçu des réservations touchées, puis « Fermer et annuler N réservations »), Lever la fermeture |

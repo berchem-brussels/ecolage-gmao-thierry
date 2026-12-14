@@ -1,7 +1,11 @@
 # Architecture
 
-Application version: **0.31.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+Application version: **0.31.1** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
 
+
+## Remarks R1 to R4 from the 0.31.0 acceptance (0.31.1)
+
+R1: loan preparation and storage tasks placed within the entity's working hours (`placerAvant`, `placerApres` in `services/logistique-prets.js`). R2: services and remark in the room booking summary. R3: the cancel window says whether the linked loan and logistics request are cancelled too. R4: source loan of an out-of-service record (`pret_numero`). No migration, no new route or MCP tool.
 
 ## Step 26: loan logistics, signed hand-over, returns, loan slip (0.31.0)
 

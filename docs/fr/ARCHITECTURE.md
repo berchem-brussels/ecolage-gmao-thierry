@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.31.0 · Le français fait foi.
+Version 0.31.1 · Le français fait foi.
 
 ## Services
 
@@ -275,6 +275,14 @@ Vues (`services/vues-demandes.js`, DV-93) : d'une personne dans une entité ; vu
 Permission nouvelle `demandes:qualifier` (gestionnaire et responsable) dans `config/roles.json`.
 
 Interface : `pages/GestionDemandesPage.tsx` (liste du service ; filtres dans l'adresse, repliés sous « Filtres et vues » sur téléphone ; vues ; fiche latérale et « Qualifier »), `components/demandes/TableauBord.tsx` (accueil et liste), `components/demandes/QualificationForm.tsx`, `FicheDemande` de `DemandesPage.tsx` (lignes du service : priorité et motif, échéances, durée, consignes, qualifiée le). Libellés des états pour le service : `demande.etat_service.*`. `ReglagesEntitePage.tsx` affiche le groupe `pieces` (contrôle 7 de la 0.8.0) ; un test compare ses groupes au catalogue.
+
+## Remarques R1 à R4 de la recette de la 0.31.0 (0.31.1)
+
+- R1 : `services/logistique-prets.js`, `plan()` : préparation et rangement placés dans l'horaire de l'entité (`calendrier.charger`, `calendrier.jourNonOuvre` : jours ouvrés, sans férié, congé ni fermeture) par `placerAvant` (dernière plage ouvrée qui finit avant la remise) et `placerApres` (première plage après la fin ou la reprise), sur 14 jours au plus, jamais coupés ; livraison et reprise à l'heure du prêt ; repli à l'heure d'avant, puis au prochain quart d'heure si l'heure est passée.
+- R2 : `AssistantReservation.tsx` : services cochés et remarque dans le récapitulatif (`Form.useWatch`).
+- R3 : `ReservationsPage.tsx` : la fenêtre d'annulation dit si le prêt joint (en attente ou accordé) et la demande de logistique ouverte sont annulés avec la réservation.
+- R4 : `services/materiel.js` : `pret_id` et `pret_numero` dans les mises hors service (liste, fiche de l'article) ; `MaterielPage.tsx` les affiche.
+- Aucune migration, aucune route ni outil MCP nouveau.
 
 ## Étape 26 : logistique des prêts, remise signée, retours, bon de prêt (0.31.0)
 

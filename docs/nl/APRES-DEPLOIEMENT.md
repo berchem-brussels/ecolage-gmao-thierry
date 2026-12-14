@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.31.0** · Bijgewerkt op 14/12/2026
+Versie van de toepassing: **0.31.1** · Bijgewerkt op 14/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.31.1 (14/12/2026)
+
+Correctie van de oplevering van 0.31.0 (R1 tot R4), zonder migratie of nieuwe afhankelijkheid; beide images worden herbouwd. `recette.sh`: tien regels `OK`, controle 4 verwacht 0.31.1. Terug naar 0.31.0 zonder de databank te herstellen.
 
 ## 0.31.0 (14/12/2026)
 

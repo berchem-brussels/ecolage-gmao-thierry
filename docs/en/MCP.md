@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.31.0** · Updated on 14/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.31.1** · Updated on 14/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.31.1
+
+No new tool (276). Out-of-service records return `pret_id` and `pret_numero`; loan logistics tasks fall within working hours.
 
 ## 0.31.0
 

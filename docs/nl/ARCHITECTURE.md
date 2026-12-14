@@ -1,6 +1,10 @@
 # Architectuur
 
-Versie van de toepassing: **0.31.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+Versie van de toepassing: **0.31.1** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+
+## Opmerkingen R1 tot R4 van de oplevering van 0.31.0 (0.31.1)
+
+R1: voorbereiding en opbergen van een uitlening binnen de werkuren van de entiteit (`placerAvant`, `placerApres` in `services/logistique-prets.js`). R2: diensten en opmerking in het overzicht van de zaalreservatie. R3: het annuleringsvenster zegt of de bijbehorende uitlening en logistieke aanvraag mee vervallen. R4: uitlening van een buiten-dienststelling (`pret_numero`). Geen migratie, geen nieuwe route of MCP-tool.
 
 ## Stap 26: logistiek van de uitleningen, ondertekende afgifte, terugkeer, uitleenbon (0.31.0)
 

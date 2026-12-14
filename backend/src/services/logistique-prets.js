@@ -16,7 +16,12 @@
  *        - Reprise (livraison seulement) : à la fin, une heure ;
  *        - Contrôle et rangement : à la fin (après la reprise en livraison) ; durée = temps de retour le plus long, de
  *          30 minutes à 4 heures.
- *      Une tâche qui tomberait dans le passé (prêt accordé tard) part au prochain quart d'heure. La remarque du prêt
+ *      0.31.1 (R1 de la recette de la 0.31.0) : préparation et rangement tombent dans l'horaire de l'entité (jours ouvrés,
+      hors jours fériés, congés et fermetures) : la préparation dans la dernière plage ouvrée qui la finit avant la
+      livraison ou le début (la veille s'il le faut), le rangement dans la première plage ouvrée après la fin ou la reprise
+      (le jour ouvré suivant s'il le faut), jamais coupés en deux ; sans plage dans les 14 jours, l'heure d'avant. Livraison
+      et reprise restent à l'heure du prêt (le matériel doit être là).
+      Une tâche qui tomberait dans le passé (prêt accordé tard) part au prochain quart d'heure. La remarque du prêt
  *      devient la consigne de chaque tâche ; le matériel accordé est cité dans la description. Le service technique les
  *      affecte ensuite (planning, ouvriers proposés) ; elles ne démarrent qu'après la qualification.
  *   4. Prêt annulé (par le demandeur, par qui gère, par sa réservation) : la demande de logistique encore ouverte passe
@@ -55,17 +60,64 @@ function pret(db, id) {
 const lignesAccordees = (db, id) => db.prepare(`SELECT g.article_id, g.quantite_accordee, a.code, a.nom_fr, a.nom_nl, a.preparation_h, a.retour_h, a.lieu_stockage_id
   FROM pret_lignes g JOIN materiel_articles a ON a.id = g.article_id WHERE g.pret_id = ? AND g.quantite_accordee > 0 ORDER BY a.code`).all(id);
 
+const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const minutesDe = (m) => Number(m.slice(11, 13)) * 60 + Number(m.slice(14, 16));
+const jourIso = (date) => ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+const PORTEE_JOURS = 14;
+
+/** 0.31.1 : plage ouvrée d'une entité à une date { o, c } (minutes), ou null (jour non ouvré, férié, congé, fermeture). */
+function plages(entiteId) {
+  const calendrier = require('./calendrier');
+  const { horaires } = calendrier.charger(entiteId);
+  return (date) => {
+    const h = horaires.get(jourIso(date));
+    if (!h || calendrier.jourNonOuvre(entiteId, date)) return null;
+    return h;
+  };
+}
+
+/** 0.31.1 : début de la dernière plage ouvrée de « duree » minutes qui finit au plus tard à « limite » ; null sinon. */
+function placerAvant(plage, limite, duree) {
+  for (let i = 0; i <= PORTEE_JOURS; i += 1) {
+    const date = plusJours(limite.slice(0, 10), -i);
+    const h = plage(date);
+    if (!h) continue;
+    const fin = i === 0 ? Math.min(h.c, minutesDe(limite)) : h.c;
+    if (fin - h.o >= duree) return `${date} ${hhmm(fin - duree)}`;
+  }
+  return null;
+}
+
+/** 0.31.1 : début de la première plage ouvrée de « duree » minutes qui commence au plus tôt à « depart » ; null sinon. */
+function placerApres(plage, depart, duree) {
+  for (let i = 0; i <= PORTEE_JOURS; i += 1) {
+    const date = plusJours(depart.slice(0, 10), i);
+    const h = plage(date);
+    if (!h) continue;
+    const debut = i === 0 ? Math.max(h.o, minutesDe(depart)) : h.o;
+    if (debut + duree <= h.c) return `${date} ${hhmm(debut)}`;
+  }
+  return null;
+}
+
 /** Règle 3 : tâches du prêt, chacune { cle, debut (heure locale), duree }. */
 function plan(p, lignes, maintenant = new Date()) {
   const prep = borne(Math.max(0, ...lignes.map((l) => l.preparation_h)) * 60, 30, 240);
   const retour = borne(Math.max(0, ...lignes.map((l) => l.retour_h)) * 60, 30, 240);
   const livraison = p.mode === 'livraison';
   const remise = livraison ? decalerMin(p.debut, -60) : p.debut;
-  const taches = [{ cle: 'preparation', debut: decalerMin(remise, -prep), duree: prep }];
+  const finUsage = livraison ? decalerMin(p.fin, 60) : p.fin;
+  const plage = plages(p.entite_id);
+  const now = local(maintenant);
+  // Préparation : dans l'horaire, finie avant la remise ; si la seule plage possible est passée, au plus tôt maintenant.
+  let debutPrep = placerAvant(plage, remise, prep);
+  if (!debutPrep || debutPrep < now) debutPrep = placerApres(plage, now > remise ? remise : now, prep);
+  if (!debutPrep || decalerMin(debutPrep, prep) > remise) debutPrep = decalerMin(remise, -prep);
+  const taches = [{ cle: 'preparation', debut: debutPrep, duree: prep }];
   if (livraison) taches.push({ cle: 'livraison', debut: remise, duree: 60 }, { cle: 'reprise', debut: p.fin, duree: 60 });
-  taches.push({ cle: 'rangement', debut: livraison ? decalerMin(p.fin, 60) : p.fin, duree: retour });
+  taches.push({ cle: 'rangement', debut: placerApres(plage, finUsage > now ? finUsage : now, retour) || finUsage, duree: retour });
   const plusTot = prochainQuart(maintenant);
-  return taches.map((t) => (t.debut < local(maintenant) ? { ...t, debut: plusTot } : t));
+  return taches.map((t) => (t.debut < now ? { ...t, debut: plusTot } : t));
 }
 
 /** Règle 2 : catégorie de la demande de logistique dans l'entité (nature), active ; null sinon. */
@@ -181,4 +233,4 @@ function annulerPour(db, pretId) {
 /** Demande de logistique d'un prêt (numéro et état), pour sa fiche ; null sans demande. */
 const demandeDe = (pretId) => getDb().prepare('SELECT id, numero, etat FROM demandes WHERE pret_id = ?').get(pretId) || null;
 
-module.exports = { genererPour, generer, apresAccord, annulerPour, demandeDe, plan, DELAI_JOURS, TITRES };
+module.exports = { genererPour, generer, apresAccord, annulerPour, demandeDe, plan, placerAvant, placerApres, DELAI_JOURS, TITRES };

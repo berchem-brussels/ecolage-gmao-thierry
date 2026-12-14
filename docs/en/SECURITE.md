@@ -2,6 +2,10 @@
 
 The French text (`docs/fr/SECURITE.md`) prevails and holds the full grid per version.
 
+## 0.31.1 (14/12/2026)
+
+Fix of R1 to R4 from the 0.31.0 acceptance; no route, MCP tool, migration or dependency. Logistics tasks within working hours, booking summary with services, cancel window naming the linked loan, source loan of an out-of-service record (equipment managers only). 7 failure proofs. Full table: French text.
+
 ## 0.31.0 (14/12/2026)
 
 Step 26: loan logistics as tasks, item-by-item return, signed hand-over and loan slip. New routes under `/api/prets`: hand-over, return, signature, photos and signature image for equipment managers (`materiel:gerer`), slip and photo for the requester and managers; entity wall tested on every new route. Name of the recipient or signer, return remark and images never in the audit log. Quantities bounded by the server (approved, handed out), units checked, pricing on the scale by the server, one logistics request per loan (check and unique index), signature frozen outside its state, ten photos at most. 3 MCP tools (276), E-17 at 40 routes. 27 failure proofs (five tests strengthened); two CodeQL « type confusion » alerts fixed before the merge (type checked in `periodeRecue` and `decalerH`). Container trial on 14/12/2026: populated 0.29.0 10/10, direct install of 0.31.0 10/10, rollback without restore 9/10 (check 5 only), with the backup 10/10, back to 0.31.0 10/10. Full table: French text.

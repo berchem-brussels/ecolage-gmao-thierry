@@ -2,6 +2,31 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.31.1 (14/12/2026)
+
+Correctif des remarques R1 à R4 de la recette de la 0.31.0 (DV-230). Aucune route, aucun outil MCP, aucune migration, aucune dépendance nouvelle.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation et cloison | Inchangées : la liste « Hors service » reste à qui gère le matériel, dans l'entité active ; le numéro du prêt ajouté est celui du prêt qui a créé la mise hors service, dans la même entité (clé étrangère ; la mise hors service prend l'entité du prêt) | Conforme (`retours-prets.test.js`, `cloison.test.js`) |
+| Données (minimisation) | Le numéro du prêt d'une mise hors service est montré à qui gère le matériel, qui voit déjà le prêt ; ni objet, ni bénéficiaire, ni nom | Conforme |
+| Intégrité | Tâches de logistique dans l'horaire de l'entité, jours non ouvrés sautés, jamais coupées, jamais dans le passé ; livraison et reprise à l'heure du prêt | Conforme (test du plan à dates fixes) |
+| Interface | Récapitulatif de la réservation avec services et remarque ; fenêtre d'annulation qui annonce le prêt joint et la demande de logistique ; sans violation axe-core (assistant de réservation) | Conforme (`materiel.test.tsx`) |
+| Dépendances | Aucune nouvelle ; `npm audit --omit=dev --audit-level=high` : voir `ETAT.md` | Conforme |
+| Infrastructure | `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés | Conforme |
+
+Preuves d'échec : 7 retraits, chacun a fait échouer au moins un test :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| R1 : préparation placée dans l'horaire | `retours-prets.test.js` (2) |
+| R1 : rangement placé dans l'horaire | `retours-prets.test.js` (2) |
+| R1 : jour non ouvré sauté | `retours-prets.test.js` (2) |
+| R4 : prêt d'une mise hors service rendu par le serveur | `retours-prets.test.js` (1) |
+| R2 : services au récapitulatif | `materiel.test.tsx` (1) |
+| R3 : prêt joint annoncé à l'annulation | `materiel.test.tsx` (1) |
+| R4 : prêt affiché dans la liste | `materiel.test.tsx` (1) |
+
 ## 0.31.0 (14/12/2026)
 
 Étape 26 : logistique des prêts en tâches (MAT-04), retour article par article (MAT-05), remise signée et bon de prêt (MAT-06, LNG-06). Facturation d'un manque à un tiers (MAT-07) reportée à l'étape 45. Installée avec la 0.30.0 directement sur la 0.29.0 (DV-217).

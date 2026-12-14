@@ -82,8 +82,17 @@ test('MAT-04 : prêt accordé proche : demande de logistique « À qualifier » 
   assert.match(d.description, /Logistique du prêt AA-PR-\d{4}-\d{5}.*40 × Chaise pliante, 2 × Tonnelle/);
   const t = getDb().prepare('SELECT rang, titre, date_prevue, heure_debut, duree_estimee_min, consignes FROM demande_taches WHERE demande_id = ? ORDER BY rang').all(d.id);
   assert.deepEqual(t.map((x) => x.titre.split(' · ')[0]), ['Préparation du matériel', 'Livraison du matériel', 'Reprise du matériel', 'Contrôle et rangement du matériel']);
-  assert.deepEqual(t.map((x) => `${x.date_prevue} ${x.heure_debut} ${x.duree_estimee_min}`),
-    [`${jour(3)} 07:00 120`, `${jour(3)} 09:00 60`, `${jour(4)} 18:00 60`, `${jour(4)} 19:00 60`], 'préparation de 2 h finie à la livraison, une heure avant le début');
+  // Livraison et reprise à l'heure du prêt ; préparation et rangement dans l'horaire de l'entité (0.31.1, R1) : leurs
+  // dates dépendent du jour de la semaine, contrôlées sans date fixe ici et avec des dates fixes dans le test du plan.
+  assert.deepEqual(t.slice(1, 3).map((x) => `${x.date_prevue} ${x.heure_debut} ${x.duree_estimee_min}`), [`${jour(3)} 09:00 60`, `${jour(4)} 18:00 60`]);
+  const plage = (x) => { const h = Number(x.heure_debut.slice(0, 2)) * 60 + Number(x.heure_debut.slice(3, 5)); return [h, h + x.duree_estimee_min]; };
+  for (const x of [t[0], t[3]]) {
+    const [deb, fin] = plage(x);
+    assert.ok(deb >= 8 * 60 && fin <= 16 * 60 + 30, `${x.titre} dans l'horaire : ${x.heure_debut}`);
+    assert.ok(![0, 6].includes(new Date(`${x.date_prevue}T12:00:00Z`).getUTCDay()), `${x.titre} un jour ouvré : ${x.date_prevue}`);
+  }
+  assert.ok(`${t[0].date_prevue} ${t[0].heure_debut}` < `${jour(3)} 09:00`, 'préparation finie avant la livraison');
+  assert.ok(`${t[3].date_prevue} ${t[3].heure_debut}` >= `${jour(4)} 19:00` || t[3].date_prevue > jour(4), 'rangement après la reprise');
   assert.equal(t[0].consignes, 'Grille côté parc');
   assert.ok(notifs(resp.id, 'demande.nouvelle').some((n) => n.objet_id === d.id), 'le service technique est averti');
   assert.equal(journal('demande.create', d.id)[0].pret_id, p1.id);
@@ -91,6 +100,27 @@ test('MAT-04 : prêt accordé proche : demande de logistique « À qualifier » 
   // Une seule par prêt : un second passage ne crée rien et ne lève rien.
   assert.equal(require('../src/services/logistique-prets').genererPour(p1.id), null);
   assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM demandes WHERE pret_id = ?').get(p1.id).n, 1);
+});
+
+test('MAT-04, R1 (0.31.1) : préparation et rangement placés dans l’horaire de l’entité, jamais à 05:00 ni le soir', () => {
+  const { plan } = require('../src/services/logistique-prets');
+  const e = chaises.entite_id;
+  const maintenant = new Date('2027-01-04T10:00:00Z');
+  const h = (pl) => pl.map((x) => `${x.cle} ${x.debut} ${x.duree}`);
+  // Retrait le mercredi 13/01/2027 de 09:00 à 18:00, préparation et retour de 24 h (bornés à 4 h) : la préparation
+  // ne tient pas entre 08:00 et 09:00, elle va la veille de 12:30 à 16:30 ; le rangement le lendemain à 08:00.
+  assert.deepEqual(h(plan({ entite_id: e, mode: 'retrait', debut: '2027-01-13 09:00', fin: '2027-01-13 18:00' }, [{ preparation_h: 24, retour_h: 24 }], maintenant)),
+    ['preparation 2027-01-12 12:30 240', 'rangement 2027-01-14 08:00 240']);
+  // Lundi 11/01 à 08:30 : la préparation de 2 h va le vendredi d'avant (le week-end n'est pas ouvré).
+  assert.deepEqual(h(plan({ entite_id: e, mode: 'retrait', debut: '2027-01-11 08:30', fin: '2027-01-11 12:00' }, [{ preparation_h: 2, retour_h: 1 }], maintenant)),
+    ['preparation 2027-01-08 14:30 120', 'rangement 2027-01-11 12:00 60']);
+  // Livraison : livraison et reprise à l'heure du prêt ; rangement d'une heure après la reprise de 15:00 à 16:00, qui
+  // finirait à 17:00 : le jour ouvré suivant à 08:00.
+  assert.deepEqual(h(plan({ entite_id: e, mode: 'livraison', debut: '2027-01-13 10:00', fin: '2027-01-13 15:00' }, [{ preparation_h: 2, retour_h: 1 }], maintenant)),
+    ['preparation 2027-01-12 14:30 120', 'livraison 2027-01-13 09:00 60', 'reprise 2027-01-13 15:00 60', 'rangement 2027-01-14 08:00 60']);
+  // Prêt accordé au dernier moment : jamais dans le passé (prochain quart d'heure).
+  const tard = plan({ entite_id: e, mode: 'retrait', debut: '2027-01-04 12:00', fin: '2027-01-04 14:00' }, [{ preparation_h: 4, retour_h: 1 }], new Date('2027-01-04T10:05:00Z'));
+  assert.equal(tard[0].debut, '2027-01-04 11:15', 'prochain quart d’heure, à 11:05 heure de Bruxelles');
 });
 
 test('MAT-04 : retrait : préparation et rangement seulement, au lieu de stockage ; prêt lointain : rien avant 14 jours, puis par le contrôle', async () => {
@@ -189,6 +219,11 @@ test('MAT-05 : retour article par article : chiffré au barème, manquant et ab�
   assert.equal(hs.length, 3);
   assert.ok(p.reparation && p.reparation.id, 'demande de réparation créée');
   assert.deepEqual(hs.map((h) => h.demande_id === p.reparation.id), [false, true, true], 'l’abîmé est lié à la réparation, pas le manquant');
+  // 0.31.1 (R4) : la liste « Hors service » et la fiche de l'article disent de quel prêt vient chaque ligne.
+  const liste = (await resa.get('/api/materiel/hors-service?limit=200')).body.data.filter((h) => h.pret_id === p2.id);
+  assert.equal(liste.length, 3);
+  assert.ok(liste.every((h) => h.pret_numero === p2.numero), 'numéro du prêt rendu');
+  assert.ok((await resa.get(`/api/materiel/${chaises.id}`)).body.data.hors_service_en_cours.some((h) => h.pret_numero === p2.numero));
   const rep = getDb().prepare('SELECT demandeur_id, etat, lieu_id FROM demandes WHERE id = ?').get(p.reparation.id);
   assert.deepEqual([rep.demandeur_id, rep.etat, rep.lieu_id], [resa.id, 'a_qualifier', stockage.id]);
   assert.equal(notifs(agent.id, 'pret.rendu').at(-1).variante, 'manques');
