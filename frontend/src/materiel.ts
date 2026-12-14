@@ -10,6 +10,8 @@ export interface HorsService {
   id: number; article_id: number; unite_id: number | null; quantite: number; demande_id: number | null; depuis_le: string; fin_le?: string | null;
   unite_numero: string | null; demande_numero: string | null; demande_etat: string | null; etat?: 'en_cours' | 'reparee' | 'remise';
   article_code?: string; article_nom_fr?: string; article_nom_nl?: string;
+  /** 0.31.1 (R4) : prêt d'où vient la mise hors service (retour avec manque ou dégât). */
+  pret_id?: number | null; pret_numero?: string | null;
 }
 export interface Article {
   id: number; entite_id: number; code: string; nom_fr: string; nom_nl: string; description_fr: string | null; description_nl: string | null;

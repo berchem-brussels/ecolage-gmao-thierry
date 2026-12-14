@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.31.0** · Updated on 14/12/2026
+Application version: **0.31.1** · Updated on 14/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.31.1 (14/12/2026)
+
+Fix of the 0.31.0 acceptance (R1 to R4), no migration or new dependency; both images are rebuilt. `recette.sh`: ten `OK` lines, check 4 expects 0.31.1. Rollback to 0.31.0 without restoring the database.
 
 ## 0.31.0 (14/12/2026)
 

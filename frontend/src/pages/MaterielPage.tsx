@@ -177,7 +177,7 @@ export default function MaterielPage() {
   const dispo = (a: Article) => (a.disponible === undefined ? null : <Tag color={a.disponible ? 'green' : 'red'}>{t('mat.disponible.n').replace('{n}', String(a.disponible))}</Tag>);
   const stockage = (a: Article) => (a.stockage ? `${a.stockage.code} · ${lang === 'nl' ? a.stockage.nom_nl : a.stockage.nom_fr}` : '—');
   const etatHs = (h: HorsService) => <Tag color={h.etat === 'en_cours' ? 'red' : 'default'}>{t(`mat.hs.etat.${h.etat || 'en_cours'}`)}</Tag>;
-  const hsTexte = (h: HorsService) => `${h.unite_numero ? `${t('mat.unite')} ${h.unite_numero}` : `${h.quantite}`}${h.demande_numero ? ` · ${h.demande_numero}` : ''} · ${t('mat.hs.depuis')} ${moment(h.depuis_le)}`;
+  const hsTexte = (h: HorsService) => `${h.unite_numero ? `${t('mat.unite')} ${h.unite_numero}` : `${h.quantite}`}${h.pret_numero ? ` · ${t('mat.hs.retour_pret').replace('{numero}', h.pret_numero)}` : ''}${h.demande_numero ? ` · ${h.demande_numero}` : ''} · ${t('mat.hs.depuis')} ${moment(h.depuis_le)}`;
 
   const colonnes = [
     { title: <span className="sr-only">{t('mat.col.photo')}</span>, key: 'photo', width: 64, render: (_: unknown, a: Article) => photo(a) },

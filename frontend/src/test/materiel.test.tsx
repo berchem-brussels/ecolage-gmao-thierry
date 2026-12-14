@@ -38,7 +38,7 @@ const ROLES = [
 const CHAISES = { id: 11, entite_id: 1, code: 'CH-01', nom_fr: 'Chaise pliante', nom_nl: 'Klapstoel', description_fr: null, description_nl: null, conditions_fr: 'Rendre propre.',
   conditions_nl: 'Proper terugbrengen.', suivi: 'quantite', quantite_totale: 120, lieu_stockage_id: 4, preparation_h: 24, retour_h: 12, has_photo: 0, photo_at: null, is_active: 1,
   motif_desactivation: null, is_demo: 0, stockage: { id: 4, code: 'B2-L01', nom_fr: 'Atelier', nom_nl: 'Werkplaats' }, quantite: 120, hors_service: 3, en_service: 117, unites: [],
-  hors_service_en_cours: [{ id: 5, article_id: 11, unite_id: null, quantite: 3, demande_id: 9, depuis_le: '2099-01-02 10:00', unite_numero: null, demande_numero: 'AA-DI-2026-00009', demande_etat: 'qualifiee' }] };
+  hors_service_en_cours: [{ id: 5, article_id: 11, unite_id: null, quantite: 3, demande_id: 9, depuis_le: '2099-01-02 10:00', unite_numero: null, demande_numero: 'AA-DI-2026-00009', demande_etat: 'qualifiee', pret_id: 21, pret_numero: 'AA-PR-2026-00001' }] };
 const SONO = { ...CHAISES, id: 12, code: 'SO-01', nom_fr: 'Sono', nom_nl: 'Geluid', suivi: 'unite', quantite_totale: null, quantite: 2, hors_service: 0, en_service: 2,
   unites: [{ id: 1, numero: 'S1', is_active: 1, motif_desactivation: null, hors_service: 0 }, { id: 2, numero: 'S2', is_active: 1, motif_desactivation: null, hors_service: 0 }], hors_service_en_cours: [] };
 const PRET = { id: 21, entite_id: 1, numero: 'AA-PR-2026-00001', demandeur_id: 7, debut: '2099-01-17 09:00', fin: '2099-01-17 23:00', objet: 'Fête de quartier', mode: 'retrait',
@@ -72,6 +72,7 @@ beforeEach(() => {
     if (url.startsWith('/api/prets')) return ok(page([PRET]));
     if (url.startsWith('/api/lieux')) return ok(page([{ id: 4, code: 'B2-L01', nom_fr: 'Atelier', nom_nl: 'Werkplaats', is_active: 1 }]));
     if (method === 'POST' && url === '/api/reservations') return un({ ...RESA, id: 9, numero: 'AA-RS-2026-00009', pret: null }, 201);
+    if (url.startsWith('/api/listes-valeurs') && url.includes('service_salle')) return ok(page([{ id: 61, liste: 'service_salle', code: 'installation', libelle_fr: 'Installation de la salle', libelle_nl: 'Inrichting van de zaal', is_active: 1, ordre: 1 }]));
     if (url.startsWith('/api/listes-valeurs')) return ok(page([]));
     if (url.startsWith('/api/reservations/4')) return un(RESA);
     if (url.startsWith('/api/reservations')) return ok(page([RESA]));
@@ -117,7 +118,8 @@ describe('écran « Matériel » (MAT-01, MAT-02, MAT-08)', () => {
     expect(within(volet).getAllByText('57 vrij').length).toBe(13);
     expect(within(volet).getByText('0 vrij')).toBeInTheDocument();
     expect(within(volet).getByText('Proper terugbrengen.')).toBeInTheDocument();
-    expect(within(volet).getByText(/AA-DI-2026-00009 · sinds 02\/01\/2099 10:00/)).toBeInTheDocument();
+    // 0.31.1 (R4) : le prêt d'où vient la mise hors service.
+    expect(within(volet).getByText(/3 · terugkeer van uitlening AA-PR-2026-00001 · AA-DI-2026-00009 · sinds 02\/01\/2099 10:00/)).toBeInTheDocument();
     expect(within(volet).getByRole('button', { name: 'Weer in dienst stellen' })).toBeInTheDocument();
     expect(appels.some((a) => a.url === '/api/materiel/11/calendrier')).toBe(true);
   });
@@ -199,6 +201,9 @@ describe('matériel avec une salle (MAT-09) ; menu, assistant', () => {
     const volet = await screen.findByRole('dialog');
     expect(await within(volet).findByRole('link', { name: 'AA-PR-2026-00001' })).toHaveAttribute('href', '/prets?pret=21');
     expect(within(volet).getByText('30 × Chaise pliante')).toBeInTheDocument();
+    // 0.31.1 (R3) : annuler la réservation dit que le prêt joint part avec elle.
+    fireEvent.click(within(volet).getByRole('button', { name: 'Annuler la réservation' }));
+    expect(await screen.findByText('Le prêt de matériel joint AA-PR-2026-00001 est annulé avec elle.')).toBeInTheDocument();
   });
 
   it('assistant de réservation : le matériel disponible sur le créneau, à la dernière étape ; quantités envoyées avec la réservation', async () => {
@@ -216,6 +221,12 @@ describe('matériel avec une salle (MAT-09) ; menu, assistant', () => {
     expect(appels.some((a) => a.url.startsWith('/api/materiel?debut=2099-01-17') && a.url.includes('18%3A00') && a.url.includes('23%3A00'))).toBe(true);
     fireEvent.change(within(volet).getByLabelText('Quantité de Chaise pliante'), { target: { value: '30' } });
     expect(await within(volet).findByText('30 × Chaise pliante (à accorder)')).toBeInTheDocument();
+    // 0.31.1 (R2) : services cochés et remarque repris dans le récapitulatif.
+    fireEvent.click(within(volet).getByRole('checkbox', { name: 'Installation de la salle' }));
+    fireEvent.change(within(volet).getByLabelText(/Remarque pour le service/), { target: { value: 'Tables en U' } });
+    const recap = volet.querySelector('.ant-descriptions') as HTMLElement;
+    expect(await within(recap).findByText('Installation de la salle')).toBeInTheDocument();
+    expect(within(recap).getByText('Tables en U')).toBeInTheDocument();
     const r = await axe.run(volet, AXE);
     expect(r.violations.map((v) => v.id)).toEqual([]);
     fireEvent.click(within(volet).getByRole('button', { name: 'Confirmer la réservation' }));

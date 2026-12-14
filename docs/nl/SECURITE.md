@@ -2,6 +2,10 @@
 
 De Franse tekst (`docs/fr/SECURITE.md`) is rechtsgeldig en bevat het volledige rooster per versie.
 
+## 0.31.1 (14/12/2026)
+
+Correctie van R1 tot R4 van de oplevering van 0.31.0; geen route, MCP-tool, migratie of afhankelijkheid. Logistieke taken binnen de werkuren, overzicht van de reservatie met diensten, annuleringsvenster dat de bijbehorende uitlening noemt, uitlening van een buiten-dienststelling (enkel voor wie het materiaal beheert). 7 faalbewijzen. Volledig rooster: Franse tekst.
+
 ## 0.31.0 (14/12/2026)
 
 Stap 26: logistiek van de uitleningen in taken, terugkeer per artikel, ondertekende afgifte en uitleenbon. Nieuwe routes onder `/api/prets`: afgifte, terugkeer, handtekening, foto's en beeld van een handtekening voor wie het materiaal beheert (`materiel:gerer`), bon en foto voor de aanvrager en wie beheert; scheiding tussen entiteiten getest op elke nieuwe route. Naam van wie ontvangt of tekent, opmerking van de terugkeer en beelden nooit in het logboek. Hoeveelheden begrensd door de server (toegestane, uitgaande), eenheden gecontroleerd, berekening volgens het tarief door de server, één logistieke aanvraag per uitlening (controle en unieke index), handtekening vastgezet buiten de staat van het moment, tien foto's maximum. 3 MCP-tools (276), E-17 op 40 routes. 27 faalbewijzen (vijf tests versterkt); twee CodeQL-meldingen « type confusion » vóór de samenvoeging opgelost (type gecontroleerd in `periodeRecue` en `decalerH`). Proef in containers op 14/12/2026: 0.29.0 met gegevens 10/10, rechtstreekse installatie van 0.31.0 10/10, terugkeer zonder herstel 9/10 (enkel controle 5), met de back-up 10/10, opnieuw 0.31.0 10/10. Volledig rooster: Franse tekst.

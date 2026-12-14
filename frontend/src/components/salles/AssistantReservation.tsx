@@ -74,6 +74,9 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
   const beneficiaire = Form.useWatch('beneficiaire', form);
   const configuration = Form.useWatch('configuration_id', form);
   const repetition = Form.useWatch('repetition', form);
+  // 0.31.1 (R2 de la recette de la 0.31.0) : services cochés et remarque repris dans le récapitulatif, avant de confirmer.
+  const servicesVus = Form.useWatch('services', form) as number[] | undefined;
+  const remarqueVue = Form.useWatch('services_remarque', form) as string | undefined;
 
   useEffect(() => {
     if (!ouvert || !salle) return;
@@ -164,6 +167,8 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     { key: 'benef', label: t('resa.champ.beneficiaire'), children: v.beneficiaire === 'tiers' ? v.beneficiaire_nom : t('resa.beneficiaire.interne') },
     ...(v.participants && v.participants.length ? [{ key: 'part', label: t('resa.champ.participants'), children: v.participants.map((id) => (connus[id] ? nomDe(connus[id]) : `#${id}`)).join(', ') }] : []),
     ...(v.repetition && v.repetition !== 'aucune' && v.jusqu_au ? [{ key: 'rep', label: t('resa.champ.repetition'), children: `${t(`resa.repetition.${v.repetition}`)}, ${t('resa.serie.jusqua')} ${jourFr(v.jusqu_au.format('YYYY-MM-DD'))}` }] : []),
+    ...(servicesVus && servicesVus.length ? [{ key: 'serv', label: t('resa.champ.services'), children: servicesVus.map((id) => { const s = services.find((x) => x.id === id); return s ? libelle(s) : `#${id}`; }).join(', ') }] : []),
+    ...(remarqueVue && remarqueVue.trim() ? [{ key: 'rem', label: t('resa.champ.remarque'), children: <span style={{ whiteSpace: 'pre-wrap' }}>{remarqueVue.trim()}</span> }] : []),
     { key: 'conf', label: t('salles.champ.mode'), children: t(salle.mode_confirmation === 'immediate' ? 'resa.recap.immediate' : 'resa.recap.validation') },
     ...(materielChoisi().length ? [{ key: 'mat', label: t('pret.col.materiel'), children: `${materielChoisi().map((m) => `${m.quantite} × ${nomArticle(articles.find((a) => a.id === m.article_id) || { nom_fr: '', nom_nl: '' }, lang)}`).join(', ')} (${t('resa.materiel.attente')})` }] : []),
   ] : [];

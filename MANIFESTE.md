@@ -1,8 +1,20 @@
 # Manifeste
 
-Version de l'application : **0.31.0** · Mis à jour le 14/12/2026
+Version de l'application : **0.31.1** · Mis à jour le 14/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.31.1 (14/12/2026)
+
+Fichiers comparés à l'archive 0.31.0 (`gmao-v0_31_0.tar.gz`, SHA-256 `909aa6fa…6ebf`) par `git diff --name-status` des fichiers que Git verse (hors `node_modules` et `dist`) : 1 nouveau, 36 modifiés, aucun retiré. **Pour le contrôle du `git status` de GitHub (depuis `v0.31.0`) : 1 ligne `A`, aucune ligne `D`.**
+
+- Nouveau (ligne `A`) : `NOTES_LIVRAISON_v0.31.1.md`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.31.1) ; `config/notes-version.json` (note 0.31.1) ; `src/services/logistique-prets.js` (R1, horaire de l'entité), `src/services/materiel.js` (R4, prêt d'origine) ; tests `retours-prets` (R1, R4), `notes-version`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.31.1) ; `components/salles/AssistantReservation.tsx` (R2), `pages/ReservationsPage.tsx` (R3), `materiel.ts` et `pages/MaterielPage.tsx` (R4), `i18n.ts` (trois textes) ; test `materiel.test.tsx` ; `dist/` reconstruit.
+- Modifiés, documentation : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md` ; `docs/fr`, `docs/en`, `docs/nl` : `APRES-DEPLOIEMENT.md`, `ARCHITECTURE.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md` ; `docs/fonctionnel/materiel-prets.md`, `docs/fonctionnel/salles-reservations.md`.
+- Dépendances : aucune ajoutée, retirée ni changée de version.
+- Suites de la 0.31.1 (Node 20.20.2) : parcours `ci.yml` sur les fichiers versés (`git archive`, 723 fichiers avant les fichiers de suivi et les notes de livraison) : serveur 1058/1058, audit **sortie 0**, interface 655 (+1 sauté) en 582 s, construction 0 erreur, accessibilité 0 erreur ; `help:check` 11/11. `mobile:check` ciblé (Chromium et WebKit, huit appareils, FR et NL, compte du responsable, base locale garnie) sur `/materiel`, `/materiel#hors-service`, `/materiel#article`, `/reservations`, `/salles#reserver` : aucun défaut de mise en page ni appel refusé ; `/reservations#reservation` non contrôlé (« réservation introuvable » : aucune réservation dans cette base). Le premier passage butait sur la note de la 0.31.1 ouverte (compte qui ne l'avait pas lue) : note marquée lue, passage refait. Non joués : `mobile:check` complet, essai en conteneurs (aucune migration).
+- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.31.1 (7 retraits).
 
 ## 0.31.0 (14/12/2026)
 

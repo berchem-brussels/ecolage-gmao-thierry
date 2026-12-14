@@ -107,8 +107,9 @@ const unitesDe = (articleId, toutes = true) => getDb().prepare(`SELECT id, numer
 
 /** Règle 5 : mises hors service en cours d'un article (demande liée pas encore « Travaux terminés » ni « Clôturée »). */
 function horsServiceEnCours(articleId) {
-  return getDb().prepare(`SELECT h.id, h.article_id, h.unite_id, h.quantite, h.demande_id, h.depuis_le, u.numero AS unite_numero, d.numero AS demande_numero, d.etat AS demande_etat
-    FROM materiel_hors_service h LEFT JOIN materiel_unites u ON u.id = h.unite_id LEFT JOIN demandes d ON d.id = h.demande_id
+  return getDb().prepare(`SELECT h.id, h.article_id, h.unite_id, h.quantite, h.demande_id, h.depuis_le, u.numero AS unite_numero, d.numero AS demande_numero, d.etat AS demande_etat,
+    h.pret_id, pr.numero AS pret_numero
+    FROM materiel_hors_service h LEFT JOIN materiel_unites u ON u.id = h.unite_id LEFT JOIN demandes d ON d.id = h.demande_id LEFT JOIN prets pr ON pr.id = h.pret_id
     WHERE h.article_id = ? AND h.fin_le IS NULL AND (h.demande_id IS NULL OR d.etat NOT IN ('terminee', 'cloturee')) ORDER BY h.depuis_le, h.id`).all(articleId);
 }
 
@@ -508,10 +509,12 @@ function calendrier(user, id, { du } = {}) {
 /* ---------- Hors service (règle 5, MAT-08) ---------- */
 
 const HS = {};
+// 0.31.1 (R4 de la recette de la 0.31.0) : le prêt d'où vient une mise hors service (retour avec manque ou dégât).
 HS.COLUMNS = `h.id, h.entite_id, h.article_id, h.unite_id, h.quantite, h.demande_id, h.depuis_le, h.fin_le, h.created_at,
-  a.code AS article_code, a.nom_fr AS article_nom_fr, a.nom_nl AS article_nom_nl, u.numero AS unite_numero, d.numero AS demande_numero, d.etat AS demande_etat`;
+  a.code AS article_code, a.nom_fr AS article_nom_fr, a.nom_nl AS article_nom_nl, u.numero AS unite_numero, d.numero AS demande_numero, d.etat AS demande_etat,
+  h.pret_id, pr.numero AS pret_numero`;
 HS.FROM = `materiel_hors_service h JOIN materiel_articles a ON a.id = h.article_id LEFT JOIN materiel_unites u ON u.id = h.unite_id
-  LEFT JOIN demandes d ON d.id = h.demande_id`;
+  LEFT JOIN demandes d ON d.id = h.demande_id LEFT JOIN prets pr ON pr.id = h.pret_id`;
 
 /** État d'une mise hors service : en_cours, reparee (demande liée finie) ou remise (à la main). */
 function hsSortie(h) {

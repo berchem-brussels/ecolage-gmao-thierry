@@ -226,6 +226,13 @@ export default function ReservationsPage() {
         okText={action === 'refuser' ? t('resa.refuser') : t(serie ? 'resa.serie.annuler_ok' : 'resa.annuler')} okButtonProps={{ danger: true, disabled: motifExige && !motif.trim() }} onOk={valider}>
         {fiche && <Typography.Paragraph>{`${fiche.numero} · ${quand(fiche)} · ${salle(fiche)}`}</Typography.Paragraph>}
         {serie && <Typography.Paragraph>{t('resa.serie.annuler_aide')}</Typography.Paragraph>}
+        {/* 0.31.1 (R3 de la recette de la 0.31.0) : ce qui part avec la réservation est dit avant de confirmer. */}
+        {action === 'annuler' && fiche && (fiche.pret && ['en_attente', 'confirmee'].includes(fiche.pret.etat) || (fiche.logistique && fiche.logistique.etat !== 'annulee')) && (
+          <Typography.Paragraph className="resa-annuler-liens">{[
+            fiche.pret && ['en_attente', 'confirmee'].includes(fiche.pret.etat) ? t('resa.annuler.pret').replace('{numero}', fiche.pret.numero) : null,
+            fiche.logistique && fiche.logistique.etat !== 'annulee' ? t('resa.annuler.logistique').replace('{numero}', fiche.logistique.numero) : null,
+          ].filter(Boolean).join(' ')}</Typography.Paragraph>
+        )}
         <Typography.Paragraph type="secondary">{t(motifExige ? 'resa.motif.exige' : 'resa.motif.facultatif')}</Typography.Paragraph>
         <Input.TextArea value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={500} rows={3} aria-label={t('salles.motif')} />
       </Modal>

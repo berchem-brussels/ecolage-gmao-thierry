@@ -1,6 +1,16 @@
 # Journal des versions
 
-Version de l'application : **0.31.0** · Mis à jour le 14/12/2026
+Version de l'application : **0.31.1** · Mis à jour le 14/12/2026
+
+## 0.31.1 (14/12/2026)
+
+Correctif de la recette de la 0.31.0 (DV-230), sans migration ni dépendance nouvelle
+
+- R1 : tâches de logistique d'un prêt dans l'horaire de l'entité (`services/logistique-prets.js`, `placerAvant`, `placerApres`) : préparation dans la dernière plage ouvrée avant la remise, rangement dans la première après la fin ; jours non ouvrés sautés ; livraison et reprise à l'heure du prêt ; test du plan à dates fixes.
+- R2 : services cochés et remarque dans le récapitulatif de la réservation (`AssistantReservation.tsx`).
+- R3 : la fenêtre « Annuler la réservation » annonce le prêt joint et la demande de logistique (`ReservationsPage.tsx`, deux textes FR et NL).
+- R4 : `pret_id` et `pret_numero` dans les mises hors service (`services/materiel.js`), affichés dans « Hors service » et sur la fiche de l'article (`MaterielPage.tsx`).
+- Note de version (trois lignes) ; documentation (fiches fonctionnelles, architecture, exploitation, sécurité, MCP) ; 7 preuves d'échec.
 
 ## 0.31.0 (14/12/2026)
 

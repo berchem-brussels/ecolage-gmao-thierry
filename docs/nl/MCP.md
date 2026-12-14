@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.31.0** · Bijgewerkt op 14/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.31.1** · Bijgewerkt op 14/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.31.1
+
+Geen nieuwe tool (276). De buiten-dienststellingen geven `pret_id` en `pret_numero` terug; logistieke taken van een uitlening vallen binnen de werkuren.
 
 ## 0.31.0
 
