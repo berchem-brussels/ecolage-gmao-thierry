@@ -19,6 +19,7 @@ import OutilsListe, { EnteteImpression, useImpression } from '../components/Outi
 import { COULEUR_ETAT, jourFr, momentLisible, nomSalleReservation, type Reservation } from '../reservations';
 import RemiseCle from '../components/salles/RemiseCle';
 import { COULEUR_REMISE, heureLisible, personneDe } from '../cles';
+import { COULEUR_PRET, lignesTexte } from '../materiel';
 
 type Vue = 'miennes' | 'a_valider' | 'entite';
 
@@ -204,6 +205,14 @@ export default function ReservationsPage() {
               // 0.29.0 (point 1 ; SAL-07) : demande de logistique des services liés ; le demandeur l'ouvre dans « Mes demandes ».
               ...(fiche.logistique ? [{ key: 'logi', label: t('resa.logistique'), children: fiche.demandeur.id === user?.id
                 ? <Link to={`/demandes?demande=${fiche.logistique.id}`}>{fiche.logistique.numero}</Link> : <span>{fiche.logistique.numero}</span> }] : []),
+              // 0.30.0 (point 4 ; MAT-09) : matériel commandé avec la salle (prêt joint, accordé à part).
+              ...(fiche.pret ? [{ key: 'pret', label: t('resa.materiel'), children: (
+                <Space wrap size={4}>
+                  <Link to={`/prets?pret=${fiche.pret.id}`}>{fiche.pret.numero}</Link>
+                  <span>{lignesTexte(fiche.pret.lignes, lang)}</span>
+                  <Tag color={COULEUR_PRET[fiche.pret.etat]}>{t(`pret.etat.${fiche.pret.etat}`)}</Tag>
+                </Space>
+              ) }] : []),
               ...(fiche.services_remarque ? [{ key: 'rem', label: t('resa.champ.remarque'), children: <span style={{ whiteSpace: 'pre-wrap' }}>{fiche.services_remarque}</span> }] : []),
               // 0.29.0 (R3) : qui gère lit le délai du demandeur, pas « Annulable par vous ».
               ...(['en_attente', 'confirmee'].includes(fiche.etat) && !fiche.passee ? [{ key: 'annul', label: t(fiche.demandeur.id === user?.id ? 'resa.annulation.jusqua' : 'resa.annulation.jusqua.demandeur'), children: momentLisible(fiche.annulation_jusqu_au, lang) }] : []),

@@ -2,6 +2,26 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.31.0",
+      "date": "2026-12-14",
+      "lignes": [
+        { "public": "tous", "module": "materiel", "fr": "Prêts de matériel : le bon de prêt se télécharge en PDF depuis la fiche du prêt. Un rappel vous prévient la veille de la date de retour.", "nl": "Uitleningen van materiaal: de uitleenbon kan als PDF gedownload worden vanuit de fiche van de uitlening. Een herinnering verwittigt u de dag vóór de terugbrengdatum." },
+        { "public": "materiel:gerer", "module": "materiel", "fr": "« Remettre le matériel » : comptez ce qui sort, choisissez les numéros des unités, faites signer sur l’écran. La vue « Sortis » montre le matériel dehors et ce qui est en retard.", "nl": "« Materiaal afgeven »: tel wat vertrekt, kies de nummers van de eenheden, laat tekenen op het scherm. De weergave « Uitgeleend » toont het materiaal dat buiten is en wat te laat is." },
+        { "public": "materiel:gerer", "module": "materiel", "fr": "« Enregistrer le retour » : article par article, complet, manquant ou abîmé, avec photo. Le montant suit le barème de l’article ; le matériel manquant ou abîmé passe hors service, avec une demande de réparation si vous le cochez.", "nl": "« Terugkeer registreren »: per artikel volledig, ontbrekend of beschadigd, met foto. Het bedrag volgt het tarief van het artikel; ontbrekend of beschadigd materiaal gaat buiten dienst, met een herstelaanvraag als u dat aanvinkt." },
+        { "public": "demandes:traiter", "module": "materiel", "fr": "Un prêt accordé crée une demande de logistique avec ses tâches datées : préparation, livraison, reprise, contrôle et rangement.", "nl": "Een toegestane uitlening maakt een logistieke aanvraag met gedateerde taken: voorbereiding, levering, ophaling, controle en opbergen." }
+      ]
+    },
+    {
+      "version": "0.30.0",
+      "date": "2026-12-11",
+      "lignes": [
+        { "public": "tous", "module": "materiel", "fr": "Nouveau dans le menu Réservations : « Matériel ». Chaises, tables, tonnelles, barrières, podium, sono : choisissez une période pour voir ce qui est libre, puis « Demander un prêt ». Vous suivez vos prêts dans « Prêts ».", "nl": "Nieuw in het menu Reservaties: « Materiaal ». Stoelen, tafels, tenten, hekken, podium, geluid: kies een periode om te zien wat vrij is, dan « Een uitlening aanvragen ». U volgt uw uitleningen in « Uitleningen »." },
+        { "public": "tous", "module": "materiel", "fr": "En réservant une salle, ajoutez le matériel à la dernière étape : il est livré à la salle pour votre créneau, une fois accordé.", "nl": "Voeg bij het reserveren van een zaal het materiaal toe in de laatste stap: het wordt aan de zaal geleverd voor uw tijdslot, zodra het toegestaan is." },
+        { "public": "materiel:gerer", "module": "materiel", "fr": "Gestionnaire des réservations : vous tenez le catalogue (photo, lieu de stockage, temps de préparation et de retour), vous accordez les prêts article par article, en tout ou en partie, et vous mettez hors service le matériel à réparer, lié à sa demande d’intervention.", "nl": "Beheerder reservaties: u beheert de catalogus (foto, opslagplaats, voorbereidings- en terugbrengtijd), u staat de uitleningen per artikel toe, geheel of gedeeltelijk, en u stelt het te herstellen materiaal buiten dienst, gekoppeld aan zijn interventieaanvraag." },
+        { "public": "tous", "module": "salles", "fr": "Quand une salle est fermée ou retirée des réservations, le courriel d’annulation en donne la raison et retire le rendez-vous de votre agenda.", "nl": "Wanneer een zaal gesloten of uit de reservaties gehaald wordt, geeft de annuleringsmail de reden en haalt hij de afspraak uit uw agenda." }
+      ]
+    },
+    {
       "version": "0.29.0",
       "date": "2026-12-10",
       "lignes": [

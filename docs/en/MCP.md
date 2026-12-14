@@ -1,6 +1,14 @@
 # MCP server
 
-Application version: **0.29.0** · Updated on 10/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.31.0** · Updated on 14/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.31.0
+
+Three new tools (step 26; 276 tools), module `materiel`, for equipment managers: `remettre_pret` (hand-over: `remis_a` required, quantities and units handed out, from seven days before the start), `retour_pret` (return per item or per unit, priced on the item's scale, missing and damaged equipment out of service, optional repair request) and `delete_photo_pret` (two calls). `list_prets` and `get_pret` return hand-over, return, `en_retard` and the logistics request (MAT-04). Outside MCP (E-17, forty routes): loan slip PDF, signature and its image, return photos.
+
+## 0.30.0
+
+Twenty-one new tools (step 25; 273 tools), module `materiel`: equipment catalogue (`list_materiel`, `get_materiel`, `create_materiel`, `update_materiel`, `deactivate_materiel`, units, `delete_materiel_photo`), availability (`get_disponibilite_materiel`, `get_calendrier_materiel`), out-of-service equipment linked to a repair request (`list_hors_service_materiel`, `get_hors_service_materiel`, `mettre_hors_service_materiel`, `remise_en_service_materiel`) and loans (`list_prets`, `get_pret`, `create_pret`, `confirmer_pret` with granted quantities, `refuser_pret`, `annuler_pret`). `create_reservation` accepts `materiel` (a loan delivered to the room). Photo upload and file stay outside MCP (E-17, 35 routes).
 
 ## 0.29.0
 

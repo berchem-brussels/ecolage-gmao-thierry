@@ -1,8 +1,34 @@
 # Manifeste
 
-Version de l'application : **0.29.0** · Mis à jour le 10/12/2026
+Version de l'application : **0.31.0** · Mis à jour le 14/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.31.0 (14/12/2026)
+
+Fichiers comparés à l'archive 0.30.0 (`gmao-v0_30_0.tar.gz`, SHA-256 `060a3558…021030c`) par `git diff --name-status` des fichiers que Git verse (hors `node_modules` et `dist`) : 12 nouveaux, 68 modifiés, aucun retiré. **Pour le contrôle du `git status` de GitHub (depuis `v0.29.0`, 0.30.0 comprise) : 25 + 12 = 37 lignes `A`, aucune ligne `D`.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.31.0.md` ; serveur `src/services/bon-pret.js`, `src/services/logistique-prets.js`, test `retours-prets.test.js` ; interface `src/components/materiel/SortieRetourPret.tsx`, test `sortie-retour.test.tsx` ; captures `prets-remise`, `prets-retour`, `prets-rendu` (FR et NL, `public/aide-captures`).
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.31.0) ; `config/modeles-courriel.json` (quatre modèles), `config/notes-version.json` (note 0.31.0), `config/notifications.json` (`materiel.rappel_retour` disponible, `pret.rendu`) ; `src/database.js` (`029_etape26`), `src/demo.js` (barème), `src/i18n-server.js` (sept messages), `src/mcp.js` (trois outils), `src/recette-api.js` (contrôles 5 et 6), `src/schemas.js` ; `src/routes/prets.js` (huit routes) ; services `avis.js` (logistique et rappels dans le contrôle des alertes), `bon-travail.js` (aides exportées), `demandes.js` (option `pret`), `materiel.js` (prêts remis, barème), `prets.js` (remise, retour, signatures, photos, rappels) ; tests `cloison`, `gardes-preferences`, `mcp`, `notes-version`, `notifications` et, pour la dernière migration, `categories`, `compte-rendu`, `corps-categories`, `cycle`, `heures-taches`, `messages`, `numerotation`, `parametres`, `pointage`, `taches`, `validation`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.31.0) ; `src/materiel.ts`, `pages/MaterielPage.tsx` (barème), `pages/PretsPage.tsx` (« Sortis », état à côté du numéro, boutons sur téléphone), `components/demandes/SignatureTache.tsx` (`Canevas` exporté), `help/topics/prets.ts`, `hints.ts`, `i18n.ts` (dont trois intentions de l'assistant) ; test `pages.test.tsx` ; captures `prets-overview` et `prets-arbitrage` refaites ; `mobile-check/verifier-mobile.mjs` (trois écrans) ; `dist/` reconstruit.
+- Modifiés, documentation : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md` ; `docs/fr`, `docs/en`, `docs/nl` : `APRES-DEPLOIEMENT.md`, `ARCHITECTURE.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md` ; `docs/fonctionnel/materiel-prets.md` (registre RGPD).
+- Dépendances : aucune ajoutée, retirée ni changée de version.
+- Suites de la 0.31.0 (Node 20.20.2) : parcours `ci.yml` sur les fichiers versés (`git archive`, 722 fichiers avant les fichiers de suivi et les notes de livraison) : serveur 1056/1056, audit **sortie 0**, interface 655 (+1 sauté) en 637 s, construction 0 erreur, accessibilité 0 erreur ; `help:check` 11/11 ; `mobile:check` complet (voir `ETAT.md`).
+- Essai en conteneurs (images du `docker-compose.yml`, Docker 29.10.1) : 0.29.0 garnie, `recette.sh` 10/10, `backup.sh`, 0.31.0 posée dessus (`028_etape25`, `029_etape26`), `demo.js --materiel`, `recette.sh` 10/10, parcours d'un prêt jusqu'au bon ; retour arrière vers la 0.29.0 sans restaurer (9/10, contrôle 5 seul) ; sauvegarde restaurée (10/10) ; remontée en 0.31.0 (10/10).
+- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.31.0 (26 retraits).
+
+## 0.30.0 (11/12/2026)
+
+Fichiers comparés à l'archive 0.29.0 (`gmao-v0_29_0.tar.gz`, SHA-256 `c9f5327f…7652`) par `git diff --name-status` des fichiers que Git verse (hors `node_modules` et `dist`) : 25 nouveaux, 78 modifiés, aucun retiré. **Version livrée en archive seulement (E-60) : le contrôle du `git status` de GitHub se fera à l'envoi de la 0.31.0, depuis `v0.29.0`, en ajoutant ces 25 lignes `A` à celles de la 0.31.0 ; aucune ligne `D`.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.30.0.md` ; `docs/fonctionnel/materiel-prets.md` ; serveur `src/routes/materiel.js`, `src/routes/prets.js`, `src/services/materiel.js`, `src/services/prets.js`, tests `materiel.test.js`, `prets.test.js` ; interface `src/materiel.ts`, `pages/MaterielPage.tsx`, `pages/PretsPage.tsx`, `components/materiel/PretForm.tsx`, `help/topics/materiel.ts`, `help/topics/prets.ts`, test `materiel.test.tsx` ; captures `materiel-overview`, `materiel-fiche`, `materiel-pret`, `prets-overview`, `prets-arbitrage` (FR et NL, `public/aide-captures`).
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.30.0) ; `config/modeles-courriel.json` (huit modèles), `config/modules.json` (« materiel » disponible), `config/notes-version.json` (note 0.30.0), `config/notifications.json` (quatre avis `pret.*`), `config/parametres-entite.json` (`numerotation.pret_type`), `config/roles.json` (`materiel:gerer`) ; `src/app.js` (deux routeurs), `src/audit.js`, `src/database.js` (`028_etape25`), `src/demo.js` (matériel, option `--materiel`), `src/i18n-server.js` (29 messages), `src/mcp.js` (21 outils), `src/recette-api.js` (contrôles 5 et 6), `src/schemas.js` ; services `invitations-salles.js`, `modeles-courriel.js`, `numerotation.js`, `reservations.js` (R1, R2, matériel joint) ; tests `cloison`, `equipes`, `gardes-preferences`, `installation`, `logistique-fermetures`, `mcp`, `modules`, `notes-version`, `notifications`, `parametres-entite`, et dernière migration dans `categories`, `compte-rendu`, `corps-categories`, `cycle`, `heures-taches`, `messages`, `numerotation`, `parametres`, `pointage`, `taches`, `validation`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.30.0) ; `src/App.tsx` (routes `/materiel` et `/prets`), `components/Chatbot.tsx`, `components/RechercheGlobale.tsx` (groupe « Matériel »), `components/salles/AssistantReservation.tsx` (MAT-09), `components/salles/FermeturesSalles.tsx` (R3), `pages/ReservationsPage.tsx`, `reservations.ts`, `moduleMap.ts`, `kit/kit-config.tsx`, `help/index.ts`, `hints.ts`, `i18n.ts` ; tests `demandes.test.tsx`, `fermetures-logistique.test.tsx`, `pages.test.tsx` ; `mobile-check/verifier-mobile.mjs` (huit écrans) ; `dist/` reconstruit.
+- Modifiés, documentation : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md` ; `docs/fr`, `docs/en`, `docs/nl` : `APRES-DEPLOIEMENT.md`, `ARCHITECTURE.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md`.
+- Dépendances : aucune ajoutée, retirée ni changée de version.
+- Suites de la 0.30.0 (Node 20.20.2) : parcours `ci.yml` sur les fichiers versés (`git archive`, 711 fichiers) : serveur 1034/1034, audit **sortie 0**, interface 648 (+1 sauté) en 525 s, construction 0 erreur, accessibilité 0 erreur ; interface sur deux cœurs chargés 648 (+1) en 903 s ; `help:check` 11/11 ; `mobile:check` ciblé, Chromium seulement (voir `ETAT.md`).
+- Essai en conteneurs : fait avec la 0.31.0 (voir sa section).
+- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.30.0 (16 retraits).
 
 ## 0.29.0 (10/12/2026)
 

@@ -15,7 +15,8 @@ test('avant l’installation, la page publique propose les modules réglables, s
   const r = await client(srv.base).get('/api/settings/public');
   assert.equal(r.body.data.installed, false);
   // 0.27.0 (étape 22) : « salles » rendu disponible.
-  assert.deepEqual(r.body.data.modules_installables.map((m) => m.code), ['patrimoine', 'salles']);
+  // 0.30.0 (étape 25) : « materiel » rendu disponible.
+  assert.deepEqual(r.body.data.modules_installables.map((m) => m.code), ['patrimoine', 'salles', 'materiel']);
   const m = r.body.data.modules_installables[0];
   assert.ok(m.libelle_fr && m.libelle_nl && m.description_fr && m.description_nl);
   assert.equal(m.actif_defaut, true);

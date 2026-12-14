@@ -99,6 +99,10 @@
       "libelle_fr": "Code des réservations de salles dans le numéro", "libelle_nl": "Code van de zaalreservaties in het nummer",
       "description_fr": "Une à six lettres majuscules, par exemple RS : AC-RS-2026-00001. Même règle de rang que les demandes. Un changement vaut pour les réservations suivantes ; un numéro déjà attribué ne change jamais.",
       "description_nl": "Eén tot zes hoofdletters, bijvoorbeeld RS: AC-RS-2026-00001. Zelfde volgnummerregel als de aanvragen. Een wijziging geldt voor de volgende reservaties; een toegekend nummer verandert nooit." },
+    { "cle": "numerotation.pret_type", "groupe": "numerotation", "type": "texte", "requis": true, "max": 6, "motif": "^[A-Z]{1,6}$", "defaut": "PR",
+      "libelle_fr": "Code des prêts de matériel dans le numéro", "libelle_nl": "Code van de uitleningen van materiaal in het nummer",
+      "description_fr": "Une à six lettres majuscules, par exemple PR : AC-PR-2026-00001. Même règle de rang que les demandes. Un changement vaut pour les prêts suivants ; un numéro déjà attribué ne change jamais.",
+      "description_nl": "Eén tot zes hoofdletters, bijvoorbeeld PR: AC-PR-2026-00001. Zelfde volgnummerregel als de aanvragen. Een wijziging geldt voor de volgende uitleningen; een toegekend nummer verandert nooit." },
     { "cle": "numerotation.remise", "groupe": "numerotation", "type": "choix", "defaut": "annuelle",
       "choix": [
         { "valeur": "annuelle", "libelle_fr": "Remise à un chaque année", "libelle_nl": "Elk jaar opnieuw vanaf één" },

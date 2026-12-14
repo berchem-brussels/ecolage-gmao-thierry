@@ -282,4 +282,5 @@ async function bonDuJour(user, { date, ouvrier_id: ouvrierIdDemande, langue } = 
   return { contenu, nom: `${jour}-${(o.last_name || 'ouvrier').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase() || 'ouvrier'}-${l === 'nl' ? 'werkbon' : 'bon'}.pdf`, langue: l, taches: ids.length };
 }
 
-module.exports = { bonTache, bonDuJour, propre, horodatage, T };
+// 0.31.0 (étape 26, point 2) : document, dateLongue et les couleurs servent aussi au bon de prêt (services/bon-pret.js).
+module.exports = { bonTache, bonDuJour, propre, horodatage, T, document, dateLongue, NOIR, GRIS, LIGNE };

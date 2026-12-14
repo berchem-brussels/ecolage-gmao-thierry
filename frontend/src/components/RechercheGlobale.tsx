@@ -6,6 +6,7 @@
  *   - « Demandes de l'entité » : GET /api/demandes?perimetre=entite&q= si la personne a « demandes:entite » ;
  *   - « Patrimoine » : GET /api/lieux?q= si la personne a « lieux:lire » et que le module Patrimoine est allumé.
  *   - « Salles » (0.27.0, M-15) : GET /api/salles?q= si le module Salles est allumé (toute personne de l'entité).
+ *   - « Matériel » (0.30.0, ERG-04, M-15) : GET /api/materiel?q= si le module Matériel est allumé (toute personne de l'entité).
  * Équipements et articles s'ajouteront avec leurs modules. Au moins 2 caractères ;
  * cinq résultats par groupe ; un résultat ouvre la fiche (volet) de son écran. Sur téléphone, la fenêtre prend la largeur
  * de l'écran et le champ est en 16 px (index.css) ; la loupe reste une icône avec son nom accessible.
@@ -26,6 +27,7 @@ import { routeActive, useModules } from '../moduleMap';
 import type { Demande } from '../demandes';
 import type { Lieu } from '../lieux';
 import { nomSalle, ouSalle, type Salle } from '../salles';
+import { nomArticle, type Article } from '../materiel';
 
 /** Nombre de résultats montrés par groupe. */
 export const PAR_GROUPE = 5;
@@ -33,7 +35,7 @@ export const PAR_GROUPE = 5;
 export const MIN_CARACTERES = 2;
 const DELAI_FRAPPE = 300;
 
-export interface Resultats { miennes: Demande[]; entite: Demande[]; lieux: Lieu[]; salles?: Salle[] }
+export interface Resultats { miennes: Demande[]; entite: Demande[]; lieux: Lieu[]; salles?: Salle[]; materiel?: Article[] }
 interface Ligne { cle: string; titre: string; detail: string; etat?: string; lien: string }
 
 /** Les demandes de l'entité déjà présentes dans « Mes demandes » n'y sont pas répétées. */
@@ -65,6 +67,7 @@ export default function RechercheGlobale({ enTete = true }: { enTete?: boolean }
   const voitEntite = can('demandes:entite');
   const voitLieux = can('lieux:lire') && routeActive(modules, '/patrimoine');
   const voitSalles = routeActive(modules, '/salles');
+  const voitMateriel = routeActive(modules, '/materiel');
 
   useEffect(() => {
     const ouvrir = () => setOuvert(true);
@@ -79,15 +82,18 @@ export default function RechercheGlobale({ enTete = true }: { enTete?: boolean }
     setChargement(true);
     const minuterie = window.setTimeout(async () => {
       try {
-        const [miennes, ent, lieux, salles] = await Promise.all([
+        const [miennes, ent, lieux, salles, materiel] = await Promise.all([
           api.page<Demande>(`/demandes${qs({ perimetre: 'miennes', q, limit: PAR_GROUPE })}`),
           voitEntite ? api.page<Demande>(`/demandes${qs({ perimetre: 'entite', q, limit: PAR_GROUPE * 2 })}`) : Promise.resolve(null),
           voitLieux ? api.page<Lieu>(`/lieux${qs({ q, limit: PAR_GROUPE })}`) : Promise.resolve(null),
           // Le groupe « Salles » ne fait jamais échouer les autres (module éteint entre deux chargements, refus).
           voitSalles ? api.page<Salle>(`/salles${qs({ q, limit: PAR_GROUPE })}`).catch(() => null) : Promise.resolve(null),
+          // 0.30.0 : le groupe « Matériel », de même, ne fait jamais échouer les autres.
+          voitMateriel ? api.page<Article>(`/materiel${qs({ q, limit: PAR_GROUPE })}`).catch(() => null) : Promise.resolve(null),
         ]);
         if (ici !== tour.current) return; // une frappe plus récente a pris la main
-        setResultats(sansDoublons({ miennes: miennes.data, entite: ent ? ent.data : [], lieux: lieux ? lieux.data : [], salles: salles && Array.isArray(salles.data) ? salles.data : [] }));
+        setResultats(sansDoublons({ miennes: miennes.data, entite: ent ? ent.data : [], lieux: lieux ? lieux.data : [], salles: salles && Array.isArray(salles.data) ? salles.data : [],
+          materiel: materiel && Array.isArray(materiel.data) ? materiel.data : [] }));
         setErreur(false);
       } catch {
         if (ici === tour.current) { setResultats(null); setErreur(true); }
@@ -96,7 +102,7 @@ export default function RechercheGlobale({ enTete = true }: { enTete?: boolean }
       }
     }, DELAI_FRAPPE);
     return () => window.clearTimeout(minuterie);
-  }, [texte, ouvert, voitEntite, voitLieux, voitSalles]);
+  }, [texte, ouvert, voitEntite, voitLieux, voitSalles, voitMateriel]);
 
   if (!entite) return null;
 
@@ -116,6 +122,8 @@ export default function RechercheGlobale({ enTete = true }: { enTete?: boolean }
       detail: t(`lieux.nature.${l.nature}`), lien: `/patrimoine?lieu=${l.id}` })) },
     { cle: 'salles', titre: t('nav.salles'), lignes: (resultats.salles || []).map((s) => ({
       cle: `s${s.id}`, titre: nomSalle(s, lang), detail: ouSalle(s, lang), lien: `/salles?salle=${s.id}` })) },
+    { cle: 'materiel', titre: t('nav.materiel'), lignes: (resultats.materiel || []).map((a) => ({
+      cle: `a${a.id}`, titre: nomArticle(a, lang), detail: a.code, lien: `/materiel?article=${a.id}` })) },
   ].filter((g) => g.lignes.length) : [];
 
   return (

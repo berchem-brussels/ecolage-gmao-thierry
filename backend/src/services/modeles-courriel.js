@@ -26,7 +26,11 @@ const PAR_CODE = new Map(CAT.modeles.map((m) => [m.code, m]));
 const CHAMPS = ['sujet_fr', 'sujet_nl', 'corps_fr', 'corps_nl'];
 const VARIANTES = { validation: { fr: 'demande à valider', nl: 'goed te keuren aanvraag' }, beneficiaire: { fr: 'bénéficiaire', nl: 'begunstigde' }, traiter: { fr: 'personnes qui traitent', nl: 'behandelaars' },
   // 0.29.0 (SAL-08) : annulation d'une réunion pour les participants.
-  annulation: { fr: 'annulation', nl: 'annulering' } };
+  annulation: { fr: 'annulation', nl: 'annulering' },
+  // 0.30.0 (point 0, R2) : réservation annulée par une fermeture de la salle ou sa désactivation.
+  fermeture: { fr: 'fermeture de la salle', nl: 'sluiting van de zaal' }, salle: { fr: 'salle désactivée', nl: 'zaal gedeactiveerd' },
+  // 0.30.0 (étape 25, points 3 et 4) : prêt accordé en partie ; prêt annulé avec sa réservation de salle.
+  reduite: { fr: 'accordé en partie', nl: 'gedeeltelijk toegestaan' }, reservation: { fr: 'avec la réservation', nl: 'met de reservatie' } };
 const COLUMNS = 'code, sujet_fr, sujet_nl, corps_fr, corps_nl, retabli, updated_by, updated_at';
 
 const admin = (user) => { if (!user || user.role !== 'admin') throw new AppError(403, 'FORBIDDEN'); };

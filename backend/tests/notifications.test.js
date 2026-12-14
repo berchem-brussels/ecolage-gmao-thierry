@@ -73,7 +73,11 @@ test('catalogue (NOT-01) : événements en données, FR et NL ; émis ceux des d
     'demande.date_prevue', 'demande.message', 'demande.mention', 'demande.echeance_proche', 'demande.retard', 'demande.escalade', 'tache.affectation', 'tache.attente', 'demande.garde', 'ticket.cree', 'ticket.reponse',
     'reservation.a_valider', 'reservation.confirmee', 'reservation.refusee', 'reservation.annulee',
     // 0.29.0 (étape 24) : invitation des participants d'une réservation, clé ou badge non rendu à temps.
-    'reservation.invitation', 'cle.retard']);
+    'reservation.invitation', 'cle.retard',
+    // 0.30.0 (étape 25, point 3 ; MAT-03) : prêts de matériel.
+    'pret.a_valider', 'pret.confirmee', 'pret.refusee', 'pret.annulee',
+    // 0.31.0 (étape 26 ; MAT-05) : rappel de retour (annoncé depuis la 0.17.0) et retour enregistré.
+    'materiel.rappel_retour', 'pret.rendu']);
   for (const e of ev) {
     assert.ok(e.libelle_fr && e.libelle_nl && e.destinataires_fr && e.destinataires_nl, e.code);
     assert.ok(e.variantes.find((v) => v.code === 'defaut'), `${e.code} : variante defaut`);

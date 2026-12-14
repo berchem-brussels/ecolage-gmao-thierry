@@ -1,6 +1,14 @@
 # MCP-server
 
-Versie van de toepassing: **0.29.0** · Bijgewerkt op 10/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.31.0** · Bijgewerkt op 14/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.31.0
+
+Drie nieuwe tools (stap 26; 276 tools), module `materiel`, voor wie het materiaal beheert: `remettre_pret` (afgifte: `remis_a` vereist, uitgaande hoeveelheden en eenheden, vanaf zeven dagen vóór het begin), `retour_pret` (terugkeer per artikel of per eenheid, berekening volgens het tarief van het artikel, ontbrekend en beschadigd materiaal buiten dienst, herstelaanvraag op keuze) en `delete_photo_pret` (twee oproepen). `list_prets` en `get_pret` geven de afgifte, de terugkeer, `en_retard` en de logistieke aanvraag (MAT-04). Buiten MCP (E-17, veertig routes): uitleenbon in PDF, handtekening en haar beeld, foto's van de terugkeer.
+
+## 0.30.0
+
+Eenentwintig nieuwe tools (stap 25; 273 tools), module `materiel`: catalogus van het materiaal (`list_materiel`, `get_materiel`, `create_materiel`, `update_materiel`, `deactivate_materiel`, eenheden, `delete_materiel_photo`), beschikbaarheid (`get_disponibilite_materiel`, `get_calendrier_materiel`), materiaal buiten dienst gekoppeld aan een herstelaanvraag (`list_hors_service_materiel`, `get_hors_service_materiel`, `mettre_hors_service_materiel`, `remise_en_service_materiel`) en uitleningen (`list_prets`, `get_pret`, `create_pret`, `confirmer_pret` met toegestane hoeveelheden, `refuser_pret`, `annuler_pret`). `create_reservation` aanvaardt `materiel` (een uitlening geleverd aan de zaal). Opladen en bestand van de foto blijven buiten MCP (E-17, 35 routes).
 
 ## 0.29.0
 

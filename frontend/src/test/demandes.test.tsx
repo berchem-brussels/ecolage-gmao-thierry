@@ -1490,7 +1490,9 @@ describe('tâches d’une demande, fiche du service technique (0.20.0, point 1 ;
     const section = await within(d).findByRole('region', { name: 'Tâches (1)' });
     fireEvent.click(within(section).getByRole('button', { name: 'Démarrer' }));
     await waitFor(() => expect(posts.find((p) => p.url === '/api/taches/5/etat')?.body).toEqual({ etat: 'en_cours' }));
-    expect(await screen.findByText(/demande passée « En cours/)).toBeInTheDocument();
+    // 0.30.0 (point 0) : le message de cette action (« En cours · demande passée … »), pas celui de « Lever l'attente »
+    // d'un test précédent, encore affiché quand la machine va vite (« Travail repris. demande passée … »).
+    expect(await screen.findByText(/^En cours · demande passée « En cours/)).toBeInTheDocument();
     posts.length = 0;
     fireEvent.click(within(section).getByRole('button', { name: 'Annuler la tâche' }));
     const confirmer = (await within(section).findAllByRole('button', { name: 'Annuler la tâche' })).slice(-1)[0];

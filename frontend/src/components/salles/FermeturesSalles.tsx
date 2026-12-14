@@ -52,7 +52,9 @@ export default function FermeturesSalles({ ouvert, onClose, salleDepart, onChang
 
   const ouvrirAjout = () => {
     form.resetFields();
-    form.setFieldsValue({ portee: salleDepart ? 'une' : 'toutes', salle_id: salleDepart?.id, heures: 'journee' });
+    // 0.30.0 (point 0, R3 de la recette de la 0.29.0) : « Une salle » par défaut, même ouvert depuis la liste des salles ;
+    // fermer toutes les salles reste un choix explicite.
+    form.setFieldsValue({ portee: 'une', salle_id: salleDepart?.id, heures: 'journee' });
     setApercu(null);
     setErreur(null);
     setAjout(true);

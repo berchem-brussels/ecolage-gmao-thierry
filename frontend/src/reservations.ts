@@ -20,6 +20,8 @@ export interface Reservation {
   participants?: { id: number; prenom: string | null; nom: string | null }[];
   // 0.29.0 (point 3 ; SAL-09) : clés et badges remis pour la réservation.
   cles?: import('./cles').CleDeReservation[];
+  // 0.30.0 (étape 25, point 4 ; MAT-09) : prêt de matériel joint à la réservation.
+  pret?: import('./materiel').PretDeReservation | null;
 }
 
 /** Couleur d'étiquette Ant Design de chaque état (le texte dit toujours l'état : la couleur n'est jamais seule). */

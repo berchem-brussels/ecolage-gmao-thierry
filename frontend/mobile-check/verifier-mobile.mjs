@@ -71,6 +71,9 @@
  *   n'est envoyé).
  * 0.29.0 (étape 24, point 4) : fermetures des salles (liste et formulaire ouvert), « Clés et badges » (remises, inventaire,
  *   formulaire d'ajout ouvert) et fenêtre « Remettre une clé » ouverte depuis une réservation (rien n'est envoyé).
+ * 0.30.0 (étape 25, point 4) : « Matériel » (catalogue, fiche d'un article avec ses 14 jours, formulaire d'ajout ouvert,
+ *   demande de prêt ouverte, vue « Hors service ») et « Prêts » (liste, fiche, fenêtre « Accorder » ouverte depuis
+ *   « À valider ») ; rien n'est envoyé.
  */
 
 import { chromium, webkit, devices } from '@playwright/test';
@@ -102,7 +105,11 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   '/reservations#a-valider-resa',
   // 0.29.0 (étape 24) : fermetures (liste et formulaire ouvert), « Clés et badges » (remises, inventaire, ajout ouvert),
   // « Remettre une clé » ouvert depuis une réservation à venir. Rien n'est envoyé.
-  '/salles#fermetures', '/salles#fermeture-ajout', '/cles', '/cles#cles-inventaire', '/cles#cle-ajout', '/reservations#remise-cle'];
+  '/salles#fermetures', '/salles#fermeture-ajout', '/cles', '/cles#cles-inventaire', '/cles#cle-ajout', '/reservations#remise-cle',
+  // 0.30.0 (étape 25) : matériel et prêts. Rien n'est envoyé.
+  '/materiel', '/materiel#article', '/materiel#article-form', '/materiel#pret-form', '/materiel#hors-service', '/prets', '/prets#pret', '/prets#accorder',
+  // 0.31.0 (étape 26) : « Remettre le matériel » et « Enregistrer le retour » ouverts, fiche d'un prêt rendu. Rien n'est envoyé.
+  '/prets#remettre', '/prets#retour', '/prets#pret-rendu'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
   ['iPhone SE (320 px)', devices['iPhone SE'], 'chromium'],
@@ -281,6 +288,35 @@ async function agir(page, action) {
       const e = await cliquer(page.locator('.vue-entite'), '« Toutes »')
         || await cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'réservation');
       return e || cliquer(page.locator('.resa-remettre-cle'), '« Remettre une clé »');
+    }
+    // 0.30.0 (étape 25) : premier article et sa fiche, ajout ouvert, demande de prêt ouverte, vue « Hors service » ;
+    // premier prêt et sa fiche ; « Accorder » ouvert depuis « À valider ». Rien n'est envoyé.
+    case 'article': return cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'article');
+    case 'article-form': return cliquer(page.locator('.mat-ajouter'), '« Ajouter un article »');
+    case 'pret-form': return cliquer(page.locator('.mat-demander'), '« Demander un prêt »');
+    case 'hors-service': return cliquer(page.locator('.vue-hors-service'), '« Hors service »');
+    // 0.31.0 : « Tous » d'abord (un responsable sans prêt à lui voyait « Mes prêts » vide).
+    case 'pret': {
+      const e = await cliquer(page.locator('.vue-entite'), '« Tous »');
+      return e || cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'prêt');
+    }
+    case 'accorder': {
+      const e = await cliquer(page.locator('.vue-a_valider'), '« À valider »');
+      return e || cliquer(page.locator('button').filter({ hasText: /^(Accorder|Toestaan)$/ }), '« Accorder »');
+    }
+    // 0.31.0 (étape 26) : fenêtres de remise et de retour, fiche d'un prêt rendu (base garnie : un prêt accordé à moins de
+    // sept jours, un prêt remis, un prêt rendu). Rien n'est envoyé.
+    case 'remettre': {
+      const e = await cliquer(page.locator('.vue-entite'), '« Tous »');
+      return e || cliquer(page.locator('.pret-remettre'), '« Remettre le matériel »');
+    }
+    case 'retour': {
+      const e = await cliquer(page.locator('.vue-remis'), '« Sortis »');
+      return e || cliquer(page.locator('.pret-rendre'), '« Enregistrer le retour »');
+    }
+    case 'pret-rendu': {
+      const e = await cliquer(page.locator('.vue-entite'), '« Tous »');
+      return e || cliquer(page.locator('.pret-etat-rendu .ant-btn-link'), 'prêt rendu');
     }
     case 'prestataire': return cliquer(page.locator('.ant-table-row .ant-btn-link'), 'prestataire');
     // 0.21.0 (point 2) : fiche du premier ouvrier, formulaire d'absence ouvert.

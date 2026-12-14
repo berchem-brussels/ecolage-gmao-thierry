@@ -31,8 +31,8 @@ const FEUILLE = '#fff';
 const local = (sql: string) => dayjs.utc(sql.replace(' ', 'T')).local();
 const fichier = (tacheId: number, le: string | null) => `/api/taches/${tacheId}/signature/fichier?v=${encodeURIComponent(le || '')}`;
 
-/** Canevas de signature : trace au pointeur, rend l'image PNG (adresse de données) ou null s'il est vide. */
-function Canevas({ onTrace, effacer, label }: { onTrace: (vide: boolean) => void; effacer: number; label: string }) {
+/** Canevas de signature : trace au pointeur, rend l'image PNG (adresse de données) ou null s'il est vide. Repris par la signature d'un prêt (0.31.0). */
+export function Canevas({ onTrace, effacer, label }: { onTrace: (vide: boolean) => void; effacer: number; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const dessine = useRef(false);
   const prepare = useCallback(() => {

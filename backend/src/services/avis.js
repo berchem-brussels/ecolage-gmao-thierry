@@ -501,6 +501,9 @@ function demarrerAlertes() {
     try { const n = require('./cycle').cloturerAutomatiquement(); if (n) console.log(`[CLOTURE] ${n} demande(s) clôturée(s) automatiquement`); } catch (e) { console.error('[CLOTURE]', e.message); }
     // 0.29.0 (étape 24, point 1 ; SAL-07) : demandes de logistique des réservations confirmées des 14 prochains jours.
     try { const n = require('./logistique-salles').generer(); if (n) console.log(`[LOGISTIQUE] ${n} demande(s) de logistique de réservation`); } catch (e) { console.error('[LOGISTIQUE]', e.message); }
+    // 0.31.0 (étape 26, point 1 ; MAT-04) : demandes de logistique des prêts accordés des 14 prochains jours.
+    try { const n = require('./logistique-prets').generer(); if (n) console.log(`[LOGISTIQUE] ${n} demande(s) de logistique de prêt`); } catch (e) { console.error('[LOGISTIQUE]', e.message); }
+    try { const n = require('./prets').rappelsRetour(); if (n) console.log(`[PRETS] ${n} rappel(s) de retour de matériel`); } catch (e) { console.error('[PRETS]', e.message); }
     // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges non rendus à temps.
     try { const n = require('./cles-salles').verifierRetards(); if (n) console.log(`[CLES] ${n} retard(s) de clé ou de badge signalé(s)`); } catch (e) { console.error('[CLES]', e.message); }
     // 0.25.0 (étape 21 A, point 2 ; NOT-05) : résumés quotidiens, au premier passage après l'heure prévue.

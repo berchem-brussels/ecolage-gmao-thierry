@@ -629,6 +629,9 @@ Object.assign(module.exports, {
     services: { type: 'array', uniqueItems: true, maxItems: 20, items: T.int(1) }, services_remarque: { type: ['string', 'null'], maxLength: 1000 },
     // 0.29.0 (étape 24, point 2 ; SAL-03, SAL-08) : participants invités (collègues de l'entité).
     participants: { type: 'array', uniqueItems: true, maxItems: 50, items: T.int(1) },
+    // 0.30.0 (étape 25, point 4 ; MAT-09) : matériel commandé avec la salle.
+    materiel: { type: 'array', maxItems: 30, items: { type: 'object', properties: { article_id: { type: 'integer', minimum: 1 }, quantite: { type: 'integer', minimum: 1, maximum: 100000 } },
+      required: ['article_id', 'quantite'], additionalProperties: false } },
   }, ['salle_id', 'date', 'heure_debut', 'heure_fin', 'objet', 'nombre', 'configuration_id']),
   reservationRefus: obj({ motif: T.reqStr(500) }, ['motif']),
   reservationAnnulation: obj({ motif: { type: ['string', 'null'], maxLength: 500 } }),
@@ -665,3 +668,71 @@ const remiseFiltres = { etat: { ...T.en('en_cours', 'en_retard', 'rendues', 'tou
 module.exports.remiseList = obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, ...remiseFiltres });
 module.exports.remiseExport = obj({ ...remiseFiltres, format: T.en('xlsx', 'csv') }, ['format']);
 module.exports.remiseCreate = obj({ cle_id: T.int(1), reservation_id: T.int(1), user_id: T.int(1), retour_prevu_le: heureLocale }, ['cle_id', 'reservation_id', 'retour_prevu_le']);
+
+// 0.30.0 (étape 25, points 1 et 2 ; MAT-01, MAT-02, MAT-08) : matériel prêtable (services/materiel.js).
+const momentLocal = { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01]) ([01]\\d|2[0-3]):[0-5]\\d$' };
+const materielChamps = {
+  code: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._+-]{0,19}$' },
+  nom_fr: T.reqStr(120), nom_nl: T.reqStr(120),
+  description_fr: T.str(2000), description_nl: T.str(2000), conditions_fr: T.str(2000), conditions_nl: T.str(2000),
+  quantite_totale: { type: ['integer', 'null'], minimum: 1, maximum: 100000 },
+  lieu_stockage_id: { type: ['integer', 'null'], minimum: 1 },
+  preparation_h: T.int(0, 336), retour_h: T.int(0, 336),
+  // 0.31.0 (MAT-05) : barème du manque et du dégât, en centimes (null : aucun).
+  bareme_manque_cents: { type: ['integer', 'null'], minimum: 0, maximum: 100000000 },
+  bareme_degat_cents: { type: ['integer', 'null'], minimum: 0, maximum: 100000000 },
+};
+const numeroUnite = { type: 'string', minLength: 1, maxLength: 30 };
+Object.assign(module.exports, {
+  materielList: obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, q: T.str(100), suivi: T.en('quantite', 'unite'),
+    is_active: { type: 'integer', enum: [0, 1] }, debut: momentLocal, fin: momentLocal }),
+  materielCreate: obj({ ...materielChamps, suivi: T.en('quantite', 'unite'),
+    unites: { type: 'array', uniqueItems: true, maxItems: 500, items: numeroUnite } }, ['code', 'nom_fr', 'nom_nl', 'suivi']),
+  materielUpdate: obj({ ...materielChamps, suivi: T.en('quantite', 'unite'), is_active: { type: 'integer', enum: [1] } }),
+  materielDeactivate: obj({ motif: T.reqStr(500) }, ['motif']),
+  uniteCreate: obj({ numero: numeroUnite }, ['numero']),
+  uniteUpdate: obj({ numero: numeroUnite, is_active: { type: 'integer', enum: [1] } }),
+  uniteDeactivate: obj({ motif: T.reqStr(500) }, ['motif']),
+  materielDisponibilite: obj({ debut: momentLocal, fin: momentLocal }, ['debut', 'fin']),
+  materielCalendrier: obj({ du: { type: 'string', format: 'date' } }),
+  horsServiceList: obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, etat: { ...T.en('en_cours', 'toutes'), default: 'en_cours' },
+    article_id: T.int(1) }),
+  horsServiceCreate: obj({ quantite: T.int(1, 100000), unite_id: T.int(1), demande_id: T.int(1), motif: T.reqStr(500) }, ['motif']),
+});
+module.exports.momentLocal = momentLocal;
+
+// 0.30.0 (étape 25, points 3 et 4 ; MAT-03, MAT-09) : prêts de matériel (services/prets.js).
+const pretFiltres = { perimetre: T.en('miens', 'entite', 'a_valider'), etat: T.en('en_attente', 'confirmee', 'remis', 'rendu', 'refusee', 'annulee'), article_id: T.int(1),
+  a_venir: { type: 'integer', enum: [0, 1] }, en_retard: { type: 'integer', enum: [0, 1] }, q: T.str(100) };
+const lignesPret = { type: 'array', minItems: 1, maxItems: 30, items: obj({ article_id: T.int(1), quantite: T.int(1, 100000) }, ['article_id', 'quantite']) };
+Object.assign(module.exports, {
+  pretList: obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, ...pretFiltres }),
+  pretCreate: obj({
+    debut: momentLocal, fin: momentLocal, objet: T.reqStr(200), mode: T.en('retrait', 'livraison'), lieu_id: { type: ['integer', 'null'], minimum: 1 },
+    beneficiaire: T.en('interne', 'tiers'), beneficiaire_nom: { type: ['string', 'null'], maxLength: 200 }, beneficiaire_contact: { type: ['string', 'null'], maxLength: 200 },
+    remarque: { type: ['string', 'null'], maxLength: 1000 }, lignes: lignesPret,
+  }, ['debut', 'fin', 'objet', 'mode', 'lignes']),
+  pretConfirmation: obj({ lignes: { type: 'array', maxItems: 30, items: obj({ article_id: T.int(1), quantite_accordee: T.int(0, 100000) }, ['article_id', 'quantite_accordee']) } }),
+  pretRefus: obj({ motif: T.reqStr(500) }, ['motif']),
+  pretAnnulation: obj({ motif: { type: ['string', 'null'], maxLength: 500 } }),
+});
+module.exports.lignesPret = lignesPret;
+
+// 0.31.0 (étape 26, points 2 et 3 ; MAT-05, MAT-06) : remise et retour du matériel, signatures, photos, bon (services/prets.js).
+Object.assign(module.exports, {
+  pretRemise: obj({
+    remis_a: { type: 'string', minLength: 2, maxLength: 120 },
+    lignes: { type: 'array', maxItems: 30, items: obj({ article_id: T.int(1), quantite_sortie: T.int(0, 100000),
+      unites: { type: 'array', uniqueItems: true, maxItems: 500, items: T.int(1) } }, ['article_id']) },
+  }, ['remis_a']),
+  pretRetour: obj({
+    lignes: { type: 'array', maxItems: 30, items: obj({ article_id: T.int(1), quantite_manquante: T.int(0, 100000), quantite_abimee: T.int(0, 100000),
+      unites: { type: 'array', maxItems: 500, items: obj({ unite_id: T.int(1), etat: T.en('complet', 'manquant', 'abime') }, ['unite_id', 'etat']) } }, ['article_id']) },
+    remarque: { type: ['string', 'null'], maxLength: 1000 },
+    reparation: { type: 'integer', enum: [0, 1] },
+  }),
+  pretSignature: obj({ moment: T.en('remise', 'retour'), signataire: { type: 'string', minLength: 2, maxLength: 120 },
+    image: { type: 'string', minLength: 30, maxLength: 210000 } }, ['moment', 'signataire', 'image']),
+  pretPhoto: obj({ article_id: T.int(1) }),
+  pretBon: obj({ langue: T.en('fr', 'nl') }),
+});

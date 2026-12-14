@@ -61,6 +61,9 @@ function buildApp() {
   app.use('/api/salles', require('./routes/salles'));
   // 0.27.0 (étape 23, point 2 ; SAL-03 à 06, 12, 13) : réservations de salles.
   app.use('/api/reservations', require('./routes/reservations'));
+  // 0.30.0 (étape 25 ; MAT-01 à 03, 08, 09) : matériel prêtable et prêts.
+  app.use('/api/materiel', require('./routes/materiel'));
+  app.use('/api/prets', require('./routes/prets'));
   // 0.25.0 (étape 21 A, point 2 ; PLA-09) : gardes de l'entité.
   app.use('/api/gardes', require('./routes/gardes'));
   app.use('/api/lieux', require('./routes/lieux'));

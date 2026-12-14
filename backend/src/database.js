@@ -1557,6 +1557,254 @@ const MIGRATIONS = [
     CREATE INDEX idx_cle_remises_cle ON cle_remises(cle_id, retour_le);
     CREATE UNIQUE INDEX idx_cle_remises_ouverte ON cle_remises(cle_id) WHERE retour_le IS NULL
   `],
+  // 0.30.0 (étape 25 ; MAT-01 à 03, 08, 09) : catalogue du matériel prêtable par entité (article suivi en quantité ou à
+  // l'unité, numéros des unités, photo, lieu de stockage, temps de préparation et de retour), mises hors service liées
+  // à une demande de réparation, demandes de prêt et leurs lignes (quantités demandées et accordées), prêt joint à une
+  // réservation de salle ; compteur « pret » (AC-PR-2026-00001) ; résumé quotidien des prêts.
+  ['028_etape25', `
+    CREATE TABLE materiel_articles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      code TEXT NOT NULL CHECK (length(code) BETWEEN 1 AND 20),
+      nom_fr TEXT NOT NULL CHECK (length(nom_fr) BETWEEN 1 AND 120),
+      nom_nl TEXT NOT NULL CHECK (length(nom_nl) BETWEEN 1 AND 120),
+      description_fr TEXT CHECK (description_fr IS NULL OR length(description_fr) BETWEEN 1 AND 2000),
+      description_nl TEXT CHECK (description_nl IS NULL OR length(description_nl) BETWEEN 1 AND 2000),
+      conditions_fr TEXT CHECK (conditions_fr IS NULL OR length(conditions_fr) BETWEEN 1 AND 2000),
+      conditions_nl TEXT CHECK (conditions_nl IS NULL OR length(conditions_nl) BETWEEN 1 AND 2000),
+      suivi TEXT NOT NULL CHECK (suivi IN ('quantite', 'unite')),
+      quantite_totale INTEGER CHECK (quantite_totale IS NULL OR quantite_totale BETWEEN 1 AND 100000),
+      lieu_stockage_id INTEGER REFERENCES lieux(id) ON DELETE RESTRICT,
+      preparation_h INTEGER NOT NULL DEFAULT 0 CHECK (preparation_h BETWEEN 0 AND 336),
+      retour_h INTEGER NOT NULL DEFAULT 0 CHECK (retour_h BETWEEN 0 AND 336),
+      photo_fichier TEXT,
+      photo_type TEXT,
+      photo_octets INTEGER,
+      photo_at TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT CHECK (motif_desactivation IS NULL OR length(motif_desactivation) BETWEEN 1 AND 500),
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, code),
+      CHECK ((suivi = 'quantite') = (quantite_totale IS NOT NULL)),
+      CHECK ((description_fr IS NULL) = (description_nl IS NULL)),
+      CHECK ((conditions_fr IS NULL) = (conditions_nl IS NULL))
+    );
+    CREATE INDEX idx_materiel_articles_entite ON materiel_articles(entite_id, is_active);
+    CREATE TABLE materiel_unites (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      article_id INTEGER NOT NULL REFERENCES materiel_articles(id) ON DELETE RESTRICT,
+      numero TEXT NOT NULL CHECK (length(numero) BETWEEN 1 AND 30),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT CHECK (motif_desactivation IS NULL OR length(motif_desactivation) BETWEEN 1 AND 500),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (article_id, numero)
+    );
+    CREATE INDEX idx_materiel_unites_article ON materiel_unites(article_id, is_active);
+    CREATE TABLE materiel_hors_service (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      article_id INTEGER NOT NULL REFERENCES materiel_articles(id) ON DELETE RESTRICT,
+      unite_id INTEGER REFERENCES materiel_unites(id) ON DELETE RESTRICT,
+      quantite INTEGER NOT NULL CHECK (quantite BETWEEN 1 AND 100000),
+      demande_id INTEGER REFERENCES demandes(id) ON DELETE RESTRICT,
+      motif TEXT NOT NULL CHECK (length(motif) BETWEEN 1 AND 500),
+      depuis_le TEXT NOT NULL CHECK (length(depuis_le) = 16),
+      fin_le TEXT CHECK (fin_le IS NULL OR length(fin_le) = 16),
+      fin_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK (unite_id IS NULL OR quantite = 1)
+    );
+    CREATE INDEX idx_materiel_hors_service_article ON materiel_hors_service(article_id, fin_le);
+    CREATE INDEX idx_materiel_hors_service_demande ON materiel_hors_service(demande_id);
+    CREATE TABLE prets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      numero TEXT NOT NULL UNIQUE CHECK (length(numero) BETWEEN 5 AND 40),
+      annee INTEGER NOT NULL CHECK (annee BETWEEN 2000 AND 2999),
+      sequence INTEGER NOT NULL CHECK (sequence >= 1),
+      demandeur_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      debut TEXT NOT NULL CHECK (length(debut) = 16),
+      fin TEXT NOT NULL CHECK (length(fin) = 16),
+      objet TEXT NOT NULL CHECK (length(objet) BETWEEN 1 AND 200),
+      mode TEXT NOT NULL CHECK (mode IN ('retrait', 'livraison')),
+      lieu_id INTEGER REFERENCES lieux(id) ON DELETE RESTRICT,
+      beneficiaire TEXT NOT NULL DEFAULT 'interne' CHECK (beneficiaire IN ('interne', 'tiers')),
+      beneficiaire_nom TEXT CHECK (beneficiaire_nom IS NULL OR length(beneficiaire_nom) BETWEEN 1 AND 200),
+      beneficiaire_contact TEXT CHECK (beneficiaire_contact IS NULL OR length(beneficiaire_contact) BETWEEN 1 AND 200),
+      remarque TEXT CHECK (remarque IS NULL OR length(remarque) BETWEEN 1 AND 1000),
+      etat TEXT NOT NULL CHECK (etat IN ('en_attente', 'confirmee', 'refusee', 'annulee')),
+      motif TEXT CHECK (motif IS NULL OR length(motif) BETWEEN 1 AND 500),
+      decide_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      decide_le TEXT,
+      annule_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      annule_le TEXT,
+      reservation_id INTEGER REFERENCES reservations(id) ON DELETE RESTRICT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, annee, sequence),
+      CHECK (fin > debut),
+      CHECK ((mode = 'livraison') = (lieu_id IS NOT NULL)),
+      CHECK (beneficiaire = 'interne' OR beneficiaire_nom IS NOT NULL)
+    );
+    CREATE INDEX idx_prets_entite ON prets(entite_id, etat, debut);
+    CREATE INDEX idx_prets_demandeur ON prets(demandeur_id, debut);
+    CREATE UNIQUE INDEX idx_prets_reservation ON prets(reservation_id) WHERE reservation_id IS NOT NULL;
+    CREATE TABLE pret_lignes (
+      pret_id INTEGER NOT NULL REFERENCES prets(id) ON DELETE RESTRICT,
+      article_id INTEGER NOT NULL REFERENCES materiel_articles(id) ON DELETE RESTRICT,
+      quantite_demandee INTEGER NOT NULL CHECK (quantite_demandee BETWEEN 1 AND 100000),
+      quantite_accordee INTEGER CHECK (quantite_accordee IS NULL OR quantite_accordee BETWEEN 0 AND quantite_demandee),
+      PRIMARY KEY (pret_id, article_id)
+    );
+    CREATE INDEX idx_pret_lignes_article ON pret_lignes(article_id);
+    CREATE TABLE sequences_n (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      type TEXT NOT NULL CHECK (type IN ('demande', 'reservation', 'pret')),
+      annee INTEGER NOT NULL CHECK (annee = 0 OR annee BETWEEN 2000 AND 2999),
+      dernier INTEGER NOT NULL DEFAULT 0 CHECK (dernier >= 0),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, type, annee)
+    );
+    INSERT INTO sequences_n (id, entite_id, type, annee, dernier, updated_at) SELECT id, entite_id, type, annee, dernier, updated_at FROM sequences;
+    DROP TABLE sequences;
+    ALTER TABLE sequences_n RENAME TO sequences;
+    CREATE TABLE resume_elements_n (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      entite_id INTEGER REFERENCES entites(id) ON DELETE CASCADE,
+      evenement TEXT NOT NULL CHECK (length(evenement) BETWEEN 3 AND 60),
+      variante TEXT NOT NULL DEFAULT 'defaut' CHECK (length(variante) BETWEEN 1 AND 30),
+      objet TEXT NOT NULL CHECK (objet IN ('demande', 'ticket', 'reservation', 'pret')),
+      objet_id INTEGER NOT NULL,
+      numero TEXT NOT NULL CHECK (length(numero) BETWEEN 1 AND 40),
+      lien TEXT NOT NULL CHECK (length(lien) BETWEEN 1 AND 200),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    INSERT INTO resume_elements_n (id, user_id, entite_id, evenement, variante, objet, objet_id, numero, lien, created_at)
+      SELECT id, user_id, entite_id, evenement, variante, objet, objet_id, numero, lien, created_at FROM resume_elements;
+    DROP TABLE resume_elements;
+    ALTER TABLE resume_elements_n RENAME TO resume_elements;
+    CREATE INDEX idx_resume_elements_user ON resume_elements(user_id, id)
+  `],
+  // 0.31.0 (étape 26 ; MAT-04 à MAT-06, LNG-06) : sortie et retour du matériel prêté. Table des prêts refaite pour les
+  // états « remis » et « rendu » (données recopiées à l'identique ; clés étrangères différées le temps de la migration,
+  // la table des lignes la désignant) ; quantités sorties, manquantes et abîmées et montant chiffré par ligne ; unités
+  // sorties et leur état au retour ; barème du manque et du dégât par article (centimes) ; mise hors service née d'un
+  // retour ; signatures de la remise et du retour ; photos du retour ; demande de logistique d'un prêt (pret_id) ; rappel
+  // de retour et retard signalés une fois.
+  ['029_etape26', `
+    PRAGMA defer_foreign_keys = ON;
+    CREATE TABLE prets_copie_029 AS SELECT * FROM prets;
+    CREATE TABLE prets_029 (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      numero TEXT NOT NULL UNIQUE CHECK (length(numero) BETWEEN 5 AND 40),
+      annee INTEGER NOT NULL CHECK (annee BETWEEN 2000 AND 2999),
+      sequence INTEGER NOT NULL CHECK (sequence >= 1),
+      demandeur_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      debut TEXT NOT NULL CHECK (length(debut) = 16),
+      fin TEXT NOT NULL CHECK (length(fin) = 16),
+      objet TEXT NOT NULL CHECK (length(objet) BETWEEN 1 AND 200),
+      mode TEXT NOT NULL CHECK (mode IN ('retrait', 'livraison')),
+      lieu_id INTEGER REFERENCES lieux(id) ON DELETE RESTRICT,
+      beneficiaire TEXT NOT NULL DEFAULT 'interne' CHECK (beneficiaire IN ('interne', 'tiers')),
+      beneficiaire_nom TEXT CHECK (beneficiaire_nom IS NULL OR length(beneficiaire_nom) BETWEEN 1 AND 200),
+      beneficiaire_contact TEXT CHECK (beneficiaire_contact IS NULL OR length(beneficiaire_contact) BETWEEN 1 AND 200),
+      remarque TEXT CHECK (remarque IS NULL OR length(remarque) BETWEEN 1 AND 1000),
+      etat TEXT NOT NULL CHECK (etat IN ('en_attente', 'confirmee', 'remis', 'rendu', 'refusee', 'annulee')),
+      motif TEXT CHECK (motif IS NULL OR length(motif) BETWEEN 1 AND 500),
+      decide_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      decide_le TEXT,
+      annule_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      annule_le TEXT,
+      reservation_id INTEGER REFERENCES reservations(id) ON DELETE RESTRICT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      remis_le TEXT CHECK (remis_le IS NULL OR length(remis_le) = 16),
+      remis_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      remis_a TEXT CHECK (remis_a IS NULL OR length(remis_a) BETWEEN 2 AND 120),
+      rendu_le TEXT CHECK (rendu_le IS NULL OR length(rendu_le) = 16),
+      rendu_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      rendu_remarque TEXT CHECK (rendu_remarque IS NULL OR length(rendu_remarque) BETWEEN 1 AND 1000),
+      montant_cents INTEGER CHECK (montant_cents IS NULL OR montant_cents BETWEEN 0 AND 1000000000),
+      rappel_retour_le TEXT,
+      retard_signale_le TEXT,
+      UNIQUE (entite_id, annee, sequence),
+      CHECK (fin > debut),
+      CHECK ((mode = 'livraison') = (lieu_id IS NOT NULL)),
+      CHECK (beneficiaire = 'interne' OR beneficiaire_nom IS NOT NULL),
+      CHECK ((etat IN ('remis', 'rendu')) = (remis_le IS NOT NULL)),
+      CHECK ((etat = 'rendu') = (rendu_le IS NOT NULL))
+    );
+    DROP TABLE prets;
+    ALTER TABLE prets_029 RENAME TO prets;
+    INSERT INTO prets (id, entite_id, numero, annee, sequence, demandeur_id, debut, fin, objet, mode, lieu_id, beneficiaire, beneficiaire_nom, beneficiaire_contact,
+      remarque, etat, motif, decide_par, decide_le, annule_par, annule_le, reservation_id, is_demo, created_at, updated_at)
+      SELECT id, entite_id, numero, annee, sequence, demandeur_id, debut, fin, objet, mode, lieu_id, beneficiaire, beneficiaire_nom, beneficiaire_contact,
+      remarque, etat, motif, decide_par, decide_le, annule_par, annule_le, reservation_id, is_demo, created_at, updated_at FROM prets_copie_029;
+    DROP TABLE prets_copie_029;
+    CREATE INDEX idx_prets_entite ON prets(entite_id, etat, debut);
+    CREATE INDEX idx_prets_demandeur ON prets(demandeur_id, debut);
+    CREATE UNIQUE INDEX idx_prets_reservation ON prets(reservation_id) WHERE reservation_id IS NOT NULL;
+    ALTER TABLE pret_lignes ADD COLUMN quantite_sortie INTEGER CHECK (quantite_sortie IS NULL OR quantite_sortie BETWEEN 0 AND 100000);
+    ALTER TABLE pret_lignes ADD COLUMN quantite_manquante INTEGER CHECK (quantite_manquante IS NULL OR quantite_manquante BETWEEN 0 AND 100000);
+    ALTER TABLE pret_lignes ADD COLUMN quantite_abimee INTEGER CHECK (quantite_abimee IS NULL OR quantite_abimee BETWEEN 0 AND 100000);
+    ALTER TABLE pret_lignes ADD COLUMN montant_cents INTEGER CHECK (montant_cents IS NULL OR montant_cents BETWEEN 0 AND 1000000000);
+    CREATE TABLE pret_unites (
+      pret_id INTEGER NOT NULL REFERENCES prets(id) ON DELETE RESTRICT,
+      article_id INTEGER NOT NULL REFERENCES materiel_articles(id) ON DELETE RESTRICT,
+      unite_id INTEGER NOT NULL REFERENCES materiel_unites(id) ON DELETE RESTRICT,
+      etat_retour TEXT CHECK (etat_retour IS NULL OR etat_retour IN ('complet', 'manquant', 'abime')),
+      PRIMARY KEY (pret_id, unite_id)
+    );
+    CREATE INDEX idx_pret_unites_unite ON pret_unites(unite_id);
+    ALTER TABLE materiel_articles ADD COLUMN bareme_manque_cents INTEGER CHECK (bareme_manque_cents IS NULL OR bareme_manque_cents BETWEEN 0 AND 100000000);
+    ALTER TABLE materiel_articles ADD COLUMN bareme_degat_cents INTEGER CHECK (bareme_degat_cents IS NULL OR bareme_degat_cents BETWEEN 0 AND 100000000);
+    ALTER TABLE materiel_hors_service ADD COLUMN pret_id INTEGER REFERENCES prets(id) ON DELETE RESTRICT;
+    CREATE INDEX idx_materiel_hors_service_pret ON materiel_hors_service(pret_id);
+    ALTER TABLE demandes ADD COLUMN pret_id INTEGER REFERENCES prets(id) ON DELETE RESTRICT;
+    CREATE UNIQUE INDEX idx_demandes_pret ON demandes(pret_id) WHERE pret_id IS NOT NULL;
+    CREATE TABLE pret_signatures (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      pret_id INTEGER NOT NULL REFERENCES prets(id) ON DELETE RESTRICT,
+      moment TEXT NOT NULL CHECK (moment IN ('remise', 'retour')),
+      signataire TEXT NOT NULL CHECK (length(signataire) BETWEEN 2 AND 120),
+      auteur_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      fichier TEXT NOT NULL CHECK (length(fichier) BETWEEN 5 AND 80),
+      octets INTEGER NOT NULL CHECK (octets > 0),
+      largeur INTEGER,
+      hauteur INTEGER,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (pret_id, moment)
+    );
+    CREATE TABLE pret_photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      pret_id INTEGER NOT NULL REFERENCES prets(id) ON DELETE RESTRICT,
+      article_id INTEGER REFERENCES materiel_articles(id) ON DELETE RESTRICT,
+      fichier TEXT NOT NULL CHECK (length(fichier) BETWEEN 5 AND 80),
+      type TEXT NOT NULL CHECK (type IN ('image/jpeg', 'image/png')),
+      octets INTEGER NOT NULL CHECK (octets > 0),
+      largeur INTEGER,
+      hauteur INTEGER,
+      auteur_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_pret_photos_pret ON pret_photos(pret_id)
+  `],
 ];
 
 function migrate() {

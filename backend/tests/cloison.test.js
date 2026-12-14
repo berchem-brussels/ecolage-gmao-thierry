@@ -67,6 +67,19 @@ const RESSOURCES = [
   { route: 'GET /api/reservations/:id/ical', tool: null, id: (ent) => objets[ent.code].reservation },
   { route: 'GET /api/salles/cles/:id', tool: 'get_cle_salle', id: (ent) => objets[ent.code].cle },
   { route: 'GET /api/salles/remises/:id', tool: 'get_remise_cle', id: (ent) => objets[ent.code].remise },
+  // 0.30.0 (étape 25, points 1 et 2 ; MAT-01, MAT-02, MAT-08) : article, disponibilité, calendrier, photo (sans photo : 404
+  // dans sa propre entité) et mise hors service de l'autre entité.
+  { route: 'GET /api/materiel/:id', tool: 'get_materiel', id: (ent) => objets[ent.code].article },
+  { route: 'GET /api/materiel/:id/disponibilite', query: '?debut=2099-05-04%2010:00&fin=2099-05-04%2012:00', args: { debut: '2099-05-04 10:00', fin: '2099-05-04 12:00' },
+    tool: 'get_disponibilite_materiel', id: (ent) => objets[ent.code].article },
+  { route: 'GET /api/materiel/:id/calendrier', tool: 'get_calendrier_materiel', id: (ent) => objets[ent.code].article },
+  { route: 'GET /api/materiel/:id/photo', statusOwn: 404, id: (ent) => objets[ent.code].article },
+  { route: 'GET /api/materiel/hors-service/:id', tool: 'get_hors_service_materiel', id: (ent) => objets[ent.code].horsService },
+  // 0.30.0 (étape 25, point 3 ; MAT-03) : prêt de l'autre entité.
+  { route: 'GET /api/prets/:id', tool: 'get_pret', id: (ent) => objets[ent.code].pret },
+  // 0.31.0 (étape 26) : bon de prêt PDF et image d'une signature d'un prêt de l'autre entité (hors MCP, E-17).
+  { route: 'GET /api/prets/:id/bon', tool: null, id: (ent) => objets[ent.code].pret },
+  { route: 'GET /api/prets/:id/signature/:moment/fichier', tool: null, moment: 'remise', id: (ent) => objets[ent.code].pret, statusOwn: 404 },
   { route: 'GET /api/demandes/:id/messages/mentionnables', tool: 'list_mentionnables_demande', id: (ent) => objets[ent.code].demande },
   // 0.17.0 (étape 13) : notification de l'autre entité (accusé de réception de la demande encodée pour le demandeur).
   // Ressource personnelle : une autre personne habilitée dans l'entité reçoit 404 (personnel), jamais l'objet.
@@ -157,6 +170,26 @@ const ECRITURES = [
   { route: 'PUT /api/salles/cles/:id', body: { numero: 'Piraté' }, tool: 'update_cle_salle', id: (ent) => objets[ent.code].cle },
   { route: 'DELETE /api/salles/cles/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_cle_salle', id: (ent) => objets[ent.code].cle },
   { route: 'POST /api/salles/remises/:id/retour', body: {}, tool: 'rendre_cle', id: (ent) => objets[ent.code].remise },
+  // 0.30.0 (étape 25, points 1 et 2) : article modifié, désactivé, photo déposée ou effacée, unité ajoutée, corrigée ou
+  // désactivée, mise hors service ou remise en service dans l'autre entité.
+  { route: 'PUT /api/materiel/:id', body: { nom_fr: 'Piraté' }, tool: 'update_materiel', id: (ent) => objets[ent.code].article },
+  { route: 'DELETE /api/materiel/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_materiel', id: (ent) => objets[ent.code].article },
+  { route: 'POST /api/materiel/:id/photo', raw: true, id: (ent) => objets[ent.code].article },
+  { route: 'DELETE /api/materiel/:id/photo', body: {}, tool: 'prepare_delete_materiel_photo', id: (ent) => objets[ent.code].article },
+  { route: 'POST /api/materiel/:id/unites', body: { numero: 'Piraté' }, tool: 'add_unite_materiel', id: (ent) => objets[ent.code].articleUnites },
+  { route: 'PUT /api/materiel/unites/:id', body: { numero: 'Piraté' }, tool: 'update_unite_materiel', id: (ent) => objets[ent.code].unite },
+  { route: 'DELETE /api/materiel/unites/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_unite_materiel', id: (ent) => objets[ent.code].unite },
+  { route: 'POST /api/materiel/:id/hors-service', body: { quantite: 1, motif: 'Piraté' }, tool: 'mettre_hors_service_materiel', id: (ent) => objets[ent.code].article },
+  { route: 'POST /api/materiel/hors-service/:id/remise', body: {}, tool: 'remise_en_service_materiel', id: (ent) => objets[ent.code].horsService },
+  // 0.30.0 (étape 25, point 3) : prêt de l'autre entité accordé, refusé ou annulé.
+  { route: 'POST /api/prets/:id/confirmer', body: {}, tool: 'confirmer_pret', id: (ent) => objets[ent.code].pret },
+  { route: 'POST /api/prets/:id/refuser', body: { motif: 'Piraté' }, tool: 'refuser_pret', id: (ent) => objets[ent.code].pret },
+  { route: 'POST /api/prets/:id/annuler', body: { motif: 'Piraté' }, tool: 'prepare_annuler_pret', id: (ent) => objets[ent.code].pret },
+  // 0.31.0 (étape 26, points 2 et 3) : remise, retour, signature et photo d'un prêt de l'autre entité.
+  { route: 'POST /api/prets/:id/remise', body: { remis_a: 'Piraté' }, tool: 'remettre_pret', id: (ent) => objets[ent.code].pret },
+  { route: 'POST /api/prets/:id/retour', body: {}, tool: 'retour_pret', id: (ent) => objets[ent.code].pret },
+  { route: 'POST /api/prets/:id/signature', body: { moment: 'remise', signataire: 'Piraté', image: `data:image/png;base64,${'A'.repeat(40)}` }, tool: null, id: (ent) => objets[ent.code].pret },
+  { route: 'POST /api/prets/:id/photos', raw: true, tool: null, id: (ent) => objets[ent.code].pret },
   { route: 'DELETE /api/demandes/:id/suivre', body: {}, tool: 'prepare_ne_plus_suivre_demande', id: (ent) => objets[ent.code].demande },
   { route: 'POST /api/demandes/:id/messages/lu', body: {}, tool: 'mark_messages_lus', id: (ent) => objets[ent.code].demande },
   { route: 'PUT /api/notifications/:id/lue', body: {}, tool: 'marquer_notification_lue', id: (ent) => objets[ent.code].notification },
@@ -301,14 +334,25 @@ before(async () => {
     assert.equal(cle.status, 201, JSON.stringify(cle.body));
     const remise = await c.post('/api/salles/remises', { cle_id: cle.body.data.id, reservation_id: reservation.body.data.id, retour_prevu_le: `${dansJours(11)} 18:00` });
     assert.equal(remise.status, 201, JSON.stringify(remise.body));
-    objets[ent.code] = { cle: cle.body.data.id, remise: remise.body.data.id, fermeture: fermeture.body.data.id, jeton: jeton.body.data.id, salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
+    // 0.30.0 (étape 25) : un article en quantité (une mise hors service en cours) et un article à l'unité.
+    const article = await c.post('/api/materiel', { code: `CH-${ent.code}`, nom_fr: `Chaises ${ent.code}`, nom_nl: `Stoelen ${ent.code}`, suivi: 'quantite', quantite_totale: 50 });
+    assert.equal(article.status, 201, JSON.stringify(article.body));
+    const articleUnites = await c.post('/api/materiel', { code: `SO-${ent.code}`, nom_fr: `Sono ${ent.code}`, nom_nl: `Geluid ${ent.code}`, suivi: 'unite', unites: ['1', '2'] });
+    assert.equal(articleUnites.status, 201, JSON.stringify(articleUnites.body));
+    const horsService = await c.post(`/api/materiel/${article.body.data.id}/hors-service`, { quantite: 2, motif: 'Cassées' });
+    assert.equal(horsService.status, 201, JSON.stringify(horsService.body));
+    const pret = await demandeur.post('/api/prets', { debut: `${dansJours(12)} 10:00`, fin: `${dansJours(12)} 18:00`, objet: `Fête ${ent.code}`, mode: 'retrait',
+      lignes: [{ article_id: article.body.data.id, quantite: 5 }] });
+    assert.equal(pret.status, 201, JSON.stringify(pret.body));
+    objets[ent.code] = { pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
+      cle: cle.body.data.id, remise: remise.body.data.id, fermeture: fermeture.body.data.id, jeton: jeton.body.data.id, salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
 after(() => srv.stop());
 
 for (const r of RESSOURCES) {
   test(`${r.route} : chaque entité voit la sienne et pas l'autre, par l'API et par le MCP`, async () => {
-    const url = (ent) => r.route.split(' ')[1].replace(':id', r.id(ent));
+    const url = (ent) => r.route.split(' ')[1].replace(':id', r.id(ent)).replace(':moment', r.moment || '') + (r.query || '');
     const own = r.statusOwn || 200;
     assert.equal((await gestA.get(url(ea))).status, own);
     assert.equal((await gestB.get(url(eb))).status, own);
@@ -317,13 +361,13 @@ for (const r of RESSOURCES) {
     assert.equal(ab.body.code, 'FORBIDDEN');
     assert.equal((await gestB.get(url(ea))).status, 403);
     if (r.tool) {
-      assert.equal((await tool(gestA, r.tool, { id: r.id(eb) })).code, 'FORBIDDEN');
-      assert.equal((await tool(gestB, r.tool, { id: r.id(ea) })).code, 'FORBIDDEN');
+      assert.equal((await tool(gestA, r.tool, { id: r.id(eb), ...(r.args || {}) })).code, 'FORBIDDEN');
+      assert.equal((await tool(gestB, r.tool, { id: r.id(ea), ...(r.args || {}) })).code, 'FORBIDDEN');
     }
   });
 
   test(`${r.route} : une personne habilitée dans les deux entités ne voit que l'entité active`, async () => {
-    const url = (ent) => r.route.split(' ')[1].replace(':id', r.id(ent));
+    const url = (ent) => r.route.split(' ')[1].replace(':id', r.id(ent)).replace(':moment', r.moment || '') + (r.query || '');
     // Ressource personnelle (notification) : multi n'en est pas le destinataire, 404 dans l'entité active, 403 ailleurs.
     const own = r.personnel ? 404 : r.statusOwn || 200;
     await multi.put('/api/auth/entite', { entite_id: ea.id });
@@ -530,6 +574,6 @@ test('toute route qui porte un identifiant d’entité figure dans la liste des 
     const key = `${r.method} ${r.path}`;
     if (/^\/api\/entites\/:id/.test(r.path) && !instance.has(key)) assert.ok(declared.has(key), `${key} hors de la liste`);
     // Ressources métier rattachées à une entité : toute route à identifiant est essayée depuis l'autre entité.
-    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
+    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises|materiel|materiel\/unites|materiel\/hors-service|prets)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
   }
 });

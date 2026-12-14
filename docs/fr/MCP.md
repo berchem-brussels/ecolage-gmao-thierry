@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.29.0** · Mis à jour le 10/12/2026 · Le français fait foi.
+Version de l'application : **0.31.0** · Mis à jour le 14/12/2026 · Le français fait foi.
 
 ## Accès
 
@@ -12,13 +12,34 @@ Version de l'application : **0.29.0** · Mis à jour le 10/12/2026 · Le frança
 ## Règles
 
 - Chaque outil appelle la même fonction de service que la route REST, sous l'identité et les droits de la personne, dans son entité active.
-- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Trente-trois routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu, depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire, depuis la 0.26.0 les exports des dix autres listes, depuis la 0.27.0 l'export des réservations, depuis la 0.29.0 le fichier d'agenda d'une réservation et l'export des clés et badges remis (écart E-17). Les deux routes publiques à jeton de l'écran et du flux d'agenda d'une salle (`/api/affichage/…`) sont sans session : hors MCP par nature.
+- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Quarante routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu (depuis la 0.30.0, aussi d'un article de matériel), depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire, depuis la 0.26.0 les exports des dix autres listes, depuis la 0.27.0 l'export des réservations, depuis la 0.29.0 le fichier d'agenda d'une réservation et l'export des clés et badges remis, depuis la 0.31.0 le bon de prêt PDF, la signature d'un prêt et son image, le dépôt et la lecture du fichier d'une photo du retour (écart E-17). Les deux routes publiques à jeton de l'écran et du flux d'agenda d'une salle (`/api/affichage/…`) sont sans session : hors MCP par nature.
 - Une désactivation, un retrait ou un effacement se fait en deux appels : `prepare_*` décrit l'effet et rend un jeton de cinq minutes lié à la personne, `confirm_*` exécute. Le droit d'écrire est vérifié dès `prepare_*`.
 - Descriptions en français et en néerlandais. Aucun outil de SQL libre.
 - Un module éteint (Paramètres, Modules) retire ses outils de `tools/list` et refuse leur appel (`MODULE_DISABLED`) ; module Patrimoine éteint : `create_lieu`, `update_lieu`, `deactivate_lieu`, `delete_lieu_photo`.
 - Depuis la 0.4.1, les fiches de catégorie, de priorité, de jour de l'horaire et de jour non ouvré portent `trace` (`etat`, `le`, `par`) : qui les a modifiées en dernier et quand, ou « livrée ». Le nom n'est rendu qu'aux personnes de l'entité. Aucun outil nouveau.
 - Depuis la 0.5.0, le serveur retire les espaces de début et de fin de tout texte reçu, par le MCP comme par l'API, sauf les mots de passe ; un champ obligatoire fait seulement d'espaces est refusé (`VALIDATION`), avant tout jeton de confirmation.
 - Les instructions envoyées au client demandent de commencer par `get_profile` : les données métier sont celles de l'entité active ; `select_entite` la change. Elles disent aussi que le MCP ne transporte aucun fichier, et qu'une demande se dépose par `create_demande`, le lieu proposé d'office étant `lieu_propose` dans `get_profile`, et les derniers lieux de ses demandes `lieux_recents` (0.7.5). Depuis la 0.8.0, elles disent que les pièces du brouillon partent avec la demande suivante, même déposée par `create_demande`, et qu'il faut le dire à la personne.
+
+## 0.31.0
+
+Trois outils nouveaux (étape 26 ; 276 outils), module « materiel », pour qui gère le matériel (`materiel:gerer`) :
+
+- Remise (MAT-06) : `remettre_pret` (`remis_a` exigé, 2 à 120 caractères ; `lignes` [{ `article_id`, `quantite_sortie`, `unites` }] ; article absent : la quantité accordée ; de sept jours avant le début jusqu'à la fin ; 409 `PRET_REMISE_TROP_TOT`, `PRET_FINI`, `PRET_ETAT`, `PRET_SORTIE`, `PRET_UNITES`). Le prêt passe « remis » et ne s'annule plus.
+- Retour (MAT-05) : `retour_pret` (`lignes` [{ `article_id`, `quantite_manquante`, `quantite_abimee` }] ou `unites` [{ `unite_id`, `etat` `complet`, `manquant`, `abime` }] ; `remarque` ; `reparation` 1 pour une demande de réparation ; 409 `PRET_RETOUR`, `PRET_ETAT`). Le serveur chiffre au barème de l'article (`montant_cents`) ; le manquant et l'abîmé passent hors service ; la réponse rend `prets_touches` et `reparation`.
+- Photos du retour : `delete_photo_pret` (deux appels ; suppression réelle du fichier). Les photos et les signatures se lisent dans `get_pret` (`photos`, `signatures` : moment, signataire, quand ; jamais l'image).
+
+Changements sans outil nouveau : `list_prets` accepte `etat` `remis` et `rendu`, et `en_retard` 1 ; `get_pret` rend `en_retard`, `peut_remettre`, `peut_rendre`, `peut_photo`, la sortie et le retour de chaque ligne (`quantite_sortie`, `unites`, `quantite_manquante`, `quantite_abimee`, `montant_cents`), `remis_le`, `remis_a`, `rendu_le`, `rendu_remarque`, `montant_cents` et `logistique` (demande de logistique du prêt : MAT-04) ; `create_materiel` et `update_materiel` acceptent `bareme_manque_cents` et `bareme_degat_cents`. Hors MCP (E-17, cinq routes de plus) : bon de prêt PDF, signature et son image, dépôt et lecture du fichier d'une photo du retour.
+
+## 0.30.0
+
+Vingt et un outils nouveaux (étape 25 ; 273 outils), module « materiel » (éteint : retirés de `tools/list`, appel refusé `MODULE_DISABLED`). Lecture du catalogue, de la disponibilité et de ses prêts : toute personne de l'entité ; le reste : qui gère le matériel (`materiel:gerer`, responsable et gestionnaire des réservations).
+
+- Catalogue (MAT-01) : `list_materiel` (filtres `q`, `suivi`, `is_active` ; `debut` et `fin` « AAAA-MM-JJ HH:MM » ajoutent `disponible` et `prete`), `get_materiel`, `create_materiel` (`suivi` `quantite` avec `quantite_totale`, ou `unite` avec `unites`), `update_materiel` (409 `MATERIEL_SUIVI_FIXE`, `MATERIEL_PRETS_DEPASSES`), `deactivate_materiel` (deux appels ; 409 `MATERIEL_PRETE`), `add_unite_materiel`, `update_unite_materiel`, `deactivate_unite_materiel` (deux appels), `delete_materiel_photo` (deux appels ; dépôt et lecture de la photo hors MCP, E-17).
+- Disponibilité (MAT-02) : `get_disponibilite_materiel` (`total`, `hors_service`, `prete` : le plus grand nombre prêté en même temps, temps de préparation et de retour compris, `disponible` ; prêts détaillés à qui gère seulement), `get_calendrier_materiel` (14 jours).
+- Hors service (MAT-08) : `list_hors_service_materiel` (`etat` `en_cours` ou `toutes`), `get_hors_service_materiel`, `mettre_hors_service_materiel` (`quantite` ou `unite_id`, `motif`, `demande_id` de la demande de réparation ; 409 `MATERIEL_HS_PRETS` si un prêt accordé à venir en manquerait), `remise_en_service_materiel`.
+- Prêts (MAT-03) : `list_prets` (`perimetre` `miens`, `entite`, `a_valider` ; `etat`, `article_id`, `a_venir`, `q`), `get_pret` (lignes avec `disponible` sans ce prêt pour qui arbitre), `create_pret` (409 `PRET_INDISPONIBLE` avec le disponible de chaque article, `PRET_PASSE`, `PRET_DUREE`, `PRET_LIEU`, `PRET_BENEFICIAIRE`, `PRET_LIGNES`), `confirmer_pret` (`lignes` de `quantite_accordee`, de 0 à la quantité demandée ; 409 `PRET_QUANTITES`), `refuser_pret` (motif exigé), `annuler_pret` (deux appels ; 409 `PRET_COMMENCE` pour le demandeur, `PRET_MOTIF` pour qui gère).
+
+Changements sans outil nouveau : `create_reservation` accepte `materiel` ([{ `article_id`, `quantite` }], MAT-09) : un prêt naît avec la réservation, livré à la salle sur le créneau, en attente d'arbitrage ; `get_reservation` rend `pret` ; la réservation annulée ou refusée annule ce prêt. Une série refuse `materiel` (409 `RESERVATION_MATERIEL_SERIE`).
 
 ## 0.29.0
 

@@ -552,7 +552,13 @@ function controlerDateSouhaitee(jour, maintenant) {
 // 0.29.0 (étape 24, point 1 ; SAL-07, services/logistique-salles.js) : reservation = { id, entiteId, demandeurId } :
 // demande de logistique d'une réservation, créée par le système au nom du demandeur de la réservation, « À qualifier »
 // sans passer par le chef de service (la réservation est déjà décidée) ; rend son identifiant.
-function create(user, data, channel = 'api', { origineTacheId = null, mere = null, reservation = null } = {}) {
+// 0.31.0 (étape 26, point 1 ; MAT-04, services/logistique-prets.js) : pret = { id, entiteId, demandeurId, apres } : même
+// chemin pour la demande de logistique d'un prêt de matériel accordé (demandes.pret_id).
+// reparation = { entiteId, demandeurId } : demande de réparation du matériel abîmé au retour d'un prêt (services/prets.js,
+// règle 11), au nom de qui enregistre le retour, par le même chemin (sans brouillon ni pièces ni chef de service).
+function create(user, data, channel = 'api', { origineTacheId = null, mere = null, reservation: resa = null, pret = null, reparation = null } = {}) {
+  // Une demande du système (logistique d'une réservation ou d'un prêt, réparation au retour) suit le même chemin ; son lien est noté à part.
+  const reservation = resa || pret || reparation;
   const entiteId = reservation ? reservation.entiteId : entiteActive(user);
   if (!reservation && !peut(user, 'demandes:creer')) throw new AppError(403, 'FORBIDDEN');
   assertActif('demandes');
@@ -611,12 +617,12 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
     const n = numerotation.attribuer(entiteId, 'demande', maintenant);
     const r = db.prepare(`INSERT INTO demandes (entite_id, numero, annee, sequence, lieu_id, categorie_id, description, langue, etat,
       priorite, danger, canal, demandeur_id, beneficiaire_id, beneficiaire_texte, date_souhaitee, creneau,
-      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id, mere_id, reservation_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id, mere_id, reservation_id, pret_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(entiteId, n.numero, n.annee, n.sequence, data.lieu_id, data.categorie_id, data.description, langue, etat,
         priorite, danger, encodage ? data.canal : CANAUX[channel] || 'api', demandeurId, beneficiaireId, beneficiaireTexte, dateSouhaitee, data.creneau || null,
         priorite, ech.prise_en_charge_le, ech.echeance_le, user.id, user.id, versSql(maintenant), versSql(maintenant), versSql(maintenant), serviceId, origineTacheId,
-        mere ? mere.id : null, reservation ? reservation.id : null);
+        mere ? mere.id : null, resa ? resa.id : null, pret ? pret.id : null);
     questions.enregistrer(r.lastInsertRowid, reponses);
     // Historique de la fiche (0.14.0, CYC-02) : la réception est sa première étape.
     require('./cycle').ecrire(db, { demandeId: r.lastInsertRowid, entiteId, de: null, vers: etat, userId: user.id, channel, quand: versSql(maintenant) });
@@ -637,7 +643,7 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
       { numero: n.numero, lieu_id: data.lieu_id, categorie_id: data.categorie_id, priorite, danger,
         beneficiaire_id: beneficiaireId, beneficiaire_texte: beneficiaireTexte ? 1 : 0, date_souhaitee: dateSouhaitee,
         reponses: reponses.length, pieces: nbPieces, ...(encodage ? { demandeur_id: demandeurId, canal: data.canal } : {}), ...(validation ? { validation, service_id: serviceId } : {}),
-        ...(terrain ? { origine_tache_id: origineTacheId } : {}), ...(mere ? { mere_id: mere.id } : {}), ...(reservation ? { reservation_id: reservation.id } : {}) }, channel, entiteId);
+        ...(terrain ? { origine_tache_id: origineTacheId } : {}), ...(mere ? { mere_id: mere.id } : {}), ...(resa ? { reservation_id: resa.id } : {}), ...(pret ? { pret_id: pret.id } : {}) }, channel, entiteId);
     // 0.29.0 : les tâches de la demande de logistique naissent dans la même transaction (tout ou rien).
     if (reservation && reservation.apres) reservation.apres(db, r.lastInsertRowid);
     return r.lastInsertRowid;

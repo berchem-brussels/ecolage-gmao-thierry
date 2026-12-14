@@ -20,6 +20,8 @@ const TYPES = {
   demande: { parametre: 'numerotation.demande_type', existe: 'SELECT 1 FROM demandes WHERE numero = ? OR (entite_id = ? AND annee = ? AND sequence = ?)' },
   // 0.27.0 (étape 23, point 2) : réservations de salles.
   reservation: { parametre: 'numerotation.reservation_type', existe: 'SELECT 1 FROM reservations WHERE numero = ? OR (entite_id = ? AND annee = ? AND sequence = ?)' },
+  // 0.30.0 (étape 25, point 3) : prêts de matériel.
+  pret: { parametre: 'numerotation.pret_type', existe: 'SELECT 1 FROM prets WHERE numero = ? OR (entite_id = ? AND annee = ? AND sequence = ?)' },
 };
 
 const anneeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: calendrier.CATALOGUE.fuseau, year: 'numeric' });
