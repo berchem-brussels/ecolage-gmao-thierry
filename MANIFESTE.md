@@ -15,7 +15,7 @@ Fichiers comparés à l'archive 0.30.0 (`gmao-v0_30_0.tar.gz`, SHA-256 `060a3558
 - Dépendances : aucune ajoutée, retirée ni changée de version.
 - Suites de la 0.31.0 (Node 20.20.2) : parcours `ci.yml` sur les fichiers versés (`git archive`, 722 fichiers avant les fichiers de suivi et les notes de livraison) : serveur 1056/1056, audit **sortie 0**, interface 655 (+1 sauté) en 637 s, construction 0 erreur, accessibilité 0 erreur ; `help:check` 11/11 ; `mobile:check` complet (voir `ETAT.md`).
 - Essai en conteneurs (images du `docker-compose.yml`, Docker 29.10.1) : 0.29.0 garnie, `recette.sh` 10/10, `backup.sh`, 0.31.0 posée dessus (`028_etape25`, `029_etape26`), `demo.js --materiel`, `recette.sh` 10/10, parcours d'un prêt jusqu'au bon ; retour arrière vers la 0.29.0 sans restaurer (9/10, contrôle 5 seul) ; sauvegarde restaurée (10/10) ; remontée en 0.31.0 (10/10).
-- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.31.0 (26 retraits).
+- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.31.0 (27 retraits).
 
 ## 0.30.0 (11/12/2026)
 

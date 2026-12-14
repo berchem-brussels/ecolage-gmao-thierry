@@ -13,7 +13,7 @@ Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque
 | Données (minimisation) | Nom de la personne qui reçoit ou signe, remarque du retour, images : jamais au journal (« nom donné », « remarque donnée », taille) ; demande de logistique et de réparation sans l'objet ni le bénéficiaire du prêt ; photos supprimées réellement | Conforme (tests du journal) |
 | Intégrité | Remise de sept jours avant le début jusqu'à la fin ; quantités sorties bornées par l'accordée ; unités actives, ni hors service ni sorties ailleurs, en nombre égal à la quantité ; manquant et abîmé bornés par la sortie ; chiffrage au barème par le serveur ; une demande de logistique par prêt (contrôle et index unique partiel) ; signature figée hors de l'état du moment ; dix photos au plus ; rappel et retard une fois chacun ; contraintes `CHECK` qui lient l'état aux dates | Conforme |
 | Validation | Schémas fermés (`pretRemise`, `pretRetour`, `pretSignature`, `pretPhoto`, `pretBon`, barème de 0 à 1 000 000 €) ; moment d'une signature contrôlé par expression régulière dans l'adresse ; messages FR et NL des 7 codes nouveaux | Conforme (`messages-erreurs.test.js`) |
-| Validation (CodeQL, demande de fusion) | Deux alertes « Type confusion through parameter tampering » sur `debut` et `fin` (catalogue et disponibilité du matériel, code de la 0.30.0) : un paramètre répété arrive en tableau ; déjà refusé par `momentRecu` et par le calcul de l'heure, mais le contrôle était hors de la vue de CodeQL ; contrôle de type écrit en ligne dans `periodeRecue` ; test d'un paramètre répété et d'un tableau d'une seule valeur. Preuve d'échec impossible : les deux autres couches refusent encore | Corrigé avant la fusion (`materiel.test.js`) |
+| Validation (CodeQL, demande de fusion) | Deux alertes « Type confusion through parameter tampering » sur `debut` et `fin` (catalogue et disponibilité du matériel, code de la 0.30.0) : un paramètre répété arrive en tableau ; déjà refusé par `momentRecu` et par le calcul de l'heure, mais le contrôle était hors de la vue de CodeQL ; contrôle de type écrit en ligne dans `periodeRecue`, puis, les alertes restant ouvertes au second commit, dans `decalerH` même (le point signalé, comme le propose CodeQL) ; test d'un paramètre répété, d'un tableau d'une seule valeur et d'un décalage d'un tableau | Corrigé avant la fusion (`materiel.test.js`) |
 | Fichiers | Signature : PNG en adresse de données, type et taille contrôlés, relue ; photo du retour : chemin commun des pièces (contrôle du contenu, nom généré, écriture atomique, droits contrôlés avant la lecture du corps) ; noms de fichier vérifiés avant tout accès disque | Conforme (`retours-prets.test.js`) |
 | LLM et MCP | 3 outils (276) ; suppression d'une photo en deux appels ; module éteint : outils retirés et refusés ; E-17 à quarante routes (bon, signature et image, dépôt et lecture d'une photo) | Conforme (`mcp.test.js`) |
 | Interface | Remise impossible sans nom ni avec un nombre d'unités faux ; retour bloqué si le manquant et l'abîmé dépassent la sortie ; boutons de remise, de retour, de photo et de suppression absents pour le demandeur ; sans violation axe-core (fenêtres de remise et de retour, fiche) | Conforme (`sortie-retour.test.tsx`) |
@@ -22,7 +22,7 @@ Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque
 | Dépendances | Aucune nouvelle. `npm audit --omit=dev --audit-level=high` : sortie 0 (six avis modérés inchangés) | Conforme |
 | Migration | `029_etape26` : `prets` refaite avec ses données (contrainte de clé étrangère gardée, contrôlée) et neuf colonnes ; trois tables ajoutées, huit colonnes dans quatre autres tables ; passée par les tests de migration et par l'installation directe sur une 0.29.0 garnie (données de la 0.29.0 relues après) | Conforme |
 
-Preuves d'échec : 26 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test (quatre tests renforcés après un premier passage où le retrait n'était pas vu : plafond des photos, rappel une fois, prêt en retard, logistique jamais recréée ; un test de l'interface renforcé : photo du demandeur) :
+Preuves d'échec : 27 retraits d'une protection, un à la fois, chacun a fait échouer au moins un test (quatre tests renforcés après un premier passage où le retrait n'était pas vu : plafond des photos, rappel une fois, prêt en retard, logistique jamais recréée ; un test de l'interface renforcé : photo du demandeur) :
 
 | Protection retirée | Échec constaté |
 | --- | --- |
@@ -52,6 +52,7 @@ Preuves d'échec : 26 retraits d'une protection, un à la fois, chacun a fait é
 | Demandeur sans suppression de photo (test renforcé) | `sortie-retour.test.tsx` (1) |
 | Barème saisi en euros, envoyé en centimes | `sortie-retour.test.tsx` (1) |
 | Intention « bon de prêt » avant le bon de travail | `sortie-retour.test.tsx` (1) |
+| Type d'une heure contrôlé dans `decalerH` (alerte CodeQL ; le contrôle de `periodeRecue` seul n'a pas de preuve : deux autres couches refusent encore) | `materiel.test.js` (1) |
 
 ## 0.30.0 (11/12/2026)
 

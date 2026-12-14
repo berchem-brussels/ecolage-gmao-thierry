@@ -176,7 +176,7 @@ Vers la 0.29.0, avec la sauvegarde prise plus haut : mêmes commandes avec `gmao
 | Section | État |
 | --- | --- |
 | Versioning | 0.31.0 dans les deux `package.json` et `package-lock.json` ; note de version (une ligne pour tous, deux pour qui gère le matériel, une pour le service technique ; cachées si le module est éteint) |
-| Tests | Voir le message de livraison et `ETAT.md` ; preuves d'échec (26 retraits) dans `docs/fr/SECURITE.md`, section 0.31.0 |
+| Tests | Voir le message de livraison et `ETAT.md` ; preuves d'échec (27 retraits) dans `docs/fr/SECURITE.md`, section 0.31.0 |
 | Sécurité | `docs/fr/SECURITE.md`, section 0.31.0 ; cloison testée sur toutes les routes nouvelles ; quantités et montants contrôlés par le serveur ; nom de la personne qui reçoit, remarque du retour et images hors du journal |
 | RGPD | Registre complété (`docs/fonctionnel/materiel-prets.md`) : remise et retour, signatures, photos du retour, demandes de logistique et de réparation |
 | Bilinguisme | Écrans, messages, courriels, avis, bon de prêt (FR ou NL), aide et captures |

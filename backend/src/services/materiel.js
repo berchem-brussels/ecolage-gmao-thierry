@@ -91,8 +91,14 @@ function momentRecu(v) {
   if (typeof v !== 'string' || !MOMENT.test(v)) throw new AppError(400, 'VALIDATION');
   return v;
 }
-/** Décale une heure locale de n heures (heure murale). */
-const decalerH = (m, heures) => (heures ? require('./reservations').decaler(m.slice(0, 10), m.slice(11, 16), heures * 60) : m);
+/**
+ * Décale une heure locale de n heures (heure murale). 0.31.0 : type contrôlé ici même, au point où CodeQL signale la
+ * confusion de type (deux alertes de la demande de fusion, restées après le contrôle de periodeRecue).
+ */
+const decalerH = (m, heures) => {
+  if (typeof m !== 'string') throw new AppError(400, 'VALIDATION');
+  return heures ? require('./reservations').decaler(m.slice(0, 10), m.slice(11, 16), heures * 60) : m;
+};
 
 /* ---------- Unités, hors service, quantités ---------- */
 

@@ -175,6 +175,8 @@ test('MAT-02 : disponibilité calculée par le serveur : prêts qui se chevauche
   const materiel = require('../src/services/materiel');
   const u = { id: resa.id, entiteId: chaises.entite_id, roles: ['gestionnaire_reservations'], role: 'agent' };
   assert.throws(() => materiel.disponibilite(u, chaises.id, { debut: [`${j} 09:00`], fin: `${j} 12:00` }), (e) => e.status === 400);
+  assert.throws(() => materiel.decalerH([`${j} 09:00`], 0), (e) => e.status === 400, 'décalage d’une heure qui n’est pas un texte');
+  assert.equal(materiel.decalerH(`${j} 09:00`, 2), `${j} 11:00`);
   const cal = (await agent.get(`/api/materiel/${chaises.id}/calendrier?du=${j}`)).body.data;
   assert.equal(cal.jours.length, 14);
   assert.deepEqual([cal.jours[0].prete, cal.jours[0].disponible], [80, 40]);
