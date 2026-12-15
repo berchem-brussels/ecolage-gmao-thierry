@@ -25,6 +25,7 @@ import SalleForm from '../components/salles/SalleForm';
 import AssistantReservation from '../components/salles/AssistantReservation';
 import FermeturesSalles from '../components/salles/FermeturesSalles';
 import JetonsSalle from '../components/salles/JetonsSalle';
+import { GestionPlans } from '../components/salles/MiseEnPlace';
 import { jourFr, type Reservation } from '../reservations';
 import { JOURS, duree, nomSalle, ouSalle, type Salle, type ValeurSalle } from '../salles';
 
@@ -261,6 +262,14 @@ export default function SallesPage() {
               { key: 'horaires', label: t('salles.champ.horaires'), span: mobile ? 1 : 2, children: <span>{horaireTexte(fiche).map((x) => <div key={x}>{x}</div>)}</span> },
               ...(fiche.regles_fr ? [{ key: 'regles', label: t('salles.fiche.regles'), span: mobile ? 1 : 2, children: <span style={{ whiteSpace: 'pre-wrap' }}>{lang === 'nl' ? fiche.regles_nl : fiche.regles_fr}</span> }] : []),
             ]} />
+            {/* 0.32.0 (étape 26 bis) : mise en place par configuration (consigne, plan) et éléments que la salle fait installer. */}
+            <div className="salle-mep" style={{ marginBottom: 12 }}>
+              <Typography.Title level={2} style={{ fontSize: 16 }}>{t('mep.titre')}</Typography.Title>
+              <Typography.Paragraph style={{ marginBottom: 4 }}>
+                {t('mep.installations.proposes').replace('{liste}', (fiche.installations || []).map((e) => libelle(e)).join(', ') || t('mep.installations.aucun'))}
+              </Typography.Paragraph>
+              <GestionPlans salle={fiche} gerer={gerer} onChange={setFiche} />
+            </div>
             <Typography.Title level={2} style={{ fontSize: 16 }}>{t('salles.semaine.titre')}</Typography.Title>
             <SemaineSalle key={semaineAJour} salleId={fiche.id} depart={creneau?.date} creneau={creneau && rows.some((r) => r.id === fiche.id) ? creneau : null} />
             {/* 0.29.0 (point 2 ; SAL-08, SAL-10) : adresses d'agenda et d'écran, pour qui gère les salles. */}

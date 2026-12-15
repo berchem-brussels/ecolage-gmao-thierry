@@ -34,6 +34,11 @@
  *      du matériel du catalogue (materiel : [{ article_id, quantite }]) ; un prêt naît avec elle, sur son créneau, livré à
  *      la salle, en attente de l'arbitrage de qui gère le matériel (services/prets.js). Annulée ou refusée, elle annule
  *      son prêt encore actif.
+ *  13. Mise en place (0.32.0, étape 26 bis ; SAL-03, SAL-07) : la réservation demande des éléments à installer
+ *      (installations) parmi ceux que la salle propose (liste « installation_salle » ; un autre : 409
+ *      RESERVATION_INSTALLATION). En demander ajoute le service lié « installation » s'il est actif dans l'entité (la
+ *      mise en place passe par la demande de logistique). La fiche rend les éléments demandés et la mise en place de la
+ *      configuration choisie (consigne FR et NL, plan présent ou non : GET /api/salles/:id/plans/:configuration_id).
  *   9. Séries (SAL-04, point 3) : chaque semaine, ou chaque mois le même jour, jusqu'à une date (366 jours, 52 dates au
  *      plus). L'aperçu donne chaque date et ses motifs de refus (passée, règles de la salle, occupée) avant toute
  *      confirmation ; la série enregistre les dates sans motif, une réservation numérotée chacune, dans une transaction,
@@ -98,6 +103,17 @@ const COLUMNS = `r.*, l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS 
 const FROM = `reservations r JOIN salles s ON s.id = r.salle_id JOIN lieux l ON l.id = s.lieu_id JOIN listes_valeurs c ON c.id = r.configuration_id
   JOIN users u ON u.id = r.demandeur_id LEFT JOIN reservation_series rs ON rs.id = r.serie_id`;
 
+// 0.32.0 (règle 13) : éléments à installer et mise en place de la configuration choisie.
+function installationsDe(id) {
+  return getDb().prepare(`SELECT v.id, v.code, v.libelle_fr, v.libelle_nl FROM reservation_installations ri JOIN listes_valeurs v ON v.id = ri.valeur_id
+    WHERE ri.reservation_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
+}
+function miseEnPlace(salleId, configurationId) {
+  const c = getDb().prepare(`SELECT c.consigne_fr, c.consigne_nl, CASE WHEN p.fichier IS NULL THEN 0 ELSE 1 END AS has_plan FROM salle_capacites c
+    LEFT JOIN salle_plans p ON p.salle_id = c.salle_id AND p.configuration_id = c.configuration_id WHERE c.salle_id = ? AND c.configuration_id = ?`).get(salleId, configurationId);
+  return c || { consigne_fr: null, consigne_nl: null, has_plan: 0 };
+}
+
 function servicesDe(id) {
   return getDb().prepare(`SELECT v.id, v.code, v.libelle_fr, v.libelle_nl FROM reservation_services rs JOIN listes_valeurs v ON v.id = rs.valeur_id
     WHERE rs.reservation_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
@@ -114,7 +130,7 @@ function sortie(user, r, maintenant = new Date()) {
   return {
     ...reste,
     demandeur: { id: r.demandeur_id, prenom: r.demandeur_prenom, nom: r.demandeur_nom },
-    services: servicesDe(r.id), participants: require('./invitations-salles').participantsDe(r.id), cles: require('./cles-salles').deLaReservation(r.id), logistique: require('./logistique-salles').demandeDe(r.id), pret: require('./prets').deLaReservation(r.id), passee: passee ? 1 : 0, annulation_jusqu_au: limiteAnnulation({ ...r, annulation_delai_h: delai }),
+    services: servicesDe(r.id), installations: installationsDe(r.id), mise_en_place: miseEnPlace(r.salle_id, r.configuration_id), participants: require('./invitations-salles').participantsDe(r.id), cles: require('./cles-salles').deLaReservation(r.id), logistique: require('./logistique-salles').demandeDe(r.id), pret: require('./prets').deLaReservation(r.id), passee: passee ? 1 : 0, annulation_jusqu_au: limiteAnnulation({ ...r, annulation_delai_h: delai }),
     peut_annuler: ACTIFS.includes(r.etat) && !passee && ((mienne && now <= limiteAnnulation({ ...r, annulation_delai_h: delai })) || gere(user)) ? 1 : 0,
     peut_decider: r.etat === 'en_attente' && !passee && gere(user) ? 1 : 0,
   };
@@ -228,8 +244,17 @@ function preparer(user, data) {
   const nomTiers = tiers ? String(data.beneficiaire_nom || '').trim() : '';
   if (tiers && !nomTiers) throw new AppError(409, 'RESERVATION_BENEFICIAIRE');
   for (const v of data.services || []) listes.assertUsable(user.entiteId, 'service_salle', v);
+  // Règle 13 : éléments à installer proposés par la salle (et encore actifs) ; ils demandent le service « installation ».
+  const installations = [...new Set(data.installations || [])];
+  for (const v of installations) {
+    if (!salle.installations.some((i) => i.id === v && i.is_active)) throw new AppError(409, 'RESERVATION_INSTALLATION', { valeur_id: v });
+  }
+  if (installations.length) {
+    const inst = getDb().prepare("SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = 'service_salle' AND code = 'installation' AND is_active = 1").get(user.entiteId);
+    if (inst && !(data.services || []).includes(inst.id)) data.services = [...(data.services || []), inst.id];
+  }
   const participants = require('./invitations-salles').controler(user.entiteId, data.participants || []);
-  return { salle, tiers, nomTiers, participants };
+  return { salle, tiers, nomTiers, participants, installations };
 }
 
 /** Règles 2 et 3 pour une date : motifs de refus (« passe », règles de la salle, « occupee »). */
@@ -241,7 +266,7 @@ function motifsDate(salle, { date, debut, fin, maintenant }) {
 }
 
 /** Enregistre une réservation (dans la transaction de l'appelant) : numéro, ligne, services, journal. Rend son identifiant. */
-function inserer(db, user, { salle, tiers, nomTiers, participants = [] }, data, date, serieId, channel, maintenant) {
+function inserer(db, user, { salle, tiers, nomTiers, participants = [], installations = [] }, data, date, serieId, channel, maintenant) {
   const { heure_debut: debut, heure_fin: fin } = data;
   const occ = occupation(salle, date, debut, fin);
   if (require('./fermetures-salles').fermee(salle.id, { date, debut, fin })) throw new AppError(409, 'RESERVATION_HORS_REGLES', { motifs: ['fermeture'] });
@@ -257,9 +282,10 @@ function inserer(db, user, { salle, tiers, nomTiers, participants = [] }, data, 
     tiers ? texte(data.beneficiaire_contact) : null, texte(data.services_remarque), etat, serieId);
   const id = r.lastInsertRowid;
   for (const v of [...new Set(data.services || [])]) db.prepare('INSERT INTO reservation_services (reservation_id, valeur_id) VALUES (?, ?)').run(id, v);
+  for (const v of installations) db.prepare('INSERT INTO reservation_installations (reservation_id, valeur_id) VALUES (?, ?)').run(id, v);
   require('./invitations-salles').enregistrer(db, id, participants);
   logAudit(user.id, 'reservation.create', 'reservation', id, { numero: n.numero, salle_id: salle.id, date, debut, fin, etat, tiers: tiers ? 1 : 0,
-    services: (data.services || []).length, participants: participants.length, ...(serieId ? { serie_id: serieId } : {}) }, channel, user.entiteId);
+    services: (data.services || []).length, installations: installations.length, participants: participants.length, ...(serieId ? { serie_id: serieId } : {}) }, channel, user.entiteId);
   return { id, etat };
 }
 

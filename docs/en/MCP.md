@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.31.1** · Updated on 14/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.32.0** · Updated on 14/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.32.0
+
+One new tool (277): `delete_plan_salle` (two calls). `create_salle`, `update_salle`: `consigne_fr` and `consigne_nl` per capacity, `installations`. `create_reservation`: `installations`. `get_reservation`: `installations`, `mise_en_place`; `get_intervention`: `demande.mise_en_place`. The plan file itself stays in the application (E-17).
 
 ## 0.31.1
 

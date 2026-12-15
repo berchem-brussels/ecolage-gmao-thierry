@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.31.1** · Bijgewerkt op 14/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.32.0** · Bijgewerkt op 14/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.32.0
+
+Eén nieuwe tool (277): `delete_plan_salle` (twee oproepen). `create_salle`, `update_salle`: `consigne_fr` en `consigne_nl` per capaciteit, `installations`. `create_reservation`: `installations`. `get_reservation`: `installations`, `mise_en_place`; `get_intervention`: `demande.mise_en_place`. Het plan zelf (bestand) blijft in de toepassing (E-17).
 
 ## 0.31.1
 

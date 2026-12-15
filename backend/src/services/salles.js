@@ -25,7 +25,18 @@
  *      Désactiver une salle annule ses réservations à venir, avec le motif donné ; leurs demandeurs sont avertis.
  *   5. Aucune suppression : DELETE désactive avec un motif ; PUT is_active = 1 réactive. Journal : création (lieu),
  *      champs changés, capacités, équipements et horaires changés, désactivation avec son motif.
+ *   7. Mise en place (0.32.0, étape 26 bis ; SAL-01, SAL-03, SAL-07) : chaque configuration d'une salle porte une
+ *      consigne de mise en place FR et NL (les deux ou aucune, 1000 caractères ; sinon 409 SALLE_CONSIGNE_LANGUES) et un
+ *      plan de la disposition (image JPEG ou PNG, contrôlée comme une photo, un par configuration). La salle dit quels
+ *      éléments elle peut faire installer (liste « installation_salle » : écran de présentation, projecteur, micro…) ;
+ *      le demandeur les choisit à la réservation (services/reservations.js). Le plan se lit par toute personne qui a un
+ *      rôle dans l'entité (le demandeur choisit, l'ouvrier installe) ; il se dépose et s'efface par qui gère les salles.
+ *      Une configuration retirée de la salle perd son plan (fichier effacé après l'enregistrement). Une modification
+ *      des capacités sans consigne garde la consigne déjà écrite. Journal : plan déposé, remplacé, effacé (type, octets).
  */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const { getDb, safeBuildUpdate } = require('../database');
 const { AppError } = require('../envelope');
 const { logAudit, changements } = require('../audit');
@@ -34,6 +45,8 @@ const { assertActif } = require('../modules');
 const { avecTrace } = require('./trace');
 const listes = require('./listes-valeurs');
 const { normaliser } = require('./lieux');
+const { PHOTOS_DIR } = require('../config');
+const { controler, IMAGES } = require('../fichiers');
 
 const MODULE = 'salles';
 const COLUMNS = `id, entite_id, lieu_id, mode_confirmation, pmr, regles_fr, regles_nl, tampon_avant_min, tampon_apres_min, duree_min_min,
@@ -89,8 +102,13 @@ const jourIso = (date) => new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
 const plusJours = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const local = (d) => require('./gardes').maintenantLocal(d);
 
-const capacitesDe = (id) => getDb().prepare(`SELECT c.configuration_id, c.capacite, v.code, v.libelle_fr, v.libelle_nl, v.is_active FROM salle_capacites c
-  JOIN listes_valeurs v ON v.id = c.configuration_id WHERE c.salle_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
+const capacitesDe = (id) => getDb().prepare(`SELECT c.configuration_id, c.capacite, c.consigne_fr, c.consigne_nl, v.code, v.libelle_fr, v.libelle_nl, v.is_active,
+  CASE WHEN p.fichier IS NULL THEN 0 ELSE 1 END AS has_plan, p.created_at AS plan_at FROM salle_capacites c
+  JOIN listes_valeurs v ON v.id = c.configuration_id LEFT JOIN salle_plans p ON p.salle_id = c.salle_id AND p.configuration_id = c.configuration_id
+  WHERE c.salle_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
+// 0.32.0 (règle 7) : éléments que la salle peut faire installer.
+const installationsDe = (id) => getDb().prepare(`SELECT v.id, v.code, v.libelle_fr, v.libelle_nl, v.is_active FROM salle_installations i
+  JOIN listes_valeurs v ON v.id = i.valeur_id WHERE i.salle_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
 const equipementsDe = (id) => getDb().prepare(`SELECT v.id, v.code, v.libelle_fr, v.libelle_nl, v.is_active FROM salle_equipements e
   JOIN listes_valeurs v ON v.id = e.valeur_id WHERE e.salle_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
 const horairesDe = (id) => getDb().prepare('SELECT jour, debut, fin FROM salle_horaires WHERE salle_id = ? ORDER BY jour').all(id);
@@ -105,7 +123,7 @@ function fiche(user, s) {
     ...avecTrace(user, s),
     lieu, chemin, photo: demandes.photoDuLieu(chemin),
     capacites, capacite_max: capacites.reduce((m, c) => Math.max(m, c.capacite), 0),
-    equipements: equipementsDe(s.id), horaires: horairesDe(s.id),
+    equipements: equipementsDe(s.id), installations: installationsDe(s.id), horaires: horairesDe(s.id),
   };
 }
 
@@ -231,16 +249,23 @@ function controlerFiche(f) {
   if (!f.regles_fr !== !f.regles_nl) throw new AppError(409, 'SALLE_REGLES_LANGUES');
 }
 
+/** 0.32.0 (règle 7) : consigne nettoyée (espaces aux bords, texte vide → null). */
+const consigne = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
 function controlerCapacites(entiteId, capacites, actuelles = []) {
   const vus = new Set();
   for (const c of capacites) {
     if (vus.has(c.configuration_id)) throw new AppError(409, 'SALLE_CONFIGURATION_DOUBLE');
     vus.add(c.configuration_id);
+    if (!consigne(c.consigne_fr) !== !consigne(c.consigne_nl)) throw new AppError(409, 'SALLE_CONSIGNE_LANGUES', { configuration_id: c.configuration_id });
     listes.assertUsable(entiteId, 'configuration_salle', c.configuration_id, actuelles.includes(c.configuration_id) ? c.configuration_id : undefined);
   }
 }
 function controlerEquipements(entiteId, ids, actuels = []) {
   for (const v of ids) listes.assertUsable(entiteId, 'equipement_salle', v, actuels.includes(v) ? v : undefined);
+}
+function controlerInstallations(entiteId, ids, actuels = []) {
+  for (const v of ids) listes.assertUsable(entiteId, 'installation_salle', v, actuels.includes(v) ? v : undefined);
 }
 function controlerHoraires(horaires) {
   const jours = new Set();
@@ -261,11 +286,16 @@ function remplacer(id, { lire, effacer, inserer }, nouvelles) {
   return { avant, apres: nouvelles };
 }
 const LIES = {
-  capacites: { lire: (id) => getDb().prepare('SELECT configuration_id, capacite FROM salle_capacites WHERE salle_id = ? ORDER BY configuration_id').all(id),
-    effacer: 'DELETE FROM salle_capacites WHERE salle_id = ?', inserer: 'INSERT INTO salle_capacites (salle_id, configuration_id, capacite) VALUES (?, ?, ?)',
-    tri: (l) => l.map((c) => ({ configuration_id: c.configuration_id, capacite: c.capacite })).sort((a, b) => a.configuration_id - b.configuration_id) },
+  capacites: { lire: (id) => getDb().prepare('SELECT configuration_id, capacite, consigne_fr, consigne_nl FROM salle_capacites WHERE salle_id = ? ORDER BY configuration_id').all(id),
+    effacer: 'DELETE FROM salle_capacites WHERE salle_id = ?',
+    inserer: 'INSERT INTO salle_capacites (salle_id, configuration_id, capacite, consigne_fr, consigne_nl) VALUES (?, ?, ?, ?, ?)',
+    tri: (l) => l.map((c) => ({ configuration_id: c.configuration_id, capacite: c.capacite, consigne_fr: consigne(c.consigne_fr), consigne_nl: consigne(c.consigne_nl) }))
+      .sort((a, b) => a.configuration_id - b.configuration_id) },
   equipements: { lire: (id) => getDb().prepare('SELECT valeur_id FROM salle_equipements WHERE salle_id = ? ORDER BY valeur_id').all(id),
     effacer: 'DELETE FROM salle_equipements WHERE salle_id = ?', inserer: 'INSERT INTO salle_equipements (salle_id, valeur_id) VALUES (?, ?)',
+    tri: (l) => [...new Set(l)].sort((a, b) => a - b).map((v) => ({ valeur_id: v })) },
+  installations: { lire: (id) => getDb().prepare('SELECT valeur_id FROM salle_installations WHERE salle_id = ? ORDER BY valeur_id').all(id),
+    effacer: 'DELETE FROM salle_installations WHERE salle_id = ?', inserer: 'INSERT INTO salle_installations (salle_id, valeur_id) VALUES (?, ?)',
     tri: (l) => [...new Set(l)].sort((a, b) => a - b).map((v) => ({ valeur_id: v })) },
   horaires: { lire: (id) => getDb().prepare('SELECT jour, debut, fin FROM salle_horaires WHERE salle_id = ? ORDER BY jour').all(id),
     effacer: 'DELETE FROM salle_horaires WHERE salle_id = ?', inserer: 'INSERT INTO salle_horaires (salle_id, jour, debut, fin) VALUES (?, ?, ?, ?)',
@@ -291,6 +321,7 @@ function create(user, data, channel = 'api') {
   controlerFiche(f);
   controlerCapacites(entiteId, data.capacites);
   controlerEquipements(entiteId, data.equipements || []);
+  controlerInstallations(entiteId, data.installations || []);
   const horaires = data.horaires ?? horaireEntite(entiteId);
   controlerHoraires(horaires);
   const id = db.transaction(() => {
@@ -298,7 +329,9 @@ function create(user, data, channel = 'api') {
       duree_min_min, duree_max_min, prevenance_min_h, prevenance_max_j, annulation_delai_h, created_by, updated_by)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(entiteId, l.id, ...CHAMPS.map((k) => f[k]), user.id, user.id);
     const nouveau = r.lastInsertRowid;
-    for (const [k, liste] of [['capacites', data.capacites], ['equipements', data.equipements || []], ['horaires', horaires]]) remplacer(nouveau, LIES[k], LIES[k].tri(liste));
+    for (const [k, liste] of [['capacites', data.capacites], ['equipements', data.equipements || []], ['installations', data.installations || []], ['horaires', horaires]]) {
+      remplacer(nouveau, LIES[k], LIES[k].tri(liste));
+    }
     logAudit(user.id, 'salle.create', 'salle', nouveau, { lieu_id: l.id, code: l.code, capacites: LIES.capacites.tri(data.capacites), horaires_entite: data.horaires ? 0 : 1 },
       channel, entiteId);
     return nouveau;
@@ -312,8 +345,17 @@ function update(user, id, data, channel = 'api') {
   const v = nettoyer(data);
   if (data.is_active === 1) v.is_active = 1;
   controlerFiche({ ...s, ...v });
-  if (data.capacites) controlerCapacites(s.entite_id, data.capacites, LIES.capacites.lire(id).map((c) => c.configuration_id));
+  // 0.32.0 (règle 7) : une capacité reçue sans consigne garde la consigne déjà écrite pour cette configuration.
+  const actuelles = LIES.capacites.lire(id);
+  const capacites = data.capacites ? data.capacites.map((c) => {
+    const a = actuelles.find((x) => x.configuration_id === c.configuration_id);
+    return { ...c, consigne_fr: c.consigne_fr === undefined ? a?.consigne_fr ?? null : c.consigne_fr, consigne_nl: c.consigne_nl === undefined ? a?.consigne_nl ?? null : c.consigne_nl };
+  }) : null;
+  if (capacites) controlerCapacites(s.entite_id, capacites, actuelles.map((c) => c.configuration_id));
   if (data.equipements) controlerEquipements(s.entite_id, data.equipements, LIES.equipements.lire(id).map((e) => e.valeur_id));
+  if (data.installations) controlerInstallations(s.entite_id, data.installations, LIES.installations.lire(id).map((e) => e.valeur_id));
+  const recues = { ...data, ...(capacites ? { capacites } : {}) };
+  let plansRetires = [];
   if (data.horaires) controlerHoraires(data.horaires);
   const db = getDb();
   db.transaction(() => {
@@ -324,17 +366,112 @@ function update(user, id, data, channel = 'api') {
       if (diff.apres.is_active === 1) sets.push('motif_desactivation = NULL');
       db.prepare(`UPDATE salles SET ${sets.join(', ')}, updated_by = ?, updated_at = datetime('now') WHERE id = ?`).run(...params, user.id, id);
     }
-    for (const k of ['capacites', 'equipements', 'horaires']) {
-      if (!data[k]) continue;
-      const c = remplacer(id, LIES[k], LIES[k].tri(data[k]));
+    for (const k of ['capacites', 'equipements', 'installations', 'horaires']) {
+      if (!recues[k]) continue;
+      const c = remplacer(id, LIES[k], LIES[k].tri(recues[k]));
       if (c) details[k] = c;
+    }
+    // Règle 7 : une configuration retirée perd son plan (ligne effacée ici, fichier après l'enregistrement).
+    if (capacites) {
+      const gardees = new Set(capacites.map((c) => c.configuration_id));
+      plansRetires = db.prepare('SELECT configuration_id, fichier FROM salle_plans WHERE salle_id = ?').all(id).filter((p) => !gardees.has(p.configuration_id));
+      for (const p of plansRetires) db.prepare('DELETE FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').run(id, p.configuration_id);
+      if (plansRetires.length) details.plans_retires = plansRetires.map((p) => p.configuration_id);
     }
     if (Object.keys(details).length) {
       if (!diff) db.prepare("UPDATE salles SET updated_by = ?, updated_at = datetime('now') WHERE id = ?").run(user.id, id);
       logAudit(user.id, 'salle.update', 'salle', id, details, channel, s.entite_id);
     }
   })();
+  for (const p of plansRetires) effacerPlan(p.fichier);
   return fiche(user, load(user, id));
+}
+
+/* ---------- Plan d'une disposition (règle 7, comme la photo d'un article) ---------- */
+
+const PLAN_NAME = /^[0-9a-f]{32}\.(jpg|png)$/;
+function planPath(name) {
+  if (!PLAN_NAME.test(name)) throw new AppError(500, 'INTERNAL');
+  const p = path.resolve(PHOTOS_DIR, name);
+  if (path.dirname(p) !== path.resolve(PHOTOS_DIR)) throw new AppError(500, 'INTERNAL');
+  return p;
+}
+function effacerPlan(name) {
+  if (!name) return;
+  try { fs.unlinkSync(planPath(name)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+}
+/** Configuration de la salle (sinon 404 : la salle n'a pas cette configuration). */
+function configurationDe(salleId, configurationId) {
+  if (!Number.isInteger(configurationId) || configurationId < 1) throw new AppError(400, 'VALIDATION');
+  const c = getDb().prepare('SELECT configuration_id FROM salle_capacites WHERE salle_id = ? AND configuration_id = ?').get(salleId, configurationId);
+  if (!c) throw new AppError(404, 'NOT_FOUND');
+  return c;
+}
+
+/** Contrôle préalable au dépôt, avant la lecture du fichier : droit, module, cloison, salle active, configuration de la salle. */
+function peutDeposerPlan(user, id, configurationId) {
+  gestion(user);
+  const s = load(user, id);
+  if (!s.is_active) throw new AppError(409, 'SALLE_INACTIVE');
+  configurationDe(id, configurationId);
+}
+
+function setPlan(user, id, configurationId, buf, announced, channel = 'api') {
+  peutDeposerPlan(user, id, configurationId);
+  if (!Buffer.isBuffer(buf) || !buf.length) throw new AppError(400, 'FILE_MISSING');
+  const clean = controler(buf, announced, IMAGES);
+  if (clean.error) throw new AppError(400, clean.error);
+  fs.mkdirSync(PHOTOS_DIR, { recursive: true });
+  const name = `${crypto.randomBytes(16).toString('hex')}.${clean.type === 'image/png' ? 'png' : 'jpg'}`;
+  const target = planPath(name);
+  fs.writeFileSync(`${target}.tmp`, clean.data);
+  fs.renameSync(`${target}.tmp`, target);
+  const db = getDb();
+  const old = db.prepare('SELECT fichier FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').get(id, configurationId);
+  db.transaction(() => {
+    db.prepare('DELETE FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').run(id, configurationId);
+    db.prepare('INSERT INTO salle_plans (salle_id, configuration_id, fichier, type, octets, auteur_id) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, configurationId, name, clean.type, clean.data.length, user.id);
+    logAudit(user.id, old ? 'salle.plan.replace' : 'salle.plan.set', 'salle', id, { configuration_id: configurationId, type: clean.type, octets: clean.data.length },
+      channel, user.entiteId);
+  })();
+  if (old) effacerPlan(old.fichier);
+  return get(user, id);
+}
+
+/** Lecture du plan : toute personne qui a un rôle dans l'entité (règle 7). */
+function planFile(user, id, configurationId) {
+  lecteur(user);
+  load(user, id);
+  configurationDe(id, configurationId);
+  const p = getDb().prepare('SELECT fichier, type FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').get(id, configurationId);
+  if (!p) throw new AppError(404, 'NO_PHOTO');
+  const file = planPath(p.fichier);
+  if (!fs.existsSync(file)) throw new AppError(404, 'NO_PHOTO');
+  return { file, type: p.type };
+}
+
+/** Fichier du plan pour un usage interne du serveur (bon de travail) : sans contrôle de droit, null sans plan. */
+function planInterne(salleId, configurationId) {
+  const p = getDb().prepare('SELECT fichier, type FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').get(salleId, configurationId);
+  if (!p) return null;
+  const file = planPath(p.fichier);
+  return fs.existsSync(file) ? { file, type: p.type } : null;
+}
+
+function deletePlan(user, id, configurationId, channel = 'api') {
+  gestion(user);
+  load(user, id);
+  configurationDe(id, configurationId);
+  const db = getDb();
+  const p = db.prepare('SELECT fichier FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').get(id, configurationId);
+  if (!p) throw new AppError(404, 'NO_PHOTO');
+  db.transaction(() => {
+    db.prepare('DELETE FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').run(id, configurationId);
+    logAudit(user.id, 'salle.plan.delete', 'salle', id, { configuration_id: configurationId }, channel, user.entiteId);
+  })();
+  effacerPlan(p.fichier);
+  return get(user, id);
 }
 
 function deactivate(user, id, motif, channel = 'api') {
@@ -362,4 +499,5 @@ function resumeDesactivation(user, id, motif) {
     reservations_annulees: require('./reservations').aVenirDeLaSalle(id).map((r) => ({ numero: r.numero, date: r.date, debut: r.heure_debut, fin: r.heure_fin })) };
 }
 
-module.exports = { list, get, rechercher, semaine, create, update, deactivate, resumeDesactivation, motifsRefus, controlerCreneau, occupations, jourIso, plusJours, heureRecue, dateRecue };
+module.exports = { list, get, rechercher, semaine, create, update, deactivate, resumeDesactivation, motifsRefus, controlerCreneau, occupations, jourIso, plusJours, heureRecue, dateRecue,
+  peutDeposerPlan, setPlan, planFile, planInterne, deletePlan, gere };

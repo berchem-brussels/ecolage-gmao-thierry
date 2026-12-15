@@ -50,6 +50,7 @@ import { AEnvoyer, useFileEnvoi } from '../components/AEnvoyer';
 import { EVENEMENT } from '../fileEnvoi';
 import { useEnLigne } from '../components/BandeauConnexion';
 import BoutonBon from '../components/BoutonBon';
+import MiseEnPlace from '../components/salles/MiseEnPlace';
 import type { Garde } from '../components/GardesPanel';
 
 const VUES: VueJournee[] = ['jour', 'a_venir', 'en_retard'];
@@ -637,6 +638,19 @@ function FicheIntervention({ f, onChange }: { f: Intervention; onChange: () => v
         {/* 0.22.1 (D1) : les consignes écrites à la qualification, rendues par le serveur, n'étaient pas montrées. */}
         {d.consignes && <Descriptions.Item label={t('journee.consignes.demande')}><span style={{ whiteSpace: 'pre-wrap' }}>{d.consignes}</span></Descriptions.Item>}
         {x.consignes && <Descriptions.Item label={t('journee.consignes.tache')}><span style={{ whiteSpace: 'pre-wrap' }}>{x.consignes}</span></Descriptions.Item>}
+        {/* 0.32.0 (étape 26 bis) : disposition de la salle réservée, sa consigne, son plan et les éléments à installer. */}
+        {d.mise_en_place && (
+          <Descriptions.Item label={t('mep.titre')}>
+            <div className="journee-mep">
+              <div>{`${lang === 'nl' ? d.mise_en_place.configuration_libelle_nl : d.mise_en_place.configuration_libelle_fr} · ${t('mep.personnes').replace('{n}', String(d.mise_en_place.nombre))}`}</div>
+              {d.mise_en_place.installations.length > 0 && (
+                <div>{t('mep.a_installer.liste').replace('{liste}', d.mise_en_place.installations.map((i) => (lang === 'nl' ? i.libelle_nl : i.libelle_fr)).join(', '))}</div>
+              )}
+              <MiseEnPlace salleId={d.mise_en_place.salle_id} configurationId={d.mise_en_place.configuration_id} mep={d.mise_en_place}
+                configuration={lang === 'nl' ? d.mise_en_place.configuration_libelle_nl : d.mise_en_place.configuration_libelle_fr} largeur={260} />
+            </div>
+          </Descriptions.Item>
+        )}
         {x.date_prevue && <Descriptions.Item label={t('tache.date')}>{dayjs(x.date_prevue).locale(lang).format('dddd D MMMM YYYY')}{x.heure_debut ? ` ${t('tache.a')} ${x.heure_debut.slice(0, 5)}` : ''}</Descriptions.Item>}
         {d.demandeur && <Descriptions.Item label={t('demande.champ.demandeur')}><div>{nom(d.demandeur)}</div>{tel(d.demandeur.telephone)}</Descriptions.Item>}
         {d.beneficiaire && <Descriptions.Item label={t('journee.beneficiaire')}><div>{d.beneficiaire.texte || nom(d.beneficiaire)}</div>{tel(d.beneficiaire.telephone)}</Descriptions.Item>}

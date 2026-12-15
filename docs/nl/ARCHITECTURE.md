@@ -1,6 +1,10 @@
 # Architectuur
 
-Versie van de toepassing: **0.31.1** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+Versie van de toepassing: **0.32.0** · De Franse tekst is rechtsgeldig (`docs/fr/ARCHITECTURE.md`); dit bestand vat elke versie samen.
+
+## Stap 26 bis: inrichting van de zalen (0.32.0)
+
+Migratie `030_etape26bis`: `consigne_fr` en `consigne_nl` per opstelling (`salle_capacites`), tabellen `salle_plans`, `salle_installations` en `reservation_installations`; lijst `installation_salle`. `services/salles.js`: instructie in beide talen of geen, plan gecontroleerd zoals een foto (`setPlan`, `planFile`, `deletePlan`), plan van een verwijderde opstelling gewist. `services/reservations.js`: te installeren elementen uit die van de zaal; de dienst `installation` wordt toegevoegd. `services/logistique-salles.js`: opstelling in de beschrijving, instructie van de inrichtingstaak, `miseEnPlaceDe` voor de interventiefiche en de werkbon (plan als afbeelding). Routes `/api/salles/:id/plans/:configuration_id`; één MCP-tool (`delete_plan_salle`, 277); E-17 met twee routes uitgebreid. Interface: `MiseEnPlace.tsx`, `SalleForm.tsx`, `AssistantReservation.tsx`, `ReservationsPage.tsx`, `MaJourneePage.tsx`. Demo: `demo.js --mise-en-place`.
 
 ## Opmerkingen R1 tot R4 van de oplevering van 0.31.0 (0.31.1)
 

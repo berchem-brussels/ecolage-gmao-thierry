@@ -1,7 +1,11 @@
 # Architecture
 
-Application version: **0.31.1** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
+Application version: **0.32.0** · The French text prevails (`docs/fr/ARCHITECTURE.md`); this file summarises each version.
 
+
+## Step 26 bis: room set-up (0.32.0)
+
+Migration `030_etape26bis`: `consigne_fr` and `consigne_nl` per layout (`salle_capacites`), tables `salle_plans`, `salle_installations` and `reservation_installations`; list `installation_salle`. `services/salles.js`: instruction in both languages or none, plan checked like a photo (`setPlan`, `planFile`, `deletePlan`), plan of a removed layout deleted. `services/reservations.js`: items to install among the room's; the `installation` service is added. `services/logistique-salles.js`: layout in the description, instruction of the set-up task, `miseEnPlaceDe` for the work card and the work order (plan as an image). Routes `/api/salles/:id/plans/:configuration_id`; one MCP tool (`delete_plan_salle`, 277); E-17 extended by two routes. Interface: `MiseEnPlace.tsx`, `SalleForm.tsx`, `AssistantReservation.tsx`, `ReservationsPage.tsx`, `MaJourneePage.tsx`. Demo: `demo.js --mise-en-place`.
 
 ## Remarks R1 to R4 from the 0.31.0 acceptance (0.31.1)
 

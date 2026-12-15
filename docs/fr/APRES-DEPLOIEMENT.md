@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.31.1** · Mis à jour le 14/12/2026 · Le français fait foi.
+Version de l'application : **0.32.0** · Mis à jour le 14/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -226,6 +226,10 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.32.0 (14/12/2026)
+
+Mise en place des salles (étape 26 bis ; DV-231) : consigne et plan par configuration, éléments à installer, mise en place transmise au service technique. **S'installe sur la 0.31.1** (ou la 0.31.0). Mise à jour par la section 3, **avec la migration `030_etape26bis`** (`sudo docker logs gmao-api --tail 30` : `[DB] Migration 030_etape26bis appliquée`, puis `[APP] API 0.32.0 sur le port 3001`), sans dépendance nouvelle ; les deux images se reconstruisent ; `nginx.conf` inchangé. Démonstration, sans toucher aux comptes ni aux mots de passe : `sudo docker compose stop api`, `sudo docker compose run --rm api node src/demo.js --mise-en-place` (attendu : `[DEMO] 1 lieu(x) et 1 salle(s) de démonstration créé(s) ; mise en place ajoutée à N salle(s) ; les comptes et les mots de passe ne changent pas.`), `sudo docker compose up -d`. `sudo bash recette.sh` : dix lignes `OK` (contrôle 4 : 0.32.0 ; contrôle 5 : `030_etape26bis`, 48 tables, 30 colonnes). Contrôle à l'écran : `NOTES_LIVRAISON_v0.32.0.md`. Retour à la 0.31.1 avec la sauvegarde du jour.
 
 ### 0.31.1 (14/12/2026)
 

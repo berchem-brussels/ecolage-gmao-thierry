@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.31.1** · Updated on 14/12/2026
+Application version: **0.32.0** · Updated on 14/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.32.0 (14/12/2026)
+
+Room set-up (step 26 bis). Install on 0.31.1: migration `030_etape26bis` at start, then `node src/demo.js --mise-en-place` (demo, without changing passwords); both images are rebuilt. `recette.sh`: ten `OK` lines, check 4 expects 0.32.0, check 5 `030_etape26bis`. Back to 0.31.1 with the day's backup.
 
 ## 0.31.1 (14/12/2026)
 

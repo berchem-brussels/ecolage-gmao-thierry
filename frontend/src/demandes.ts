@@ -318,6 +318,12 @@ export interface Intervention {
     pieces: { id: number; nom: string; type: string; octets: number; created_at: string }[];
     demandeur: { id: number; prenom: string; nom: string; email: string | null; telephone: string | null } | null;
     beneficiaire: { prenom?: string; nom?: string; telephone?: string | null; texte?: string } | null;
+    /** 0.32.0 (étape 26 bis) : mise en place d'une demande de logistique de réservation ; null sinon. */
+    mise_en_place?: {
+      reservation_id: number; reservation_numero: string; salle_id: number; configuration_id: number; nombre: number;
+      configuration_libelle_fr: string; configuration_libelle_nl: string; consigne_fr: string | null; consigne_nl: string | null;
+      has_plan: number; plan_at: string | null; installations: { id: number; code: string; libelle_fr: string; libelle_nl: string }[];
+    } | null;
   };
 }
 

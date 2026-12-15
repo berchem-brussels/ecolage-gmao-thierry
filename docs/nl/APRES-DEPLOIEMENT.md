@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.31.1** · Bijgewerkt op 14/12/2026
+Versie van de toepassing: **0.32.0** · Bijgewerkt op 14/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.32.0 (14/12/2026)
+
+Inrichting van de zalen (stap 26 bis). Installeren op 0.31.1: migratie `030_etape26bis` bij de start, dan `node src/demo.js --mise-en-place` (demo, zonder wachtwoorden te wijzigen); beide images worden herbouwd. `recette.sh`: tien regels `OK`, controle 4 verwacht 0.32.0, controle 5 `030_etape26bis`. Terug naar 0.31.1 met de back-up van de dag.
 
 ## 0.31.1 (14/12/2026)
 

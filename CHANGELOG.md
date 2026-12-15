@@ -1,6 +1,16 @@
 # Journal des versions
 
-Version de l'application : **0.31.1** · Mis à jour le 14/12/2026
+Version de l'application : **0.32.0** · Mis à jour le 14/12/2026
+
+## 0.32.0 (14/12/2026)
+
+Étape 26 bis : mise en place des salles (DV-231). Migration `030_etape26bis` ; un outil MCP (277) ; E-17 à quarante-deux routes ; aucune dépendance nouvelle.
+
+- Serveur : consigne FR et NL par configuration d'une salle (les deux ou aucune), plan de la disposition (image contrôlée comme une photo, un par configuration ; lecture par toute personne de l'entité, dépôt et retrait par qui gère les salles ; effacé avec sa configuration), éléments à installer proposés par la salle (liste `installation_salle`) et demandés à la réservation (le service « installation » s'ajoute) ; demande de logistique, tâche « Installation », fiche d'intervention et bon de travail PDF avec la disposition, la consigne, la liste et le plan ; routes `/api/salles/:id/plans/:configuration_id` ; `delete_plan_salle`.
+- Interface : section « Mise en place » de la fiche d'une salle (plans), consignes et éléments dans la fiche de gestion ; assistant de réservation : consigne et plan de la configuration, cases « À installer » ; fiche de la réservation et « Ma journée » avec la mise en place ; assistant (une intention) ; aide (une procédure, deux questions, une capture FR et NL).
+- Démonstration : salle des fêtes de l'AC, consignes, plans fictifs et éléments ; `demo.js --mise-en-place`.
+- Corrigés en route : `aria-required` sur le cadre du Select « Configuration » (fiche d'une salle) ; à 320 px, image du plan et bouton « Confirmer la réservation » ; bon de travail sur une page.
+- Contrôle 5 de `recette.sh` : `030_etape26bis`, 48 tables, 30 colonnes ; note de version (quatre lignes).
 
 ## 0.31.1 (14/12/2026)
 

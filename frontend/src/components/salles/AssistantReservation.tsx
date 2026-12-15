@@ -11,6 +11,9 @@
  * Matériel (0.30.0, étape 25, point 4 ; MAT-09) : pour une réservation d'un seul jour, à la dernière étape, chaque article
  * du catalogue avec sa quantité disponible sur le créneau ; le matériel choisi part en demande de prêt jointe à la
  * réservation, livrée à la salle, que le gestionnaire des réservations accorde à part (module « materiel » allumé).
+ * Mise en place (0.32.0, étape 26 bis ; SAL-03, SAL-07) : la configuration choisie montre sa consigne et son plan ; à la
+ * dernière étape, les éléments que la salle peut faire installer (écran, projecteur…) se cochent ; en cocher un coche
+ * aussi le service « Installation de la salle » (le serveur l'ajoute de même).
  * Le serveur contrôle tout (règles, capacité, doubles réservations) : un refus s'affiche en tête, la saisie reste.
  * Après l'envoi, le numéro et l'état (confirmée, ou en attente de validation) s'affichent.
  */
@@ -24,12 +27,13 @@ import api, { ApiError, qs } from '../../api';
 import { useI18n } from '../../contexts/I18nContext';
 import { ChampDate, ChampHeure, useSaisieRetenue } from '../ChampDate';
 import { duree, nomSalle, type Salle, type ValeurSalle } from '../../salles';
+import MiseEnPlace from './MiseEnPlace';
 import { jourFr, type Reservation } from '../../reservations';
 
 interface Saisie {
   date?: Dayjs | null; debut?: Dayjs | null; fin?: Dayjs | null; objet?: string; nombre?: number; configuration_id?: number;
   beneficiaire: 'interne' | 'tiers'; beneficiaire_nom?: string; beneficiaire_contact?: string; services: number[]; services_remarque?: string;
-  repetition: 'aucune' | 'hebdomadaire' | 'mensuelle'; jusqu_au?: Dayjs | null; participants?: number[];
+  repetition: 'aucune' | 'hebdomadaire' | 'mensuelle'; jusqu_au?: Dayjs | null; participants?: number[]; installations?: number[];
 }
 type Personne = { id: number; prenom: string | null; nom: string | null };
 type DateSerie = { date: string; motifs: string[] };
@@ -77,6 +81,14 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
   // 0.31.1 (R2 de la recette de la 0.31.0) : services cochés et remarque repris dans le récapitulatif, avant de confirmer.
   const servicesVus = Form.useWatch('services', form) as number[] | undefined;
   const remarqueVue = Form.useWatch('services_remarque', form) as string | undefined;
+  // 0.32.0 (étape 26 bis) : éléments à installer cochés ; ils demandent le service « Installation de la salle ».
+  const installationsVues = Form.useWatch('installations', form) as number[] | undefined;
+  const serviceInstallation = services.find((x) => x.code === 'installation');
+  useEffect(() => {
+    if (!installationsVues?.length || !serviceInstallation) return;
+    const coches = (form.getFieldValue('services') as number[] | undefined) || [];
+    if (!coches.includes(serviceInstallation.id)) form.setFieldValue('services', [...coches, serviceInstallation.id]);
+  }, [installationsVues, serviceInstallation]);
 
   useEffect(() => {
     if (!ouvert || !salle) return;
@@ -91,7 +103,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     form.resetFields();
     form.setFieldsValue({
       date: creneau ? dayjs(creneau.date) : null, debut: creneau ? dayjs(`2000-01-01T${creneau.debut}`) : null, fin: creneau ? dayjs(`2000-01-01T${creneau.fin === '24:00' ? '23:59' : creneau.fin}`) : null,
-      beneficiaire: 'interne', services: [], repetition: 'aucune', participants: [],
+      beneficiaire: 'interne', services: [], installations: [], repetition: 'aucune', participants: [],
       // 0.29.0 (R2) : configuration et nombre de personnes de la recherche repris ; sinon la seule configuration de la salle.
       configuration_id: creneau?.configuration_id && salle.capacites.some((c) => c.configuration_id === creneau.configuration_id) ? creneau.configuration_id
         : salle.capacites.length === 1 ? salle.capacites[0].configuration_id : undefined,
@@ -102,7 +114,9 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
 
   if (!salle) return null;
   const capacite = salle.capacites.find((c) => c.configuration_id === configuration)?.capacite;
-  const CHAMPS: (keyof Saisie)[][] = [['date', 'debut', 'fin', 'repetition', 'jusqu_au'], ['objet', 'nombre', 'configuration_id', 'beneficiaire', 'beneficiaire_nom', 'beneficiaire_contact', 'participants'], ['services', 'services_remarque']];
+  const configurationVue = salle.capacites.find((c) => c.configuration_id === configuration);
+  const aInstaller = (salle.installations || []).filter((i) => i.is_active);
+  const CHAMPS: (keyof Saisie)[][] = [['date', 'debut', 'fin', 'repetition', 'jusqu_au'], ['objet', 'nombre', 'configuration_id', 'beneficiaire', 'beneficiaire_nom', 'beneficiaire_contact', 'participants'], ['installations', 'services', 'services_remarque']];
   const suivant = async () => {
     if (etape === 0 && (await verifierSaisie())) return;
     try { await form.validateFields(CHAMPS[etape]); } catch { return; /* messages sous les champs */ }
@@ -130,6 +144,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
         beneficiaire_nom: v.beneficiaire === 'tiers' ? v.beneficiaire_nom?.trim() || null : null,
         beneficiaire_contact: v.beneficiaire === 'tiers' ? v.beneficiaire_contact?.trim() || null : null,
         services: v.services || [], services_remarque: v.services_remarque?.trim() || null, participants: v.participants || [],
+        installations: v.installations || [],
       ...(v.repetition !== 'aucune' && v.jusqu_au ? { repetition: { frequence: v.repetition, jusqu_au: v.jusqu_au.format('YYYY-MM-DD') } } : {}),
       ...(v.repetition === 'aucune' && materielChoisi().length ? { materiel: materielChoisi() } : {}),
     };
@@ -154,7 +169,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
       if (e instanceof ApiError && ['RESERVATION_HORS_REGLES', 'RESERVATION_CONFLIT', 'CRENEAU_PASSE', 'CRENEAU_INVALIDE', 'SERIE_DATES', 'SERIE_TROP_LONGUE', 'SERIE_VIDE'].includes(e.code)) setEtape(0);
       if (e instanceof ApiError && ['RESERVATION_CAPACITE', 'RESERVATION_CONFIGURATION', 'RESERVATION_BENEFICIAIRE'].includes(e.code)) setEtape(1);
       // 0.30.0 (MAT-09) : matériel plus disponible : la dernière étape reste ouverte, quantités à revoir.
-      if (e instanceof ApiError && e.code === 'PRET_INDISPONIBLE') setEtape(2);
+      if (e instanceof ApiError && ['PRET_INDISPONIBLE', 'RESERVATION_INSTALLATION'].includes(e.code)) setEtape(2);
     } finally { setEnvoi(false); }
   };
 
@@ -167,6 +182,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     { key: 'benef', label: t('resa.champ.beneficiaire'), children: v.beneficiaire === 'tiers' ? v.beneficiaire_nom : t('resa.beneficiaire.interne') },
     ...(v.participants && v.participants.length ? [{ key: 'part', label: t('resa.champ.participants'), children: v.participants.map((id) => (connus[id] ? nomDe(connus[id]) : `#${id}`)).join(', ') }] : []),
     ...(v.repetition && v.repetition !== 'aucune' && v.jusqu_au ? [{ key: 'rep', label: t('resa.champ.repetition'), children: `${t(`resa.repetition.${v.repetition}`)}, ${t('resa.serie.jusqua')} ${jourFr(v.jusqu_au.format('YYYY-MM-DD'))}` }] : []),
+    ...(installationsVues && installationsVues.length ? [{ key: 'inst', label: t('mep.champ.a_installer'), children: installationsVues.map((id) => { const x = aInstaller.find((i) => i.id === id); return x ? libelle(x) : `#${id}`; }).join(', ') }] : []),
     ...(servicesVus && servicesVus.length ? [{ key: 'serv', label: t('resa.champ.services'), children: servicesVus.map((id) => { const s = services.find((x) => x.id === id); return s ? libelle(s) : `#${id}`; }).join(', ') }] : []),
     ...(remarqueVue && remarqueVue.trim() ? [{ key: 'rem', label: t('resa.champ.remarque'), children: <span style={{ whiteSpace: 'pre-wrap' }}>{remarqueVue.trim()}</span> }] : []),
     { key: 'conf', label: t('salles.champ.mode'), children: t(salle.mode_confirmation === 'immediate' ? 'resa.recap.immediate' : 'resa.recap.validation') },
@@ -230,6 +246,12 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
                   <InputNumber min={1} max={5000} precision={0} style={{ width: 120 }} />
                 </Form.Item>
               </Space>
+              {configurationVue && (configurationVue.consigne_fr || configurationVue.has_plan === 1) && (
+                <div className="resa-mep" style={{ marginBottom: 16 }}>
+                  <Typography.Text strong>{t('mep.disposition').replace('{configuration}', libelle(configurationVue))}</Typography.Text>
+                  <MiseEnPlace salleId={salle.id} configurationId={configurationVue.configuration_id} mep={configurationVue} configuration={libelle(configurationVue)} largeur={mobile ? 260 : 320} />
+                </div>
+              )}
               <Form.Item name="beneficiaire" label={t('resa.champ.beneficiaire')} tooltip={hint('resa.beneficiaire')}>
                 <Radio.Group options={[{ value: 'interne', label: t('resa.beneficiaire.interne') }, { value: 'tiers', label: t('resa.beneficiaire.tiers') }]} />
               </Form.Item>
@@ -250,6 +272,11 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
               )}
             </div>
             <div style={{ display: etape === 2 ? 'block' : 'none' }}>
+              {aInstaller.length > 0 && (
+                <Form.Item name="installations" label={t('mep.champ.a_installer')} tooltip={hint('mep.a_installer')} extra={serviceInstallation ? t('mep.a_installer.aide') : undefined}>
+                  <Checkbox.Group className="resa-installations" options={aInstaller.map((i) => ({ value: i.id, label: libelle(i) }))} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} />
+                </Form.Item>
+              )}
               <Form.Item name="services" label={t('resa.champ.services')} tooltip={hint('resa.services')}>
                 <Checkbox.Group options={services.map((s) => ({ value: s.id, label: libelle(s) }))} style={{ display: 'flex', flexDirection: 'column', gap: 6 }} />
               </Form.Item>
@@ -287,7 +314,8 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
               )}
             </div>
           </Form>
-          <Space style={{ marginTop: 16, justifyContent: 'space-between', width: '100%' }}>
+          {/* 0.32.0 : à 320 px, « Confirmer la réservation » sortait de l'écran à côté de « Précédent » : les boutons passent à la ligne. */}
+          <Space wrap style={{ marginTop: 16, justifyContent: 'space-between', width: '100%' }}>
             <Button onClick={() => (etape ? setEtape(etape - 1) : onClose())}>{etape ? t('resa.precedent') : t('common.cancel')}</Button>
             {etape < 2
               ? <Button type="primary" onClick={suivant}>{t('resa.suivant')}</Button>

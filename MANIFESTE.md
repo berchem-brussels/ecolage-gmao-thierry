@@ -1,8 +1,21 @@
 # Manifeste
 
-Version de l'application : **0.31.1** · Mis à jour le 14/12/2026
+Version de l'application : **0.32.0** · Mis à jour le 14/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.32.0 (14/12/2026)
+
+Fichiers comparés à l'archive 0.31.1 (`gmao-v0_31_1.tar.gz`, SHA-256 `464d72bd…81dac3`) par `git diff --name-status` des fichiers que Git verse (hors `node_modules` et `dist`) : 9 nouveaux, 69 modifiés, aucun retiré. **Pour le contrôle du `git status` de GitHub (depuis `v0.31.1`) : 9 lignes `A`, aucune ligne `D`.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.32.0.md` ; serveur : plans fictifs de démonstration `src/demo/plans/plan-banquet.png`, `plan-reunion-u.png`, `plan-theatre.png`, test `mise-en-place.test.js` ; interface : `src/components/salles/MiseEnPlace.tsx`, test `mise-en-place.test.tsx`, capture `salles-mep` (FR et NL, `public/aide-captures`).
+- Modifiés, serveur : `package.json` (0.32.0, fichier de test nouveau) et `package-lock.json` ; `config/listes-valeurs.json` (`installation_salle`), `config/notes-version.json` (note 0.32.0) ; `src/database.js` (`030_etape26bis`), `src/demo.js` (salle des fêtes, `--mise-en-place`), `src/i18n-server.js` (deux messages), `src/mcp.js` (`delete_plan_salle`, descriptions), `src/recette-api.js` (contrôle 5), `src/schemas.js`, `src/routes/salles.js` (plans) ; services `salles.js`, `reservations.js`, `logistique-salles.js`, `bon-travail.js`, `taches.js` ; tests `cloison`, `equipes` (démonstration), `lieux` (démonstration, plans fictifs), `mcp`, `notes-version`, `salles` et, pour la dernière migration, `categories`, `compte-rendu`, `corps-categories`, `cycle`, `heures-taches`, `messages`, `numerotation`, `parametres`, `pointage`, `taches`, `validation`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.32.0) ; `src/salles.ts`, `reservations.ts`, `demandes.ts`, `components/salles/AssistantReservation.tsx`, `components/salles/SalleForm.tsx`, `pages/SallesPage.tsx`, `pages/ReservationsPage.tsx`, `pages/MaJourneePage.tsx`, `help/topics/salles.ts`, `help/topics/ma-journee.ts`, `hints.ts`, `i18n.ts` ; test `pages.test.tsx` ; `mobile-check/verifier-mobile.mjs` (écran `/salles#salle-mep`) ; `dist/` reconstruit.
+- Modifiés, documentation : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md` ; `docs/fr`, `docs/en`, `docs/nl` : `APRES-DEPLOIEMENT.md`, `ARCHITECTURE.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md` ; `docs/fonctionnel/salles-reservations.md` (règles 18 à 21, registre RGPD).
+- Dépendances : aucune ajoutée, retirée ni changée de version.
+- Suites de la 0.32.0 (Node 20.20.2) : parcours `ci.yml` sur les fichiers versés (`git archive`, 732 fichiers avant les fichiers de suivi) : serveur 1075/1075, audit **sortie 0**, interface 662 (+1 sauté) en 616 s, construction 0 erreur, accessibilité 0 erreur ; interface sur deux cœurs chargés : 662 (+1) en 1002 s ; `help:check` 11/11 ; `mobile:check` ciblé (voir `ETAT.md`).
+- Essai en conteneurs : 0.32.0 posée sur une base 0.31.0 garnie (`030_etape26bis`, `demo.js --mise-en-place`, `recette.sh` 10/10, parcours) ; retour vers la 0.31.1 sans restaurer (9/10, contrôle 5 seul), avec la sauvegarde (10/10) ; remontée (10/10).
+- Preuves d'échec : `docs/fr/SECURITE.md`, section 0.32.0 (17 retraits).
 
 ## 0.31.1 (14/12/2026)
 

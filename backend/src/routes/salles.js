@@ -3,7 +3,9 @@
  * (services/salles.js), chacune avec son outil MCP.
  */
 const express = require('express');
+const fichiers = require('../fichiers');
 const { authMiddleware } = require('../auth');
+const { PHOTO_MAX_OCTETS } = require('../config');
 const { validate, validateQuery, validateParams, idParam } = require('../validation');
 const { ok, handle } = require('../envelope');
 const S = require('../schemas');
@@ -15,6 +17,7 @@ const exports_ = require('../services/exports');
 
 const router = express.Router();
 router.use(authMiddleware);
+const recevoirPlan = fichiers.recevoir({ maxOctets: PHOTO_MAX_OCTETS, types: fichiers.IMAGES });
 
 router.get('/', validateQuery(S.salleList), handle((req, res) => {
   const { rows, pagination } = salles.list(req.user, req.query);
@@ -108,6 +111,25 @@ router.post('/', validate(S.salleCreate), handle((req, res) => {
 
 router.put('/:id', validateParams(idParam), validate(S.salleUpdate), handle((req, res) => {
   ok(res, salles.update(req.user, Number(req.params.id), req.body), { resource: 'salles' });
+}));
+
+// 0.32.0 (étape 26 bis ; SAL-01, SAL-07) : plan de la disposition d'une configuration de la salle. Lecture et dépôt hors
+// MCP (fichier binaire, écart E-17, comme la photo d'un article) ; suppression par delete_plan_salle ; get_salle dit has_plan.
+router.get('/:id/plans/:configuration_id', validateParams(S.sallePlanParams), handle((req, res) => {
+  const { file, type } = salles.planFile(req.user, Number(req.params.id), Number(req.params.configuration_id));
+  res.setHeader('Content-Type', type);
+  res.setHeader('Content-Disposition', 'inline');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.sendFile(file);
+}));
+/** Droits, module, cloison, salle active et configuration contrôlés avant la lecture du corps : un refus ne lit aucun octet. */
+const avantPlan = handle((req, res, next) => { salles.peutDeposerPlan(req.user, Number(req.params.id), Number(req.params.configuration_id)); next(); });
+router.post('/:id/plans/:configuration_id', validateParams(S.sallePlanParams), avantPlan, recevoirPlan, handle((req, res) => {
+  const announced = fichiers.annonce(req, fichiers.IMAGES);
+  ok(res, salles.setPlan(req.user, Number(req.params.id), Number(req.params.configuration_id), req.file.buffer, announced), { resource: 'salles' });
+}));
+router.delete('/:id/plans/:configuration_id', validateParams(S.sallePlanParams), handle((req, res) => {
+  ok(res, salles.deletePlan(req.user, Number(req.params.id), Number(req.params.configuration_id)), { resource: 'salles' });
 }));
 
 /** DELETE = désactivation avec motif ; jamais de suppression physique. */

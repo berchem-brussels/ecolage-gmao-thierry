@@ -1125,6 +1125,8 @@ function intervention(user, id) {
       description: d.description, consignes: d.consignes, date_souhaitee: d.date_souhaitee, creneau: d.creneau,
       lieu_chemin: chemin, photo_lieu: demandes.photoDuLieu(chemin), acces: require('./lieux').accesDuChemin(chemin), pieces,
       demandeur: personne(d.demandeur_id), beneficiaire: d.beneficiaire_id ? personne(d.beneficiaire_id) : (d.beneficiaire_texte ? { texte: d.beneficiaire_texte } : null),
+      // 0.32.0 (étape 26 bis) : disposition, consigne, plan et éléments à installer d'une demande de logistique de réservation.
+      mise_en_place: require('./logistique-salles').miseEnPlaceDe(d.id),
     },
   };
 }

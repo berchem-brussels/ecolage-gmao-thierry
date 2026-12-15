@@ -20,6 +20,9 @@
  *      personne du service technique qui imprime ou envoie (RGPD, minimisation). 0.25.0, point 2 (RGPD-11) : le nom et le
  *      téléphone du demandeur ne s'y ajoutent que si le gestionnaire le choisit à l'envoi (avecDemandeur).
  *   6. Journal : tache.bon et tache.bon_du_jour (numéro, rang ou date, ouvrier, langue), jamais le contenu.
+ *   7. Mise en place (0.32.0, étape 26 bis ; SAL-07) : pour une tâche d'une demande de logistique de réservation, le bon
+ *      porte la disposition (configuration, nombre de personnes), sa consigne, les éléments à installer et le plan de la
+ *      disposition (image, réduite à la largeur de la page) : l'ouvrier sans smartphone l'a en main.
  * Le MCP ne transporte aucun fichier (écart E-17) : le bon se télécharge dans l'application.
  */
 const PDFDocument = require('pdfkit');
@@ -42,6 +45,7 @@ const T = {
     contact: 'Contact', contactService: 'Contact au service technique', demandeur: 'Demandeur', prestataire: 'Prestataire', reference: 'Référence (bon de commande ou marché)',
     equipe: 'Équipe', ouvriers: 'Ouvriers', arrivee: 'Arrivée', depart: 'Départ', realise: 'Travaux réalisés, constats', signature: 'Signature',
     signatureLocal: 'Signature du responsable du local', aucune: 'Aucune tâche prévue ce jour-là.', page: 'Page', sur: 'sur',
+    miseEnPlace: 'Mise en place', disposition: 'Disposition', aInstaller: 'À installer', personnes: 'personnes', reservation: 'Réservation',
     heures: 'h', minutes: 'min', jours: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
     mois: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
   },
@@ -53,6 +57,7 @@ const T = {
     contact: 'Contact', contactService: 'Contact bij de technische dienst', demandeur: 'Aanvrager', prestataire: 'Aannemer', reference: 'Referentie (bestelbon of opdracht)',
     equipe: 'Ploeg', ouvriers: 'Arbeiders', arrivee: 'Aankomst', depart: 'Vertrek', realise: 'Uitgevoerde werken, vaststellingen', signature: 'Handtekening',
     signatureLocal: 'Handtekening van de verantwoordelijke van het lokaal', aucune: 'Geen taak gepland op die dag.', page: 'Pagina', sur: 'van',
+    miseEnPlace: 'Inrichting', disposition: 'Opstelling', aInstaller: 'Te installeren', personnes: 'personen', reservation: 'Reservatie',
     heures: 'u', minutes: 'min', jours: ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'],
     mois: ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'],
   },
@@ -173,6 +178,29 @@ function ecrireTache(doc, x, l, { versionPrestataire, entete }) {
   bloc(L.consignes, t.consignes);
   bloc(L.consignesDemande, d.consignes);
   bloc(L.description, d.description);
+  // Règle 7 : mise en place de la réservation (disposition, consigne, éléments, plan).
+  const mep = d.mise_en_place;
+  if (mep) {
+    doc.moveDown(0.4);
+    doc.font('Helvetica-Bold').fontSize(11).fillColor(NOIR).text(propre(`${L.miseEnPlace} — ${L.reservation} ${mep.reservation_numero}`), gauche, doc.y, { width: largeur });
+    doc.moveDown(0.15);
+    champ(L.disposition, `${l === 'nl' ? mep.configuration_libelle_nl : mep.configuration_libelle_fr} (${mep.nombre} ${L.personnes})`);
+    // Consigne et éléments déjà écrits dans les consignes de la tâche (tâche « installation ») : pas répétés.
+    const deja = (t.consignes || '').toLowerCase();
+    const consigne = l === 'nl' ? mep.consigne_nl : mep.consigne_fr;
+    if (consigne && !deja.includes(consigne.toLowerCase())) { doc.font('Helvetica').fontSize(10).fillColor(NOIR).text(propre(consigne), gauche, doc.y, { width: largeur }); doc.moveDown(0.15); }
+    const elements = (mep.installations || []).map((i) => (l === 'nl' ? i.libelle_nl : i.libelle_fr)).join(', ');
+    if (elements && !deja.includes(elements.toLowerCase())) champ(L.aInstaller, elements);
+    const plan = mep.has_plan ? require('./salles').planInterne(mep.salle_id, mep.configuration_id) : null;
+    if (plan) {
+      const hauteur = 200;
+      if (doc.y > doc.page.height - doc.page.margins.bottom - hauteur - 10) doc.addPage();
+      try {
+        doc.image(plan.file, gauche, doc.y + 4, { fit: [largeur, hauteur], align: 'center' });
+        doc.y += hauteur + 10;
+      } catch (e) { console.error('[BON] plan illisible', mep.salle_id, mep.configuration_id, e.message); }
+    }
+  }
   // Zones à remplir à la main.
   doc.moveDown(0.6);
   if (doc.y > doc.page.height - doc.page.margins.bottom - 170) doc.addPage();

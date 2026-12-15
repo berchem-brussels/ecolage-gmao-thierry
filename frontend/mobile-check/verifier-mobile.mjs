@@ -109,7 +109,9 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   // 0.30.0 (étape 25) : matériel et prêts. Rien n'est envoyé.
   '/materiel', '/materiel#article', '/materiel#article-form', '/materiel#pret-form', '/materiel#hors-service', '/prets', '/prets#pret', '/prets#accorder',
   // 0.31.0 (étape 26) : « Remettre le matériel » et « Enregistrer le retour » ouverts, fiche d'un prêt rendu. Rien n'est envoyé.
-  '/prets#remettre', '/prets#retour', '/prets#pret-rendu'];
+  '/prets#remettre', '/prets#retour', '/prets#pret-rendu',
+  // 0.32.0 (étape 26 bis) : fiche d'une salle, section « Mise en place » (consignes, plans, boutons des plans). Rien n'est envoyé.
+  '/salles#salle-mep'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
   ['iPhone SE (320 px)', devices['iPhone SE'], 'chromium'],
@@ -271,6 +273,13 @@ async function agir(page, action) {
       return cliquer(page.locator('.ant-drawer-open .ant-radio-wrapper').filter({ hasText: /Chaque semaine|Elke week/ }), '« Chaque semaine »');
     }
     case 'salle-form': return cliquer(page.locator('.salle-ajouter'), '« Ajouter une salle »');
+    case 'salle-mep': {
+      const e = await cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'salle');
+      if (e) return e;
+      const mep = page.locator('.ant-drawer-open .salle-mep');
+      if (!(await mep.count())) return '« Mise en place » introuvable';
+      await mep.first().scrollIntoViewIfNeeded(); await page.waitForTimeout(400); return null;
+    }
     case 'reservation': return cliquer(page.locator('.ant-table-row .ant-btn-link, .ant-list-item .ant-btn-link'), 'réservation');
     case 'a-valider-resa': return cliquer(page.locator('.vue-a_valider'), '« À valider »');
     // 0.29.0 (étape 24) : fermetures, clés et badges, remise d'une clé. Rien n'est envoyé.

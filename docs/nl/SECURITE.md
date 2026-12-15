@@ -2,6 +2,10 @@
 
 De Franse tekst (`docs/fr/SECURITE.md`) is rechtsgeldig en bevat het volledige rooster per versie.
 
+## 0.32.0 (14/12/2026)
+
+Stap 26 bis: inrichting van de zalen. Plan neerleggen en verwijderen: `salles:gerer`, gecontroleerd vóór het lezen van het bestand; lezen: iedereen met een rol in de entiteit; tussenschot getest (API en MCP); bestand gecontroleerd zoals een foto, oud bestand gewist; logboek zonder afbeelding; instructie in beide talen of geen; elementen uit die van de zaal. Oude fout verbeterd: `aria-required` op het kader van de Select « Opstelling ». Op 320 px: plan en knop die buiten het scherm gingen, verbeterd. Faalbewijzen: 17 verwijderingen, elk gezien.
+
 ## 0.31.1 (14/12/2026)
 
 Correctie van R1 tot R4 van de oplevering van 0.31.0; geen route, MCP-tool, migratie of afhankelijkheid. Logistieke taken binnen de werkuren, overzicht van de reservatie met diensten, annuleringsvenster dat de bijbehorende uitlening noemt, uitlening van een buiten-dienststelling (enkel voor wie het materiaal beheert). 7 faalbewijzen. Volledig rooster: Franse tekst.
