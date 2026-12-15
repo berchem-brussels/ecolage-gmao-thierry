@@ -141,6 +141,18 @@
         { "code": "cles", "libelle_fr": "Clés ou badge", "libelle_nl": "Sleutels of badge" }
       ]
     },
+    "installation_salle": {
+      "label_fr": "Éléments à installer dans les salles",
+      "label_nl": "In de zalen te installeren elementen",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "ecran", "libelle_fr": "Écran de présentation", "libelle_nl": "Presentatiescherm" },
+        { "code": "projecteur", "libelle_fr": "Projecteur", "libelle_nl": "Projector" },
+        { "code": "micro", "libelle_fr": "Micro", "libelle_nl": "Microfoon" },
+        { "code": "pupitre", "libelle_fr": "Pupitre", "libelle_nl": "Spreekgestoelte" },
+        { "code": "sono", "libelle_fr": "Sonorisation", "libelle_nl": "Geluidsinstallatie" }
+      ]
+    },
     "motif_fermeture_salle": {
       "label_fr": "Motifs de fermeture des salles",
       "label_nl": "Redenen van sluiting van de zalen",

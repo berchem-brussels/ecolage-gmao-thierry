@@ -1805,6 +1805,34 @@ const MIGRATIONS = [
     );
     CREATE INDEX idx_pret_photos_pret ON pret_photos(pret_id)
   `],
+  // 0.32.0 (étape 26 bis ; SAL-01, SAL-03, SAL-07) : mise en place des salles. Consigne FR et NL par configuration d'une
+  // salle (colonnes de salle_capacites, les deux langues ou aucune) ; plan de la disposition (image JPEG ou PNG, un par
+  // configuration) ; éléments à installer que la salle propose (liste « installation_salle » : écran, projecteur…) et
+  // ceux que la réservation demande.
+  ['030_etape26bis', `
+    ALTER TABLE salle_capacites ADD COLUMN consigne_fr TEXT CHECK (consigne_fr IS NULL OR length(consigne_fr) BETWEEN 1 AND 1000);
+    ALTER TABLE salle_capacites ADD COLUMN consigne_nl TEXT CHECK (consigne_nl IS NULL OR length(consigne_nl) BETWEEN 1 AND 1000);
+    CREATE TABLE salle_plans (
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      configuration_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      fichier TEXT NOT NULL CHECK (length(fichier) BETWEEN 5 AND 80),
+      type TEXT NOT NULL CHECK (type IN ('image/jpeg', 'image/png')),
+      octets INTEGER NOT NULL CHECK (octets > 0),
+      auteur_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (salle_id, configuration_id)
+    );
+    CREATE TABLE salle_installations (
+      salle_id INTEGER NOT NULL REFERENCES salles(id) ON DELETE RESTRICT,
+      valeur_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      PRIMARY KEY (salle_id, valeur_id)
+    );
+    CREATE TABLE reservation_installations (
+      reservation_id INTEGER NOT NULL REFERENCES reservations(id) ON DELETE RESTRICT,
+      valeur_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      PRIMARY KEY (reservation_id, valeur_id)
+    )
+  `],
 ];
 
 function migrate() {

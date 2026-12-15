@@ -1,6 +1,6 @@
 # Salles et réservations
 
-Version 0.31.1 · Fiche fonctionnelle (modèle du standard, section 17.8). Étapes 22 à 24 du planning (SAL-01 à SAL-13, M-15, M365-06, SEC-04).
+Version 0.32.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Étapes 22 à 24 et 26 bis du planning (SAL-01 à SAL-13, M-15, M365-06, SEC-04).
 
 ## Objet
 
@@ -37,6 +37,10 @@ Permettre à tout agent de l'AC et du CPAS de trouver une salle libre et de la r
 | 15 | Désactiver une salle annonce ses réservations à venir, puis les annule (demandeurs prévenus) | SAL-11 |
 | 16 | Adresse d'agenda (abonnement) ou d'écran (tablette) d'une salle : secrète, montrée une seule fois, dix actives au plus par type ; elle ne montre que les heures occupées et les fermetures, jamais l'objet, le demandeur, le bénéficiaire ni les participants ; révoquée, elle ne sert plus tout de suite | SAL-08, SAL-10, SEC-04 |
 | 17 | Clé ou badge : type et numéro seulement ; remis pour une réservation de sa salle (en attente ou confirmée) à une personne active de l'entité, avec le jour et l'heure du retour ; une remise ouverte par clé ; retour noté à l'heure ; passé le retour prévu, un avis part une seule fois à qui gère et à la personne ; une clé remise ne se désactive pas | SAL-09 |
+| 18 | Mise en place (0.32.0) : chaque configuration d'une salle porte une consigne de mise en place en français et en néerlandais (les deux ou aucune) et un plan de la disposition (image JPEG ou PNG, un par configuration) ; la salle dit quels éléments elle peut faire installer (liste « Éléments à installer dans les salles » : écran de présentation, projecteur, micro, pupitre, sonorisation) | Demande de Thierry du 14/12/2026 ; SAL-01, SAL-03 (DV-231) |
+| 19 | À la réservation, la configuration choisie montre sa consigne et son plan ; le demandeur coche les éléments à installer parmi ceux que la salle propose (encore actifs) ; en cocher un ajoute le service « Installation de la salle » | SAL-03, SAL-07 (DV-231) |
+| 20 | La demande de logistique dit la disposition et les éléments à installer ; la tâche « Installation » reçoit la consigne, la liste et la remarque ; la fiche d'intervention (« Ma journée ») et le bon de travail de chaque tâche de cette demande montrent la disposition, sa consigne, son plan et la liste. Sans réseau, le plan ne s'affiche pas (image lue par le serveur) : le bon imprimé le porte | SAL-07 (DV-231) |
+| 21 | Le plan se lit par toute personne qui a un rôle dans l'entité ; il se dépose, se remplace et s'efface par qui gère les salles ; une configuration retirée de la salle perd son plan | Choix de Claude (DV-231) |
 
 ## Écrans
 
@@ -52,13 +56,14 @@ Permettre à tout agent de l'AC et du CPAS de trouver une salle libre et de la r
 | Écran devant la salle (page sans connexion) | Nom de la salle en FR et NL, « Libre », « Occupée jusqu'à … » ou « Fermée » en grand, heures occupées du jour ; relu chaque minute | Aucune |
 | Clés et badges (menu Réservations, qui gère) | Remis, En retard, Rendus : clé, salle, réservation, personne, retour prévu, état ; inventaire : type, numéro, salle, état (disponible, remis à…, désactivé) | Rendu (confirmé), Exporter, Imprimer ; Ajouter une clé ou un badge, Corriger le numéro, Désactiver |
 | Remettre une clé (fenêtre, depuis la fiche d'une réservation) | Clés et badges libres de la salle, le demandeur ou un collègue, jour et heure du retour | Remettre une clé |
-| Formulaire d'une salle (qui gère) | Local, capacités par configuration, équipements, PMR, heures par jour, confirmation, durées, délais, temps de préparation et de rangement, règles FR et NL | Enregistrer |
+| Mise en place (fiche d'une salle) | Éléments à installer proposés ; par configuration : places, consigne, plan (agrandi d'un clic) | Ajouter, remplacer, retirer le plan (qui gère) |
+| Formulaire d'une salle (qui gère) | Local, capacités par configuration avec la consigne de mise en place FR et NL, éléments à installer proposés, équipements, PMR, heures par jour, confirmation, durées, délais, temps de préparation et de rangement, règles FR et NL | Enregistrer |
 
 Messages d'erreur : créneau passé ou inversé ; salle fermée (motif « fermeture ») ; fermeture dans le passé, jours ou heures incohérents, déjà levée ; participant hors de l'entité, plus de 50 ; dix adresses actives ; numéro de clé déjà pris, clé désactivée, déjà remise, d'une autre salle, retour prévu passé, personne hors de l'entité, retour déjà noté ; créneau hors des règles de la salle (avec la raison) ; salle déjà réservée sur ce créneau ; configuration ou nombre de personnes hors capacité ; délai d'annulation passé ; série trop longue (un an, 52 dates), date de fin avant la première ; aucune date possible dans la série ; local déjà salle, ou pas un local actif de l'entité.
 
 ## Paramètres
 
-Listes de valeurs livrées dans chaque entité : configurations (réunion, théâtre, classe, banquet, debout), équipements (écran ou projecteur, visioconférence, sonorisation, Wi-Fi, tableau, cuisine, vestiaire, parking), services liés (installation, nettoyage, matériel, clés ou badge). Préfixe de numérotation `RS` (Réglages de l'entité). Liste `motif_fermeture_salle` (travaux, élections, congés, événement, autre). Avis : « réservation à valider » (qui gère), « confirmée », « refusée », « annulée » (demandeur), « invitation » (participant, avec sa variante « annulation »), « clé ou badge non rendu à temps » (qui gère et la personne), dans Mes notifications. Module « Salles » dans Paramètres, Modules.
+0.32.0 : liste « Éléments à installer dans les salles » livrée dans chaque entité (écran de présentation, projecteur, micro, pupitre, sonorisation), réglée dans Listes de valeurs. Listes de valeurs livrées dans chaque entité : configurations (réunion, théâtre, classe, banquet, debout), équipements (écran ou projecteur, visioconférence, sonorisation, Wi-Fi, tableau, cuisine, vestiaire, parking), services liés (installation, nettoyage, matériel, clés ou badge). Préfixe de numérotation `RS` (Réglages de l'entité). Liste `motif_fermeture_salle` (travaux, élections, congés, événement, autre). Avis : « réservation à valider » (qui gère), « confirmée », « refusée », « annulée » (demandeur), « invitation » (participant, avec sa variante « annulation »), « clé ou badge non rendu à temps » (qui gère et la personne), dans Mes notifications. Module « Salles » dans Paramètres, Modules.
 
 ## Données et conservation
 
@@ -76,6 +81,8 @@ Registre RGPD, ajouts de la 0.29.0 (à reprendre par le DPO dans le formalisme m
 
 Le journal note les fermetures (salle, jours, heures, motif, nombre de réservations annulées), les adresses (salle, type, quatre premiers caractères), les clés (salle, type, numéro) et les remises (clé, réservation, retour prévu, retard) ; jamais le nom d'une personne, l'objet ni un texte libre (le motif d'une annulation est noté « motif donné », correction de la 0.29.0). Durée de conservation : celle des demandes, à fixer avec le DPO (formalisme mené en parallèle).
 
+Registre RGPD, ajouts de la 0.32.0 : consignes et plans des dispositions (textes et images de schémas, sans donnée personnelle : la FAQ demande de ne photographier personne) ; éléments à installer d'une réservation (valeurs de liste). Le journal note le dépôt, le remplacement et le retrait d'un plan (configuration, type, taille), jamais l'image.
+
 ## Échanges
 
 Routes `/api/salles` (dont `/fermetures`, `/:id/jetons`, `/jetons/:id`, `/cles`, `/remises`) et `/api/reservations` (dont `/:id/ical`) ; routes publiques à jeton `/api/affichage/:jeton` et `/api/affichage/:jeton/salle.ics` ; trente-deux outils MCP (`docs/fr/MCP.md`) ; exports Excel et CSV des réservations et des remises de clés, fichier d'agenda d'une réservation, hors MCP (écart E-17). Aucun webhook ni import.
@@ -84,12 +91,18 @@ Routes `/api/salles` (dont `/fermetures`, `/:id/jetons`, `/jetons/:id`, `/cles`,
 
 Pas encore : matériel (étape 25), tarif et caution (L7), modification d'une réservation (on l'annule et on la refait), invités extérieurs à l'administration (le contact du tiers reste sur la fiche), remise d'une clé sans réservation. Les invitations ne partent pas en écolage (courriel en mode test, DV-190) ; l'abonnement d'agenda demande que l'adresse de l'application soit joignable par l'agenda (Outlook en ligne ne lit pas une adresse interne). Les temps de préparation et de rangement ne sont pas dessinés dans la grille.
 
+0.32.0 : pas de plan dessiné dans l'application (une image envoyée : photo d'un schéma ou dessin enregistré en image) ; pas de PDF comme plan ; le plan ne s'affiche pas sans réseau dans « Ma journée ».
+
 ## Mode d'emploi
 
 Fiches d'aide « Salles » (sept procédures, dont « Fermer une salle pour quelques jours » et « Abonner un agenda ou installer un écran devant la salle »), « Réservations » (quatre procédures, deux questions nouvelles : inviter des collègues, services cochés) et « Clés et badges » (trois procédures), en français et en néerlandais, avec leurs captures ; l'assistant répond aux questions sur les clés, les fermetures, l'écran et l'agenda.
+
+Mode d'emploi « Salles » : procédure « Préparer la mise en place d'une salle » (capture `salles-mep`), question « Comment faire le plan d'une disposition ? » ; « Ma journée » : question « Comment savoir comment installer une salle réservée ? ».
 
 ## Note de version
 
 0.27.0 : nouveau menu « Salles » et écran « Réservations » pour tous ; gestion des salles et validation pour qui les gère (lignes montrées seulement si le module est actif).
 
 0.29.0 : invitations et « Ajouter à mon agenda », services liés transmis au service technique (tous) ; fermetures, adresses d'agenda et d'écran, « Clés et badges » (qui gère les salles) ; lignes montrées seulement si le module est actif.
+
+0.32.0 : disposition, consigne et plan à la réservation, éléments à installer (tous) ; consignes, plans et éléments proposés (qui gère les salles) ; « Ma journée » et bon de travail (ouvriers) ; logistique (service technique) ; lignes montrées seulement si le module est actif.

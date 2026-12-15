@@ -11,6 +11,9 @@ export interface Reservation {
   lieu_id: number; lieu_code: string; lieu_nom_fr: string; lieu_nom_nl: string; mode_confirmation: 'validation' | 'immediate';
   demandeur: { id: number; prenom: string | null; nom: string | null };
   services: { id: number; code: string; libelle_fr: string; libelle_nl: string }[];
+  // 0.32.0 (étape 26 bis) : éléments à installer et mise en place de la configuration choisie.
+  installations?: { id: number; code: string; libelle_fr: string; libelle_nl: string }[];
+  mise_en_place?: { consigne_fr: string | null; consigne_nl: string | null; has_plan: number } | null;
   passee: number; annulation_jusqu_au: string; peut_annuler: number; peut_decider: number;
   // 0.27.0 (point 3 ; SAL-04) : série.
   serie_id: number | null; serie_frequence: 'hebdomadaire' | 'mensuelle' | null; serie_jusqu_au: string | null; traitees?: number;

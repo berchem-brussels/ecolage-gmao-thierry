@@ -80,6 +80,8 @@ const RESSOURCES = [
   // 0.31.0 (étape 26) : bon de prêt PDF et image d'une signature d'un prêt de l'autre entité (hors MCP, E-17).
   { route: 'GET /api/prets/:id/bon', tool: null, id: (ent) => objets[ent.code].pret },
   { route: 'GET /api/prets/:id/signature/:moment/fichier', tool: null, moment: 'remise', id: (ent) => objets[ent.code].pret, statusOwn: 404 },
+  // 0.32.0 (étape 26 bis) : plan d'une configuration d'une salle de l'autre entité (hors MCP, E-17 ; sans plan : 404 chez soi).
+  { route: 'GET /api/salles/:id/plans/:configuration_id', tool: null, configuration: (ent) => objets[ent.code].configuration, id: (ent) => objets[ent.code].salle, statusOwn: 404 },
   { route: 'GET /api/demandes/:id/messages/mentionnables', tool: 'list_mentionnables_demande', id: (ent) => objets[ent.code].demande },
   // 0.17.0 (étape 13) : notification de l'autre entité (accusé de réception de la demande encodée pour le demandeur).
   // Ressource personnelle : une autre personne habilitée dans l'entité reçoit 404 (personnel), jamais l'objet.
@@ -190,6 +192,10 @@ const ECRITURES = [
   { route: 'POST /api/prets/:id/retour', body: {}, tool: 'retour_pret', id: (ent) => objets[ent.code].pret },
   { route: 'POST /api/prets/:id/signature', body: { moment: 'remise', signataire: 'Piraté', image: `data:image/png;base64,${'A'.repeat(40)}` }, tool: null, id: (ent) => objets[ent.code].pret },
   { route: 'POST /api/prets/:id/photos', raw: true, tool: null, id: (ent) => objets[ent.code].pret },
+  // 0.32.0 (étape 26 bis) : plan d'une configuration d'une salle de l'autre entité, déposé ou effacé.
+  { route: 'POST /api/salles/:id/plans/:configuration_id', raw: true, tool: null, id: (ent) => objets[ent.code].salle },
+  { route: 'DELETE /api/salles/:id/plans/:configuration_id', get body() { return { configuration_id: objets.BB.configuration }; }, tool: 'prepare_delete_plan_salle',
+    id: (ent) => objets[ent.code].salle },
   { route: 'DELETE /api/demandes/:id/suivre', body: {}, tool: 'prepare_ne_plus_suivre_demande', id: (ent) => objets[ent.code].demande },
   { route: 'POST /api/demandes/:id/messages/lu', body: {}, tool: 'mark_messages_lus', id: (ent) => objets[ent.code].demande },
   { route: 'PUT /api/notifications/:id/lue', body: {}, tool: 'marquer_notification_lue', id: (ent) => objets[ent.code].notification },
@@ -344,7 +350,7 @@ before(async () => {
     const pret = await demandeur.post('/api/prets', { debut: `${dansJours(12)} 10:00`, fin: `${dansJours(12)} 18:00`, objet: `Fête ${ent.code}`, mode: 'retrait',
       lignes: [{ article_id: article.body.data.id, quantite: 5 }] });
     assert.equal(pret.status, 201, JSON.stringify(pret.body));
-    objets[ent.code] = { pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
+    objets[ent.code] = { configuration: reunion, pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
       cle: cle.body.data.id, remise: remise.body.data.id, fermeture: fermeture.body.data.id, jeton: jeton.body.data.id, salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
@@ -352,7 +358,7 @@ after(() => srv.stop());
 
 for (const r of RESSOURCES) {
   test(`${r.route} : chaque entité voit la sienne et pas l'autre, par l'API et par le MCP`, async () => {
-    const url = (ent) => r.route.split(' ')[1].replace(':id', r.id(ent)).replace(':moment', r.moment || '') + (r.query || '');
+    const url = (ent) => r.route.split(' ')[1].replace(':id', r.id(ent)).replace(':moment', r.moment || '').replace(':configuration_id', r.configuration ? r.configuration(ent) : '') + (r.query || '');
     const own = r.statusOwn || 200;
     assert.equal((await gestA.get(url(ea))).status, own);
     assert.equal((await gestB.get(url(eb))).status, own);
@@ -367,7 +373,7 @@ for (const r of RESSOURCES) {
   });
 
   test(`${r.route} : une personne habilitée dans les deux entités ne voit que l'entité active`, async () => {
-    const url = (ent) => r.route.split(' ')[1].replace(':id', r.id(ent)).replace(':moment', r.moment || '') + (r.query || '');
+    const url = (ent) => r.route.split(' ')[1].replace(':id', r.id(ent)).replace(':moment', r.moment || '').replace(':configuration_id', r.configuration ? r.configuration(ent) : '') + (r.query || '');
     // Ressource personnelle (notification) : multi n'en est pas le destinataire, 404 dans l'entité active, 403 ailleurs.
     const own = r.personnel ? 404 : r.statusOwn || 200;
     await multi.put('/api/auth/entite', { entite_id: ea.id });
@@ -382,7 +388,7 @@ for (const r of RESSOURCES) {
 for (const w of ECRITURES) {
   test(`${w.route} : une écriture sur l'objet de l'autre entité est refusée, par l'API et par le MCP`, async () => {
     const [method, pattern] = w.route.split(' ');
-    const url = pattern.replace(':id', w.id(eb)) + (w.query || '');
+    const url = pattern.replace(':id', w.id(eb)).replace(':configuration_id', objets.BB.configuration) + (w.query || '');
     let res;
     if (w.raw) {
       res = await fetch(srv.base + url, { method, headers: { Cookie: gestA.cookie, 'X-CSRF-Token': gestA.csrf, 'Content-Type': 'image/png' }, body: Buffer.from('x') });

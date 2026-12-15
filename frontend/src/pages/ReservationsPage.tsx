@@ -18,6 +18,7 @@ import { hasPermission, useRoles } from '../useRoles';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 import { COULEUR_ETAT, jourFr, momentLisible, nomSalleReservation, type Reservation } from '../reservations';
 import RemiseCle from '../components/salles/RemiseCle';
+import MiseEnPlace from '../components/salles/MiseEnPlace';
 import { COULEUR_REMISE, heureLisible, personneDe } from '../cles';
 import { COULEUR_PRET, lignesTexte } from '../materiel';
 
@@ -186,6 +187,13 @@ export default function ReservationsPage() {
               { key: 'benef', label: t('resa.champ.beneficiaire'), children: fiche.beneficiaire === 'tiers'
                 ? [fiche.beneficiaire_nom, fiche.beneficiaire_contact].filter(Boolean).join(' · ') : t('resa.beneficiaire.interne') },
               { key: 'demandeur', label: t('resa.col.demandeur'), children: [fiche.demandeur.prenom, fiche.demandeur.nom].filter(Boolean).join(' ') },
+              // 0.32.0 (étape 26 bis) : disposition (consigne et plan de la configuration) et éléments à installer.
+              ...(fiche.mise_en_place && (fiche.mise_en_place.consigne_fr || fiche.mise_en_place.has_plan) ? [{ key: 'mep', label: t('mep.titre'), children: (
+                <MiseEnPlace salleId={fiche.salle_id} configurationId={fiche.configuration_id} mep={fiche.mise_en_place}
+                  configuration={tField(fiche as unknown as Record<string, unknown>, 'configuration_libelle')} largeur={mobile ? 220 : 280} />
+              ) }] : []),
+              ...(fiche.installations && fiche.installations.length ? [{ key: 'inst', label: t('mep.champ.a_installer'),
+                children: fiche.installations.map((x) => tField(x as unknown as Record<string, unknown>, 'libelle')).join(', ') }] : []),
               { key: 'services', label: t('resa.champ.services'), children: fiche.services.map((s) => tField(s as unknown as Record<string, unknown>, 'libelle')).join(', ') || '—' },
               // 0.29.0 (point 2 ; SAL-03, SAL-08) : participants invités.
               ...(fiche.participants && fiche.participants.length ? [{ key: 'part', label: t('resa.champ.participants'),

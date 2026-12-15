@@ -18,6 +18,11 @@
  *      « Annulée » (passage du service, système, commentaire qui cite la réservation) et ses tâches ouvertes sont
  *      annulées avec elle (services/cycle.js) ; les ouvriers en sont avertis.
  *   5. Journal : demande créée (avec reservation_id), tâches créées (auto « reservation »), passage automatique.
+ *   6. Mise en place (0.32.0, étape 26 bis ; SAL-07) : la description de la demande dit la disposition choisie et les
+ *      éléments à installer ; la tâche « installation » reçoit en consigne la consigne de la configuration (langue de la
+ *      demande), les éléments à installer, puis la remarque de la réservation. La fiche d'intervention et le bon de
+ *      travail de chaque tâche de la demande montrent la disposition, sa consigne, son plan et les éléments à installer
+ *      (miseEnPlaceDe), lus au moment de l'affichage : un plan remplacé ensuite est celui qui s'affiche.
  */
 const { getDb } = require('../database');
 const { logAudit } = require('../audit');
@@ -61,10 +66,16 @@ const corpsMetier = (db, entiteId, code) => (code ? db.prepare(`SELECT id FROM l
   AND is_active = 1`).get(entiteId, code)?.id ?? null : null);
 
 function reservation(db, id) {
-  return db.prepare(`SELECT r.id, r.entite_id, r.numero, r.date, r.heure_debut, r.heure_fin, r.etat, r.demandeur_id, r.services_remarque,
+  return db.prepare(`SELECT r.id, r.entite_id, r.numero, r.date, r.heure_debut, r.heure_fin, r.etat, r.demandeur_id, r.services_remarque, r.nombre,
+    r.salle_id, r.configuration_id, cv.libelle_fr AS configuration_libelle_fr, cv.libelle_nl AS configuration_libelle_nl, sc.consigne_fr, sc.consigne_nl,
     s.lieu_id, s.tampon_avant_min, s.tampon_apres_min, l.code AS lieu_code, l.nom_fr, l.nom_nl, u.preferred_lang
-    FROM reservations r JOIN salles s ON s.id = r.salle_id JOIN lieux l ON l.id = s.lieu_id JOIN users u ON u.id = r.demandeur_id WHERE r.id = ?`).get(id);
+    FROM reservations r JOIN salles s ON s.id = r.salle_id JOIN lieux l ON l.id = s.lieu_id JOIN users u ON u.id = r.demandeur_id
+    JOIN listes_valeurs cv ON cv.id = r.configuration_id LEFT JOIN salle_capacites sc ON sc.salle_id = r.salle_id AND sc.configuration_id = r.configuration_id
+    WHERE r.id = ?`).get(id);
 }
+// Règle 6 : éléments à installer demandés par la réservation.
+const installationsDe = (db, id) => db.prepare(`SELECT v.id, v.code, v.libelle_fr, v.libelle_nl FROM reservation_installations ri JOIN listes_valeurs v ON v.id = ri.valeur_id
+  WHERE ri.reservation_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
 const servicesDe = (db, id) => db.prepare(`SELECT v.code, v.libelle_fr, v.libelle_nl FROM reservation_services rs JOIN listes_valeurs v ON v.id = rs.valeur_id
   WHERE rs.reservation_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
 
@@ -93,9 +104,18 @@ function genererPour(reservationId, maintenant = new Date()) {
   const jour = `${r.date.slice(8, 10)}/${r.date.slice(5, 7)}/${r.date.slice(0, 4)}`;
   const salle = `${r.lieu_code} · ${lang === 'nl' ? r.nom_nl : r.nom_fr}`;
   const liste = services.map((s) => (lang === 'nl' ? s.libelle_nl : s.libelle_fr).toLowerCase()).join(', ');
-  const description = lang === 'nl'
+  // Règle 6 : disposition et éléments à installer.
+  const installations = installationsDe(db, r.id).map((x) => (lang === 'nl' ? x.libelle_nl : x.libelle_fr).toLowerCase());
+  const disposition = lang === 'nl' ? r.configuration_libelle_nl : r.configuration_libelle_fr;
+  const mep = lang === 'nl'
+    ? ` Opstelling: ${disposition} (${r.nombre} personen).${installations.length ? ` Te installeren: ${installations.join(', ')}.` : ''}`
+    : ` Disposition : ${disposition} (${r.nombre} personnes).${installations.length ? ` À installer : ${installations.join(', ')}.` : ''}`;
+  const description = (lang === 'nl'
     ? `Logistiek van zaalreservatie ${r.numero} (${salle}, op ${jour} van ${r.heure_debut} tot ${r.heure_fin}): ${liste}.`
-    : `Logistique de la réservation de salle ${r.numero} (${salle}, le ${jour} de ${r.heure_debut} à ${r.heure_fin}) : ${liste}.`;
+    : `Logistique de la réservation de salle ${r.numero} (${salle}, le ${jour} de ${r.heure_debut} à ${r.heure_fin}) : ${liste}.`) + mep;
+  const consigneConf = lang === 'nl' ? r.consigne_nl : r.consigne_fr;
+  const consignesInstallation = [consigneConf, installations.length ? `${lang === 'nl' ? 'Te installeren' : 'À installer'} : ${installations.join(', ')}` : null,
+    r.services_remarque].filter(Boolean).join('\n') || null;
   const taches = require('./taches');
   // Règles 2 et 3 : la demande et ses tâches dans une seule transaction (création de la demande, puis ceci).
   const apres = (tx, demandeId) => {
@@ -106,7 +126,8 @@ function genererPour(reservationId, maintenant = new Date()) {
       rang += 1;
       const titre = `${lang === 'nl' ? s.libelle_nl : s.libelle_fr} · ${r.numero}`.slice(0, 200);
       const corps = corpsMetier(tx, r.entite_id, regle.corps);
-      const consignes = r.services_remarque ? r.services_remarque.slice(0, 2000) : null;
+      const consignes = s.code === 'installation' ? (consignesInstallation ? consignesInstallation.slice(0, 2000) : null)
+        : (r.services_remarque ? r.services_remarque.slice(0, 2000) : null);
       const t = tx.prepare(`INSERT INTO demande_taches (demande_id, entite_id, rang, titre, consignes, corps_metier_id, duree_estimee_min, date_prevue, heure_debut, created_by, updated_by)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)`).run(demandeId, r.entite_id, rang, titre, consignes, corps, h.duree, h.date, h.heure);
       logAudit(null, 'tache.create', 'tache', t.lastInsertRowid, { numero: tx.prepare('SELECT numero FROM demandes WHERE id = ?').get(demandeId).numero, rang,
@@ -160,7 +181,25 @@ function annulerPour(db, reservationId) {
   return 'annulee';
 }
 
+/**
+ * Règle 6 : mise en place pour une demande de logistique de réservation (fiche d'intervention, bon de travail) ; null pour
+ * une autre demande. Rend la réservation, la salle et la configuration, la consigne FR et NL, le plan (présent ou non)
+ * et les éléments à installer. Sans contrôle de droit : l'appelant a déjà contrôlé l'accès à la tâche.
+ */
+function miseEnPlaceDe(demandeId) {
+  const db = getDb();
+  const d = db.prepare('SELECT reservation_id FROM demandes WHERE id = ?').get(demandeId);
+  if (!d || !d.reservation_id) return null;
+  const r = reservation(db, d.reservation_id);
+  if (!r) return null;
+  const plan = db.prepare('SELECT created_at FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').get(r.salle_id, r.configuration_id);
+  return { reservation_id: r.id, reservation_numero: r.numero, salle_id: r.salle_id, configuration_id: r.configuration_id, nombre: r.nombre,
+    configuration_libelle_fr: r.configuration_libelle_fr, configuration_libelle_nl: r.configuration_libelle_nl,
+    consigne_fr: r.consigne_fr, consigne_nl: r.consigne_nl, has_plan: plan ? 1 : 0, plan_at: plan ? plan.created_at : null,
+    installations: installationsDe(db, r.id) };
+}
+
 /** Demande de logistique d'une réservation (numéro et état), pour sa fiche ; null sans demande. */
 const demandeDe = (reservationId) => getDb().prepare('SELECT id, numero, etat FROM demandes WHERE reservation_id = ?').get(reservationId) || null;
 
-module.exports = { genererPour, generer, apresConfirmation, annulerPour, demandeDe, horaire, DELAI_JOURS, REGLES };
+module.exports = { genererPour, generer, apresConfirmation, annulerPour, demandeDe, miseEnPlaceDe, horaire, DELAI_JOURS, REGLES };

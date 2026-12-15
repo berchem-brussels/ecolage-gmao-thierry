@@ -38,13 +38,21 @@
  * existe ; créés s'ils manquent (code), jamais modifiés ; --retirer les désactive. Aucun prêt n'est créé.
  *   node src/demo.js --materiel  ajoute seulement le matériel de démonstration qui manque, sans toucher aux comptes ni
  *                                 aux mots de passe (mise à jour d'une installation déjà garnie).
+ * Mise en place (version 0.32.0, étape 26 bis) : une « Salle des fêtes (démo) » de plus dans l'administration communale
+ * (théâtre 80, banquet 64, debout 120) ; pour chaque salle de démonstration, consigne FR et NL des configurations qui
+ * n'en ont pas, plan fictif de la disposition (dessiné pour la démonstration, src/demo/plans) s'il manque, éléments à
+ * installer s'il n'y en a aucun. Rien de ce qui est déjà écrit n'est modifié.
+ *   node src/demo.js --mise-en-place  ajoute seulement cela (et le local de la salle des fêtes), sans toucher aux comptes
+ *                                     ni aux mots de passe.
  */
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 const { initDb, getDb, saveNow } = require('./database');
 const { logAudit } = require('./audit');
 const { ROLES, ENTITE_ROLES, DEFAULT_ROLE } = require('./roles');
-const { VERSION } = require('./config');
+const { VERSION, PHOTOS_DIR } = require('./config');
 const listes = require('./services/listes-valeurs');
 
 const DOMAIN = 'demo.invalid';
@@ -84,6 +92,8 @@ const MODELES = [
     ['B1-L02', 'local', 'B1-R0', 'Salle du conseil', 'Raadzaal', 'salle_reunion'],
     ['B1-L03', 'local', 'B1-R1', 'Bureau 1.01', 'Kantoor 1.01', 'bureau'],
     ['B1-L04', 'local', 'B1-R0', 'Sanitaires', 'Sanitair', 'sanitaires'],
+    // 0.32.0 (étape 26 bis) : salle des fêtes, pour la mise en place (chaises en rangs, banquet, debout).
+    ['B1-L05', 'local', 'B1-R0', 'Salle des fêtes (démo)', 'Feestzaal (demo)', 'salle_reunion'],
     ['B2', 'batiment', 'S1', 'Annexe technique (démo)', 'Technisch bijgebouw (demo)', null],
     ['B2-L01', 'local', 'B2', 'Atelier', 'Werkplaats', 'atelier'],
     ['B2-L02', 'local', 'B2', 'Garage', 'Garage', 'garage'],
@@ -149,6 +159,93 @@ function seedMateriel(db, entite) {
 }
 const MOTIF_RETRAIT = 'Retrait des données de démonstration';
 
+/**
+ * Salles de démonstration (0.27.0) : une salle par local « salle de réunion » ou « classe » de démonstration qui n'en a
+ * pas ; la première de l'entité confirmée tout de suite ; la salle des fêtes (0.32.0) a ses propres capacités.
+ */
+function seedSalles(db, e) {
+  let n = 0;
+  const valeur = (liste, code) => db.prepare('SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = ? AND code = ? AND is_active = 1').get(e.id, liste, code)?.id;
+  const locaux = db.prepare(`SELECT l.id, l.code FROM lieux l JOIN listes_valeurs t ON t.id = l.type_id
+    WHERE l.entite_id = ? AND l.is_demo = 1 AND l.is_active = 1 AND l.nature = 'local' AND t.code IN ('salle_reunion', 'classe')
+      AND NOT EXISTS (SELECT 1 FROM salles s WHERE s.lieu_id = l.id) ORDER BY l.code`).all(e.id);
+  const dejaDemo = db.prepare('SELECT COUNT(*) AS n FROM salles WHERE entite_id = ? AND is_demo = 1').get(e.id).n;
+  const horaire = db.prepare('SELECT jour, debut, fin FROM horaires WHERE entite_id = ? AND debut IS NOT NULL AND fin IS NOT NULL ORDER BY jour').all(e.id);
+  locaux.forEach((l, i) => {
+    const fetes = l.code.endsWith('-B1-L05');
+    const immediate = !fetes && dejaDemo + i === 0;
+    const id = db.prepare(`INSERT INTO salles (entite_id, lieu_id, mode_confirmation, pmr, regles_fr, regles_nl, prevenance_min_h, annulation_delai_h, is_demo)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 24, 1)`).run(e.id, l.id, immediate ? 'immediate' : 'validation', immediate || fetes ? 1 : 0,
+      'Laissez la salle rangée et fermez les fenêtres (démo).', 'Laat de zaal opgeruimd achter en sluit de ramen (demo).', immediate ? 2 : 24).lastInsertRowid;
+    const capacites = fetes ? [['theatre', 80], ['banquet', 64], ['debout', 120]]
+      : [['reunion', immediate ? 20 : 12], ['theatre', immediate ? 40 : 0], ['classe', immediate ? 0 : 10]];
+    for (const [code, c] of capacites) {
+      const v = valeur('configuration_salle', code);
+      if (v && c) db.prepare('INSERT INTO salle_capacites (salle_id, configuration_id, capacite) VALUES (?, ?, ?)').run(id, v, c);
+    }
+    for (const code of fetes ? ['ecran', 'sono', 'cuisine', 'wifi'] : immediate ? ['ecran', 'visio', 'wifi'] : ['tableau', 'wifi']) {
+      const v = valeur('equipement_salle', code);
+      if (v) db.prepare('INSERT INTO salle_equipements (salle_id, valeur_id) VALUES (?, ?)').run(id, v);
+    }
+    for (const h of horaire) db.prepare('INSERT INTO salle_horaires (salle_id, jour, debut, fin) VALUES (?, ?, ?, ?)').run(id, h.jour, h.debut, h.fin);
+    n += 1;
+  });
+  return n;
+}
+
+/** Mise en place de démonstration (0.32.0) : consigne FR et NL, plan fictif (fichier de src/demo/plans), par configuration. */
+const MISE_EN_PLACE = {
+  reunion: ['Tables en U, une chaise par place ; table du président face à la porte ; écran au milieu du U (démo).',
+    'Tafels in U-vorm, één stoel per plaats; tafel van de voorzitter tegenover de deur; scherm in het midden van de U (demo).', 'plan-reunion-u.png'],
+  theatre: ['Chaises seules, en rangs de chaque côté d’une allée centrale ; écran devant si demandé (démo).',
+    'Alleen stoelen, in rijen aan weerszijden van een middengang; scherm vooraan indien gevraagd (demo).', 'plan-theatre.png'],
+  banquet: ['Tables rondes de huit, une allée libre vers la porte (démo).', 'Ronde tafels van acht, een vrije doorgang naar de deur (demo).', 'plan-banquet.png'],
+  debout: ['Mange-debout le long des murs, centre de la salle libre (démo).', 'Statafels langs de muren, midden van de zaal vrij (demo).', null],
+  classe: ['Tables face au tableau, deux chaises par table (démo).', 'Tafels naar het bord gericht, twee stoelen per tafel (demo).', null],
+};
+const PLANS_DEMO = path.join(__dirname, 'demo', 'plans');
+
+/** Rend le nombre de salles de démonstration complétées (consigne, plan ou éléments ajoutés). */
+function seedMiseEnPlace(db, e) {
+  let n = 0;
+  const valeur = (liste, code) => db.prepare('SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = ? AND code = ? AND is_active = 1').get(e.id, liste, code)?.id;
+  const salles = db.prepare(`SELECT s.id, s.mode_confirmation, l.code FROM salles s JOIN lieux l ON l.id = s.lieu_id
+    WHERE s.entite_id = ? AND s.is_demo = 1 AND s.is_active = 1 ORDER BY s.id`).all(e.id);
+  for (const s of salles) {
+    let touchee = false;
+    const capacites = db.prepare(`SELECT c.configuration_id, c.consigne_fr, v.code FROM salle_capacites c JOIN listes_valeurs v ON v.id = c.configuration_id
+      WHERE c.salle_id = ?`).all(s.id);
+    for (const c of capacites) {
+      const m = MISE_EN_PLACE[c.code];
+      if (!m) continue;
+      if (!c.consigne_fr) {
+        db.prepare('UPDATE salle_capacites SET consigne_fr = ?, consigne_nl = ? WHERE salle_id = ? AND configuration_id = ?').run(m[0], m[1], s.id, c.configuration_id);
+        touchee = true;
+      }
+      const source = m[2] ? path.join(PLANS_DEMO, m[2]) : null;
+      if (source && fs.existsSync(source) && !db.prepare('SELECT 1 FROM salle_plans WHERE salle_id = ? AND configuration_id = ?').get(s.id, c.configuration_id)) {
+        fs.mkdirSync(PHOTOS_DIR, { recursive: true });
+        const nom = `${crypto.randomBytes(16).toString('hex')}.png`;
+        const donnees = fs.readFileSync(source);
+        fs.writeFileSync(path.join(PHOTOS_DIR, nom), donnees);
+        db.prepare("INSERT INTO salle_plans (salle_id, configuration_id, fichier, type, octets, auteur_id) VALUES (?, ?, ?, 'image/png', ?, NULL)")
+          .run(s.id, c.configuration_id, nom, donnees.length);
+        touchee = true;
+      }
+    }
+    if (!db.prepare('SELECT 1 FROM salle_installations WHERE salle_id = ?').get(s.id)) {
+      const codes = s.code.endsWith('-B1-L05') ? ['ecran', 'projecteur', 'sono', 'micro']
+        : s.mode_confirmation === 'immediate' ? ['ecran', 'projecteur', 'micro', 'pupitre'] : ['ecran', 'projecteur'];
+      for (const code of codes) {
+        const v = valeur('installation_salle', code);
+        if (v) { db.prepare('INSERT INTO salle_installations (salle_id, valeur_id) VALUES (?, ?)').run(s.id, v); touchee = true; }
+      }
+    }
+    if (touchee) n += 1;
+  }
+  return n;
+}
+
 /** Crée les lieux du modèle qui manquent dans l'entité ; rend le nombre de lieux créés. */
 function seedLieux(db, entite, modele) {
   let n = 0;
@@ -209,6 +306,21 @@ async function main() {
     })();
     saveNow();
     console.log(`[DEMO] ${n} article(s) de matériel de démonstration créé(s) ; les comptes et les mots de passe ne changent pas.`);
+    return;
+  }
+  // 0.32.0 : --mise-en-place ajoute la salle des fêtes et la mise en place des salles de démonstration, sans comptes ni mot de passe nouveau.
+  if (process.argv.includes('--mise-en-place')) {
+    let lieuxCrees = 0;
+    let sallesCreees = 0;
+    let completees = 0;
+    db.transaction(() => {
+      entites.forEach((e, i) => { lieuxCrees += seedLieux(db, e, MODELES[i % MODELES.length]); });
+      for (const e of entites) sallesCreees += seedSalles(db, e);
+      for (const e of entites) completees += seedMiseEnPlace(db, e);
+      logAudit(null, 'demo.chargement', 'user', null, { lieux: lieuxCrees, salles: sallesCreees, mise_en_place: completees }, 'cli');
+    })();
+    saveNow();
+    console.log(`[DEMO] ${lieuxCrees} lieu(x) et ${sallesCreees} salle(s) de démonstration créé(s) ; mise en place ajoutée à ${completees} salle(s) ; les comptes et les mots de passe ne changent pas.`);
     return;
   }
 
@@ -324,30 +436,9 @@ async function main() {
     // Salles (0.27.0) : réactivées si retirées par --retirer ; une salle par local « salle de réunion » ou « classe » de démonstration qui n'en a pas.
     db.prepare("UPDATE salles SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
       .run(MOTIF_RETRAIT);
-    for (const e of entites) {
-      const valeur = (liste, code) => db.prepare('SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = ? AND code = ? AND is_active = 1').get(e.id, liste, code)?.id;
-      const locaux = db.prepare(`SELECT l.id FROM lieux l JOIN listes_valeurs t ON t.id = l.type_id
-        WHERE l.entite_id = ? AND l.is_demo = 1 AND l.is_active = 1 AND l.nature = 'local' AND t.code IN ('salle_reunion', 'classe')
-          AND NOT EXISTS (SELECT 1 FROM salles s WHERE s.lieu_id = l.id) ORDER BY l.code`).all(e.id);
-      const dejaDemo = db.prepare('SELECT COUNT(*) AS n FROM salles WHERE entite_id = ? AND is_demo = 1').get(e.id).n;
-      const horaire = db.prepare('SELECT jour, debut, fin FROM horaires WHERE entite_id = ? AND debut IS NOT NULL AND fin IS NOT NULL ORDER BY jour').all(e.id);
-      locaux.forEach((l, i) => {
-        const immediate = dejaDemo + i === 0;
-        const id = db.prepare(`INSERT INTO salles (entite_id, lieu_id, mode_confirmation, pmr, regles_fr, regles_nl, prevenance_min_h, annulation_delai_h, is_demo)
-          VALUES (?, ?, ?, ?, ?, ?, ?, 24, 1)`).run(e.id, l.id, immediate ? 'immediate' : 'validation', immediate ? 1 : 0,
-          'Laissez la salle rangée et fermez les fenêtres (démo).', 'Laat de zaal opgeruimd achter en sluit de ramen (demo).', immediate ? 2 : 24).lastInsertRowid;
-        for (const [code, n] of [['reunion', immediate ? 20 : 12], ['theatre', immediate ? 40 : 0], ['classe', immediate ? 0 : 10]]) {
-          const v = valeur('configuration_salle', code);
-          if (v && n) db.prepare('INSERT INTO salle_capacites (salle_id, configuration_id, capacite) VALUES (?, ?, ?)').run(id, v, n);
-        }
-        for (const code of immediate ? ['ecran', 'visio', 'wifi'] : ['tableau', 'wifi']) {
-          const v = valeur('equipement_salle', code);
-          if (v) db.prepare('INSERT INTO salle_equipements (salle_id, valeur_id) VALUES (?, ?)').run(id, v);
-        }
-        for (const h of horaire) db.prepare('INSERT INTO salle_horaires (salle_id, jour, debut, fin) VALUES (?, ?, ?, ?)').run(id, h.jour, h.debut, h.fin);
-        salles += 1;
-      });
-    }
+    for (const e of entites) salles += seedSalles(db, e);
+    // 0.32.0 : mise en place des salles de démonstration.
+    for (const e of entites) seedMiseEnPlace(db, e);
     // Matériel (0.30.0) : articles de démonstration qui manquent.
     for (const e of entites) materiel += seedMateriel(db, e);
     logAudit(null, 'demo.chargement', 'user', null, { comptes: created.length, lieux, services, equipes, prestataires, salles, materiel }, 'cli');

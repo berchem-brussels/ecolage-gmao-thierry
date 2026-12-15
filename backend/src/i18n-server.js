@@ -148,6 +148,9 @@ const MESSAGES = {
   RESERVATION_HORS_REGLES: { fr: 'Ce créneau ne respecte pas les règles de la salle (heures d’ouverture, durée ou délai pour réserver) : voyez sa fiche.', nl: 'Dit tijdslot respecteert de regels van de zaal niet (openingsuren, duur of reservatietermijn): zie haar fiche.' },
   RESERVATION_CONFLIT: { fr: 'La salle est déjà réservée sur ce créneau, préparation et rangement compris : choisissez une autre heure ou une autre salle.', nl: 'De zaal is al gereserveerd voor dit tijdslot, voorbereiding en opruimen inbegrepen: kies een ander uur of een andere zaal.' },
   RESERVATION_CONFIGURATION: { fr: 'Choisissez une configuration prévue pour cette salle.', nl: 'Kies een opstelling die voor deze zaal voorzien is.' },
+  // 0.32.0 (étape 26 bis) : mise en place des salles.
+  SALLE_CONSIGNE_LANGUES: { fr: 'Écrivez la consigne de mise en place en français et en néerlandais, ou laissez les deux vides.', nl: 'Schrijf de inrichtingsinstructie in het Frans en in het Nederlands, of laat beide leeg.' },
+  RESERVATION_INSTALLATION: { fr: 'Cette salle ne propose pas cet élément à installer. Choisissez parmi ceux de la liste.', nl: 'Deze zaal biedt dit te installeren element niet aan. Kies uit de lijst.' },
   RESERVATION_CAPACITE: { fr: 'Trop de personnes pour cette salle dans cette configuration.', nl: 'Te veel personen voor deze zaal in deze opstelling.' },
   RESERVATION_BENEFICIAIRE: { fr: 'Indiquez le nom de l’association ou de l’organisme qui utilisera la salle.', nl: 'Geef de naam op van de vereniging of de organisatie die de zaal zal gebruiken.' },
   RESERVATION_ETAT: { fr: 'Cette réservation n’est plus dans un état qui permet cette action.', nl: 'Deze reservatie is niet meer in een status die deze actie toelaat.' },

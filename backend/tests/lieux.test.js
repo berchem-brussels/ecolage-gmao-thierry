@@ -71,8 +71,8 @@ test('une entité créée ensuite reçoit aussi les valeurs livrées', async () 
   assert.equal(getDb().prepare("SELECT COUNT(*) AS n FROM listes_valeurs WHERE entite_id = ? AND liste = 'type_lieu'").get(cc.id).n, 10);
   // 0.14.0 : motifs d'attente (5), motifs de refus (4) et causes de panne (7) livrés aussi ; 0.19.0 : corps de métier (11)
   // et compétences (11) ; 0.22.0 : catégories des documents de référence (5) ; 0.27.0 : configurations (5), équipements (8)
-  // et services liés (4) des salles ; 0.29.0 : motifs de fermeture des salles (5).
-  assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM listes_valeurs WHERE entite_id = ?').get(cc.id).n, 75);
+  // et services liés (4) des salles ; 0.29.0 : motifs de fermeture des salles (5) ; 0.32.0 : éléments à installer (5).
+  assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM listes_valeurs WHERE entite_id = ?').get(cc.id).n, 80);
 });
 
 test('listes : lecture pour tout rôle de l’entité ; écriture par le responsable seul', async () => {
@@ -344,7 +344,7 @@ test('commande de démonstration : lieux fictifs par entité, rejouable sans éc
   assert.equal(install.status, 0, install.stderr);
   const r1 = run();
   assert.equal(r1.status, 0, r1.stderr);
-  assert.match(r1.stdout, /31 lieu\(x\) de démonstration créé/);
+  assert.match(r1.stdout, /32 lieu\(x\) de démonstration créé/, '0.32.0 : salle des fêtes de l’AC en plus');
   // La requête passe en argument du processus (process.argv[1]), jamais recopiée dans le code exécuté (CodeQL, js/bad-code-sanitization).
   const q = (sql) => JSON.parse(run([sql], "require('./src/database').initDb().then((db) => console.log(JSON.stringify(db.prepare(process.argv[1]).all())))").stdout.trim().split('\n').pop());
   const lieux = q('SELECT l.code, l.nature, l.is_demo, p.code AS parent, t.code AS type FROM lieux l LEFT JOIN lieux p ON p.id = l.parent_id LEFT JOIN listes_valeurs t ON t.id = l.type_id ORDER BY l.code');
@@ -361,10 +361,15 @@ test('commande de démonstration : lieux fictifs par entité, rejouable sans éc
   assert.match(r2.stdout, /0 lieu\(x\) de démonstration créé/);
   assert.equal(q("SELECT nom_fr FROM lieux WHERE code = 'AC-B1'")[0].nom_fr, 'Corrigé', 'lieu existant gardé');
   const r3 = run(['--retirer']);
-  assert.match(r3.stdout, /31 lieu\(x\) de démonstration désactivé/);
+  assert.match(r3.stdout, /32 lieu\(x\) de démonstration désactivé/);
   assert.equal(q('SELECT COUNT(*) AS n FROM lieux WHERE is_active = 1')[0].n, 0);
   run();
-  assert.equal(q('SELECT COUNT(*) AS n FROM lieux WHERE is_active = 1')[0].n, 31, 'réactivés à la relance');
-  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'src', 'demo.js'), 'utf8'), /\.jpe?g|\.png|base64,/, 'aucune photo livrée');
+  assert.equal(q('SELECT COUNT(*) AS n FROM lieux WHERE is_active = 1')[0].n, 32, 'réactivés à la relance');
+  // 0.32.0 : aucune photo livrée ; seuls des plans de disposition dessinés pour la démonstration (src/demo/plans), sans personne ni lieu réel.
+  const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'demo.js'), 'utf8');
+  assert.doesNotMatch(code, /\.jpe?g|base64,/, 'aucune photo livrée');
+  const plans = fs.readdirSync(path.join(__dirname, '..', 'src', 'demo', 'plans'));
+  assert.deepEqual(plans.sort(), ['plan-banquet.png', 'plan-reunion-u.png', 'plan-theatre.png'], 'seulement les trois plans fictifs');
+  for (const nom of code.match(/[\w-]+\.png/g) || []) assert.ok(plans.includes(nom), `${nom} : un plan fictif livré`);
   assert.ok(INSTALL);
 });

@@ -3242,6 +3242,25 @@ describe('fiche d’intervention : gros boutons et heures (0.22.0, point 5 ; OUV
     expect(within(v2).getByText('Consignes pour cette tâche')).toBeInTheDocument();
   });
 
+  it('0.32.0 (étape 26 bis) : demande de logistique d’une réservation : disposition, personnes, éléments à installer, consigne et plan ; rien pour une autre demande', async () => {
+    ficheJ = { ...interventionData, demande: { ...interventionData.demande, mise_en_place: { reservation_id: 8, reservation_numero: 'AA-RS-2026-00008', salle_id: 5,
+      configuration_id: 31, nombre: 15, configuration_libelle_fr: 'Réunion', configuration_libelle_nl: 'Vergadering', consigne_fr: 'Tables en U, 20 chaises.',
+      consigne_nl: 'Tafels in U-vorm, 20 stoelen.', has_plan: 1, plan_at: '2099-01-01 10:00:00',
+      installations: [{ id: 71, code: 'ecran', libelle_fr: 'Écran de présentation', libelle_nl: 'Presentatiescherm' }] } } };
+    const r = rendre();
+    const v = await volet();
+    const ligne = within(v).getByText('Mise en place').closest('tr') as HTMLElement;
+    expect(within(ligne).getByText('Réunion · 15 personnes')).toBeInTheDocument();
+    expect(within(ligne).getByText('À installer : Écran de présentation')).toBeInTheDocument();
+    expect(within(ligne).getByText('Tables en U, 20 chaises.')).toBeInTheDocument();
+    expect(within(ligne).getByAltText('Plan de la disposition Réunion').getAttribute('src')).toBe('/api/salles/5/plans/31?v=2099-01-01%2010%3A00%3A00');
+    r.unmount();
+    ficheJ = null;
+    rendre();
+    const v2 = await volet();
+    expect(within(v2).queryByText('Mise en place')).toBeNull();
+  });
+
   it('à faire : « Démarrer » envoie le passage, puis la fiche se relit ; ni pause ni fin directe ; axe-core', async () => {
     fiche({ etat: 'a_faire', en_pause: 0, debut_reel: null, duree_travail_min: null, actions: ['en_cours', 'terminee'] });
     rendre();

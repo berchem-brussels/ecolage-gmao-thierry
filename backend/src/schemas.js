@@ -598,8 +598,12 @@ const salleChamps = {
   tampon_avant_min: T.int(0, 240), tampon_apres_min: T.int(0, 240),
   duree_min_min: T.int(15, 1440), duree_max_min: T.int(15, 1440),
   prevenance_min_h: T.int(0, 720), prevenance_max_j: T.int(1, 730), annulation_delai_h: T.int(0, 720),
-  capacites: { type: 'array', minItems: 1, maxItems: 20, items: obj({ configuration_id: T.int(1), capacite: T.int(1, 5000) }, ['configuration_id', 'capacite']) },
+  // 0.32.0 (étape 26 bis) : consigne de mise en place FR et NL par configuration (les deux ou aucune).
+  capacites: { type: 'array', minItems: 1, maxItems: 20, items: obj({ configuration_id: T.int(1), capacite: T.int(1, 5000),
+    consigne_fr: { type: ['string', 'null'], maxLength: 1000 }, consigne_nl: { type: ['string', 'null'], maxLength: 1000 } }, ['configuration_id', 'capacite']) },
   equipements: { type: 'array', uniqueItems: true, maxItems: 30, items: T.int(1) },
+  // 0.32.0 : éléments que la salle peut faire installer (liste installation_salle).
+  installations: { type: 'array', uniqueItems: true, maxItems: 30, items: T.int(1) },
   horaires: { type: 'array', maxItems: 7, items: obj({ jour: T.int(1, 7), debut: heureDebut, fin: heureFin }, ['jour', 'debut', 'fin']) },
 };
 const salleFiltres = { configuration_id: T.int(1), equipements: idsCsv, pmr: { type: 'integer', enum: [0, 1] } };
@@ -612,6 +616,8 @@ Object.assign(module.exports, {
   salleCreate: obj({ lieu_id: T.int(1), ...salleChamps }, ['lieu_id', 'capacites']),
   salleUpdate: obj({ ...salleChamps, is_active: { type: 'integer', enum: [1] } }),
   salleDeactivate: obj({ motif: T.reqStr(500) }, ['motif']),
+  // 0.32.0 (étape 26 bis) : plan d'une configuration de la salle.
+  sallePlanParams: obj({ id: T.int(1), configuration_id: T.int(1) }, ['id', 'configuration_id']),
 });
 
 // 0.27.0 (étape 23, point 2 ; SAL-03 à 06, 12, 13) : réservations de salles (services/reservations.js).
@@ -627,6 +633,8 @@ Object.assign(module.exports, {
     objet: T.reqStr(200), nombre: T.int(1, 5000), configuration_id: T.int(1),
     beneficiaire: T.en('interne', 'tiers'), beneficiaire_nom: { type: ['string', 'null'], maxLength: 200 }, beneficiaire_contact: { type: ['string', 'null'], maxLength: 200 },
     services: { type: 'array', uniqueItems: true, maxItems: 20, items: T.int(1) }, services_remarque: { type: ['string', 'null'], maxLength: 1000 },
+    // 0.32.0 (étape 26 bis) : éléments à installer, parmi ceux que la salle propose.
+    installations: { type: 'array', uniqueItems: true, maxItems: 30, items: T.int(1) },
     // 0.29.0 (étape 24, point 2 ; SAL-03, SAL-08) : participants invités (collègues de l'entité).
     participants: { type: 'array', uniqueItems: true, maxItems: 50, items: T.int(1) },
     // 0.30.0 (étape 25, point 4 ; MAT-09) : matériel commandé avec la salle.

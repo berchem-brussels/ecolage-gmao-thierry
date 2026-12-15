@@ -261,4 +261,28 @@ test('démonstration : deux ouvriers, deux équipes, deux prestataires et les sa
   assert.equal(q('SELECT COUNT(*) AS n FROM materiel_articles WHERE is_active = 1')[0].n, 0, 'matériel retiré');
   run(['--materiel']);
   assert.equal(q('SELECT COUNT(*) AS n FROM materiel_articles WHERE is_active = 1')[0].n, 12, 'matériel rétabli');
+  // 0.32.0 (étape 26 bis) : salle des fêtes de l'AC ; consignes, plans fictifs et éléments à installer des salles de démonstration.
+  const fetes = q("SELECT s.id, s.mode_confirmation, (SELECT group_concat(v.code || ':' || c.capacite, ',') FROM salle_capacites c JOIN listes_valeurs v ON v.id = c.configuration_id WHERE c.salle_id = s.id) AS caps FROM salles s JOIN lieux l ON l.id = s.lieu_id WHERE l.code = 'AC-B1-L05'")[0];
+  assert.equal(fetes.mode_confirmation, 'validation');
+  assert.deepEqual(fetes.caps.split(',').sort(), ['banquet:64', 'debout:120', 'theatre:80']);
+  const mep = q(`SELECT l.code, v.code AS conf, c.consigne_fr, c.consigne_nl, (SELECT p.type FROM salle_plans p WHERE p.salle_id = c.salle_id AND p.configuration_id = c.configuration_id) AS plan
+    FROM salle_capacites c JOIN salles s ON s.id = c.salle_id JOIN lieux l ON l.id = s.lieu_id JOIN listes_valeurs v ON v.id = c.configuration_id WHERE l.code IN ('AC-B1-L02', 'AC-B1-L05') ORDER BY l.code, v.code`);
+  assert.ok(mep.every((x) => x.consigne_fr && x.consigne_nl && /\(démo\)/.test(x.consigne_fr) && /\(demo\)/.test(x.consigne_nl)), 'consignes fictives dans les deux langues');
+  assert.deepEqual(mep.filter((x) => x.plan).map((x) => `${x.code}:${x.conf}`), ['AC-B1-L02:reunion', 'AC-B1-L02:theatre', 'AC-B1-L05:banquet', 'AC-B1-L05:theatre']);
+  const inst = q("SELECT l.code, group_concat(v.code, ',') AS codes FROM salle_installations i JOIN salles s ON s.id = i.salle_id JOIN lieux l ON l.id = s.lieu_id JOIN listes_valeurs v ON v.id = i.valeur_id WHERE l.code IN ('AC-B1-L02', 'AC-B1-L05') GROUP BY l.code ORDER BY l.code");
+  assert.deepEqual(inst.map((x) => [x.code, x.codes.split(',').sort().join(',')]), [['AC-B1-L02', 'ecran,micro,projecteur,pupitre'], ['AC-B1-L05', 'ecran,micro,projecteur,sono']]);
+  // --mise-en-place : complète ce qui manque (installation déjà garnie), sans compte ni mot de passe nouveau ; rien de ce qui est écrit ne change.
+  run(); // salles rétablies après le --retirer plus haut
+  const hashes2 = q('SELECT password_hash FROM users WHERE is_demo = 1 ORDER BY id').map((x) => x.password_hash);
+  run([], "require('./src/database').initDb().then((db) => { const id = db.prepare(\"SELECT s.id FROM salles s JOIN lieux l ON l.id = s.lieu_id WHERE l.code = 'AC-B1-L02'\").get().id; db.prepare('DELETE FROM salle_plans WHERE salle_id = ?').run(id); db.prepare(\"UPDATE salle_capacites SET consigne_fr = 'Écrite par le service.', consigne_nl = 'Geschreven door de dienst.' WHERE salle_id = ? AND configuration_id IN (SELECT id FROM listes_valeurs WHERE code = 'reunion')\").run(id); db.prepare('DELETE FROM salle_installations WHERE salle_id = ?').run(id); require('./src/database').saveNow(); })");
+  const r4 = run(['--mise-en-place']);
+  assert.equal(r4.status, 0, r4.stderr);
+  assert.match(r4.stdout, /0 lieu\(x\) et 0 salle\(s\) de démonstration créé\(s\) ; mise en place ajoutée à 1 salle\(s\) ; les comptes et les mots de passe ne changent pas/);
+  assert.doesNotMatch(r4.stdout, /Mot de passe/);
+  assert.deepEqual(q('SELECT password_hash FROM users WHERE is_demo = 1 ORDER BY id').map((x) => x.password_hash), hashes2, 'mots de passe inchangés');
+  const apres = q("SELECT v.code, c.consigne_fr, (SELECT COUNT(*) FROM salle_plans p WHERE p.salle_id = c.salle_id AND p.configuration_id = c.configuration_id) AS plan FROM salle_capacites c JOIN salles s ON s.id = c.salle_id JOIN lieux l ON l.id = s.lieu_id JOIN listes_valeurs v ON v.id = c.configuration_id WHERE l.code = 'AC-B1-L02' ORDER BY v.code");
+  assert.deepEqual(apres.map((x) => [x.code, x.plan]), [['reunion', 1], ['theatre', 1]], 'plans remis');
+  assert.equal(apres.find((x) => x.code === 'reunion').consigne_fr, 'Écrite par le service.', 'consigne écrite gardée');
+  assert.equal(q("SELECT COUNT(*) AS n FROM salle_installations i JOIN salles s ON s.id = i.salle_id JOIN lieux l ON l.id = s.lieu_id WHERE l.code = 'AC-B1-L02'")[0].n, 4, 'éléments remis');
+  assert.match(run(['--mise-en-place']).stdout, /mise en place ajoutée à 0 salle\(s\)/, 'relance sans effet');
 });

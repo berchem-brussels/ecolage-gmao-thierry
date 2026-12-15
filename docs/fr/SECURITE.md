@@ -2,6 +2,44 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.32.0 (14/12/2026)
+
+Étape 26 bis : mise en place des salles (consignes, plans, éléments à installer), demandée par Thierry le 14/12/2026 (DV-231). Migration `030_etape26bis` ; un outil MCP ; deux routes binaires hors MCP (E-17 à quarante-deux).
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Dépôt et retrait d'un plan : `salles:gerer` (403 au demandeur), contrôlé avant la lecture du corps ; lecture : toute personne qui a un rôle dans l'entité (demandeur, ouvrier, service) ; consignes et éléments proposés : `salles:gerer` | Conforme (`mise-en-place.test.js`) |
+| Autorisation (cloison) | Lecture, dépôt et retrait du plan d'une salle de l'autre entité : 403 par l'API et le MCP ; `cloison.test.js` étendu (lecture ; dépôt et retrait) | Conforme (`cloison.test.js`, `mise-en-place.test.js`) |
+| Fichiers | Plan contrôlé comme une photo (`fichiers.controler` : type réel JPEG ou PNG, taille plafonnée) ; un fichier qui n'est pas une image : 400 ; nom aléatoire, chemin contrôlé ; ancien fichier effacé au remplacement, au retrait et quand la configuration est retirée ; servi `private, no-store`, `inline` | Conforme |
+| Données (minimisation) | Consignes et plans : schémas et textes sans donnée personnelle (FAQ : ne photographier personne) ; journal : configuration, type et taille d'un plan, jamais l'image ; plans de démonstration dessinés (aucune photo) | Conforme (`lieux.test.js` : seuls les trois plans fictifs) |
+| Intégrité | Consigne dans les deux langues ou aucune (serveur et formulaire) ; éléments à installer : ceux de la salle, encore actifs ; service « installation » ajouté ; un plan par configuration de la salle | Conforme |
+| Validation | Schémas fermés (`sallePlanParams`, consignes de 1000 caractères, `installations` de 30 au plus) ; messages FR et NL de deux codes nouveaux | Conforme (`messages-erreurs.test.js`) |
+| Interface | Sans violation axe-core (assistant, fiche de gestion) ; défaut ancien corrigé : `aria-required` posé par la règle « required » sur le cadre du Select « Configuration » (aria-allowed-attr) ; à 320 px, image du plan qui élargissait la fiche de la réservation et bouton « Confirmer la réservation » qui sortait de l'écran (mobile:check, vu et corrigé) | Conforme (`mise-en-place.test.tsx`) |
+| Dépendances | Aucune nouvelle ; voir `ETAT.md` | Conforme |
+| Infrastructure | `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés ; les plans de démonstration sont dans `src/` (copiés dans l'image) | Conforme |
+
+Preuves d'échec : 17 retraits, chacun a fait échouer au moins un test :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Consigne dans les deux langues (serveur) | `mise-en-place.test.js` (3) |
+| Consigne gardée sans consigne reçue | `mise-en-place.test.js` (3) |
+| Droit de déposer un plan | `mise-en-place.test.js` (1) |
+| Ancien fichier effacé au remplacement | `mise-en-place.test.js` (1) |
+| Plan d'une configuration retirée effacé | `mise-en-place.test.js` (1) |
+| Élément proposé par la salle | `mise-en-place.test.js` (1) |
+| Service « installation » ajouté | `mise-en-place.test.js` (1) |
+| Cloison de la salle à la lecture du plan | `mise-en-place.test.js` (1) |
+| Consigne de la tâche « installation » | `mise-en-place.test.js` (1) |
+| Disposition dans la description | `mise-en-place.test.js` (1) |
+| Plan sur le bon de travail | `mise-en-place.test.js` (1) |
+| Mise en place sur la fiche d'intervention | `mise-en-place.test.js` (1) |
+| Service coché avec un élément (interface) | `mise-en-place.test.tsx` (1) |
+| Élément retiré de la liste non proposé | `mise-en-place.test.tsx` (1) |
+| Consigne dans les deux langues (formulaire) | `mise-en-place.test.tsx` (1) |
+| Éléments envoyés avec la réservation | `mise-en-place.test.tsx` (1) |
+| Mise en place dans « Ma journée » | `pages.test.tsx` (1) |
+
 ## 0.31.1 (14/12/2026)
 
 Correctif des remarques R1 à R4 de la recette de la 0.31.0 (DV-230). Aucune route, aucun outil MCP, aucune migration, aucune dépendance nouvelle.

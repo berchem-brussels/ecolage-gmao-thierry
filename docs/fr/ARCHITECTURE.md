@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.31.1 · Le français fait foi.
+Version 0.32.0 · Le français fait foi.
 
 ## Services
 
@@ -275,6 +275,16 @@ Vues (`services/vues-demandes.js`, DV-93) : d'une personne dans une entité ; vu
 Permission nouvelle `demandes:qualifier` (gestionnaire et responsable) dans `config/roles.json`.
 
 Interface : `pages/GestionDemandesPage.tsx` (liste du service ; filtres dans l'adresse, repliés sous « Filtres et vues » sur téléphone ; vues ; fiche latérale et « Qualifier »), `components/demandes/TableauBord.tsx` (accueil et liste), `components/demandes/QualificationForm.tsx`, `FicheDemande` de `DemandesPage.tsx` (lignes du service : priorité et motif, échéances, durée, consignes, qualifiée le). Libellés des états pour le service : `demande.etat_service.*`. `ReglagesEntitePage.tsx` affiche le groupe `pieces` (contrôle 7 de la 0.8.0) ; un test compare ses groupes au catalogue.
+
+## Étape 26 bis : mise en place des salles (0.32.0)
+
+- Migration `030_etape26bis` (une seule) : `salle_capacites.consigne_fr` et `consigne_nl` (1 à 1000 caractères, contrôle en base) ; tables `salle_plans` (une image par salle et configuration : fichier, type, taille, auteur), `salle_installations` (éléments que la salle peut faire installer) et `reservation_installations` (éléments demandés). Liste de valeurs `installation_salle` dans `config/listes-valeurs.json` (cinq valeurs, livrée à chaque entité au démarrage).
+- `services/salles.js` (règle 7) : consignes contrôlées dans les deux langues ou aucune (`SALLE_CONSIGNE_LANGUES`) ; une capacité reçue sans consigne garde la consigne écrite ; `installations` remplacées comme les équipements ; une configuration retirée efface son plan (ligne dans la transaction, fichier après) ; `peutDeposerPlan` avant la lecture du corps, `setPlan` (contrôle de `fichiers.controler`, comme une photo ; nom aléatoire dans `PHOTOS_DIR` ; ancien fichier effacé après l'enregistrement), `planFile` (lecture : toute personne qui a un rôle dans l'entité), `deletePlan`, `planInterne` (bon de travail).
+- `services/reservations.js` (règle 13) : `installations` parmi celles de la salle encore actives (`RESERVATION_INSTALLATION`) ; en demander ajoute le service `installation` ; fiche : `installations`, `mise_en_place` (consigne, plan présent).
+- `services/logistique-salles.js` (règle 6) : description avec la disposition et les éléments ; consigne de la tâche « installation » = consigne de la configuration, éléments, remarque ; `miseEnPlaceDe(demande)` pour la fiche d'intervention (`taches.intervention`, `demande.mise_en_place`) et le bon (`bon-travail.js`, règle 7 : disposition, consigne et éléments non répétés s'ils sont déjà dans les consignes de la tâche, plan en image de 200 points de haut au plus).
+- Routes `GET`, `POST` et `DELETE /api/salles/:id/plans/:configuration_id` ; un outil MCP (`delete_plan_salle`, en deux appels ; 277) ; E-17 à quarante-deux routes (dépôt et lecture du plan).
+- Interface : `components/salles/MiseEnPlace.tsx` (consigne et plan ; `GestionPlans` sur la fiche de la salle) ; `SalleForm.tsx` (consignes, éléments proposés ; règle de la configuration sans `required`, voir SECURITE) ; `AssistantReservation.tsx` (plan à l'étape 2, cases « À installer » à l'étape 3, service coché, récapitulatif ; boutons qui passent à la ligne à 320 px) ; `ReservationsPage.tsx` (mise en place sur la fiche) ; `MaJourneePage.tsx` (mise en place sur la fiche d'intervention).
+- Démonstration : `demo.js --mise-en-place` (salle des fêtes de l'AC, consignes, plans fictifs de `src/demo/plans`, éléments à installer) sans compte ni mot de passe nouveau.
 
 ## Remarques R1 à R4 de la recette de la 0.31.0 (0.31.1)
 

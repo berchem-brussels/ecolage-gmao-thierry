@@ -38,7 +38,7 @@ const topic: HelpTopic = {
       steps: [
         { fr: 'Cliquez sur {{resa.reserver}} sur la salle choisie : le créneau cherché est repris.', nl: 'Klik op {{resa.reserver}} bij de gekozen zaal: het gezochte tijdslot wordt overgenomen.' },
         { fr: 'Étape {{resa.etape.details}} : l’objet, le nombre de personnes, la configuration, et pour qui (votre service, ou une association).', nl: 'Stap {{resa.etape.details}}: het onderwerp, het aantal personen, de opstelling, en voor wie (uw dienst, of een vereniging).' },
-        { fr: 'Étape {{resa.etape.services}} : cochez ce que le service technique doit prévoir, relisez, puis {{resa.confirmer}}.', nl: 'Stap {{resa.etape.services}}: vink aan wat de technische dienst moet voorzien, lees na, en dan {{resa.confirmer}}.' },
+        { fr: 'Étape {{resa.etape.services}} : cochez ce qu’il faut installer ({{mep.champ.a_installer}} : écran, projecteur…) et ce que le service technique doit prévoir, relisez, puis {{resa.confirmer}}.', nl: 'Stap {{resa.etape.services}}: vink aan wat geïnstalleerd moet worden ({{mep.champ.a_installer}}: scherm, projector…) en wat de technische dienst moet voorzien, lees na, en dan {{resa.confirmer}}.' },
       ],
       result: { fr: 'Vous recevez le numéro de la réservation : confirmée tout de suite, ou gardée pour vous en attendant l’accord du gestionnaire des réservations, selon la salle.', nl: 'U krijgt het nummer van de reservatie: meteen bevestigd, of voor u vastgehouden in afwachting van het akkoord van de beheerder reservaties, volgens de zaal.' },
       errors: [
@@ -92,6 +92,21 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'Elle disparaît de la recherche ; le local reste dans le Patrimoine. Les réservations à venir, annoncées avant de confirmer, sont annulées et leurs demandeurs prévenus. {{salles.reactiver}} la rend.', nl: 'Ze verdwijnt uit de zoekfunctie; het lokaal blijft in Patrimonium. De komende reservaties, aangekondigd vóór de bevestiging, worden geannuleerd en hun aanvragers verwittigd. {{salles.reactiver}} brengt ze terug.' },
     },
+    // 0.32.0 (étape 26 bis) : mise en place.
+    {
+      title: { fr: 'Préparer la mise en place d’une salle', nl: 'De inrichting van een zaal voorbereiden' }, acces: { permission: 'salles:gerer' },
+      when: { fr: 'Quand une disposition demande une installation précise : tables en U, chaises seules en rangs, écran de présentation.', nl: 'Wanneer een opstelling een precieze inrichting vraagt: tafels in U-vorm, alleen stoelen in rijen, presentatiescherm.' },
+      steps: [
+        { fr: 'Ouvrez la salle, cliquez sur {{common.edit}} ; sous chaque configuration, écrivez la consigne en français et en néerlandais ({{mep.champ.consigne_fr}}).', nl: 'Open de zaal, klik op {{common.edit}}; schrijf onder elke opstelling de instructie in het Frans en in het Nederlands ({{mep.champ.consigne_nl}}).' },
+        { fr: 'Choisissez les {{mep.champ.installations}} (écran, projecteur, micro…), puis {{common.save}}.', nl: 'Kies de {{mep.champ.installations}} (scherm, projector, microfoon…), en dan {{common.save}}.' },
+        { fr: 'Sur la fiche, dans {{mep.titre}}, cliquez sur {{mep.plan.ajouter}} pour chaque disposition : une photo d’un schéma sur papier, ou un dessin enregistré en image.', nl: 'Klik op de fiche, in {{mep.titre}}, op {{mep.plan.ajouter}} voor elke opstelling: een foto van een schets op papier, of een tekening opgeslagen als afbeelding.' },
+      ],
+      result: { fr: 'Le demandeur voit la consigne et le plan en choisissant la configuration, et coche ce qu’il faut installer. Le service technique les retrouve dans la demande, sur le bon de travail et dans « Ma journée ».', nl: 'De aanvrager ziet de instructie en het plan bij het kiezen van de opstelling, en vinkt aan wat geïnstalleerd moet worden. De technische dienst vindt ze terug in de aanvraag, op de werkbon en in « Mijn dag ».' },
+      errors: [
+        { problem: { fr: '« Écrivez la consigne dans les deux langues ».', nl: '« Schrijf de instructie in beide talen ».' }, solution: { fr: 'Remplissez le français et le néerlandais, ou videz les deux.', nl: 'Vul het Frans en het Nederlands in, of maak beide leeg.' } },
+      ],
+      shots: ['salles-mep'],
+    },
     // 0.29.0 (étape 24 ; SAL-11, SAL-08, SAL-10).
     {
       title: { fr: 'Fermer une salle pour quelques jours', nl: 'Een zaal enkele dagen sluiten' }, acces: { permission: 'salles:gerer' },
@@ -115,6 +130,7 @@ const topic: HelpTopic = {
   ],
   faq: [
     { q: { fr: 'Pourquoi une salle n’apparaît-elle pas pour mon créneau ?', nl: 'Waarom verschijnt een zaal niet voor mijn tijdslot?' }, a: { fr: 'Elle est fermée à ce moment, trop petite, sans l’équipement demandé, ou le créneau ne respecte pas ses règles : durée minimale et maximale, réservation au moins quelques heures et au plus quelques jours à l’avance. Ces règles sont sur sa fiche.', nl: 'Ze is op dat moment gesloten, te klein, zonder de gevraagde uitrusting, of het tijdslot respecteert haar regels niet: minimale en maximale duur, minstens enkele uren en hoogstens enkele dagen vooraf reserveren. Die regels staan op haar fiche.' } },
+    { q: { fr: 'Comment faire le plan d’une disposition ?', nl: 'Hoe maak ik het plan van een opstelling?' }, a: { fr: 'Dessinez-le sur papier et photographiez-le, ou dessinez-le dans un traitement de texte ou un logiciel de présentation et enregistrez-le en image (PNG ou JPEG). Montrez les tables, les chaises, l’écran et la porte ; pas de personne sur la photo.', nl: 'Teken het op papier en fotografeer het, of teken het in een tekstverwerker of presentatieprogramma en sla het op als afbeelding (PNG of JPEG). Toon de tafels, de stoelen, het scherm en de deur; geen personen op de foto.' } },
     { q: { fr: 'Où ajouter une configuration ou un équipement qui manque ?', nl: 'Waar voeg ik een ontbrekende opstelling of uitrusting toe?' }, a: { fr: 'Le responsable du service technique les ajoute dans Listes de valeurs ({{listes.liste.configuration_salle}}, {{listes.liste.equipement_salle}}).', nl: 'De verantwoordelijke van de technische dienst voegt ze toe in Waardelijsten ({{listes.liste.configuration_salle}}, {{listes.liste.equipement_salle}}).' } },
   ],
   seeAlso: ['reservations', 'cles', 'patrimoine', 'listes'],
@@ -124,6 +140,7 @@ const topic: HelpTopic = {
     { id: 'salles-fiche', path: '/salles', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1200 }], clip: 'drawer', marks: [{ sel: '.salle-semaine' }], caption: { fr: 'Fiche et semaine d’une salle', nl: 'Fiche en week van een zaal' } },
     { id: 'salles-reserver', path: '/salles', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1000 }, { click: 'resa.reserver' }, { wait: 1000 }], clip: 'drawer', caption: { fr: 'Réserver une salle', nl: 'Een zaal reserveren' } },
     { id: 'salles-fermetures', path: '/salles', compte: 'gestionnaire_reservations', actions: [{ clickSel: '.salles-fermetures' }, { wait: 1200 }], clip: 'drawer', caption: { fr: 'Fermetures des salles', nl: 'Sluitingen van de zalen' } },
+    { id: 'salles-mep', path: '/salles', actions: [{ clickSel: '.ant-table-row .ant-btn-link' }, { wait: 1200 }, { scrollSel: '.salle-mep' }, { wait: 400 }], clip: 'drawer', marks: [{ sel: '.salle-mep .mep-plans' }], caption: { fr: 'Mise en place d’une salle : consigne et plan par configuration', nl: 'Inrichting van een zaal: instructie en plan per opstelling' } },
     { id: 'salles-form', path: '/salles', actions: [{ clickSel: '.salle-ajouter' }, { wait: 1200 }], clip: 'drawer', marks: [{ sel: '.salle-horaires' }], caption: { fr: 'Rendre un local réservable', nl: 'Een lokaal reserveerbaar maken' } },
   ],
 };

@@ -2,6 +2,16 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.32.0",
+      "date": "2026-12-14",
+      "lignes": [
+        { "public": "tous", "module": "salles", "fr": "Réservation d’une salle : la disposition choisie montre sa consigne et son plan ; vous cochez ce qu’il faut installer (écran, projecteur, micro…).", "nl": "Reservatie van een zaal: de gekozen opstelling toont haar instructie en haar plan; u vinkt aan wat er geïnstalleerd moet worden (scherm, projector, microfoon…)." },
+        { "public": "salles:gerer", "module": "salles", "fr": "Salles : chaque configuration reçoit une consigne de mise en place et un plan ; vous choisissez ce que la salle peut faire installer.", "nl": "Zalen: elke opstelling krijgt een inrichtingsinstructie en een plan; u kiest wat de zaal kan laten installeren." },
+        { "public": "interventions:realiser", "module": "salles", "fr": "Mise en place d’une salle réservée : « Ma journée » et le bon de travail donnent la disposition, son plan et ce qu’il faut installer.", "nl": "Inrichting van een gereserveerde zaal: « Mijn dag » en de werkbon geven de opstelling, haar plan en wat er geïnstalleerd moet worden." },
+        { "public": "demandes:traiter", "module": "salles", "fr": "Demande de logistique d’une réservation : la disposition et les éléments à installer sont dans la description et dans la consigne de la tâche d’installation.", "nl": "Logistieke aanvraag van een reservatie: de opstelling en de te installeren elementen staan in de beschrijving en in de instructie van de inrichtingstaak." }
+      ]
+    },
+    {
       "version": "0.31.1",
       "date": "2026-12-14",
       "lignes": [

@@ -2,6 +2,10 @@
 
 The French text (`docs/fr/SECURITE.md`) prevails and holds the full grid per version.
 
+## 0.32.0 (14/12/2026)
+
+Step 26 bis: room set-up. Uploading and removing a plan: `salles:gerer`, checked before the body is read; reading: anyone with a role in the entity; partition tested (API and MCP); file checked like a photo, old file deleted; log without the image; instruction in both languages or none; items among the room's. Old defect fixed: `aria-required` on the frame of the « Layout » Select. At 320 px: plan and button that left the screen, fixed. Failure proofs: 17 removals, each seen.
+
 ## 0.31.1 (14/12/2026)
 
 Fix of R1 to R4 from the 0.31.0 acceptance; no route, MCP tool, migration or dependency. Logistics tasks within working hours, booking summary with services, cancel window naming the linked loan, source loan of an out-of-service record (equipment managers only). 7 failure proofs. Full table: French text.

@@ -3,7 +3,9 @@
  * (backend/src/services/salles.js) ; ces types et petites fonctions servent l'écran « Salles ».
  */
 export interface ValeurSalle { id: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number }
-export interface CapaciteSalle { configuration_id: number; capacite: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number }
+export interface CapaciteSalle { configuration_id: number; capacite: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number;
+  // 0.32.0 (étape 26 bis) : consigne de mise en place FR et NL et plan de la disposition.
+  consigne_fr: string | null; consigne_nl: string | null; has_plan: number; plan_at: string | null }
 export interface HoraireSalle { jour: number; debut: string; fin: string }
 export interface LieuChemin { id: number; nature?: string; code: string; nom_fr: string; nom_nl: string }
 export interface Salle {
@@ -12,7 +14,7 @@ export interface Salle {
   duree_min_min: number; duree_max_min: number; prevenance_min_h: number; prevenance_max_j: number; annulation_delai_h: number;
   is_active: number; motif_desactivation: string | null; is_demo: number;
   lieu: LieuChemin | null; chemin: LieuChemin[]; photo: { lieu_id: number; photo_at: string | null; du_lieu: number } | null;
-  capacites: CapaciteSalle[]; capacite_max: number; equipements: ValeurSalle[]; horaires: HoraireSalle[];
+  capacites: CapaciteSalle[]; capacite_max: number; equipements: ValeurSalle[]; installations: ValeurSalle[]; horaires: HoraireSalle[];
   capacite_retenue?: number; places_libres?: number | null;
 }
 /** Occupation d'une salle : heures pour tous ; numéro, état et objet pour le demandeur et qui gère les salles. */
