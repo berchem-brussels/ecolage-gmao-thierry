@@ -88,6 +88,10 @@ async function taper(champ: HTMLInputElement, valeur: string) {
 }
 
 describe('fermetures des salles (SAL-11)', () => {
+  // 0.33.0 : jour figé au 15/12/2026 (les dates des maquettes sont fixes ; simulé au 12/01/2027, le test échouait). Seule la
+  // date est simulée, les minuteries restent réelles.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-15T08:00:00+01:00')); });
+  afterEach(() => { vi.useRealTimers(); });
   it('liste, ajout : aperçu des réservations touchées avant de confirmer, bouton qui dit leur nombre, corps envoyé ; sans violation axe-core', async () => {
     const onChange = vi.fn();
     enveloppe('fr', <FermeturesSalles ouvert onClose={() => {}} onChange={onChange} />);

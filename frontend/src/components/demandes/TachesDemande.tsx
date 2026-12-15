@@ -43,13 +43,13 @@ import { useI18n } from '../../contexts/I18nContext';
 import { COULEUR_TACHE, type Demande, type EtatTache, type Tache, dateSouhaitee, duree, instant } from '../../demandes';
 import { texteNonRetenu } from '../../saisieDate';
 import { ChampDate, ChampHeure, useSaisieRetenue } from '../ChampDate';
-import { type ConflitAffectation, texteConflits } from '../../planning';
+import { type ConflitAffectation, couleurEcheance, texteConflits } from '../../planning';
 import { SignatureService } from './SignatureTache';
 import PrestationTache from './PrestationTache';
 import BoutonBon from '../BoutonBon';
 
 interface ValeurListe { id: number; libelle_fr: string; libelle_nl: string; is_active: number }
-interface Saisie { titre: string; consignes?: string; corps_metier_id?: number | null; duree_heures?: number | null }
+interface Saisie { titre: string; consignes?: string; lieu_enlevement?: string; ouvriers_prevus?: number | null; corps_metier_id?: number | null; duree_heures?: number | null }
 type Edition = { mode: 'ajout' } | { mode: 'modifier'; tache: Tache } | { mode: 'annuler'; tache: Tache } | { mode: 'affecter'; tache: Tache }
   | { mode: 'compte_rendu'; tache: Tache } | null;
 interface Ouvrier { id: number; prenom: string; nom: string }
@@ -114,10 +114,11 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
     setMotif('');
     setEdition(e);
     if (e?.mode === 'compte_rendu') setCompteRendu(e.tache.compte_rendu || '');
-    if (e?.mode === 'ajout') form.setFieldsValue({ titre: '', consignes: '', corps_metier_id: d.corps_metier_id ?? null, duree_heures: null });
+    if (e?.mode === 'ajout') form.setFieldsValue({ titre: '', consignes: '', lieu_enlevement: '', ouvriers_prevus: null, corps_metier_id: d.corps_metier_id ?? null, duree_heures: null });
     if (e?.mode === 'affecter') {
       const x = e.tache;
-      formAff.setFieldsValue({ qui: x.prestataire_id ? 'prestataire' : x.equipe_id ? 'equipe' : x.ouvriers.length ? 'ouvriers' : 'personne', ouvriers: x.ouvriers.map((o) => o.id), equipe_id: x.equipe_id,
+      // 0.33.0 (point 3) : une tâche sans personne mais avec des ouvriers prévus s'ouvre sur « Ouvriers ».
+      formAff.setFieldsValue({ qui: x.prestataire_id ? 'prestataire' : x.equipe_id ? 'equipe' : x.ouvriers.length || x.ouvriers_prevus ? 'ouvriers' : 'personne', ouvriers: x.ouvriers.map((o) => o.id), equipe_id: x.equipe_id,
         prestataire_id: x.prestataire_id ?? null,
         date: x.date_prevue ? dayjs(x.date_prevue) : null, heure: x.heure_debut ? dayjs(`2000-01-01T${x.heure_debut}`) : null,
         duree_heures: x.duree_estimee_min ? x.duree_estimee_min / 60 : null });
@@ -126,7 +127,8 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
       api.page<PrestataireListe>(`/prestataires${qs({ is_active: 1, limit: 200 })}`).then((r) => setPrestatairesListe(r.data)).catch(() => setPrestatairesListe([]));
     }
     if (e?.mode === 'modifier') {
-      form.setFieldsValue({ titre: e.tache.titre, consignes: e.tache.consignes || '', corps_metier_id: e.tache.corps_metier_id,
+      form.setFieldsValue({ titre: e.tache.titre, consignes: e.tache.consignes || '', lieu_enlevement: e.tache.lieu_enlevement || '', ouvriers_prevus: e.tache.ouvriers_prevus ?? null,
+        corps_metier_id: e.tache.corps_metier_id,
         duree_heures: e.tache.duree_estimee_min ? e.tache.duree_estimee_min / 60 : null });
     }
   };
@@ -136,7 +138,8 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
   const enregistrer = async (v: Saisie) => {
     setEnvoi(true);
     setErreur(null);
-    const corpsEnvoye = { titre: v.titre, consignes: v.consignes || null, corps_metier_id: v.corps_metier_id ?? null,
+    const corpsEnvoye = { titre: v.titre, consignes: v.consignes || null, lieu_enlevement: v.lieu_enlevement?.trim() || null, ouvriers_prevus: v.ouvriers_prevus ?? null,
+      corps_metier_id: v.corps_metier_id ?? null,
       duree_estimee_min: v.duree_heures ? Math.round(v.duree_heures * 60) : null };
     try {
       if (edition?.mode === 'modifier') await api.put(`/taches/${edition.tache.id}`, corpsEnvoye);
@@ -287,7 +290,8 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
           { value: 'prestataire', label: t('tache.qui.prestataire') }, { value: 'personne', label: t('tache.qui.personne') }]} />
       </Form.Item>
       {qui === 'ouvriers' && (
-        <Form.Item name="ouvriers" label={t('tache.ouvriers')} tooltip={hint('tache.ouvriers')} rules={[{ required: true, type: 'array', min: 1, message: t('tache.ouvriers.requis') }]}>
+        <Form.Item name="ouvriers" label={t('tache.ouvriers')} tooltip={hint('tache.ouvriers')} rules={[{ required: true, type: 'array', min: 1, message: t('tache.ouvriers.requis') }]}
+          extra={x.ouvriers_prevus && x.ouvriers_prevus > 1 ? t('tache.ouvriers_prevus.aide').replace('{n}', String(x.ouvriers_prevus)) : undefined}>
           <Select<number[]> mode="multiple" maxCount={10} showSearch optionFilterProp="label" aria-label={t('tache.ouvriers')}
             options={ouvriersListe.map((o) => ({ value: o.id, label: `${o.prenom} ${o.nom}` }))} />
         </Form.Item>
@@ -358,6 +362,14 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
       <Form.Item name="consignes" label={t('tache.consignes')} tooltip={hint('tache.consignes')}>
         <ZoneTexte rows={3} maxLength={2000} showCount />
       </Form.Item>
+      {/* 0.33.0 (« démo », point 1) : lieu d'enlèvement du matériel, imprimé sur le bon de travail (rubrique « Instructions »). */}
+      <Form.Item name="lieu_enlevement" label={t('tache.enlevement')} tooltip={hint('tache.enlevement')}>
+        <Input maxLength={200} />
+      </Form.Item>
+      {/* 0.33.0 (« démo », point 3) : nombre d'ouvriers prévus (deux pour une installation de salle). */}
+      <Form.Item name="ouvriers_prevus" label={t('tache.ouvriers_prevus')} tooltip={hint('tache.ouvriers_prevus')}>
+        <InputNumber min={1} max={10} precision={0} style={{ width: 120 }} />
+      </Form.Item>
       <Form.Item name="corps_metier_id" label={t('qualif.corps')} tooltip={hint('tache.corps')}>
         <Select<number> allowClear showSearch optionFilterProp="label" aria-label={t('qualif.corps')} placeholder={t('qualif.corps.aucun')}
           options={corps.filter((v) => v.is_active || (edition?.mode === 'modifier' && v.id === edition.tache.corps_metier_id)).map((v) => ({ value: v.id, label: lbl(v) }))} />
@@ -378,9 +390,13 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
         <Typography.Title level={2} id={`taches-${d.id}`} style={{ fontSize: 16, margin: 0 }}>
           {t('tache.titre_section')}{taches.length ? ` (${taches.length})` : ''}
         </Typography.Title>
-        {modifiables && edition?.mode !== 'ajout' && (
-          <Button icon={<PlusOutlined />} onClick={() => ouvrir({ mode: 'ajout' })}>{t('tache.ajouter')}</Button>
-        )}
+        <Space wrap size={8}>
+          {/* 0.33.0 (« démo », point 1) : un bon par demande, aux rubriques du bon 3P. */}
+          {taches.some((x) => x.etat !== 'annulee') && <BoutonBon chemin={`/demandes/${d.id}/bon`} libelle={t('bon.demande')} className="demande-bon" />}
+          {modifiables && edition?.mode !== 'ajout' && (
+            <Button icon={<PlusOutlined />} onClick={() => ouvrir({ mode: 'ajout' })}>{t('tache.ajouter')}</Button>
+          )}
+        </Space>
       </Space>
       {taches.length > 0 && <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>{t('tache.regle')}</Typography.Paragraph>}
       {aQualifier && modifiables && taches.some((x) => x.etat === 'a_faire' || x.etat === 'en_cours') && (
@@ -411,6 +427,15 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
               {resumeAffectation(x)}
               {x.prestataire_id ? <PrestationTache tacheId={x.id} version={`${x.prestataire_id}-${x.etat}-${x.date_prevue || ''}`} onChange={onChange} /> : null}
               {x.consignes && <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{x.consignes}</Typography.Paragraph>}
+              {x.lieu_enlevement && <Typography.Text style={{ overflowWrap: 'anywhere' }}><strong>{t('tache.enlevement')} :</strong> {x.lieu_enlevement}</Typography.Text>}
+              {/* 0.33.0 (point 3) : échéance « prête pour » et ouvriers prévus. */}
+              {(x.echeance || (x.ouvriers_prevus && x.ouvriers_prevus > 1)) && (
+                <Space size={[4, 4]} wrap>
+                  {x.echeance && <Tag color={x.etat === 'a_faire' ? couleurEcheance(x.echeance) : undefined} className="tache-echeance">
+                    {`${t('tache.echeance')} ${dayjs(x.echeance.replace(' ', 'T')).locale(lang).format('ddd D/MM HH:mm')}`}</Tag>}
+                  {x.ouvriers_prevus && x.ouvriers_prevus > 1 && <Tag>{t('planning.ouvriers_prevus').replace('{n}', String(x.ouvriers_prevus))}</Tag>}
+                </Space>
+              )}
               {x.compte_rendu && !(edition?.mode === 'compte_rendu' && enEdition(x)) && (
                 <div className="tache-compte-rendu">
                   <Typography.Text strong style={{ fontSize: 13 }}>{t('tache.compte_rendu')}</Typography.Text>
@@ -469,9 +494,10 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
                   )}
                 </Space>
               )}
-              {/* 0.25.0 (point 1 ; PLA-07) : bon de travail PDF de la tâche, pour tout le service technique. */}
-              {x.etat !== 'annulee' && !enEdition(x) && (
-                <Space wrap size={8}><BoutonBon chemin={`/taches/${x.id}/bon`} libelle={t('bon.tache')} size="small" /></Space>
+              {/* 0.25.0 (point 1 ; PLA-07) : bon de travail PDF de la tâche. 0.33.0 : le bon est celui de la demande (bouton en
+                  tête de section) ; ici, seul le bon d'une tâche confiée à un prestataire, qui ne porte que sa tâche. */}
+              {x.etat !== 'annulee' && !enEdition(x) && x.prestataire_id && (
+                <Space wrap size={8}><BoutonBon chemin={`/taches/${x.id}/bon`} libelle={t('bon.prestataire')} size="small" /></Space>
               )}
               {/* 0.23.0 (point 1) : demande « Travaux terminés » : les tâches sont figées, le compte rendu se corrige encore. */}
               {!modifiables && x.compte_rendu_modifiable === 1 && !enEdition(x) && (

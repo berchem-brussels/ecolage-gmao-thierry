@@ -16,7 +16,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 import { hasPermission, useRoles } from '../useRoles';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
-import { COULEUR_ETAT, jourFr, momentLisible, nomSalleReservation, type Reservation } from '../reservations';
+import { COULEUR_ETAT, jourFr, momentLisible, nomSalleReservation, type Reservation, texteAjustement } from '../reservations';
 import RemiseCle from '../components/salles/RemiseCle';
 import MiseEnPlace from '../components/salles/MiseEnPlace';
 import { COULEUR_REMISE, heureLisible, personneDe } from '../cles';
@@ -179,18 +179,22 @@ export default function ReservationsPage() {
             </Space>
             {fiche.motif && <Alert type={fiche.etat === 'refusee' ? 'error' : 'warning'} showIcon style={{ marginBottom: 12 }} message={`${t('salles.motif')} : ${fiche.motif}`} />}
             {fiche.etat === 'en_attente' && <Alert type="info" showIcon style={{ marginBottom: 12 }} message={t('resa.attente.aide')} />}
-            <Descriptions size="small" column={1} bordered items={[
+            {/* 0.33.0 (R2 de la recette de la 0.32.0) : sur téléphone, libellés au-dessus des valeurs ; le plan prend toute la largeur
+                (153 px seulement dans la colonne de droite). */}
+            <Descriptions size="small" column={1} bordered layout={mobile ? 'vertical' : 'horizontal'} items={[
               { key: 'salle', label: t('salles.col.salle'), children: <Link to={`/salles?salle=${fiche.salle_id}`}>{salle(fiche)}</Link> },
               { key: 'quand', label: t('resa.recap.quand'), children: quand(fiche) },
               { key: 'objet', label: t('resa.champ.objet'), children: fiche.objet },
               { key: 'nombre', label: t('resa.champ.nombre'), children: `${fiche.nombre} · ${tField(fiche as unknown as Record<string, unknown>, 'configuration_libelle')}` },
+              // 0.33.0 (« démo », point 4) : ajustement de la disposition par le demandeur.
+              ...(texteAjustement(fiche.ajustement, t) ? [{ key: 'ajust', label: t('ajust.libelle'), children: texteAjustement(fiche.ajustement, t) }] : []),
               { key: 'benef', label: t('resa.champ.beneficiaire'), children: fiche.beneficiaire === 'tiers'
                 ? [fiche.beneficiaire_nom, fiche.beneficiaire_contact].filter(Boolean).join(' · ') : t('resa.beneficiaire.interne') },
               { key: 'demandeur', label: t('resa.col.demandeur'), children: [fiche.demandeur.prenom, fiche.demandeur.nom].filter(Boolean).join(' ') },
               // 0.32.0 (étape 26 bis) : disposition (consigne et plan de la configuration) et éléments à installer.
               ...(fiche.mise_en_place && (fiche.mise_en_place.consigne_fr || fiche.mise_en_place.has_plan) ? [{ key: 'mep', label: t('mep.titre'), children: (
                 <MiseEnPlace salleId={fiche.salle_id} configurationId={fiche.configuration_id} mep={fiche.mise_en_place}
-                  configuration={tField(fiche as unknown as Record<string, unknown>, 'configuration_libelle')} largeur={mobile ? 220 : 280} />
+                  configuration={tField(fiche as unknown as Record<string, unknown>, 'configuration_libelle')} largeur={mobile ? 480 : 280} />
               ) }] : []),
               ...(fiche.installations && fiche.installations.length ? [{ key: 'inst', label: t('mep.champ.a_installer'),
                 children: fiche.installations.map((x) => tField(x as unknown as Record<string, unknown>, 'libelle')).join(', ') }] : []),

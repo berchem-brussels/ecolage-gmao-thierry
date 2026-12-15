@@ -233,4 +233,5 @@ function annulerPour(db, pretId) {
 /** Demande de logistique d'un prêt (numéro et état), pour sa fiche ; null sans demande. */
 const demandeDe = (pretId) => getDb().prepare('SELECT id, numero, etat FROM demandes WHERE pret_id = ?').get(pretId) || null;
 
-module.exports = { genererPour, generer, apresAccord, annulerPour, demandeDe, plan, placerAvant, placerApres, DELAI_JOURS, TITRES };
+// 0.33.0 (point 3) : plages ouvrées aussi pour l'échéance de l'installation d'une salle (services/logistique-salles.js).
+module.exports = { genererPour, generer, apresAccord, annulerPour, demandeDe, plan, plages, placerAvant, placerApres, DELAI_JOURS, TITRES };

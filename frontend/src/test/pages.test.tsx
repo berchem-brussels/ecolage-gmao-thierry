@@ -2798,6 +2798,30 @@ describe('planning (0.21.0, point 3 ; PLA-03)', () => {
     } finally { conflitsReponse = []; remettre(); }
   });
 
+  // 0.33.0 (« démo », point 3) : installation à échéance, deux ouvriers prévus ; le second se choisit dans « Planifier ».
+  it('0.33.0 (point 3) : installation « Prête pour » et ouvriers prévus ; « Planifier » propose le second ouvrier et prévient après l’échéance', async () => {
+    const remettre = grandEcran();
+    const garde = planningData.non_planifiees.slice();
+    planningData.non_planifiees.unshift({ id: 55, demande_id: 10, numero: 'AA-DI-2026-00010', rang: 1, titre: 'Installation de la salle · AA-RS-2026-00001', etat: 'a_faire',
+      date_prevue: null, heure_debut: null, duree_estimee_min: 75, equipe_id: null, ouvriers: [22], lieu_code: 'MC-A', lieu_nom_fr: 'Aile A', lieu_nom_nl: 'Vleugel A', priorite: 'P4',
+      batiment: { id: 3, code: 'MC', nom_fr: 'Maison communale', nom_nl: 'Gemeentehuis' }, echeance: '2026-12-07 16:00', ouvriers_prevus: 2 } as never);
+    try {
+      rendre();
+      await screen.findByRole('table', { name: 'Planning' });
+      const liste = screen.getByRole('list', { name: 'Tâches non planifiées · MC · Maison communale' });
+      const carte = liste.querySelector('[data-tache="55"]') as HTMLElement;
+      expect(within(carte).getByText(/^Prête pour .* 16:00$/)).toBeInTheDocument();
+      expect(within(carte).getByText('2 ouvriers prévus')).toBeInTheDocument();
+      fireEvent.click(within(liste).getByRole('button', { name: 'Planifier AA-DI-2026-00010 · 1' }));
+      const fenetre = (await screen.findByText('Planifier · AA-DI-2026-00010 · 1')).closest('.ant-modal') as HTMLElement;
+      expect(within(fenetre).getByText(/Ce jour tombe après l’échéance/)).toBeInTheDocument();
+      fireEvent.mouseDown(within(fenetre).getByLabelText('Avec (2 ouvriers prévus en tout)'));
+      fireEvent.click(await screen.findByText('Olga Ouvrière', { selector: '.ant-select-item-option-content' }));
+      fireEvent.click(within(fenetre).getByRole('button', { name: 'Planifier' }));
+      await waitFor(() => expect(corpsPut(55)).toEqual({ ouvriers: [22, 23], equipe_id: null, date_prevue: '2026-12-08', heure_debut: null, duree_estimee_min: 75 }));
+    } finally { planningData.non_planifiees.splice(0, planningData.non_planifiees.length, ...garde); remettre(); }
+  });
+
   it('chef d’équipe (lecture) : ni glisser, ni « Déplacer », ni lien vers la demande', async () => {
     const avant = ent().roles;
     ent().roles = ['chef_lecture'];

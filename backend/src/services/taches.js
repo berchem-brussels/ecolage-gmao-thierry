@@ -4,7 +4,9 @@
  *   1. Une demande porte zéro, une ou plusieurs tâches, numérotées dans la demande (rang 1, 2, 3…, jamais réutilisé).
  *      Chaque tâche a un titre (3 à 200 caractères), des consignes à l'ouvrier (2 000 au plus), un corps de métier
  *      (liste « corps_metier » de l'entité ; proposé par celui de la demande), une durée estimée (15 minutes à 7 jours,
- *      comme à la qualification) et un état : à faire, en cours, terminée, annulée (motif obligatoire,
+ *      comme à la qualification), un lieu d'enlèvement du matériel (0.33.0, 200 caractères au plus, imprimé sur le
+ *      bon de travail ; texte jamais au journal), une échéance « prête pour » sans heure imposée et un nombre d'ouvriers
+ *      prévus (0.33.0, point 3 ; une échéance changée peut être signalée de nouveau, services/avis.js règle 16) et un état : à faire, en cours, terminée, annulée (motif obligatoire,
  *      TACHE_MOTIF_REQUIS). L'affectation à un ouvrier, à plusieurs ou à une équipe vient au point 2 ; les heures
  *      réalisées, avec le pointage (étape 18).
  *   2. Droits : lecture « demandes:entite » (service technique) ; écriture « demandes:traiter » (gestionnaire,
@@ -254,7 +256,7 @@ function modifiable(d) {
   if (!DEMANDE_MODIFIABLE.includes(d.etat)) throw new AppError(409, 'TACHES_FIGEES', { etat: d.etat });
 }
 
-const COLUMNS = `t.id, t.demande_id, t.entite_id, t.rang, t.titre, t.consignes, t.corps_metier_id, t.duree_estimee_min, t.etat,
+const COLUMNS = `t.id, t.demande_id, t.entite_id, t.rang, t.titre, t.consignes, t.lieu_enlevement, t.echeance, t.ouvriers_prevus, t.corps_metier_id, t.duree_estimee_min, t.etat,
   t.motif_annulation, t.annulation_auto, t.etat_depuis, t.debut_reel, t.fin_reelle, t.created_by, t.updated_by, t.created_at, t.updated_at,
   v.code AS corps_metier_code, v.libelle_fr AS corps_metier_libelle_fr, v.libelle_nl AS corps_metier_libelle_nl,
   t.equipe_id, t.date_prevue, t.heure_debut, q.code AS equipe_code, q.nom_fr AS equipe_nom_fr, q.nom_nl AS equipe_nom_nl,
@@ -357,6 +359,13 @@ function get(user, id) {
   return fiche(user, load(user, id));
 }
 
+/** 0.33.0 (point 3) : une échéance est une date qui existe (le schéma ne contrôle que la forme) ; sinon 400. */
+function controlerEcheance(echeance) {
+  if (!echeance) return;
+  const d = new Date(`${echeance.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== echeance.slice(0, 10)) throw new AppError(400, 'VALIDATION', { champ: 'echeance' });
+}
+
 /** Corps de métier : valeur active de la liste de l'entité ; une valeur déjà portée reste admise désactivée. */
 function controlerCorps(entiteId, id, actuel) {
   if (id === null || id === undefined) return;
@@ -370,13 +379,16 @@ function create(user, demandeId, data, channel = 'api') {
   // Règle 1 : le corps de métier de la demande est proposé ; une valeur explicite (même null) l'emporte.
   const corps = data.corps_metier_id !== undefined ? data.corps_metier_id : d.corps_metier_id;
   controlerCorps(d.entite_id, corps);
+  controlerEcheance(data.echeance);
   const db = getDb();
   const id = db.transaction(() => {
     const rang = (db.prepare('SELECT MAX(rang) AS m FROM demande_taches WHERE demande_id = ?').get(d.id).m || 0) + 1;
-    const r = db.prepare(`INSERT INTO demande_taches (demande_id, entite_id, rang, titre, consignes, corps_metier_id, duree_estimee_min, created_by, updated_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(d.id, d.entite_id, rang, data.titre, data.consignes || null, corps ?? null, data.duree_estimee_min ?? null, user.id, user.id);
+    const r = db.prepare(`INSERT INTO demande_taches (demande_id, entite_id, rang, titre, consignes, lieu_enlevement, echeance, ouvriers_prevus, corps_metier_id,
+      duree_estimee_min, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(d.id, d.entite_id, rang, data.titre, data.consignes || null,
+      data.lieu_enlevement || null, data.echeance || null, data.ouvriers_prevus ?? null, corps ?? null, data.duree_estimee_min ?? null, user.id, user.id);
     logAudit(user.id, 'tache.create', 'tache', r.lastInsertRowid, {
-      numero: d.numero, rang, titre_longueur: data.titre.length, consignes_donnees: data.consignes ? 1 : 0,
+      numero: d.numero, rang, titre_longueur: data.titre.length, consignes_donnees: data.consignes ? 1 : 0, lieu_enlevement_donne: data.lieu_enlevement ? 1 : 0,
+      echeance: data.echeance || null, ouvriers_prevus: data.ouvriers_prevus ?? null,
       corps_metier_id: corps ?? null, duree_estimee_min: data.duree_estimee_min ?? null,
     }, channel, d.entite_id);
     return r.lastInsertRowid;
@@ -391,8 +403,9 @@ function update(user, id, data, channel = 'api') {
   modifiable(d);
   if (!OUVERTS.includes(t.etat)) throw new AppError(409, 'TACHE_FERMEE', { etat: t.etat });
   if (data.corps_metier_id !== undefined) controlerCorps(d.entite_id, data.corps_metier_id, t.corps_metier_id);
+  controlerEcheance(data.echeance);
   const champs = {};
-  for (const k of ['titre', 'consignes', 'corps_metier_id', 'duree_estimee_min']) {
+  for (const k of ['titre', 'consignes', 'lieu_enlevement', 'echeance', 'ouvriers_prevus', 'corps_metier_id', 'duree_estimee_min']) {
     if (data[k] === undefined) continue;
     const v = data[k] === '' ? null : data[k];
     if (v !== t[k]) champs[k] = v;
@@ -401,12 +414,14 @@ function update(user, id, data, channel = 'api') {
   const db = getDb();
   db.transaction(() => {
     const sets = Object.keys(champs).map((k) => `${k} = ?`);
+    // 0.33.0 (point 3) : une échéance changée peut être signalée de nouveau.
+    if (champs.echeance !== undefined) sets.push('echeance_signalee = NULL');
     db.prepare(`UPDATE demande_taches SET ${sets.join(', ')}, updated_by = ?, updated_at = datetime('now') WHERE id = ?`)
       .run(...Object.values(champs), user.id, t.id);
     // Textes jamais au journal (DV-116) : on note qu'ils ont changé ; corps de métier et durée avec leurs valeurs.
     const details = { numero: d.numero, rang: t.rang };
     for (const k of Object.keys(champs)) {
-      if (k === 'titre' || k === 'consignes') details[`${k}_modifie`] = 1;
+      if (k === 'titre' || k === 'consignes' || k === 'lieu_enlevement') details[`${k}_modifie`] = 1;
       else { details.avant = { ...(details.avant || {}), [k]: t[k] }; details.apres = { ...(details.apres || {}), [k]: champs[k] }; }
     }
     logAudit(user.id, 'tache.update', 'tache', t.id, details, channel, d.entite_id);
@@ -1103,7 +1118,8 @@ function intervention(user, id) {
     ORDER BY id`).all(d.id);
   return {
     tache: {
-      id: t.id, rang: t.rang, titre: t.titre, consignes: t.consignes, duree_estimee_min: t.duree_estimee_min, etat: t.etat,
+      id: t.id, rang: t.rang, titre: t.titre, consignes: t.consignes, lieu_enlevement: t.lieu_enlevement, echeance: t.echeance, ouvriers_prevus: t.ouvriers_prevus,
+      duree_estimee_min: t.duree_estimee_min, etat: t.etat,
       date_prevue: t.date_prevue, heure_debut: t.heure_debut, debut_reel: t.debut_reel, fin_reelle: t.fin_reelle,
       corps_metier_libelle_fr: t.corps_metier_libelle_fr, corps_metier_libelle_nl: t.corps_metier_libelle_nl,
       equipe_id: t.equipe_id, equipe_nom_fr: t.equipe_nom_fr, equipe_nom_nl: t.equipe_nom_nl, ouvriers: ouvriersDe(t.id),

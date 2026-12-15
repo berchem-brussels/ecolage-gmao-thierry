@@ -138,7 +138,8 @@
         { "code": "installation", "libelle_fr": "Installation de la salle", "libelle_nl": "Inrichting van de zaal" },
         { "code": "nettoyage", "libelle_fr": "Nettoyage après", "libelle_nl": "Schoonmaak nadien" },
         { "code": "materiel", "libelle_fr": "Matériel à apporter", "libelle_nl": "Mee te brengen materiaal" },
-        { "code": "cles", "libelle_fr": "Clés ou badge", "libelle_nl": "Sleutels of badge" }
+        { "code": "cles", "libelle_fr": "Clés ou badge", "libelle_nl": "Sleutels of badge" },
+        { "code": "informatique", "libelle_fr": "Écran et ordinateur (service informatique)", "libelle_nl": "Scherm en computer (informaticadienst)" }
       ]
     },
     "installation_salle": {

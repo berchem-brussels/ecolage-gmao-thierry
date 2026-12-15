@@ -227,6 +227,55 @@ test('logistique : description, consigne de la tâche « installation », fiche 
   if (autre) assert.equal((await gestTech.get(`/api/taches/${autre.id}/intervention`)).body.data.demande.mise_en_place, null);
 });
 
+// 0.33.0 (« démo », point 2) : l'écran et l'ordinateur sont installés par le service informatique, jamais par les ouvriers.
+/** Texte d'un PDF de pdfkit (opérateurs TJ, polices de base en Windows-1252). */
+function textePdf(buf) {
+  const zlib = require('zlib');
+  const s = buf.toString('latin1');
+  const morceaux = [];
+  const re = /stream\r?\n/g;
+  let m;
+  while ((m = re.exec(s))) {
+    const fin = s.indexOf('endstream', m.index + m[0].length);
+    let data;
+    try { data = zlib.inflateSync(Buffer.from(s.slice(m.index + m[0].length, fin), 'latin1')); } catch (e) { continue; }
+    for (const tj of data.toString('latin1').matchAll(/\[([^\]]*)\]\s*TJ/g)) {
+      morceaux.push(Buffer.concat([...tj[1].matchAll(/<([0-9a-fA-F]*)>/g)].map((h) => Buffer.from(h[1], 'hex'))).toString('latin1'));
+    }
+  }
+  return morceaux.join(' ');
+}
+test('écran et ordinateur : service « informatique » sans tâche ; dit sur la demande, la fiche et le bon ; seul, aucune demande de logistique', async () => {
+  const db = getDb();
+  assert.ok(serv.informatique, 'service livré dans la liste de l’entité');
+  const r = await agent.post('/api/reservations', { salle_id: salle.id, date: MERCREDI, heure_debut: '13:00', heure_fin: '13:45', objet: 'Avec écran', nombre: 6,
+    configuration_id: conf.reunion, services: [serv.installation, serv.informatique] });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual(r.body.data.services.map((x) => x.code).sort(), ['informatique', 'installation']);
+  const d = db.prepare('SELECT id, description FROM demandes WHERE reservation_id = ?').get(r.body.data.id);
+  assert.ok(d, 'demande de logistique pour l’installation');
+  assert.match(d.description, /Écran et ordinateur : par le service informatique, à la demande du demandeur\.$/);
+  const t = db.prepare('SELECT id, titre FROM demande_taches WHERE demande_id = ?').all(d.id);
+  assert.equal(t.length, 1, 'aucune tâche pour l’écran et l’ordinateur');
+  assert.match(t[0].titre, /^Installation de la salle/);
+  const f = (await gestTech.get(`/api/taches/${t[0].id}/intervention`)).body.data;
+  assert.equal(f.demande.mise_en_place.informatique, 1);
+  const bon = await fetch(`${srv.base}/api/demandes/${d.id}/bon`, { headers: { Cookie: gestTech.cookie } });
+  assert.equal(bon.status, 200);
+  const texte = textePdf(Buffer.from(await bon.arrayBuffer()));
+  assert.ok(texte.includes('installés par le service informatique'), texte);
+  // Seul : ni demande de logistique, ni tâche.
+  const seul = await agent.post('/api/reservations', { salle_id: salle.id, date: MERCREDI, heure_debut: '16:00', heure_fin: '17:00', objet: 'Écran seul', nombre: 4,
+    configuration_id: conf.reunion, services: [serv.informatique] });
+  assert.equal(seul.status, 201, JSON.stringify(seul.body));
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM demandes WHERE reservation_id = ?').get(seul.body.data.id).n, 0);
+  assert.equal(require('../src/services/logistique-salles').generer(), 0, 'le contrôle des alertes n’en crée pas non plus');
+  // Sans le service, la fiche le dit aussi (0).
+  const autre = db.prepare("SELECT d.id FROM demandes d JOIN reservations r ON r.id = d.reservation_id WHERE r.objet = 'Commission'").get();
+  const tAutre = db.prepare('SELECT id FROM demande_taches WHERE demande_id = ? LIMIT 1').get(autre.id);
+  assert.equal((await gestTech.get(`/api/taches/${tAutre.id}/intervention`)).body.data.demande.mise_en_place.informatique, 0);
+});
+
 test('MCP : réservation avec éléments à installer ; plan effacé en deux appels', async () => {
   const r = await call(agent, 'create_reservation', { salle_id: salle.id, date: MERCREDI, heure_debut: '08:00', heure_fin: '09:00', objet: 'Par MCP', nombre: 4,
     configuration_id: conf.reunion, installations: [inst.ecran] });

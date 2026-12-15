@@ -77,14 +77,17 @@ const HORS_MCP = new Set(['POST /api/lieux/:id/photo', 'GET /api/lieux/:id/photo
   'GET /api/prets/:id/bon',
   // 0.32.0 (étape 26 bis ; SAL-01, SAL-07) : dépôt et lecture du plan d'une configuration de salle, comme la photo d'un
   // article (écart E-17 étendu) ; suppression par delete_plan_salle, présence par get_salle (has_plan).
-  'POST /api/salles/:id/plans/:configuration_id', 'GET /api/salles/:id/plans/:configuration_id']);
+  'POST /api/salles/:id/plans/:configuration_id', 'GET /api/salles/:id/plans/:configuration_id',
+  // 0.33.0 (« démo », point 1) : bon de travail d'une demande en PDF, aux rubriques du bon 3P (écart E-17 étendu) ; mêmes
+  // données par get_demande et get_intervention.
+  'GET /api/demandes/:id/bon']);
 
 test('parité : chaque route de ressource a son outil ; chaque outil a sa route', () => {
   const routes = collectRoutes(srv.app)
     .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes|salles|reservations|materiel|prets)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone', '/api/auth/preferences'].includes(r.path))
     .map((r) => `${r.method} ${r.path}`)
     .filter((r) => !HORS_MCP.has(r));
-  assert.equal(HORS_MCP.size, 42, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.29.0, 0.30.0, 0.31.0 et 0.32.0)');
+  assert.equal(HORS_MCP.size, 43, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0 et 0.33.0)');
   const covered = TOOLS.map((t) => t.route);
   for (const r of routes) assert.ok(covered.includes(r), `route sans outil MCP : ${r}`);
   for (const c of covered) assert.ok(routes.includes(c), `outil sans route : ${c}`);

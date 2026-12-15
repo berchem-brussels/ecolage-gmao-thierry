@@ -166,12 +166,13 @@ function nonPlanifiees(entiteId) {
   const { DEMANDE_MODIFIABLE } = require('./taches');
   const db = getDb();
   const inQ = DEMANDE_MODIFIABLE.map(() => '?').join(', ');
-  const rows = db.prepare(`SELECT t.id, t.demande_id, d.numero, t.rang, t.titre, t.etat, t.date_prevue, t.heure_debut, t.duree_estimee_min, t.equipe_id,
+  // 0.33.0 (« démo », point 3) : échéance (« prête pour ») et ouvriers prévus ; les tâches à échéance d'abord, la plus proche en tête.
+  const rows = db.prepare(`SELECT t.id, t.demande_id, d.numero, t.rang, t.titre, t.etat, t.date_prevue, t.heure_debut, t.duree_estimee_min, t.equipe_id, t.echeance, t.ouvriers_prevus,
       t.corps_metier_id, v.libelle_fr AS corps_metier_libelle_fr, v.libelle_nl AS corps_metier_libelle_nl,
       d.priorite, d.etat AS demande_etat, d.echeance_le, d.lieu_id, l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl
     FROM demande_taches t JOIN demandes d ON d.id = t.demande_id LEFT JOIN lieux l ON l.id = d.lieu_id LEFT JOIN listes_valeurs v ON v.id = t.corps_metier_id
     WHERE t.entite_id = ? AND t.date_prevue IS NULL AND t.etat IN ('a_faire', 'en_cours') AND d.etat IN (${inQ}) AND t.prestataire_id IS NULL
-    ORDER BY COALESCE(d.priorite, 'P9'), COALESCE(d.echeance_le, '9999'), d.numero, t.rang LIMIT 200`).all(entiteId, ...DEMANDE_MODIFIABLE);
+    ORDER BY t.echeance IS NULL, t.echeance, COALESCE(d.priorite, 'P9'), COALESCE(d.echeance_le, '9999'), d.numero, t.rang LIMIT 200`).all(entiteId, ...DEMANDE_MODIFIABLE);
   if (!rows.length) return rows;
   const ids = rows.map((t) => t.id);
   const aff = (() => {

@@ -194,7 +194,8 @@ test('modification : listes remplacées, journal des changements ; désactivatio
   assert.deepEqual(r.body.data.equipements.map((e) => e.code).sort(), ['ecran', 'visio'], 'liste non envoyée gardée');
   const j = JSON.parse(getDb().prepare("SELECT details_json FROM audit_log WHERE action = 'salle.update' AND entity_id = ? ORDER BY id DESC").get(salle.id).details_json);
   assert.deepEqual(j.apres.tampon_apres_min, 30);
-  assert.deepEqual(j.capacites.apres, [{ configuration_id: conf.reunion, capacite: 24, consigne_fr: null, consigne_nl: null }], '0.32.0 : consignes au journal comme les règles');
+  assert.deepEqual(j.capacites.apres, [{ configuration_id: conf.reunion, capacite: 24, consigne_fr: null, consigne_nl: null, duree_installation_min: null, fixe: 0 }],
+    '0.32.0 : consignes au journal comme les règles ; 0.33.0 : durée d’installation et disposition fixe aussi');
   assert.ok(j.horaires);
   assert.ok(!j.equipements);
   assert.equal((await resa.put(`/api/salles/${salle.id}`, { duree_max_min: 20 })).body.code, 'SALLE_DUREES', 'contrôlé avec la fiche en base (30 min)');

@@ -2,7 +2,14 @@
  * Conflits du planning (0.21.0, étape 17, point 4 ; PLA-06) : types et texte communs au planning et à la fiche d'une
  * demande (affectation). Règle du serveur : services/planning.js, règle 8.
  */
+import dayjs from 'dayjs';
 import { duree } from './demandes';
+
+/** 0.33.0 (« démo », point 3) : couleur de l'échéance « prête pour » : dépassée (rouge), dans les 24 heures (orange), plus tard (bleu). */
+export const couleurEcheance = (echeance: string, maintenant = dayjs()) => {
+  const e = dayjs(echeance.replace(' ', 'T'));
+  return e.isBefore(maintenant) ? 'red' : e.diff(maintenant, 'hour') < 24 ? 'orange' : 'blue';
+};
 
 export type Conflit = 'absent' | 'jour_non_travaille' | 'trop_charge';
 /** Conflit rendu par l'affectation d'une tâche : une personne concernée, ou l'équipe. */

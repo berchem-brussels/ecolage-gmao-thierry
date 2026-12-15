@@ -128,5 +128,6 @@ test('catalogue : événement « tache.affectation » et ses quatre variantes en
   assert.deepEqual(ev.variantes.map((v) => v.code).sort(), ['annulee', 'defaut', 'modifiee', 'retiree']);
   const m = require('../config/modeles-courriel.json').modeles.map((x) => x.code).filter((c) => c.startsWith('tache.'));
   // 0.23.0 (point 2 ; OUV-05) : plus le modèle de la tâche mise en attente, pour le service.
-  assert.deepEqual(m, ['tache.affectation', 'tache.affectation.modifiee', 'tache.affectation.retiree', 'tache.affectation.annulee', 'tache.attente']);
+  // 0.33.0 (« démo », point 3) : installation d'une salle encore confiée à personne, au service.
+  assert.deepEqual(m, ['tache.installation_non_affectee', 'tache.affectation', 'tache.affectation.modifiee', 'tache.affectation.retiree', 'tache.affectation.annulee', 'tache.attente']);
 });

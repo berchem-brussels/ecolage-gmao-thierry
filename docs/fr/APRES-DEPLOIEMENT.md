@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.32.0** · Mis à jour le 14/12/2026 · Le français fait foi.
+Version de l'application : **0.33.0** · Mis à jour le 15/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -226,6 +226,16 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.33.0 (15/12/2026)
+
+Version « démo » (DV-232, DV-233) : bon de travail aux rubriques du bon 3P, vraies salles de démonstration, installation planifiée par le chef, ajustement de la disposition. **S'installe sur la 0.32.0.** Mise à jour par la section 3, **avec la migration `031_demo`** (`sudo docker logs gmao-api --tail 30` : `[DB] Migration 031_demo appliquée`, puis `[APP] API 0.33.0 sur le port 3001`), sans dépendance nouvelle ; les deux images se reconstruisent ; `nginx.conf` inchangé.
+
+- Salles de la démo, sans toucher aux comptes ni aux mots de passe : `sudo docker compose stop api`, `sudo docker compose run --rm api node src/demo.js --salles`, `sudo docker compose up -d` ; attendu `[DEMO] 2 lieu(x) créé(s) ; 4 salle(s) de la démo mise(s) en place (conseil, fêtes, Opposition, accueil du 33) ; … écran(s) ou projecteur(s) retiré(s) des éléments à installer ; les comptes et les mots de passe ne changent pas.` Relancer la commande remet les quatre salles dans leur configuration (plans refaits).
+- `sudo bash recette.sh` : dix lignes `OK` (contrôle 5 : `031_demo, 48 table(s) sur 48, 40 colonne(s) nouvelle(s) sur 40`).
+- Le service « Écran et ordinateur (service informatique) » s'ajoute de lui-même à chaque entité au démarrage.
+- Essai de montée fait le 15/12/2026 dans le bac à sable sur une base 0.32.0 garnie par `demo.js` : migration appliquée, `--salles` rejouable, contrôle 5 compté à 48 et 40. Essai en conteneurs et retour arrière non joués : retour arrière par la section 4, avec la sauvegarde du jour.
+- Contrôle à l'écran : `NOTES_LIVRAISON_v0.33.0.md`.
 
 ### 0.32.0 (14/12/2026)
 

@@ -272,6 +272,23 @@
       }
     },
     {
+      "code": "tache.installation_non_affectee",
+      "module": "demandes",
+      "disponible": true,
+      "pour": ["demandes:traiter"],
+      "depuis": "0.33.0",
+      "libelle_fr": "Installation d'une salle encore confiée à personne",
+      "libelle_nl": "Inrichting van een zaal nog aan niemand toevertrouwd",
+      "destinataires_fr": "Service technique de l'entité, la veille de l'échéance de l'installation",
+      "destinataires_nl": "Technische dienst van de entiteit, de dag vóór de vervaldag van de inrichting",
+      "variantes": {
+        "defaut": {
+          "fr": "Installation de la demande {numero} confiée à personne : à planifier avant son échéance.",
+          "nl": "Inrichting van de aanvraag {numero} aan niemand toevertrouwd: vóór de vervaldag in te plannen."
+        }
+      }
+    },
+    {
       "code": "tache.affectation",
       "module": "demandes",
       "disponible": true,

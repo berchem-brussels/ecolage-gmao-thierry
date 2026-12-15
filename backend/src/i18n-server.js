@@ -150,6 +150,7 @@ const MESSAGES = {
   RESERVATION_CONFIGURATION: { fr: 'Choisissez une configuration prévue pour cette salle.', nl: 'Kies een opstelling die voor deze zaal voorzien is.' },
   // 0.32.0 (étape 26 bis) : mise en place des salles.
   SALLE_CONSIGNE_LANGUES: { fr: 'Écrivez la consigne de mise en place en français et en néerlandais, ou laissez les deux vides.', nl: 'Schrijf de inrichtingsinstructie in het Frans en in het Nederlands, of laat beide leeg.' },
+  RESERVATION_DISPOSITION_FIXE: { fr: 'Cette disposition est fixe : elle ne s’ajuste pas. Gardez-la telle quelle ou choisissez une autre disposition.', nl: 'Deze opstelling is vast: ze kan niet aangepast worden. Behoud ze zoals ze is of kies een andere opstelling.' },
   RESERVATION_INSTALLATION: { fr: 'Cette salle ne propose pas cet élément à installer. Choisissez parmi ceux de la liste.', nl: 'Deze zaal biedt dit te installeren element niet aan. Kies uit de lijst.' },
   RESERVATION_CAPACITE: { fr: 'Trop de personnes pour cette salle dans cette configuration.', nl: 'Te veel personen voor deze zaal in deze opstelling.' },
   RESERVATION_BENEFICIAIRE: { fr: 'Indiquez le nom de l’association ou de l’organisme qui utilisera la salle.', nl: 'Geef de naam op van de vereniging of de organisatie die de zaal zal gebruiken.' },

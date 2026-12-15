@@ -1,7 +1,8 @@
 /**
  * Tâche confiée à un prestataire et bons de travail (0.25.0, étape 21 A, point 1 ; PLA-07, EXT-01 à EXT-03) : « Confier
  * à » un prestataire, résumé, prestation (référence, coûts en centimes, rapports), envoi avec photos et mode test,
- * « Terminer » sans heures, « Bon de travail (PDF) » téléchargé sous le nom donné par le serveur.
+ * « Terminer » sans heures, « Bon de travail (PDF) » téléchargé sous le nom donné par le serveur ; 0.33.0 : bon de la
+ * demande, bon de la tâche pour le prestataire seulement, lieu d'enlèvement du matériel.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -105,20 +106,68 @@ describe('tâche confiée à un prestataire (EXT-01)', () => {
   });
 });
 
+// 0.33.0 (« démo », point 1) : un bon par demande, aux rubriques du bon 3P ; le bon d'une tâche ne reste que pour le prestataire.
 describe('bon de travail (PLA-07)', () => {
-  it('« Bon de travail (PDF) » télécharge le PDF du serveur sous son nom ; absent d’une tâche annulée', async () => {
+  const capter = () => {
     const clics: string[] = [];
     const avant = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function clic(this: HTMLAnchorElement) { clics.push(this.download); };
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
+    return { clics, rendre: () => { HTMLAnchorElement.prototype.click = avant; } };
+  };
+
+  it('« Bon de travail (PDF) » de la demande : un seul bouton, le PDF du serveur sous son nom ; absent sans tâche active', async () => {
+    const c = capter();
     try {
       rendre([tache(), tache({ id: 6, rang: 2, etat: 'annulee', passages: ['a_faire'], motif_annulation: 'Doublon' })]);
       const boutons = screen.getAllByRole('button', { name: /Bon de travail \(PDF\)/ });
       expect(boutons).toHaveLength(1);
       fireEvent.click(boutons[0]);
-      await waitFor(() => expect(clics).toEqual(['AA-DI-2026-00001-1-bon.pdf']));
-      expect(appels.some((a) => a.url === '/api/taches/5/bon')).toBe(true);
-    } finally { HTMLAnchorElement.prototype.click = avant; }
+      await waitFor(() => expect(c.clics).toEqual(['AA-DI-2026-00001-1-bon.pdf']));
+      expect(appels.some((a) => a.url === '/api/demandes/1/bon')).toBe(true);
+      expect(appels.some((a) => a.url === '/api/taches/5/bon')).toBe(false);
+      cleanup();
+      rendre([tache({ id: 6, etat: 'annulee', passages: ['a_faire'], motif_annulation: 'Doublon' })]);
+      expect(screen.queryByRole('button', { name: /Bon de travail \(PDF\)/ })).toBeNull();
+    } finally { c.rendre(); }
+  });
+
+  it('tâche confiée à un prestataire : « Bon pour le prestataire (PDF) », le bon de sa seule tâche', async () => {
+    const c = capter();
+    try {
+      rendre([tache({ prestataire_id: 3, prestataire_nom: 'Chauffage Fictif' })]);
+      fireEvent.click(await screen.findByRole('button', { name: 'Bon pour le prestataire (PDF)' }));
+      await waitFor(() => expect(appels.some((a) => a.url === '/api/taches/5/bon')).toBe(true));
+    } finally { c.rendre(); }
+  });
+
+  // 0.33.0 (« démo », point 3) : échéance et ouvriers prévus sur la tâche ; ouvriers prévus modifiables.
+  it('échéance « Prête pour » et ouvriers prévus montrés ; ouvriers prévus envoyés à l’enregistrement ; aide dans « Affecter »', async () => {
+    rendre([tache({ echeance: '2099-01-12 16:00', ouvriers_prevus: 2 })]);
+    expect(screen.getByText(/^Prête pour .* 16:00$/)).toBeInTheDocument();
+    expect(screen.getByText('2 ouvriers prévus')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Affecter' }));
+    expect(await screen.findByText('2 ouvriers prévus pour cette tâche.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    const champ = await screen.findByRole('spinbutton', { name: /Ouvriers prévus/ });
+    expect(champ).toHaveValue('2');
+    fireEvent.change(champ, { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(appels.some((a) => a.url === '/api/taches/5' && a.method === 'PUT')).toBe(true));
+    expect(appels.find((a) => a.url === '/api/taches/5' && a.method === 'PUT')!.body).toMatchObject({ ouvriers_prevus: 3 });
+  });
+
+  it('lieu d’enlèvement du matériel : montré sur la tâche, envoyé à l’enregistrement, retiré vide', async () => {
+    rendre([tache({ lieu_enlevement: 'Dépôt des Alcyons' })]);
+    expect(screen.getByText('Dépôt des Alcyons')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    const champ = await screen.findByRole('textbox', { name: /Lieu d’enlèvement du matériel/ });
+    expect(champ).toHaveValue('Dépôt des Alcyons');
+    fireEvent.change(champ, { target: { value: '  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(appels.some((a) => a.url === '/api/taches/5' && a.method === 'PUT')).toBe(true));
+    expect(appels.find((a) => a.url === '/api/taches/5' && a.method === 'PUT')!.body).toMatchObject({ lieu_enlevement: null });
   });
 });

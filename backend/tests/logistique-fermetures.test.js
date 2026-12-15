@@ -74,7 +74,10 @@ test('SAL-07 : réservation confirmée avec services, dans les 14 jours : demand
   const t = tachesDe(d.id);
   assert.equal(t.length, 3);
   const par = Object.fromEntries(t.map((x) => [x.titre.split(' · ')[0], x]));
-  assert.deepEqual([par['Installation de la salle'].date_prevue, par['Installation de la salle'].heure_debut, par['Installation de la salle'].duree_estimee_min], [PROCHE, '09:15', 45], 'pendant le tampon avant');
+  // 0.33.0 (« démo », point 3) : l'installation n'a ni jour ni heure imposés ; échéance « prête pour » une heure avant le
+  // début (10:00 → 09:00, dans l'horaire de l'entité), deux ouvriers prévus, durée du tampon avant (45 minutes).
+  const inst = par['Installation de la salle'];
+  assert.deepEqual([inst.date_prevue, inst.heure_debut, inst.duree_estimee_min, inst.echeance, inst.ouvriers_prevus], [null, null, 45, `${PROCHE} 09:00`, 2]);
   assert.deepEqual([par['Clés ou badge'].heure_debut, par['Clés ou badge'].duree_estimee_min], ['09:15', 45]);
   assert.deepEqual([par['Nettoyage après'].heure_debut, par['Nettoyage après'].duree_estimee_min], ['12:00', 30], 'après le créneau, 30 minutes au moins');
   const corpsCode = (id) => (id ? getDb().prepare('SELECT code FROM listes_valeurs WHERE id = ?').get(id).code : null);
@@ -93,12 +96,20 @@ test('SAL-07 : réservation confirmée avec services, dans les 14 jours : demand
   assert.equal(logistique.generer(), 0);
 });
 
-test('SAL-07 : la demande de logistique qualifiée par le service passe « Planifiée » par la date de ses tâches', async () => {
-  const r = await agent2.post('/api/reservations', corps(immediate, { heure_debut: '14:00', heure_fin: '15:00', services: [serv.installation] }));
+test('SAL-07 : la demande de logistique qualifiée par le service passe « Planifiée » par la date de ses tâches ; une installation seule attend le chef', async () => {
+  const r = await agent2.post('/api/reservations', corps(immediate, { heure_debut: '14:00', heure_fin: '15:00', services: [serv.cles] }));
   const d = demandeDe(r.body.data.id);
   const q = await resp.post(`/api/demandes/${d.id}/qualifier`, { categorie_id: d.categorie_id, lieu_id: d.lieu_id, priorite: d.priorite });
   assert.equal(q.status, 200, JSON.stringify(q.body));
   assert.equal(q.body.data.etat, 'planifiee');
+  // 0.33.0 (point 3) : l'installation n'est pas datée : la demande reste « Qualifiée » jusqu'à ce que le chef la planifie.
+  const r2 = await agent2.post('/api/reservations', corps(autre, { heure_debut: '15:00', heure_fin: '16:00', services: [serv.installation] }));
+  assert.equal(r2.status, 201, JSON.stringify(r2.body));
+  const d2 = demandeDe(r2.body.data.id);
+  const q2 = await resp.post(`/api/demandes/${d2.id}/qualifier`, { categorie_id: d2.categorie_id, lieu_id: d2.lieu_id, priorite: d2.priorite });
+  assert.equal(q2.body.data.etat, 'qualifiee');
+  // Annulée ensuite : les essais des fermetures comptent les réservations de cette salle.
+  assert.equal((await agent2.post(`/api/reservations/${r2.body.data.id}/annuler`, { motif: null })).status, 200);
 });
 
 test('SAL-07 : réservation lointaine : rien tout de suite ; le contrôle des alertes la crée 14 jours avant ; sans service : jamais', async () => {
@@ -121,7 +132,8 @@ test('SAL-07 : salle à validation : pas de demande en attente ; à la confirmat
   await resa.post(`/api/reservations/${r.body.data.id}/confirmer`, {});
   const d = demandeDe(r.body.data.id);
   assert.ok(d);
-  assert.equal(tachesDe(d.id)[0].heure_debut, '09:30', 'sans tampon : 30 minutes avant');
+  // 0.33.0 (point 3) : sans tampon ni durée de la configuration : 30 minutes ; prête pour 09:00.
+  assert.deepEqual([tachesDe(d.id)[0].heure_debut, tachesDe(d.id)[0].duree_estimee_min, tachesDe(d.id)[0].echeance], [null, 30, `${PROCHE} 09:00`]);
   const r2 = await agent2.post('/api/reservations', corps(avalider, { heure_debut: '14:00', heure_fin: '15:00', services: [serv.installation] }));
   await resa.post(`/api/reservations/${r2.body.data.id}/refuser`, { motif: 'Salle prise par le collège' });
   assert.equal(demandeDe(r2.body.data.id), undefined);

@@ -44,6 +44,16 @@
  * installer s'il n'y en a aucun. Rien de ce qui est déjà écrit n'est modifié.
  *   node src/demo.js --mise-en-place  ajoute seulement cela (et le local de la salle des fêtes), sans toucher aux comptes
  *                                     ni aux mots de passe.
+ * Salles de la démo (version 0.33.0, « démo », point 2) : dans l'administration communale (modèle « administration »),
+ * les vraies salles avec des plans fictifs : salle du conseil (aussi appelée salle du Collège : U de 12, U de 24,
+ * théâtre, mariage à disposition fixe), salle des fêtes (côté théâtre, côté bar, salle entière), salle Opposition,
+ * petite salle de l'accueil du 33. Configurations ajoutées à la liste de l'entité si elles manquent ; locaux créés s'ils
+ * manquent et renommés seulement s'ils portent encore le nom livré ; salles de démonstration de ces locaux remises dans
+ * la configuration de la démo (confirmation, capacités, consignes FR et NL, plans, équipements, éléments à installer),
+ * l'ancien plan effacé. Écran et projecteur retirés des éléments à installer de toutes les salles de démonstration :
+ * ils relèvent du service informatique (service « informatique » de la réservation).
+ *   node src/demo.js --salles  fait seulement cela, sans toucher aux comptes ni aux mots de passe (aussi fait par la
+ *                              commande complète).
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -89,11 +99,14 @@ const MODELES = [
     ['B1-R0', 'niveau', 'B1', 'Rez-de-chaussée', 'Gelijkvloers', null],
     ['B1-R1', 'niveau', 'B1', 'Premier étage', 'Eerste verdieping', null],
     ['B1-L01', 'local', 'B1-R0', 'Accueil', 'Onthaal', 'bureau'],
-    ['B1-L02', 'local', 'B1-R0', 'Salle du conseil', 'Raadzaal', 'salle_reunion'],
+    ['B1-L02', 'local', 'B1-R0', 'Salle du conseil (salle du Collège)', 'Raadzaal (Collegezaal)', 'salle_reunion'],
     ['B1-L03', 'local', 'B1-R1', 'Bureau 1.01', 'Kantoor 1.01', 'bureau'],
     ['B1-L04', 'local', 'B1-R0', 'Sanitaires', 'Sanitair', 'sanitaires'],
     // 0.32.0 (étape 26 bis) : salle des fêtes, pour la mise en place (chaises en rangs, banquet, debout).
-    ['B1-L05', 'local', 'B1-R0', 'Salle des fêtes (démo)', 'Feestzaal (demo)', 'salle_reunion'],
+    ['B1-L05', 'local', 'B1-R0', 'Salle des fêtes', 'Feestzaal', 'salle_reunion'],
+    // 0.33.0 (« démo », point 2) : salles de moins de 10 personnes.
+    ['B1-L06', 'local', 'B1-R1', 'Salle Opposition', 'Oppositiezaal', 'salle_reunion'],
+    ['B1-L07', 'local', 'B1-R0', 'Petite salle de l’accueil du 33', 'Kleine zaal bij het onthaal van nr. 33', 'salle_reunion'],
     ['B2', 'batiment', 'S1', 'Annexe technique (démo)', 'Technisch bijgebouw (demo)', null],
     ['B2-L01', 'local', 'B2', 'Atelier', 'Werkplaats', 'atelier'],
     ['B2-L02', 'local', 'B2', 'Garage', 'Garage', 'garage'],
@@ -212,6 +225,8 @@ function seedMiseEnPlace(db, e) {
   const salles = db.prepare(`SELECT s.id, s.mode_confirmation, l.code FROM salles s JOIN lieux l ON l.id = s.lieu_id
     WHERE s.entite_id = ? AND s.is_demo = 1 AND s.is_active = 1 ORDER BY s.id`).all(e.id);
   for (const s of salles) {
+    // 0.33.0 : les salles de la démo (SALLES_DEMO) ont leur propre mise en place (seedSallesDemo), jamais complétée ici.
+    if (SALLES_DEMO[s.code.slice(e.code.length + 1)]) continue;
     let touchee = false;
     const capacites = db.prepare(`SELECT c.configuration_id, c.consigne_fr, v.code FROM salle_capacites c JOIN listes_valeurs v ON v.id = c.configuration_id
       WHERE c.salle_id = ?`).all(s.id);
@@ -234,14 +249,136 @@ function seedMiseEnPlace(db, e) {
       }
     }
     if (!db.prepare('SELECT 1 FROM salle_installations WHERE salle_id = ?').get(s.id)) {
-      const codes = s.code.endsWith('-B1-L05') ? ['ecran', 'projecteur', 'sono', 'micro']
-        : s.mode_confirmation === 'immediate' ? ['ecran', 'projecteur', 'micro', 'pupitre'] : ['ecran', 'projecteur'];
+      // 0.33.0 : écran et projecteur relèvent du service informatique, jamais des ouvriers.
+      const codes = s.code.endsWith('-B1-L05') ? ['sono', 'micro'] : s.mode_confirmation === 'immediate' ? ['micro', 'pupitre'] : ['micro'];
       for (const code of codes) {
         const v = valeur('installation_salle', code);
         if (v) { db.prepare('INSERT INTO salle_installations (salle_id, valeur_id) VALUES (?, ?)').run(s.id, v); touchee = true; }
       }
     }
     if (touchee) n += 1;
+  }
+  return n;
+}
+
+/* ---------- 0.33.0 (« démo », point 2) : vraies salles de l'administration communale, plans fictifs. ---------- */
+
+/** Configurations ajoutées à la liste « configuration_salle » de l'entité si elles manquent : [code, FR, NL]. */
+const CONFIGURATIONS_DEMO = [
+  ['u12', 'U de 12 personnes', 'U-opstelling, 12 personen'],
+  ['u24', 'U de 24 personnes', 'U-opstelling, 24 personen'],
+  ['mariage', 'Mariage (disposition fixe)', 'Huwelijk (vaste opstelling)'],
+  ['fetes_theatre', 'Côté théâtre', 'Theaterkant'],
+  ['fetes_bar', 'Côté bar', 'Barkant'],
+  ['fetes_entiere', 'Salle entière', 'Volledige zaal'],
+];
+/** Noms livrés avant la 0.33.0 : un local qui les porte encore reçoit le nouveau nom ; un nom changé à l'écran reste. */
+const RENOMMAGES = [
+  ['B1-L02', 'Salle du conseil', 'Raadzaal'],
+  ['B1-L05', 'Salle des fêtes (démo)', 'Feestzaal (demo)'],
+];
+/**
+ * Salles de la démo, par code relatif du local : confirmation, accès PMR, configurations [code, capacité, consigne FR,
+ * consigne NL, plan, durée d'installation en minutes (fictive, 0.33.0 point 3)], équipements, éléments à installer
+ * (jamais l'écran ni le projecteur : service informatique).
+ */
+const SALLES_DEMO = {
+  'B1-L02': { mode: 'validation', pmr: 1, equipements: ['wifi', 'sono'], installations: ['micro', 'pupitre'], capacites: [
+    ['u12', 12, 'Tables en U pour 12 : six places au fond, président au centre, trois de chaque côté ; place libre au milieu du U pour l’écran du service informatique (démo).',
+      'Tafels in U-vorm voor 12: zes plaatsen achteraan, voorzitter in het midden, drie aan elke kant; vrije plaats in het midden van de U voor het scherm van de informaticadienst (demo).', 'plan-conseil-u12.png', 45],
+    ['u24', 24, 'Tables en U pour 24 : huit places au fond, président au centre, huit de chaque côté ; place libre au milieu du U pour l’écran du service informatique (démo).',
+      'Tafels in U-vorm voor 24: acht plaatsen achteraan, voorzitter in het midden, acht aan elke kant; vrije plaats in het midden van de U voor het scherm van de informaticadienst (demo).', 'plan-conseil-u24.png', 75],
+    ['theatre', 50, 'Chaises en rangs de chaque côté d’une allée centrale, face à la table du président (démo).',
+      'Stoelen in rijen aan weerszijden van een middengang, naar de tafel van de voorzitter gericht (demo).', 'plan-theatre.png', 60],
+    ['mariage', 40, 'Disposition fixe du mariage : table de l’officier de l’état civil, chaises des époux et des témoins, rangs du public de part et d’autre de l’allée. Ne pas modifier (démo).',
+      'Vaste opstelling voor het huwelijk: tafel van de ambtenaar van de burgerlijke stand, stoelen van de echtgenoten en de getuigen, rijen voor het publiek aan weerszijden van de gang. Niet wijzigen (demo).', 'plan-conseil-mariage.png', 60],
+  ] },
+  'B1-L05': { mode: 'validation', pmr: 1, equipements: ['sono', 'cuisine', 'wifi', 'vestiaire'], installations: ['sono', 'micro', 'pupitre'], capacites: [
+    ['fetes_theatre', 112, 'Côté théâtre : rangs de chaises face à la scène, allée centrale libre (démo).',
+      'Theaterkant: rijen stoelen naar het podium gericht, middengang vrij (demo).', 'plan-fetes-theatre.png', 150],
+    ['fetes_bar', 80, 'Côté bar : tables de huit face au bar, passage libre vers la porte (démo).',
+      'Barkant: tafels van acht tegenover de bar, vrije doorgang naar de deur (demo).', 'plan-fetes-bar.png', 120],
+    ['fetes_entiere', 160, 'Salle entière : tables de banquet de huit, scène au fond, passage libre vers la porte (démo).',
+      'Volledige zaal: banketttafels van acht, podium achteraan, vrije doorgang naar de deur (demo).', 'plan-fetes-entiere.png', 180],
+  ] },
+  'B1-L06': { mode: 'immediate', pmr: 0, equipements: ['wifi', 'tableau'], installations: [], capacites: [
+    ['reunion', 8, 'Une table de huit au centre, chaises autour (démo).', 'Eén tafel van acht in het midden, stoelen rondom (demo).', 'plan-opposition.png', 15],
+  ] },
+  'B1-L07': { mode: 'immediate', pmr: 1, equipements: ['wifi'], installations: [], capacites: [
+    ['reunion', 6, 'Une table de six au centre, chaises autour (démo).', 'Eén tafel van zes in het midden, stoelen rondom (demo).', 'plan-accueil33.png', 15],
+  ] },
+};
+
+/** Configurations de la démo dans la liste de l'entité (créées si elles manquent, jamais modifiées). */
+function seedConfigurationsDemo(db, e) {
+  CONFIGURATIONS_DEMO.forEach(([code, fr, nl], i) => {
+    if (db.prepare("SELECT 1 FROM listes_valeurs WHERE entite_id = ? AND liste = 'configuration_salle' AND code = ?").get(e.id, code)) return;
+    db.prepare("INSERT INTO listes_valeurs (entite_id, liste, code, libelle_fr, libelle_nl, ordre) VALUES (?, 'configuration_salle', ?, ?, ?, ?)")
+      .run(e.id, code, fr, nl, 100 + i * 10);
+  });
+}
+
+/** Écran et projecteur retirés des éléments à installer des salles de démonstration (service informatique). */
+function retirerEcrans(db, e) {
+  return db.prepare(`DELETE FROM salle_installations WHERE salle_id IN (SELECT id FROM salles WHERE entite_id = ? AND is_demo = 1)
+    AND valeur_id IN (SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = 'installation_salle' AND code IN ('ecran', 'projecteur'))`).run(e.id, e.id).changes;
+}
+
+/** Salles de la démo (modèle « administration ») ; rend le nombre de salles remises dans la configuration de la démo. */
+function seedSallesDemo(db, e) {
+  seedConfigurationsDemo(db, e);
+  for (const [rel, ancienFr, ancienNl] of RENOMMAGES) {
+    const m = MODELES[0].find((x) => x[0] === rel);
+    db.prepare("UPDATE lieux SET nom_fr = ?, nom_nl = ?, updated_at = datetime('now') WHERE entite_id = ? AND code = ? AND is_demo = 1 AND nom_fr = ? AND nom_nl = ?")
+      .run(m[3], m[4], e.id, `${e.code}-${rel}`, ancienFr, ancienNl);
+  }
+  const valeur = (liste, code) => db.prepare('SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = ? AND code = ? AND is_active = 1').get(e.id, liste, code)?.id;
+  const horaire = db.prepare('SELECT jour, debut, fin FROM horaires WHERE entite_id = ? AND debut IS NOT NULL AND fin IS NOT NULL ORDER BY jour').all(e.id);
+  let n = 0;
+  for (const [rel, cfg] of Object.entries(SALLES_DEMO)) {
+    const lieu = db.prepare("SELECT id FROM lieux WHERE entite_id = ? AND code = ? AND is_demo = 1 AND is_active = 1 AND nature = 'local'").get(e.id, `${e.code}-${rel}`);
+    if (!lieu) continue;
+    let s = db.prepare('SELECT id, is_demo FROM salles WHERE lieu_id = ?').get(lieu.id);
+    if (s && !s.is_demo) continue; // une salle créée à l'écran n'est jamais touchée
+    if (!s) {
+      s = { id: db.prepare(`INSERT INTO salles (entite_id, lieu_id, mode_confirmation, pmr, regles_fr, regles_nl, prevenance_min_h, annulation_delai_h, is_demo)
+        VALUES (?, ?, ?, ?, ?, ?, 2, 24, 1)`).run(e.id, lieu.id, cfg.mode, cfg.pmr, 'Laissez la salle rangée et fermez les fenêtres (démo).',
+        'Laat de zaal opgeruimd achter en sluit de ramen (demo).').lastInsertRowid };
+      for (const h of horaire) db.prepare('INSERT INTO salle_horaires (salle_id, jour, debut, fin) VALUES (?, ?, ?, ?)').run(s.id, h.jour, h.debut, h.fin);
+    } else {
+      db.prepare("UPDATE salles SET mode_confirmation = ?, pmr = ?, is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE id = ?").run(cfg.mode, cfg.pmr, s.id);
+    }
+    // Plans précédents effacés (fichiers compris), puis capacités, consignes et plans de la démo.
+    for (const p of db.prepare('SELECT fichier FROM salle_plans WHERE salle_id = ?').all(s.id)) {
+      try { fs.unlinkSync(path.join(PHOTOS_DIR, p.fichier)); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+    }
+    db.prepare('DELETE FROM salle_plans WHERE salle_id = ?').run(s.id);
+    db.prepare('DELETE FROM salle_capacites WHERE salle_id = ?').run(s.id);
+    for (const [code, capacite, fr, nl, plan, duree] of cfg.capacites) {
+      const v = valeur('configuration_salle', code);
+      if (!v) continue;
+      // 0.33.0 (point 4) : le mariage est une disposition fixe (aucun ajustement par le demandeur).
+      db.prepare('INSERT INTO salle_capacites (salle_id, configuration_id, capacite, consigne_fr, consigne_nl, duree_installation_min, fixe) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(s.id, v, capacite, fr, nl, duree, code === 'mariage' ? 1 : 0);
+      const source = path.join(PLANS_DEMO, plan);
+      if (!fs.existsSync(source)) continue;
+      fs.mkdirSync(PHOTOS_DIR, { recursive: true });
+      const nom = `${crypto.randomBytes(16).toString('hex')}.png`;
+      const donnees = fs.readFileSync(source);
+      fs.writeFileSync(path.join(PHOTOS_DIR, nom), donnees);
+      db.prepare("INSERT INTO salle_plans (salle_id, configuration_id, fichier, type, octets, auteur_id) VALUES (?, ?, ?, 'image/png', ?, NULL)").run(s.id, v, nom, donnees.length);
+    }
+    db.prepare('DELETE FROM salle_equipements WHERE salle_id = ?').run(s.id);
+    for (const code of cfg.equipements) {
+      const v = valeur('equipement_salle', code);
+      if (v) db.prepare('INSERT INTO salle_equipements (salle_id, valeur_id) VALUES (?, ?)').run(s.id, v);
+    }
+    db.prepare('DELETE FROM salle_installations WHERE salle_id = ?').run(s.id);
+    for (const code of cfg.installations) {
+      const v = valeur('installation_salle', code);
+      if (v) db.prepare('INSERT INTO salle_installations (salle_id, valeur_id) VALUES (?, ?)').run(s.id, v);
+    }
+    n += 1;
   }
   return n;
 }
@@ -321,6 +458,25 @@ async function main() {
     })();
     saveNow();
     console.log(`[DEMO] ${lieuxCrees} lieu(x) et ${sallesCreees} salle(s) de démonstration créé(s) ; mise en place ajoutée à ${completees} salle(s) ; les comptes et les mots de passe ne changent pas.`);
+    return;
+  }
+
+  // 0.33.0 : --salles met en place les salles de la démo (vraies salles, plans fictifs), sans comptes ni mot de passe nouveau.
+  if (process.argv.includes('--salles')) {
+    let lieuxCrees = 0;
+    let sallesDemo = 0;
+    let ecrans = 0;
+    db.transaction(() => {
+      entites.forEach((e, i) => { lieuxCrees += seedLieux(db, e, MODELES[i % MODELES.length]); });
+      for (const e of entites) seedSalles(db, e);
+      for (const e of entites) seedMiseEnPlace(db, e);
+      for (const e of entites) ecrans += retirerEcrans(db, e);
+      entites.forEach((e, i) => { if (i % MODELES.length === 0) sallesDemo += seedSallesDemo(db, e); });
+      logAudit(null, 'demo.chargement', 'user', null, { lieux: lieuxCrees, salles_demo: sallesDemo, ecrans_retires: ecrans }, 'cli');
+    })();
+    saveNow();
+    console.log(`[DEMO] ${lieuxCrees} lieu(x) créé(s) ; ${sallesDemo} salle(s) de la démo mise(s) en place (conseil, fêtes, Opposition, accueil du 33) ; `
+      + `${ecrans} écran(s) ou projecteur(s) retiré(s) des éléments à installer ; les comptes et les mots de passe ne changent pas.`);
     return;
   }
 
@@ -437,8 +593,10 @@ async function main() {
     db.prepare("UPDATE salles SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
       .run(MOTIF_RETRAIT);
     for (const e of entites) salles += seedSalles(db, e);
-    // 0.32.0 : mise en place des salles de démonstration.
+    // 0.32.0 : mise en place des salles de démonstration ; 0.33.0 : salles de la démo, écrans au service informatique.
     for (const e of entites) seedMiseEnPlace(db, e);
+    for (const e of entites) retirerEcrans(db, e);
+    entites.forEach((e, i) => { if (i % MODELES.length === 0) seedSallesDemo(db, e); });
     // Matériel (0.30.0) : articles de démonstration qui manquent.
     for (const e of entites) materiel += seedMateriel(db, e);
     logAudit(null, 'demo.chargement', 'user', null, { comptes: created.length, lieux, services, equipes, prestataires, salles, materiel }, 'cli');
