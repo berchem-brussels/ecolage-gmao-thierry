@@ -330,41 +330,86 @@ test('envoi en SMTP : le bon et les photos partent en pièces jointes, lues en m
   }
 });
 
-test('bon de travail d’une tâche : PDF en pièce jointe, contenu limité, langue de la personne ou forcée ; droits de l’intervenant', async () => {
+// 0.33.0 (« démo », point 1) : hors version prestataire, le bon d'une tâche est celui de sa demande, aux rubriques du bon 3P.
+test('bon de travail d’une tâche : bon de sa demande aux rubriques du bon 3P, langue de la personne ou forcée ; droits de l’intervenant', async () => {
   const { d, t } = await demande();
   assert.equal((await affecter(t, { ouvriers: [o1.id], date_prevue: jour(2), heure_debut: '07:30' })).status, 200);
   const b = await brut(resp, `/api/taches/${t.id}/bon`);
   assert.equal(b.status, 200);
   assert.equal(b.type, 'application/pdf');
   assert.match(b.disposition, /^attachment/);
+  assert.match(b.disposition, new RegExp(`${d.numero}-bon\\.pdf`));
   assert.equal(b.buf.subarray(0, 5).toString(), '%PDF-');
   const texte = textePdf(b.buf);
-  for (const attendu of ['Bon de travail', `Demande ${d.numero} — tâche 1`, 'Remplacer le néon', 'Échelle de 3 m.', 'Couper le courant au tableau.',
-    'Le néon du couloir clignote', 'Clé au bureau 4', 'Avenue de la Gare 1', '07:30', 'Signature']) assert.ok(texte.includes(attendu), `${attendu}\n${texte}`);
+  for (const attendu of ['BON DE TRAVAIL', `N° ${d.numero}`, 'Demandé le', 'Urgence', 'Rendez-vous planifié', 'Objet et commentaire', 'Remplacer le néon',
+    'Échelle de 3 m.', 'Couper le courant au tableau.', 'Le néon du couloir clignote', 'Clé au bureau 4', 'Avenue de la Gare 1', '07:30',
+    'Déroulement du dossier', 'Gestionnaire', 'Personnel et équipe', 'Heures prestées', 'Remarques', 'Instructions', 'Lieu d’enlèvement du matériel',
+    'Feedback de la personne chargée des travaux', 'Signature', `BON DE TRAVAIL N° ${d.numero} — Page 1 sur 1`]) assert.ok(texte.includes(attendu), `${attendu}\n${texte}`);
   assert.ok(!texte.includes('Motif interne secret'), 'jamais le motif de la priorité');
   const nl = textePdf((await brut(resp, `/api/taches/${t.id}/bon?langue=nl`)).buf);
-  assert.ok(nl.includes('Werkbon') && nl.includes('Toegang en sleutel'), nl);
+  assert.ok(nl.includes('WERKBON') && nl.includes('Toegang en sleutel') && nl.includes('Gepresteerde uren'), nl);
   assert.equal((await brut(o1, `/api/taches/${t.id}/bon`)).status, 200, 'l’ouvrier de la tâche');
   assert.equal((await brut(o2, `/api/taches/${t.id}/bon`)).status, 404, 'un autre ouvrier');
   assert.equal((await brut(agent, `/api/taches/${t.id}/bon`)).status, 403, 'le demandeur');
-  assert.equal(getDb().prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'tache.bon' AND entity_id = ?").get(t.id).n, 3);
+  assert.equal(getDb().prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'demande.bon' AND entity_id = ?").get(d.id).n, 3);
 });
 
-test('bon de la journée : tâches de l’ouvrier ce jour-là, par heure, dans sa langue ; portée de l’ouvrier, du chef et du service', async () => {
+test('bon d’une demande : titre du bon 3P, toutes les tâches pour le service, les siennes pour l’ouvrier, lieu d’enlèvement ; droits', async () => {
+  const { d, t } = await demande();
+  const t2 = (await resp.post(`/api/demandes/${d.id}/taches`, { titre: 'Évacuer l’ancien néon', lieu_enlevement: 'Dépôt de la rue des Alcyons' })).body.data;
+  assert.equal(t2.lieu_enlevement, 'Dépôt de la rue des Alcyons');
+  assert.equal((await affecter(t, { ouvriers: [o1.id], date_prevue: jour(3), heure_debut: '08:00' })).status, 200);
+  assert.equal((await affecter(t2, { ouvriers: [o2.id], date_prevue: jour(4), heure_debut: '10:00' })).status, 200);
+  const cat = getDb().prepare('SELECT c.libelle_fr, m.libelle_fr AS mere FROM demandes d JOIN categories c ON c.id = d.categorie_id LEFT JOIN categories m ON m.id = c.parent_id WHERE d.id = ?').get(d.id);
+  const r = await brut(resp, `/api/demandes/${d.id}/bon`);
+  assert.equal(r.status, 200);
+  const texte = textePdf(r.buf);
+  const titre = ['BON DE TRAVAIL', cat.mere, cat.libelle_fr].filter(Boolean).join(' – ');
+  assert.ok(texte.includes(titre), `${titre}\n${texte}`);
+  for (const attendu of ['Remplacer le néon', 'Évacuer l’ancien néon', 'Dépôt de la rue des Alcyons', '2 tâches']) assert.ok(texte.includes(attendu), `${attendu}\n${texte}`);
+  const ouvrier = textePdf((await brut(o1, `/api/demandes/${d.id}/bon`)).buf);
+  assert.ok(ouvrier.includes('Remplacer le néon') && !ouvrier.includes('Évacuer l’ancien néon'), 'l’ouvrier ne voit que sa tâche');
+  assert.equal((await brut(agent, `/api/demandes/${d.id}/bon`)).status, 403, 'le demandeur');
+  const o3 = await person(srv.base, admin, 'o3.pr@exemple.test', ea.id, [[ea.id, 'ouvrier']]);
+  assert.equal((await brut(o3, `/api/demandes/${d.id}/bon`)).status, 404, 'un ouvrier sans tâche de la demande');
+  assert.equal((await brut(gestB, `/api/demandes/${d.id}/bon`)).status, 403, 'autre entité');
+  // Une demande sans tâche : la cloison tient sans le contrôle des tâches.
+  const seule = (await agent.post('/api/demandes', { lieu_id: lieu, categorie_id: eclairage.id, description: 'Demande encore sans aucune tâche.' })).body.data;
+  assert.equal((await brut(resp, `/api/demandes/${seule.id}/bon`)).status, 200, 'le service, avant toute tâche');
+  assert.ok(textePdf((await brut(resp, `/api/demandes/${seule.id}/bon`)).buf).includes('Aucune tâche planifiée.'));
+  assert.equal((await brut(gestB, `/api/demandes/${seule.id}/bon`)).status, 403, 'autre entité, demande sans tâche');
+  assert.equal((await brut(resp, '/api/demandes/999999/bon')).status, 404);
+  // Lieu d'enlèvement : modifié, retiré ; texte jamais au journal.
+  assert.equal((await resp.put(`/api/taches/${t2.id}`, { lieu_enlevement: 'Atelier' })).body.data.lieu_enlevement, 'Atelier');
+  assert.equal((await resp.put(`/api/taches/${t2.id}`, { lieu_enlevement: '' })).body.data.lieu_enlevement, null);
+  assert.equal((await resp.put(`/api/taches/${t2.id}`, { lieu_enlevement: 'x'.repeat(201) })).status, 400);
+  const journal = getDb().prepare("SELECT details_json FROM audit_log WHERE entity_type = 'tache' AND entity_id = ? ORDER BY id").all(t2.id).map((x) => x.details_json).join(' ');
+  assert.ok(!journal.includes('Alcyons') && !journal.includes('Atelier'), journal);
+  assert.ok(journal.includes('lieu_enlevement_modifie'), journal);
+  assert.equal((await resp.get(`/api/taches/${t2.id}/intervention`)).body.data.tache.lieu_enlevement, null);
+});
+
+test('bons de la journée : un bon par demande, par heure, dans la langue de l’ouvrier ; pile du service (tous) ; portée', async () => {
   const j = jour(6);
   const a = await demande();
   const b = await demande();
+  const a2 = (await resp.post(`/api/demandes/${a.d.id}/taches`, { titre: 'Contrôler le tableau' })).body.data;
   assert.equal((await affecter(a.t, { ouvriers: [o2.id], date_prevue: j, heure_debut: '13:00' })).status, 200);
+  assert.equal((await affecter(a2, { ouvriers: [o2.id], date_prevue: j, heure_debut: '14:00' })).status, 200);
   assert.equal((await affecter(b.t, { ouvriers: [o2.id], date_prevue: j, heure_debut: '08:00' })).status, 200);
   const r = await brut(resp, `/api/taches/bon-du-jour?date=${j}&ouvrier_id=${o2.id}`);
   assert.equal(r.status, 200);
   const texte = textePdf(r.buf);
-  assert.ok(texte.includes('Werkbon van de dag'), 'langue de l’ouvrier (NL)');
+  assert.ok(texte.includes('WERKBON'), 'langue de l’ouvrier (NL)');
   const i1 = texte.indexOf(b.d.numero);
   const i2 = texte.indexOf(a.d.numero);
   assert.ok(i1 >= 0 && i2 > i1, '08:00 avant 13:00');
-  assert.ok(textePdf((await brut(resp, `/api/taches/bon-du-jour?date=${j}&ouvrier_id=${o2.id}&langue=fr`)).buf).includes('Bon de travail de la journée'));
+  assert.equal(texte.split(`WERKBON Nr. ${a.d.numero} — Pagina 1 van`).length - 1, 1, 'deux tâches du jour, un seul bon pour la demande');
+  assert.ok(textePdf((await brut(resp, `/api/taches/bon-du-jour?date=${j}&ouvrier_id=${o2.id}&langue=fr`)).buf).includes('BON DE TRAVAIL'));
+  const tous = textePdf((await brut(resp, `/api/taches/bon-du-jour?date=${j}&tous=1&langue=fr`)).buf);
+  assert.ok(tous.includes(`BON DE TRAVAIL N° ${a.d.numero}`) && tous.includes(`BON DE TRAVAIL N° ${b.d.numero}`), 'pile du service');
   assert.equal((await brut(o2, `/api/taches/bon-du-jour?date=${j}`)).status, 200, 'l’ouvrier, pour lui-même');
+  assert.equal((await brut(o2, `/api/taches/bon-du-jour?date=${j}&tous=1`)).status, 403, 'la pile du service, pas pour l’ouvrier');
   assert.equal((await brut(o1, `/api/taches/bon-du-jour?date=${j}&ouvrier_id=${o2.id}`)).status, 404, 'un ouvrier, pour un autre');
   assert.equal((await brut(agent, `/api/taches/bon-du-jour?date=${j}`)).status, 403, 'le demandeur');
   const vide = textePdf((await brut(o1, `/api/taches/bon-du-jour?date=${jour(9)}`)).buf);

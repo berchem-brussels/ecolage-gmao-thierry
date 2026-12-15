@@ -1,6 +1,6 @@
 # MCP server
 
-Application version: **0.32.0** · Updated on 14/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.33.0** · Updated on 15/12/2026 · The French text prevails (`docs/fr/MCP.md`).
 
 ## 0.32.0
 

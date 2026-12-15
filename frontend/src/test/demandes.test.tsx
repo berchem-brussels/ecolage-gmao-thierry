@@ -1479,7 +1479,7 @@ describe('tâches d’une demande, fiche du service technique (0.20.0, point 1 ;
     fireEvent.change(within(section).getByLabelText(/Ce qu’il faut faire/), { target: { value: 'Remplacer le luminaire' } });
     fireEvent.change(within(section).getByLabelText(/Durée estimée/), { target: { value: '1,5' } });
     fireEvent.click(within(section).getAllByRole('button', { name: /Ajouter une tâche/ }).slice(-1)[0]);
-    await waitFor(() => expect(posts.find((p) => p.url === '/api/demandes/2/taches')?.body).toEqual({ titre: 'Remplacer le luminaire', consignes: null, corps_metier_id: 71, duree_estimee_min: 90 }));
+    await waitFor(() => expect(posts.find((p) => p.url === '/api/demandes/2/taches')?.body).toEqual({ titre: 'Remplacer le luminaire', consignes: null, lieu_enlevement: null, ouvriers_prevus: null, corps_metier_id: 71, duree_estimee_min: 90 }));
     await waitFor(() => expect(gets.filter((u) => u === '/api/demandes/2').length).toBeGreaterThanOrEqual(2));
   });
 

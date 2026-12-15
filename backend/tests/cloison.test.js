@@ -101,6 +101,8 @@ const RESSOURCES = [
   { route: 'GET /api/taches/:id/signature/fichier', tool: null, id: (ent) => objets[ent.code].tache },
   // 0.25.0 (étape 21 A, point 1 ; PLA-07, EXT-01) : bon de travail PDF, prestation et rapport d'une tâche confiée à un prestataire.
   { route: 'GET /api/taches/:id/bon', tool: null, id: (ent) => objets[ent.code].tache },
+  // 0.33.0 (« démo », point 1) : bon de travail d'une demande, aux rubriques du bon 3P.
+  { route: 'GET /api/demandes/:id/bon', tool: null, id: (ent) => objets[ent.code].demande },
   { route: 'GET /api/taches/:id/prestation', tool: 'get_prestation_tache', id: (ent) => objets[ent.code].tacheExterne },
   { route: 'GET /api/taches/rapports/:id/fichier', tool: null, id: (ent) => objets[ent.code].rapport },
   // 0.25.0 (point 2, PLA-09) : garde de l'entité.

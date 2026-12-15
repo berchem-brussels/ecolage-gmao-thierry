@@ -60,7 +60,8 @@ beforeEach(() => {
     if (url.startsWith('/api/roles')) return un(ROLES);
     if (url.startsWith('/api/modules')) return ok(page([{ code: 'salles', actif: true }, { code: 'materiel', actif: false }]));
     if (url.startsWith('/api/listes-valeurs') && url.includes('service_salle')) return ok(page([{ id: 61, liste: 'service_salle', code: 'installation', libelle_fr: 'Installation de la salle', libelle_nl: 'Inrichting van de zaal', is_active: 1, ordre: 1 },
-      { id: 62, liste: 'service_salle', code: 'nettoyage', libelle_fr: 'Nettoyage après', libelle_nl: 'Schoonmaak nadien', is_active: 1, ordre: 2 }]));
+      { id: 62, liste: 'service_salle', code: 'nettoyage', libelle_fr: 'Nettoyage après', libelle_nl: 'Schoonmaak nadien', is_active: 1, ordre: 2 },
+      { id: 63, liste: 'service_salle', code: 'informatique', libelle_fr: 'Écran et ordinateur (service informatique)', libelle_nl: 'Scherm en computer (informaticadienst)', is_active: 1, ordre: 3 }]));
     if (url.startsWith('/api/listes-valeurs') && url.includes('installation_salle')) return ok(page([ECRAN, { ...PROJECTEUR, is_active: 1 }, { id: 73, code: 'micro', libelle_fr: 'Micro', libelle_nl: 'Microfoon', is_active: 1 }]));
     if (url.startsWith('/api/listes-valeurs') && url.includes('configuration_salle')) return ok(page([REUNION, THEATRE].map((c) => ({ id: c.configuration_id, code: c.code, libelle_fr: c.libelle_fr, libelle_nl: c.libelle_nl, is_active: 1 }))));
     if (url.startsWith('/api/listes-valeurs')) return ok(page([]));
@@ -127,6 +128,61 @@ describe('assistant de réservation : mise en place', () => {
   });
 });
 
+// 0.33.0 (« démo », point 4) : ajustement léger de la disposition ; une disposition fixe ne s'ajuste pas.
+describe('assistant de réservation : ajuster la disposition', () => {
+  it('tables, chaises, public au fond et écran : récapitulatif et corps envoyé ; disposition fixe : rien à ajuster', async () => {
+    enveloppe('fr', <AssistantReservation salle={{ ...SALLE, installations: [] } as never} ouvert creneau={{ date: '2099-01-17', debut: '14:00', fin: '16:00', configuration_id: 31 }} onClose={() => {}} onDone={() => {}} />);
+    const volet = await screen.findByRole('dialog');
+    fireEvent.click(within(volet).getByRole('button', { name: 'Suivant' }));
+    const groupe = await within(volet).findByRole('group', { name: 'Ajuster la disposition (facultatif)' });
+    fireEvent.change(within(volet).getByLabelText('Objet'), { target: { value: 'Commission' } });
+    fireEvent.change(within(volet).getByLabelText('Personnes'), { target: { value: '15' } });
+    fireEvent.change(within(groupe).getByRole('spinbutton', { name: /Tables/ }), { target: { value: '8' } });
+    fireEvent.change(within(groupe).getByRole('spinbutton', { name: /Chaises/ }), { target: { value: '30' } });
+    fireEvent.click(within(groupe).getByRole('radio', { name: 'Oui' }));
+    fireEvent.mouseDown(within(groupe).getByRole('combobox', { name: 'Position de l’écran' }));
+    fireEvent.click(await screen.findByText('devant', { selector: '.ant-select-item-option-content' }));
+    const r = await axe.run(volet, AXE);
+    expect(r.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+    fireEvent.click(within(volet).getByRole('button', { name: 'Suivant' }));
+    expect(await within(volet).findByText('8 tables, 30 chaises, public au fond, écran devant')).toBeInTheDocument();
+    expect(within(volet.querySelector('.ant-descriptions') as HTMLElement).getByText('Ajusté')).toBeInTheDocument();
+    fireEvent.click(within(volet).getByRole('button', { name: 'Confirmer la réservation' }));
+    await waitFor(() => expect(appels.some((a) => a.method === 'POST' && a.url === '/api/reservations')).toBe(true));
+    expect(appels.find((a) => a.method === 'POST' && a.url === '/api/reservations')!.body).toMatchObject({ ajustement: { tables: 8, chaises: 30, public_fond: 1, ecran: 'devant' } });
+    cleanup();
+    const fixe = { ...SALLE, installations: [], capacites: SALLE.capacites.map((c) => (c.configuration_id === 32 ? { ...c, fixe: 1 } : c)) };
+    enveloppe('fr', <AssistantReservation salle={fixe as never} ouvert creneau={{ date: '2099-01-17', debut: '14:00', fin: '16:00', configuration_id: 32 }} onClose={() => {}} onDone={() => {}} />);
+    const v2 = await screen.findByRole('dialog');
+    fireEvent.click(within(v2).getByRole('button', { name: 'Suivant' }));
+    expect(await within(v2).findByText('Disposition fixe : elle ne s’ajuste pas.')).toBeInTheDocument();
+    expect(within(v2).queryByRole('group', { name: 'Ajuster la disposition (facultatif)' })).toBeNull();
+  });
+});
+
+// 0.33.0 (« démo », point 2) : écran et ordinateur, par le service informatique ; la GMAO ne fait pas la demande.
+describe('assistant de réservation : écran et ordinateur', () => {
+  it('cocher « Écran et ordinateur » affiche l’avis du service informatique, repris au récapitulatif ; le service part avec la réservation', async () => {
+    enveloppe('fr', <AssistantReservation salle={{ ...SALLE, installations: [] } as never} ouvert creneau={{ date: '2099-01-17', debut: '14:00', fin: '16:00', configuration_id: 32 }} onClose={() => {}} onDone={() => {}} />);
+    const volet = await screen.findByRole('dialog');
+    fireEvent.click(within(volet).getByRole('button', { name: 'Suivant' }));
+    fireEvent.change(await within(volet).findByLabelText('Objet'), { target: { value: 'Présentation' } });
+    fireEvent.change(within(volet).getByLabelText('Personnes'), { target: { value: '6' } });
+    fireEvent.click(within(volet).getByRole('button', { name: 'Suivant' }));
+    const caseInfo = await within(volet).findByRole('checkbox', { name: 'Écran et ordinateur (service informatique)' });
+    expect(within(volet).queryByText(/Faites aussi votre demande au service informatique/)).toBeNull();
+    fireEvent.click(caseInfo);
+    expect(await within(volet).findByText(/Faites aussi votre demande au service informatique/)).toBeInTheDocument();
+    const recap = volet.querySelector('.ant-descriptions') as HTMLElement;
+    expect(await within(recap).findByText(/À demander aussi au service informatique\./)).toBeInTheDocument();
+    const r = await axe.run(volet, AXE);
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    fireEvent.click(within(volet).getByRole('button', { name: 'Confirmer la réservation' }));
+    await waitFor(() => expect(appels.some((a) => a.method === 'POST' && a.url === '/api/reservations')).toBe(true));
+    expect(appels.find((a) => a.method === 'POST' && a.url === '/api/reservations')!.body).toMatchObject({ services: [63] });
+  });
+});
+
 describe('fiche de la réservation : mise en place', () => {
   it('consigne, plan et éléments à installer, en FR puis en NL', async () => {
     enveloppe('fr', <ReservationsPage />, '/reservations?reservation=4');
@@ -157,14 +213,16 @@ describe('fiche de gestion de la salle : consignes et éléments proposés', () 
     expect(appels.some((a) => a.method === 'PUT')).toBe(false);
     const nl = within(volet).getAllByLabelText(/Consigne de mise en place \(néerlandais\)/);
     fireEvent.change(nl[1], { target: { value: 'Stoelen in rijen.' } });
+    // 0.33.0 (« démo », point 3) : durée d'installation de la disposition, en minutes.
+    fireEvent.change(within(volet).getAllByRole('spinbutton', { name: 'Durée d’installation' })[0], { target: { value: '75' } });
     const r = await axe.run(volet, AXE);
     expect(r.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
     fireEvent.click(within(volet).getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(appels.some((a) => a.method === 'PUT' && a.url === '/api/salles/5')).toBe(true));
     const corps = appels.find((a) => a.method === 'PUT')!.body!;
     expect(corps.capacites).toEqual([
-      { configuration_id: 31, capacite: 20, consigne_fr: 'Tables en U, 20 chaises.', consigne_nl: 'Tafels in U-vorm, 20 stoelen.' },
-      { configuration_id: 32, capacite: 40, consigne_fr: 'Chaises en rangs.', consigne_nl: 'Stoelen in rijen.' },
+      { configuration_id: 31, capacite: 20, consigne_fr: 'Tables en U, 20 chaises.', consigne_nl: 'Tafels in U-vorm, 20 stoelen.', duree_installation_min: 75, fixe: 0 },
+      { configuration_id: 32, capacite: 40, consigne_fr: 'Chaises en rangs.', consigne_nl: 'Stoelen in rijen.', duree_installation_min: null, fixe: 0 },
     ]);
     expect(corps.installations).toEqual([71, 72]);
   });

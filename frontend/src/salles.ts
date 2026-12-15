@@ -5,7 +5,9 @@
 export interface ValeurSalle { id: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number }
 export interface CapaciteSalle { configuration_id: number; capacite: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number;
   // 0.32.0 (étape 26 bis) : consigne de mise en place FR et NL et plan de la disposition.
-  consigne_fr: string | null; consigne_nl: string | null; has_plan: number; plan_at: string | null }
+  consigne_fr: string | null; consigne_nl: string | null; has_plan: number; plan_at: string | null;
+  /** 0.33.0 (« démo », point 3) : durée d'installation de la configuration, en minutes ; point 4 : disposition fixe. */
+  duree_installation_min?: number | null; fixe?: 0 | 1 }
 export interface HoraireSalle { jour: number; debut: string; fin: string }
 export interface LieuChemin { id: number; nature?: string; code: string; nom_fr: string; nom_nl: string }
 export interface Salle {

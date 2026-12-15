@@ -18,7 +18,7 @@ import { flatten, ancestors, type Lieu } from '../../lieux';
 import { JOURS, type Salle, type ValeurSalle } from '../../salles';
 
 interface Saisie {
-  lieu_id?: number; capacites: { configuration_id?: number; capacite?: number; consigne_fr?: string; consigne_nl?: string }[]; equipements: number[];
+  lieu_id?: number; capacites: { configuration_id?: number; capacite?: number; consigne_fr?: string; consigne_nl?: string; duree_installation_min?: number | null; fixe?: boolean }[]; equipements: number[];
   installations: number[]; pmr: boolean;
   mode_confirmation: 'validation' | 'immediate'; duree_min_min: number; duree_max_min: number; prevenance_min_h: number; prevenance_max_j: number;
   annulation_delai_h: number; tampon_avant_min: number; tampon_apres_min: number; regles_fr?: string; regles_nl?: string;
@@ -63,7 +63,8 @@ export default function SalleForm({ salle, ouvert, onClose, onSaved }: { salle: 
     form.resetFields();
     if (salle) {
       form.setFieldsValue({
-        capacites: salle.capacites.map((c) => ({ configuration_id: c.configuration_id, capacite: c.capacite, consigne_fr: c.consigne_fr || undefined, consigne_nl: c.consigne_nl || undefined })),
+        capacites: salle.capacites.map((c) => ({ configuration_id: c.configuration_id, capacite: c.capacite, consigne_fr: c.consigne_fr || undefined, consigne_nl: c.consigne_nl || undefined,
+          duree_installation_min: c.duree_installation_min ?? null, fixe: !!c.fixe })),
         equipements: salle.equipements.map((e) => e.id), installations: (salle.installations || []).map((e) => e.id),
         pmr: !!salle.pmr, mode_confirmation: salle.mode_confirmation, duree_min_min: salle.duree_min_min, duree_max_min: salle.duree_max_min,
         prevenance_min_h: salle.prevenance_min_h, prevenance_max_j: salle.prevenance_max_j, annulation_delai_h: salle.annulation_delai_h,
@@ -88,7 +89,7 @@ export default function SalleForm({ salle, ouvert, onClose, onSaved }: { salle: 
     setErreur(null);
     const corps = {
       capacites: v.capacites.filter((c) => c.configuration_id && c.capacite).map((c) => ({ configuration_id: c.configuration_id, capacite: c.capacite,
-        consigne_fr: c.consigne_fr?.trim() || null, consigne_nl: c.consigne_nl?.trim() || null })),
+        consigne_fr: c.consigne_fr?.trim() || null, consigne_nl: c.consigne_nl?.trim() || null, duree_installation_min: c.duree_installation_min ?? null, fixe: c.fixe ? 1 : 0 })),
       equipements: v.equipements || [], installations: v.installations || [], pmr: v.pmr ? 1 : 0, mode_confirmation: v.mode_confirmation,
       duree_min_min: v.duree_min_min, duree_max_min: v.duree_max_min, prevenance_min_h: v.prevenance_min_h, prevenance_max_j: v.prevenance_max_j,
       annulation_delai_h: v.annulation_delai_h, tampon_avant_min: v.tampon_avant_min, tampon_apres_min: v.tampon_apres_min,
@@ -135,6 +136,14 @@ export default function SalleForm({ salle, ouvert, onClose, onSaved }: { salle: 
                     </Form.Item>
                     <Form.Item name={[c.name, 'capacite']} rules={[{ required: true, message: t('form.obligatoire') }]} style={{ marginBottom: 0 }}>
                       <InputNumber min={1} max={5000} precision={0} addonAfter={t('salles.personnes')} aria-label={t('salles.champ.capacite')} style={{ width: 170 }} />
+                    </Form.Item>
+                    {/* 0.33.0 (« démo », point 3) : durée de l'installation de cette disposition, pour la tâche des ouvriers. */}
+                    <Form.Item name={[c.name, 'duree_installation_min']} tooltip={hint('salles.duree_installation')} style={{ marginBottom: 0 }}>
+                      <InputNumber min={15} max={1440} step={15} precision={0} addonAfter={t('salles.minutes_installation')} aria-label={t('salles.champ.duree_installation')} style={{ width: 210 }} />
+                    </Form.Item>
+                    {/* 0.33.0 (point 4) : disposition fixe, que le demandeur n'ajuste pas (mariage). */}
+                    <Form.Item name={[c.name, 'fixe']} valuePropName="checked" tooltip={hint('salles.fixe')} style={{ marginBottom: 0 }}>
+                      <Checkbox>{t('salles.champ.fixe')}</Checkbox>
                     </Form.Item>
                     {champs.length > 1 && <Button type="text" icon={<MinusCircleOutlined aria-hidden />} aria-label={t('salles.capacite.retirer')} onClick={() => remove(c.name)} />}
                   </Space>

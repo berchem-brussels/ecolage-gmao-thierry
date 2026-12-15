@@ -1,6 +1,16 @@
 # Journal des versions
 
-Version de l'application : **0.32.0** · Mis à jour le 14/12/2026
+Version de l'application : **0.33.0** · Mis à jour le 15/12/2026
+
+## 0.33.0 (15/12/2026)
+
+Version « démo » (DV-232, DV-233) : bon de travail aligné sur le bon 3P, vraies salles de démonstration, installation planifiée par le chef de service, ajustement de la disposition. Migration `031_demo` ; aucun outil MCP nouveau (277), deux outils enrichis (`create_tache`, `update_tache` : `lieu_enlevement`, `echeance`, `ouvriers_prevus` ; `create_reservation` : `ajustement`) ; E-17 à quarante-trois routes ; aucune dépendance nouvelle.
+
+- Bon de travail (point 1) : un bon par demande, rubriques du bon 3P dans leur ordre (titre « BON DE TRAVAIL – catégorie mère – catégorie », demande, objet et commentaire avec la mise en place, demandeur et son service, déroulement du dossier, personnel et équipe avec une ligne par ouvrier et les heures prestées, instructions avec le lieu d'enlèvement du matériel, feedback et signature) ; une page avec le plan ; `GET /api/demandes/:id/bon` ; le bon d'une tâche est celui de sa demande, sauf pour un prestataire ; « Bons du jour » d'un ouvrier et « Tous les bons du jour » du service (`tous=1`) : un bon par demande ; lieu d'enlèvement du matériel d'une tâche.
+- Salles (point 2) : `demo.js --salles` met en place les vraies salles de l'AC avec des plans fictifs (salle du conseil ou du Collège : U de 12, U de 24, théâtre, mariage fixe ; salle des fêtes : côté théâtre, côté bar, salle entière ; salle Opposition ; petite salle de l'accueil du 33) ; service « Écran et ordinateur (service informatique) » sans tâche pour les ouvriers, avis au demandeur ; écran et projecteur retirés des éléments à installer des salles de démonstration ; plans bilingues, sans porte ; R2 : fiche de la réservation en une colonne sur téléphone.
+- Installation (point 3) : tâche sans jour ni heure, échéance « prête pour » (une heure avant le début, dans les heures de l'entité), deux ouvriers prévus, durée d'installation par configuration ; planning : étiquettes « Prête pour » et ouvriers prévus, second ouvrier dans « Planifier », avertissement après l'échéance ; avis `tache.installation_non_affectee` au service au début de la dernière journée ouvrée avant l'échéance.
+- Ajustement (point 4) : tables, chaises, public au fond et position de l'écran à la réservation ; disposition fixe par configuration (mariage), 409 `RESERVATION_DISPOSITION_FIXE` ; rendu dans la fiche, la demande de logistique, la consigne de l'installation, « Ma journée » et le bon.
+- Corrigés en route : R1 de la recette de la 0.32.0 (totaux du contrôle 5 de `recette.sh` tirés de la condition) ; test des réservations qui échouait le 15/12/2026 après 10:00 (date figée) ; `aria-required` de la liste « Configuration » de l'assistant de réservation ; `--mise-en-place` qui aurait ajouté des éléments aux salles de la démo.
 
 ## 0.32.0 (14/12/2026)
 

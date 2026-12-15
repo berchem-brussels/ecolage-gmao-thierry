@@ -28,12 +28,14 @@ import { useI18n } from '../../contexts/I18nContext';
 import { ChampDate, ChampHeure, useSaisieRetenue } from '../ChampDate';
 import { duree, nomSalle, type Salle, type ValeurSalle } from '../../salles';
 import MiseEnPlace from './MiseEnPlace';
-import { jourFr, type Reservation } from '../../reservations';
+import { type Ajustement, POSITIONS_ECRAN, type PositionEcran, jourFr, type Reservation, texteAjustement } from '../../reservations';
 
 interface Saisie {
   date?: Dayjs | null; debut?: Dayjs | null; fin?: Dayjs | null; objet?: string; nombre?: number; configuration_id?: number;
   beneficiaire: 'interne' | 'tiers'; beneficiaire_nom?: string; beneficiaire_contact?: string; services: number[]; services_remarque?: string;
   repetition: 'aucune' | 'hebdomadaire' | 'mensuelle'; jusqu_au?: Dayjs | null; participants?: number[]; installations?: number[];
+  /** 0.33.0 (point 4) : ajustement léger de la disposition. */
+  ajust_tables?: number | null; ajust_chaises?: number | null; ajust_public?: 0 | 1 | null; ajust_ecran?: PositionEcran | null;
 }
 type Personne = { id: number; prenom: string | null; nom: string | null };
 type DateSerie = { date: string; motifs: string[] };
@@ -84,6 +86,10 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
   // 0.32.0 (étape 26 bis) : éléments à installer cochés ; ils demandent le service « Installation de la salle ».
   const installationsVues = Form.useWatch('installations', form) as number[] | undefined;
   const serviceInstallation = services.find((x) => x.code === 'installation');
+  // 0.33.0 (« démo », point 2) : écran et ordinateur, toujours installés par le service informatique ; la GMAO ne fait pas
+  // la demande au service informatique, elle le rappelle au demandeur.
+  const serviceInformatique = services.find((x) => x.code === 'informatique');
+  const informatiqueCoche = !!serviceInformatique && (servicesVus || []).includes(serviceInformatique.id);
   useEffect(() => {
     if (!installationsVues?.length || !serviceInstallation) return;
     const coches = (form.getFieldValue('services') as number[] | undefined) || [];
@@ -103,7 +109,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     form.resetFields();
     form.setFieldsValue({
       date: creneau ? dayjs(creneau.date) : null, debut: creneau ? dayjs(`2000-01-01T${creneau.debut}`) : null, fin: creneau ? dayjs(`2000-01-01T${creneau.fin === '24:00' ? '23:59' : creneau.fin}`) : null,
-      beneficiaire: 'interne', services: [], installations: [], repetition: 'aucune', participants: [],
+      beneficiaire: 'interne', services: [], installations: [], repetition: 'aucune', participants: [], ajust_public: null,
       // 0.29.0 (R2) : configuration et nombre de personnes de la recherche repris ; sinon la seule configuration de la salle.
       configuration_id: creneau?.configuration_id && salle.capacites.some((c) => c.configuration_id === creneau.configuration_id) ? creneau.configuration_id
         : salle.capacites.length === 1 ? salle.capacites[0].configuration_id : undefined,
@@ -115,8 +121,15 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
   if (!salle) return null;
   const capacite = salle.capacites.find((c) => c.configuration_id === configuration)?.capacite;
   const configurationVue = salle.capacites.find((c) => c.configuration_id === configuration);
+  // 0.33.0 (« démo », point 4) : ajustement de la disposition, sauf pour une disposition fixe ; null s'il ne dit rien.
+  const ajustementDe = (v: Saisie): Ajustement | null => {
+    const c = salle.capacites.find((x) => x.configuration_id === v.configuration_id);
+    if (!c || c.fixe) return null;
+    const a: Ajustement = { tables: v.ajust_tables ?? null, chaises: v.ajust_chaises ?? null, public_fond: v.ajust_public ?? null, ecran: v.ajust_ecran ?? null };
+    return Object.values(a).some((x) => x !== null) ? a : null;
+  };
   const aInstaller = (salle.installations || []).filter((i) => i.is_active);
-  const CHAMPS: (keyof Saisie)[][] = [['date', 'debut', 'fin', 'repetition', 'jusqu_au'], ['objet', 'nombre', 'configuration_id', 'beneficiaire', 'beneficiaire_nom', 'beneficiaire_contact', 'participants'], ['installations', 'services', 'services_remarque']];
+  const CHAMPS: (keyof Saisie)[][] = [['date', 'debut', 'fin', 'repetition', 'jusqu_au'], ['objet', 'nombre', 'configuration_id', 'ajust_tables', 'ajust_chaises', 'ajust_public', 'ajust_ecran', 'beneficiaire', 'beneficiaire_nom', 'beneficiaire_contact', 'participants'], ['installations', 'services', 'services_remarque']];
   const suivant = async () => {
     if (etape === 0 && (await verifierSaisie())) return;
     try { await form.validateFields(CHAMPS[etape]); } catch { return; /* messages sous les champs */ }
@@ -144,7 +157,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
         beneficiaire_nom: v.beneficiaire === 'tiers' ? v.beneficiaire_nom?.trim() || null : null,
         beneficiaire_contact: v.beneficiaire === 'tiers' ? v.beneficiaire_contact?.trim() || null : null,
         services: v.services || [], services_remarque: v.services_remarque?.trim() || null, participants: v.participants || [],
-        installations: v.installations || [],
+        installations: v.installations || [], ajustement: ajustementDe(v),
       ...(v.repetition !== 'aucune' && v.jusqu_au ? { repetition: { frequence: v.repetition, jusqu_au: v.jusqu_au.format('YYYY-MM-DD') } } : {}),
       ...(v.repetition === 'aucune' && materielChoisi().length ? { materiel: materielChoisi() } : {}),
     };
@@ -179,11 +192,13 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
     { key: 'quand', label: t('resa.recap.quand'), children: `${jourFr(v.date.format('YYYY-MM-DD'))}, ${v.debut.format('HH:mm')}–${fin24(v.fin)}` },
     { key: 'objet', label: t('resa.champ.objet'), children: v.objet },
     { key: 'pers', label: t('resa.champ.nombre'), children: `${v.nombre} · ${libelle(salle.capacites.find((c) => c.configuration_id === v.configuration_id) || { libelle_fr: '', libelle_nl: '' })}` },
+    ...(texteAjustement(ajustementDe(v), t) ? [{ key: 'ajust', label: t('ajust.libelle'), children: texteAjustement(ajustementDe(v), t) }] : []),
     { key: 'benef', label: t('resa.champ.beneficiaire'), children: v.beneficiaire === 'tiers' ? v.beneficiaire_nom : t('resa.beneficiaire.interne') },
     ...(v.participants && v.participants.length ? [{ key: 'part', label: t('resa.champ.participants'), children: v.participants.map((id) => (connus[id] ? nomDe(connus[id]) : `#${id}`)).join(', ') }] : []),
     ...(v.repetition && v.repetition !== 'aucune' && v.jusqu_au ? [{ key: 'rep', label: t('resa.champ.repetition'), children: `${t(`resa.repetition.${v.repetition}`)}, ${t('resa.serie.jusqua')} ${jourFr(v.jusqu_au.format('YYYY-MM-DD'))}` }] : []),
     ...(installationsVues && installationsVues.length ? [{ key: 'inst', label: t('mep.champ.a_installer'), children: installationsVues.map((id) => { const x = aInstaller.find((i) => i.id === id); return x ? libelle(x) : `#${id}`; }).join(', ') }] : []),
-    ...(servicesVus && servicesVus.length ? [{ key: 'serv', label: t('resa.champ.services'), children: servicesVus.map((id) => { const s = services.find((x) => x.id === id); return s ? libelle(s) : `#${id}`; }).join(', ') }] : []),
+    ...(servicesVus && servicesVus.length ? [{ key: 'serv', label: t('resa.champ.services'), children: servicesVus.map((id) => { const s = services.find((x) => x.id === id); return s ? libelle(s) : `#${id}`; }).join(', ')
+      + (informatiqueCoche ? ` — ${t('resa.informatique.recap')}` : '') }] : []),
     ...(remarqueVue && remarqueVue.trim() ? [{ key: 'rem', label: t('resa.champ.remarque'), children: <span style={{ whiteSpace: 'pre-wrap' }}>{remarqueVue.trim()}</span> }] : []),
     { key: 'conf', label: t('salles.champ.mode'), children: t(salle.mode_confirmation === 'immediate' ? 'resa.recap.immediate' : 'resa.recap.validation') },
     ...(materielChoisi().length ? [{ key: 'mat', label: t('pret.col.materiel'), children: `${materielChoisi().map((m) => `${m.quantite} × ${nomArticle(articles.find((a) => a.id === m.article_id) || { nom_fr: '', nom_nl: '' }, lang)}`).join(', ')} (${t('resa.materiel.attente')})` }] : []),
@@ -238,7 +253,9 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
                 <Input maxLength={200} showCount />
               </Form.Item>
               <Space wrap size={16} align="start">
-                <Form.Item name="configuration_id" label={t('salles.champ.configuration')} tooltip={hint('resa.configuration')} rules={[{ required: true, message: t('form.obligatoire') }]}>
+                {/* 0.33.0 : règle sans « required » (aria-required posé sur le cadre du Select, refusé par axe-core : aria-allowed-attr ; comme la fiche de la salle en 0.32.0). */}
+                <Form.Item name="configuration_id" label={t('salles.champ.configuration')} tooltip={hint('resa.configuration')}
+                  rules={[{ validator: (_, x) => (x ? Promise.resolve() : Promise.reject(new Error(t('form.obligatoire')))) }]}>
                   <Select style={{ width: 230 }} options={salle.capacites.map((c) => ({ value: c.configuration_id, label: `${libelle(c)} (${t('salles.places').replace('{n}', String(c.capacite))})` }))} />
                 </Form.Item>
                 <Form.Item name="nombre" label={t('resa.champ.nombre')} tooltip={hint('resa.nombre')} extra={capacite ? t('resa.nombre.max').replace('{n}', String(capacite)) : undefined}
@@ -252,6 +269,30 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
                   <MiseEnPlace salleId={salle.id} configurationId={configurationVue.configuration_id} mep={configurationVue} configuration={libelle(configurationVue)} largeur={mobile ? 260 : 320} />
                 </div>
               )}
+              {/* 0.33.0 (« démo », point 4) : ajustement léger, à partir de la disposition et de son plan ; le mariage reste fixe. */}
+              {configurationVue && (configurationVue.fixe ? (
+                <Typography.Paragraph type="secondary" className="resa-fixe">{t('ajust.fixe')}</Typography.Paragraph>
+              ) : (
+                <fieldset className="resa-ajustement" style={{ border: '1px solid var(--ant-color-border, #d9d9d9)', borderRadius: 8, padding: '8px 12px 0', marginBottom: 16, minWidth: 0 }}>
+                  <legend style={{ fontSize: 14, fontWeight: 600, width: 'auto', marginBottom: 0, paddingInline: 4, border: 0 }}>{t('ajust.titre')}</legend>
+                  <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 8 }}>{t('ajust.aide')}</Typography.Paragraph>
+                  <Space wrap size={16} align="start">
+                    <Form.Item name="ajust_tables" label={t('ajust.tables')} tooltip={hint('resa.ajustement')}>
+                      <InputNumber min={0} max={200} precision={0} style={{ width: 110 }} />
+                    </Form.Item>
+                    <Form.Item name="ajust_chaises" label={t('ajust.chaises')} tooltip={hint('resa.ajustement')}>
+                      <InputNumber min={0} max={2000} precision={0} style={{ width: 110 }} />
+                    </Form.Item>
+                    <Form.Item name="ajust_public" label={t('ajust.public')} tooltip={hint('resa.ajustement')}>
+                      <Radio.Group optionType="button" options={[{ value: null as unknown as number, label: t('ajust.public.indifferent') }, { value: 1, label: t('ajust.oui') }, { value: 0, label: t('ajust.non') }]} />
+                    </Form.Item>
+                    <Form.Item name="ajust_ecran" label={t('ajust.ecran')} tooltip={hint('resa.ajustement')}>
+                      <Select<PositionEcran> allowClear style={{ width: 150 }} placeholder={t('ajust.public.indifferent')} aria-label={t('ajust.ecran')}
+                        options={POSITIONS_ECRAN.map((p) => ({ value: p, label: t(`ajust.ecran.${p}`) }))} />
+                    </Form.Item>
+                  </Space>
+                </fieldset>
+              ))}
               <Form.Item name="beneficiaire" label={t('resa.champ.beneficiaire')} tooltip={hint('resa.beneficiaire')}>
                 <Radio.Group options={[{ value: 'interne', label: t('resa.beneficiaire.interne') }, { value: 'tiers', label: t('resa.beneficiaire.tiers') }]} />
               </Form.Item>
@@ -280,6 +321,7 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
               <Form.Item name="services" label={t('resa.champ.services')} tooltip={hint('resa.services')}>
                 <Checkbox.Group options={services.map((s) => ({ value: s.id, label: libelle(s) }))} style={{ display: 'flex', flexDirection: 'column', gap: 6 }} />
               </Form.Item>
+              {informatiqueCoche && <Alert type="warning" showIcon className="resa-informatique" style={{ marginBottom: 16 }} message={t('resa.informatique.avis')} />}
               <Form.Item name="services_remarque" label={t('resa.champ.remarque')} tooltip={hint('resa.remarque')}>
                 <Input.TextArea rows={3} maxLength={1000} showCount />
               </Form.Item>

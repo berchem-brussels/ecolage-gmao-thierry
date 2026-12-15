@@ -102,7 +102,7 @@ const jourIso = (date) => new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
 const plusJours = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const local = (d) => require('./gardes').maintenantLocal(d);
 
-const capacitesDe = (id) => getDb().prepare(`SELECT c.configuration_id, c.capacite, c.consigne_fr, c.consigne_nl, v.code, v.libelle_fr, v.libelle_nl, v.is_active,
+const capacitesDe = (id) => getDb().prepare(`SELECT c.configuration_id, c.capacite, c.consigne_fr, c.consigne_nl, c.duree_installation_min, c.fixe, v.code, v.libelle_fr, v.libelle_nl, v.is_active,
   CASE WHEN p.fichier IS NULL THEN 0 ELSE 1 END AS has_plan, p.created_at AS plan_at FROM salle_capacites c
   JOIN listes_valeurs v ON v.id = c.configuration_id LEFT JOIN salle_plans p ON p.salle_id = c.salle_id AND p.configuration_id = c.configuration_id
   WHERE c.salle_id = ? ORDER BY v.ordre, v.libelle_fr`).all(id);
@@ -286,10 +286,13 @@ function remplacer(id, { lire, effacer, inserer }, nouvelles) {
   return { avant, apres: nouvelles };
 }
 const LIES = {
-  capacites: { lire: (id) => getDb().prepare('SELECT configuration_id, capacite, consigne_fr, consigne_nl FROM salle_capacites WHERE salle_id = ? ORDER BY configuration_id').all(id),
+  // 0.33.0 (point 3) : durée d'installation de la configuration (minutes), pour la tâche « installation » de la logistique.
+  capacites: { lire: (id) => getDb().prepare(`SELECT configuration_id, capacite, consigne_fr, consigne_nl, duree_installation_min, fixe FROM salle_capacites WHERE salle_id = ?
+    ORDER BY configuration_id`).all(id),
     effacer: 'DELETE FROM salle_capacites WHERE salle_id = ?',
-    inserer: 'INSERT INTO salle_capacites (salle_id, configuration_id, capacite, consigne_fr, consigne_nl) VALUES (?, ?, ?, ?, ?)',
-    tri: (l) => l.map((c) => ({ configuration_id: c.configuration_id, capacite: c.capacite, consigne_fr: consigne(c.consigne_fr), consigne_nl: consigne(c.consigne_nl) }))
+    inserer: 'INSERT INTO salle_capacites (salle_id, configuration_id, capacite, consigne_fr, consigne_nl, duree_installation_min, fixe) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    tri: (l) => l.map((c) => ({ configuration_id: c.configuration_id, capacite: c.capacite, consigne_fr: consigne(c.consigne_fr), consigne_nl: consigne(c.consigne_nl),
+      duree_installation_min: c.duree_installation_min ?? null, fixe: c.fixe ? 1 : 0 }))
       .sort((a, b) => a.configuration_id - b.configuration_id) },
   equipements: { lire: (id) => getDb().prepare('SELECT valeur_id FROM salle_equipements WHERE salle_id = ? ORDER BY valeur_id').all(id),
     effacer: 'DELETE FROM salle_equipements WHERE salle_id = ?', inserer: 'INSERT INTO salle_equipements (salle_id, valeur_id) VALUES (?, ?)',
@@ -349,7 +352,10 @@ function update(user, id, data, channel = 'api') {
   const actuelles = LIES.capacites.lire(id);
   const capacites = data.capacites ? data.capacites.map((c) => {
     const a = actuelles.find((x) => x.configuration_id === c.configuration_id);
-    return { ...c, consigne_fr: c.consigne_fr === undefined ? a?.consigne_fr ?? null : c.consigne_fr, consigne_nl: c.consigne_nl === undefined ? a?.consigne_nl ?? null : c.consigne_nl };
+    return { ...c, consigne_fr: c.consigne_fr === undefined ? a?.consigne_fr ?? null : c.consigne_fr, consigne_nl: c.consigne_nl === undefined ? a?.consigne_nl ?? null : c.consigne_nl,
+      // 0.33.0 (point 3) : de même pour la durée d'installation ; point 4 : et pour la disposition fixe.
+      duree_installation_min: c.duree_installation_min === undefined ? a?.duree_installation_min ?? null : c.duree_installation_min,
+      fixe: c.fixe === undefined ? a?.fixe ?? 0 : c.fixe };
   }) : null;
   if (capacites) controlerCapacites(s.entite_id, capacites, actuelles.map((c) => c.configuration_id));
   if (data.equipements) controlerEquipements(s.entite_id, data.equipements, LIES.equipements.lire(id).map((e) => e.valeur_id));

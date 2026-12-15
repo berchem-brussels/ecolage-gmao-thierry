@@ -1,8 +1,19 @@
 # Manifeste
 
-Version de l'application : **0.32.0** · Mis à jour le 14/12/2026
+Version de l'application : **0.33.0** · Mis à jour le 15/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.33.0 (15/12/2026)
+
+Fichiers comparés à l'étiquette `v0.32.0` (identique à `gmao-v0_32_0.tar.gz`, SHA-256 `d9f8e75e…ff278`) sur les fichiers que Git verse (hors `node_modules` et `dist`) : 10 nouveaux, 77 modifiés, aucun retiré (743 fichiers). **Pour le contrôle du `git status` de GitHub (depuis `v0.32.0`) : 10 lignes `A`, aucune ligne `D`.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.33.0.md` ; serveur : plans fictifs `src/demo/plans/plan-accueil33.png`, `plan-conseil-mariage.png`, `plan-conseil-u12.png`, `plan-conseil-u24.png`, `plan-fetes-bar.png`, `plan-fetes-entiere.png`, `plan-fetes-theatre.png`, `plan-opposition.png`, test `tests/installations.test.js`.
+- Modifiés, serveur : `package.json` (0.33.0, fichier de test nouveau) et `package-lock.json` ; `config/listes-valeurs.json` (service `informatique`), `config/modeles-courriel.json` et `config/notifications.json` (`tache.installation_non_affectee`), `config/notes-version.json` (note 0.33.0) ; `src/database.js` (`031_demo`), `src/demo.js` (`--salles`), `src/i18n-server.js`, `src/recette-api.js` (contrôle 5, R1), `src/routes/demandes.js` (bon d'une demande), `src/schemas.js` ; services `avis.js`, `bon-travail.js`, `logistique-prets.js`, `logistique-salles.js`, `planning.js`, `reservations.js`, `salles.js`, `taches.js` ; plans `plan-banquet.png`, `plan-reunion-u.png`, `plan-theatre.png` (bilingues, sans porte) ; vingt et un fichiers de test.
+- Modifiés, interface : `package.json` (0.33.0) et `package-lock.json` ; `src/components/demandes/TachesDemande.tsx`, `src/components/salles/AssistantReservation.tsx`, `src/components/salles/SalleForm.tsx`, `src/pages/MaJourneePage.tsx`, `src/pages/PlanningPage.tsx`, `src/pages/ReservationsPage.tsx`, `src/demandes.ts`, `src/planning.ts`, `src/reservations.ts`, `src/salles.ts`, `src/i18n.ts`, `src/hints.ts`, aide `src/help/topics/planning.ts` et `reservations.ts` ; tests `demandes`, `fermetures-logistique`, `mise-en-place`, `pages`, `prestation`, `reservations`.
+- Modifiés, documents : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md`, `docs/fr|en|nl/APRES-DEPLOIEMENT.md`, `docs/fr|en|nl/MCP.md`.
+- Dépendances : aucune nouvelle, aucune version changée.
+- Suites : voir `ETAT.md` (ligne « Version 0.33.0 ») et le message de livraison.
 
 ## 0.32.0 (14/12/2026)
 

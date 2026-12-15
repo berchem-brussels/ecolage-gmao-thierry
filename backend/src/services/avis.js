@@ -47,6 +47,7 @@
  *      verrouillé (danger, garde, danger parti sans validation) part toujours, tout de suite.
  *  13. Garde (0.25.0, point 2 ; PLA-09) : voir garde().
  *  14. Escalade (0.26.0, étape 21 B, point 0 ; PRI-04) : voir verifierEscalades().
+ *  16. Installation sans personne (0.33.0, « démo », point 3) : voir verifierInstallations().
  *   5. Contenu minimal (NOT-06) : numéro, lieu, état et délai dans la langue de la personne qui reçoit (LNG-05), lien vers
  *      son écran ; jamais la description, un commentaire, un motif ni un nom.
  */
@@ -490,6 +491,51 @@ function rattraper(db, maintenant = new Date()) {
   return n;
 }
 
+/**
+ * Règle 16 (0.33.0, « démo », point 3) : une tâche à échéance (installation d'une salle) encore « À faire », confiée à
+ * personne (ni ouvrier, ni équipe, ni prestataire), est signalée au service technique de l'entité (« demandes:traiter »)
+ * au début de la dernière journée ouvrée qui précède le jour de son échéance (au plus tard 24 heures avant si l'entité
+ * n'a aucune plage ouvrée dans les 14 jours), cloche et courriel, lien vers la fiche du service. Une seule fois par
+ * échéance (echeance_signalee) : une échéance changée peut l'être de nouveau. Rend le nombre de tâches signalées.
+ */
+function seuilInstallation(plage, echeance) {
+  const plusJours = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  for (let i = 1; i <= 14; i += 1) {
+    const date = plusJours(echeance.slice(0, 10), -i);
+    const h = plage(date);
+    if (h) return `${date} ${hhmm(h.o)}`;
+  }
+  return require('./reservations').decaler(echeance.slice(0, 10), echeance.slice(11, 16), -24 * 60);
+}
+function verifierInstallations(maintenant = new Date()) {
+  const db = require('../database').getDb();
+  if (!require('../modules').estActif('demandes')) return 0;
+  const { DEMANDE_MODIFIABLE } = require('./taches');
+  const local = require('./gardes').maintenantLocal(maintenant);
+  const inQ = DEMANDE_MODIFIABLE.map(() => '?').join(', ');
+  let n = 0;
+  for (const e of db.prepare('SELECT id FROM entites WHERE is_active = 1').all()) {
+    const plage = require('./logistique-prets').plages(e.id);
+    const taches = db.prepare(`SELECT t.id, t.demande_id, t.echeance FROM demande_taches t JOIN demandes d ON d.id = t.demande_id
+      WHERE t.entite_id = ? AND t.echeance IS NOT NULL AND t.etat = 'a_faire' AND t.equipe_id IS NULL AND t.prestataire_id IS NULL
+      AND (t.echeance_signalee IS NULL OR t.echeance_signalee <> t.echeance) AND d.etat IN (${inQ})
+      AND NOT EXISTS (SELECT 1 FROM tache_ouvriers o WHERE o.tache_id = t.id) ORDER BY t.echeance, t.id`).all(e.id, ...DEMANDE_MODIFIABLE);
+    for (const t of taches) {
+      if (local < seuilInstallation(plage, t.echeance)) continue;
+      db.transaction(() => {
+        db.prepare('UPDATE demande_taches SET echeance_signalee = echeance WHERE id = ?').run(t.id);
+        const d = charger(db, t.demande_id);
+        const jour = (lang) => ({ delai: `${t.echeance.slice(8, 10)}/${t.echeance.slice(5, 7)}/${t.echeance.slice(0, 4)}${lang === 'nl' ? ' om ' : ' à '}${t.echeance.slice(11, 16)}` });
+        avertir(db, { evenement: 'tache.installation_non_affectee', d, auteurId: null,
+          destinataires: equipeService(db, d.entite_id).map((userId) => ({ userId, lien: lienService(d.id) })), surcharge: jour });
+      })();
+      n += 1;
+    }
+  }
+  return n;
+}
+
 let minuteur = null;
 /** Règle 8 : au démarrage de l'API (index.js), puis toutes les 15 minutes ; une erreur n'arrête pas l'API. */
 function demarrerAlertes() {
@@ -504,6 +550,8 @@ function demarrerAlertes() {
     // 0.31.0 (étape 26, point 1 ; MAT-04) : demandes de logistique des prêts accordés des 14 prochains jours.
     try { const n = require('./logistique-prets').generer(); if (n) console.log(`[LOGISTIQUE] ${n} demande(s) de logistique de prêt`); } catch (e) { console.error('[LOGISTIQUE]', e.message); }
     try { const n = require('./prets').rappelsRetour(); if (n) console.log(`[PRETS] ${n} rappel(s) de retour de matériel`); } catch (e) { console.error('[PRETS]', e.message); }
+    // 0.33.0 (« démo », point 3) : installations de salle encore confiées à personne à la veille de leur échéance.
+    try { const n = verifierInstallations(); if (n) console.log(`[INSTALLATIONS] ${n} installation(s) sans personne signalée(s)`); } catch (e) { console.error('[INSTALLATIONS]', e.message); }
     // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges non rendus à temps.
     try { const n = require('./cles-salles').verifierRetards(); if (n) console.log(`[CLES] ${n} retard(s) de clé ou de badge signalé(s)`); } catch (e) { console.error('[CLES]', e.message); }
     // 0.25.0 (étape 21 A, point 2 ; NOT-05) : résumés quotidiens, au premier passage après l'heure prévue.
@@ -514,4 +562,4 @@ function demarrerAlertes() {
   setTimeout(passe, 5000).unref?.();
 }
 
-module.exports = { verifierEscalades, rattraperEscalades, garde, tache, tacheAttente, depot, changement, datePrevue, message, filLu, ticketCree, ticketReponse, verifierEcheances, rattraper, demarrerAlertes, avertir, valeurs, miDelai, ETATS_AVIS, SUIVI, REGROUPEMENT_MIN };
+module.exports = { verifierInstallations, verifierEscalades, rattraperEscalades, garde, tache, tacheAttente, depot, changement, datePrevue, message, filLu, ticketCree, ticketReponse, verifierEcheances, rattraper, demarrerAlertes, avertir, valeurs, miDelai, ETATS_AVIS, SUIVI, REGROUPEMENT_MIN };

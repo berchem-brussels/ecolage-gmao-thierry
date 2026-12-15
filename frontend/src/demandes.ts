@@ -259,6 +259,10 @@ export function duree(minutes: number): string {
 export type EtatTache = 'a_faire' | 'en_cours' | 'terminee' | 'annulee';
 export interface Tache {
   id: number; demande_id: number; rang: number; titre: string; consignes: string | null;
+  /** 0.33.0 (« démo », point 1) : lieu d'enlèvement du matériel, imprimé sur le bon de travail. */
+  lieu_enlevement?: string | null;
+  /** 0.33.0 (point 3) : échéance « prête pour » (heure locale AAAA-MM-JJ HH:MM) et nombre d'ouvriers prévus. */
+  echeance?: string | null; ouvriers_prevus?: number | null;
   corps_metier_id: number | null; corps_metier_code: string | null; corps_metier_libelle_fr: string | null; corps_metier_libelle_nl: string | null;
   duree_estimee_min: number | null; etat: EtatTache; motif_annulation: string | null; annulation_auto: Etat | null; etat_depuis: string;
   passages: EtatTache[]; trace?: import('./referentiel').Trace | null;
@@ -299,7 +303,7 @@ export interface TacheJournee {
 /** 0.22.0 (point 4, OUV-02) : fiche d'intervention (GET /api/taches/:id/intervention). */
 export interface Intervention {
   tache: TacheJournee & {
-    consignes: string | null; corps_metier_libelle_fr: string | null; corps_metier_libelle_nl: string | null;
+    consignes: string | null; lieu_enlevement?: string | null; corps_metier_libelle_fr: string | null; corps_metier_libelle_nl: string | null;
     /** 0.23.0 (point 1 ; OUV-04) : compte rendu ; compte_rendu_service = 1 : corrigé par le service (sans son nom). */
     compte_rendu: string | null; compte_rendu_le: string | null; compte_rendu_service: 0 | 1; compte_rendu_modifiable: 0 | 1;
     /** 0.23.0 (point 2 ; OUV-05) : attente de la tâche et motifs proposés. */
@@ -323,6 +327,8 @@ export interface Intervention {
       reservation_id: number; reservation_numero: string; salle_id: number; configuration_id: number; nombre: number;
       configuration_libelle_fr: string; configuration_libelle_nl: string; consigne_fr: string | null; consigne_nl: string | null;
       has_plan: number; plan_at: string | null; installations: { id: number; code: string; libelle_fr: string; libelle_nl: string }[];
+      /** 0.33.0 (point 2) : écran et ordinateur demandés au service informatique ; point 4 : ajustement du demandeur. */
+      informatique?: 0 | 1; ajustement?: import('./reservations').Ajustement | null;
     } | null;
   };
 }

@@ -1833,6 +1833,25 @@ const MIGRATIONS = [
       PRIMARY KEY (reservation_id, valeur_id)
     )
   `],
+  // 0.33.0 (« démo », point 1) : bon de travail par demande aux rubriques du bon 3P ; lieu d'enlèvement du matériel
+  // d'une tâche, saisi par le service (texte libre, 200 caractères au plus).
+  // Point 3 : échéance d'une tâche (« prête pour », heure locale AAAA-MM-JJ HH:MM, sans heure imposée), nombre d'ouvriers
+  // prévus, échéance déjà signalée au service (alerte d'une installation non affectée) ; durée d'installation d'une
+  // configuration de salle (minutes).
+  // Point 4 : disposition fixe d'une configuration (mariage) ; ajustement léger de la disposition par le demandeur
+  // (nombre de tables et de chaises, public au fond, position de l'écran).
+  ['031_demo', `
+    ALTER TABLE demande_taches ADD COLUMN lieu_enlevement TEXT CHECK (lieu_enlevement IS NULL OR length(lieu_enlevement) BETWEEN 1 AND 200);
+    ALTER TABLE demande_taches ADD COLUMN echeance TEXT CHECK (echeance IS NULL OR (length(echeance) = 16 AND echeance GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]'));
+    ALTER TABLE demande_taches ADD COLUMN ouvriers_prevus INTEGER CHECK (ouvriers_prevus IS NULL OR ouvriers_prevus BETWEEN 1 AND 10);
+    ALTER TABLE demande_taches ADD COLUMN echeance_signalee TEXT;
+    ALTER TABLE salle_capacites ADD COLUMN duree_installation_min INTEGER CHECK (duree_installation_min IS NULL OR duree_installation_min BETWEEN 15 AND 1440);
+    ALTER TABLE salle_capacites ADD COLUMN fixe INTEGER NOT NULL DEFAULT 0 CHECK (fixe IN (0, 1));
+    ALTER TABLE reservations ADD COLUMN ajust_tables INTEGER CHECK (ajust_tables IS NULL OR ajust_tables BETWEEN 0 AND 200);
+    ALTER TABLE reservations ADD COLUMN ajust_chaises INTEGER CHECK (ajust_chaises IS NULL OR ajust_chaises BETWEEN 0 AND 2000);
+    ALTER TABLE reservations ADD COLUMN ajust_public INTEGER CHECK (ajust_public IS NULL OR ajust_public IN (0, 1));
+    ALTER TABLE reservations ADD COLUMN ajust_ecran TEXT CHECK (ajust_ecran IS NULL OR ajust_ecran IN ('devant', 'fond', 'milieu', 'gauche', 'droite'))
+  `],
 ];
 
 function migrate() {

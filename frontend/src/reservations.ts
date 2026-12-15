@@ -3,6 +3,19 @@
  * serveur (backend/src/services/reservations.js).
  */
 export type EtatReservation = 'en_attente' | 'confirmee' | 'refusee' | 'annulee';
+/** 0.33.0 (« démo », point 4) : ajustement léger de la disposition choisie. */
+export type PositionEcran = 'devant' | 'fond' | 'milieu' | 'gauche' | 'droite';
+export interface Ajustement { tables: number | null; chaises: number | null; public_fond: 0 | 1 | null; ecran: PositionEcran | null }
+export const POSITIONS_ECRAN: PositionEcran[] = ['devant', 'fond', 'milieu', 'gauche', 'droite'];
+/** Ajustement en clair (« 8 tables, 30 chaises, public au fond, écran devant ») ; null sans ajustement. */
+export function texteAjustement(a: Ajustement | null | undefined, t: (k: string) => string): string | null {
+  if (!a) return null;
+  const parts = [a.tables !== null && a.tables !== undefined ? t('ajust.tables.n').replace('{n}', String(a.tables)) : null,
+    a.chaises !== null && a.chaises !== undefined ? t('ajust.chaises.n').replace('{n}', String(a.chaises)) : null,
+    a.public_fond === 1 ? t('ajust.public.oui') : a.public_fond === 0 ? t('ajust.public.non') : null,
+    a.ecran ? t('ajust.ecran.n').replace('{position}', t(`ajust.ecran.${a.ecran}`)) : null].filter(Boolean);
+  return parts.length ? parts.join(', ') : null;
+}
 export interface Reservation {
   id: number; entite_id: number; numero: string; salle_id: number; demandeur_id: number; date: string; heure_debut: string; heure_fin: string;
   objet: string; nombre: number; configuration_id: number; configuration_libelle_fr: string; configuration_libelle_nl: string;
@@ -13,6 +26,8 @@ export interface Reservation {
   services: { id: number; code: string; libelle_fr: string; libelle_nl: string }[];
   // 0.32.0 (étape 26 bis) : éléments à installer et mise en place de la configuration choisie.
   installations?: { id: number; code: string; libelle_fr: string; libelle_nl: string }[];
+  /** 0.33.0 (« démo », point 4) : ajustement de la disposition par le demandeur. */
+  ajustement?: Ajustement | null;
   mise_en_place?: { consigne_fr: string | null; consigne_nl: string | null; has_plan: number } | null;
   passee: number; annulation_jusqu_au: string; peut_annuler: number; peut_decider: number;
   // 0.27.0 (point 3 ; SAL-04) : série.

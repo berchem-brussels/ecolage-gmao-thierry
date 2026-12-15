@@ -51,6 +51,7 @@ import { EVENEMENT } from '../fileEnvoi';
 import { useEnLigne } from '../components/BandeauConnexion';
 import BoutonBon from '../components/BoutonBon';
 import MiseEnPlace from '../components/salles/MiseEnPlace';
+import { texteAjustement } from '../reservations';
 import type { Garde } from '../components/GardesPanel';
 
 const VUES: VueJournee[] = ['jour', 'a_venir', 'en_retard'];
@@ -638,6 +639,8 @@ function FicheIntervention({ f, onChange }: { f: Intervention; onChange: () => v
         {/* 0.22.1 (D1) : les consignes écrites à la qualification, rendues par le serveur, n'étaient pas montrées. */}
         {d.consignes && <Descriptions.Item label={t('journee.consignes.demande')}><span style={{ whiteSpace: 'pre-wrap' }}>{d.consignes}</span></Descriptions.Item>}
         {x.consignes && <Descriptions.Item label={t('journee.consignes.tache')}><span style={{ whiteSpace: 'pre-wrap' }}>{x.consignes}</span></Descriptions.Item>}
+        {/* 0.33.0 (« démo », point 1) : où prendre le matériel, comme sur le bon de travail. */}
+        {x.lieu_enlevement && <Descriptions.Item label={t('tache.enlevement')}><span style={{ overflowWrap: 'anywhere' }}>{x.lieu_enlevement}</span></Descriptions.Item>}
         {/* 0.32.0 (étape 26 bis) : disposition de la salle réservée, sa consigne, son plan et les éléments à installer. */}
         {d.mise_en_place && (
           <Descriptions.Item label={t('mep.titre')}>
@@ -646,6 +649,10 @@ function FicheIntervention({ f, onChange }: { f: Intervention; onChange: () => v
               {d.mise_en_place.installations.length > 0 && (
                 <div>{t('mep.a_installer.liste').replace('{liste}', d.mise_en_place.installations.map((i) => (lang === 'nl' ? i.libelle_nl : i.libelle_fr)).join(', '))}</div>
               )}
+              {/* 0.33.0 (« démo », point 2) : écran et ordinateur, par le service informatique, pas par l'ouvrier. */}
+              {d.mise_en_place.informatique === 1 && <div className="journee-informatique">{t('mep.informatique')}</div>}
+              {/* 0.33.0 (point 4) : ajustement du demandeur. */}
+              {texteAjustement(d.mise_en_place.ajustement, t) && <div className="journee-ajustement">{`${t('ajust.libelle')} : ${texteAjustement(d.mise_en_place.ajustement, t)}`}</div>}
               <MiseEnPlace salleId={d.mise_en_place.salle_id} configurationId={d.mise_en_place.configuration_id} mep={d.mise_en_place}
                 configuration={lang === 'nl' ? d.mise_en_place.configuration_libelle_nl : d.mise_en_place.configuration_libelle_fr} largeur={260} />
             </div>

@@ -290,13 +290,22 @@ module.exports = {
   serviceDeactivate: obj({ motif }, ['motif']),
 
   // 0.20.0 (point 1 ; CYC-03, DV-160) : tâches d'une demande. Durée estimée en minutes, bornes de la qualification.
+  // 0.33.0 (point 1) : lieu d'enlèvement du matériel, imprimé sur le bon de travail ; vide ou null le retire.
   tacheCreate: obj({
     titre: { type: 'string', minLength: 3, maxLength: 200 }, consignes: T.str(2000),
     corps_metier_id: { type: ['integer', 'null'], minimum: 1 }, duree_estimee_min: { type: ['integer', 'null'], minimum: 15, maximum: 10080 },
+    lieu_enlevement: T.str(200),
+    // 0.33.0 (point 3) : échéance « prête pour » (heure locale), nombre d'ouvriers prévus.
+    echeance: { type: ['string', 'null'], pattern: '^[0-9]{4}-[01][0-9]-[0-3][0-9] ([01][0-9]|2[0-3]):[0-5][0-9]$' },
+    ouvriers_prevus: { type: ['integer', 'null'], minimum: 1, maximum: 10 },
   }, ['titre']),
   tacheUpdate: obj({
     titre: { type: 'string', minLength: 3, maxLength: 200 }, consignes: T.str(2000),
     corps_metier_id: { type: ['integer', 'null'], minimum: 1 }, duree_estimee_min: { type: ['integer', 'null'], minimum: 15, maximum: 10080 },
+    lieu_enlevement: T.str(200),
+    // 0.33.0 (point 3) : échéance « prête pour » (heure locale), nombre d'ouvriers prévus.
+    echeance: { type: ['string', 'null'], pattern: '^[0-9]{4}-[01][0-9]-[0-3][0-9] ([01][0-9]|2[0-3]):[0-5][0-9]$' },
+    ouvriers_prevus: { type: ['integer', 'null'], minimum: 1, maximum: 10 },
   }),
   // 0.21.0 (point 1, R5) : debut et fin (date et heure ISO 8601 avec fuseau) pour terminer une tâche jamais démarrée.
   tacheEtat: obj({ etat: T.en('a_faire', 'en_cours', 'terminee', 'annulee'), motif: T.str(500),
@@ -343,7 +352,8 @@ module.exports = {
   gardeList: listQuery({ user_id: T.int(1), du: { type: 'string', format: 'date' }, au: { type: 'string', format: 'date' } }),
   gardeCreate: obj({ user_id: T.int(1), debut: gardeMoment, fin: gardeMoment }, ['user_id', 'debut', 'fin']),
   gardeUpdate: obj({ user_id: T.int(1), debut: gardeMoment, fin: gardeMoment }),
-  tacheBonDuJour: obj({ date: { type: 'string', format: 'date' }, ouvrier_id: T.int(1), langue: T.en('fr', 'nl') }),
+  // 0.33.0 (point 1) : tous=1, la pile des bons de toutes les demandes du jour (service technique).
+  tacheBonDuJour: obj({ date: { type: 'string', format: 'date' }, ouvrier_id: T.int(1), langue: T.en('fr', 'nl'), tous: { ...flag, default: 0 } }),
   // 0.22.0 (étape 18, point 1 ; OUV-01, E-55) : interventions de la personne.
   tacheListe: obj({ vue: { type: 'string', enum: ['jour', 'a_venir', 'en_retard', 'toutes'], default: 'jour' }, ouvrier_id: T.int(1),
     limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 } }),
@@ -600,7 +610,9 @@ const salleChamps = {
   prevenance_min_h: T.int(0, 720), prevenance_max_j: T.int(1, 730), annulation_delai_h: T.int(0, 720),
   // 0.32.0 (étape 26 bis) : consigne de mise en place FR et NL par configuration (les deux ou aucune).
   capacites: { type: 'array', minItems: 1, maxItems: 20, items: obj({ configuration_id: T.int(1), capacite: T.int(1, 5000),
-    consigne_fr: { type: ['string', 'null'], maxLength: 1000 }, consigne_nl: { type: ['string', 'null'], maxLength: 1000 } }, ['configuration_id', 'capacite']) },
+    consigne_fr: { type: ['string', 'null'], maxLength: 1000 }, consigne_nl: { type: ['string', 'null'], maxLength: 1000 },
+    // 0.33.0 (point 3) : durée d'installation de la configuration, en minutes ; point 4 : disposition fixe (aucun ajustement).
+    duree_installation_min: { type: ['integer', 'null'], minimum: 15, maximum: 1440 }, fixe: { type: 'integer', enum: [0, 1] } }, ['configuration_id', 'capacite']) },
   equipements: { type: 'array', uniqueItems: true, maxItems: 30, items: T.int(1) },
   // 0.32.0 : éléments que la salle peut faire installer (liste installation_salle).
   installations: { type: 'array', uniqueItems: true, maxItems: 30, items: T.int(1) },
@@ -635,6 +647,10 @@ Object.assign(module.exports, {
     services: { type: 'array', uniqueItems: true, maxItems: 20, items: T.int(1) }, services_remarque: { type: ['string', 'null'], maxLength: 1000 },
     // 0.32.0 (étape 26 bis) : éléments à installer, parmi ceux que la salle propose.
     installations: { type: 'array', uniqueItems: true, maxItems: 30, items: T.int(1) },
+    // 0.33.0 (« démo », point 4) : ajustement léger de la disposition (refusé pour une disposition fixe).
+    ajustement: { type: ['object', 'null'], additionalProperties: false, properties: {
+      tables: { type: ['integer', 'null'], minimum: 0, maximum: 200 }, chaises: { type: ['integer', 'null'], minimum: 0, maximum: 2000 },
+      public_fond: { type: ['integer', 'null'], enum: [0, 1, null] }, ecran: { type: ['string', 'null'], enum: ['devant', 'fond', 'milieu', 'gauche', 'droite', null] } } },
     // 0.29.0 (étape 24, point 2 ; SAL-03, SAL-08) : participants invités (collègues de l'entité).
     participants: { type: 'array', uniqueItems: true, maxItems: 50, items: T.int(1) },
     // 0.30.0 (étape 25, point 4 ; MAT-09) : matériel commandé avec la salle.

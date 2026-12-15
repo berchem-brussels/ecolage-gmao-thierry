@@ -175,6 +175,10 @@ describe('0.29.0 : remarques de la recette de la 0.28.0 (DV-226)', () => {
 });
 
 describe('séries (SAL-04)', () => {
+  // 0.33.0 : jour figé au 15/12/2026 (les dates des maquettes sont fixes ; simulé au 12/01/2027, le test échouait). Seule la
+  // date est simulée, les minuteries restent réelles.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-15T08:00:00+01:00')); });
+  afterEach(() => { vi.useRealTimers(); });
   it('chaque semaine jusqu’au : dates en conflit montrées avant confirmation, 3 dates réservées, date écartée annoncée ; sans violation axe-core', async () => {
     enveloppe('fr', <AssistantReservation salle={SALLE} ouvert creneau={{ date: '2026-12-16', debut: '10:00', fin: '12:00' }} onClose={() => {}} onDone={() => {}} />);
     const volet = await screen.findByRole('dialog');
@@ -215,21 +219,27 @@ describe('séries (SAL-04)', () => {
 
 describe('écran Réservations (SAL-05, SAL-12)', () => {
   it('le demandeur voit les siennes, sans « À valider » ; la fiche annule avec un motif facultatif', async () => {
-    enveloppe('fr', <ReservationsPage />);
-    await waitFor(() => expect(appels.some((a) => a.url.startsWith('/api/reservations?') && a.url.includes('perimetre=miennes') && a.url.includes('a_venir=1'))).toBe(true));
-    expect(screen.queryByText('À valider')).toBeNull();
-    const lignes = await screen.findAllByRole('button', { name: '16/12/2026 · 10:00–12:00' });
-    expect(screen.getByText('Annulée')).toBeInTheDocument();
-    fireEvent.click(lignes[0]);
-    const fiche = await screen.findByRole('dialog');
-    expect(within(fiche).getByText('Annulable par vous jusqu’au')).toBeInTheDocument();
-    expect(within(fiche).getByText('15/12/2026 à 10:00')).toBeInTheDocument();
-    fireEvent.click(within(fiche).getByRole('button', { name: 'Annuler la réservation' }));
-    const modale = await screen.findByRole('dialog', { name: 'Annuler la réservation' });
-    expect(within(modale).getByText(/Un motif est facultatif/)).toBeInTheDocument();
-    const boutons = within(modale).getAllByRole('button', { name: 'Annuler la réservation' });
-    fireEvent.click(boutons[boutons.length - 1]);
-    await waitFor(() => expect(appels.some((a) => a.method === 'POST' && a.url === '/api/reservations/1/annuler')).toBe(true));
+    // 0.33.0 : l'heure est figée avant la limite d'annulation (15/12/2026 à 10:00) ; le test échouait le 15/12/2026 après
+    // 10:00, motif devenu obligatoire. Seule la date est simulée, les minuteries restent réelles.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-14T08:00:00+01:00'));
+    try {
+      enveloppe('fr', <ReservationsPage />);
+      await waitFor(() => expect(appels.some((a) => a.url.startsWith('/api/reservations?') && a.url.includes('perimetre=miennes') && a.url.includes('a_venir=1'))).toBe(true));
+      expect(screen.queryByText('À valider')).toBeNull();
+      const lignes = await screen.findAllByRole('button', { name: '16/12/2026 · 10:00–12:00' });
+      expect(screen.getByText('Annulée')).toBeInTheDocument();
+      fireEvent.click(lignes[0]);
+      const fiche = await screen.findByRole('dialog');
+      expect(within(fiche).getByText('Annulable par vous jusqu’au')).toBeInTheDocument();
+      expect(within(fiche).getByText('15/12/2026 à 10:00')).toBeInTheDocument();
+      fireEvent.click(within(fiche).getByRole('button', { name: 'Annuler la réservation' }));
+      const modale = await screen.findByRole('dialog', { name: 'Annuler la réservation' });
+      expect(within(modale).getByText(/Un motif est facultatif/)).toBeInTheDocument();
+      const boutons = within(modale).getAllByRole('button', { name: 'Annuler la réservation' });
+      fireEvent.click(boutons[boutons.length - 1]);
+      await waitFor(() => expect(appels.some((a) => a.method === 'POST' && a.url === '/api/reservations/1/annuler')).toBe(true));
+    } finally { vi.useRealTimers(); }
   });
 
   it('qui gère les salles : « À valider (1) », confirmer depuis la fiche', async () => {

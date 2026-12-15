@@ -180,6 +180,17 @@ router.post('/:id/messages/pieces', validateParams(idParam), avantPieceMessage, 
   ok(res, pieces.ajouter(req.user, req.file.buffer, annonce, req.file.originalname, 'api', Number(req.params.id), { message: true }), { resource: 'pieces' }, null, 201);
 }));
 
+// 0.33.0 (« démo », point 1) : bon de travail de la demande, aux rubriques du bon 3P (services/bon-travail.js, règle 8).
+// Fichier PDF : hors du MCP (écart E-17).
+router.get('/:id/bon', validateParams(idParam), validateQuery(S.tacheBon), handle(async (req, res) => {
+  const { contenu, nom } = await require('../services/bon-travail').bonDemande(req.user, Number(req.params.id), req.query);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', require('./pieces').disposition(nom));
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.send(contenu);
+}));
+
 // Cycle de vie (0.14.0) : historique lisible par qui lit la demande, passage contrôlé par la table des passages.
 router.get('/:id/historique', validateParams(idParam), handle((req, res) => {
   ok(res, cycle.historique(req.user, Number(req.params.id)), { resource: 'demandes' });

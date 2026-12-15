@@ -98,6 +98,9 @@ const topic: HelpTopic = {
     },
   ],
   faq: [
+    // 0.33.0 (« démo », points 1 et 3) : installation à échéance et pile des bons du jour.
+    { q: { fr: 'Pourquoi l’installation d’une salle n’a-t-elle pas d’heure ?', nl: 'Waarom heeft de inrichting van een zaal geen uur?' }, a: { fr: 'C’est à vous de la placer : elle attend dans les tâches non planifiées avec « Prête pour » (la salle doit être prête à cette heure) et le nombre d’ouvriers prévus. {{planning.planifier}} propose d’en choisir autant. Si personne n’y est affecté au début de la veille, le service est prévenu.', nl: 'Het is aan u om ze te plaatsen: ze wacht bij de niet-geplande taken met « Klaar tegen » (de zaal moet op dat uur klaar zijn) en het aantal voorziene arbeiders. {{planning.planifier}} stelt voor er zoveel te kiezen. Is er bij het begin van de dag ervoor nog niemand toegewezen, dan wordt de dienst verwittigd.' } },
+    { q: { fr: 'Comment imprimer les bons du matin ?', nl: 'Hoe druk ik de werkbonnen van de ochtend af?' }, a: { fr: 'En vue jour, {{bon.jour.tous}} donne un bon par demande qui a une tâche ce jour-là, dans l’ordre des heures, prêt à distribuer.', nl: 'In de dagweergave geeft {{bon.jour.tous}} één bon per aanvraag die die dag een taak heeft, in de volgorde van de uren, klaar om uit te delen.' } },
     // 0.25.0 (point 1).
     { q: { fr: 'Une tâche confiée à une entreprise n’apparaît pas dans le planning.', nl: 'Een taak die aan een firma is toevertrouwd, verschijnt niet in de planning.' }, a: { fr: 'C’est voulu : le planning montre le travail des ouvriers. La tâche et sa date se lisent dans la fiche de la demande.', nl: 'Dat is gewild: de planning toont het werk van de arbeiders. De taak en haar datum staan in de fiche van de aanvraag.' } },
     {

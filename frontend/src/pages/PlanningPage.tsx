@@ -28,7 +28,7 @@ import api, { ApiError, qs } from '../api';
 import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 import { duree } from '../demandes';
-import { type Conflit, type ConflitAffectation, texteConflits } from '../planning';
+import { type Conflit, type ConflitAffectation, couleurEcheance, texteConflits } from '../planning';
 import { ChampDate, useSaisieRetenue } from '../components/ChampDate';
 import { hasPermission, useRoles } from '../useRoles';
 import PageHeader from '../components/PageHeader';
@@ -49,7 +49,10 @@ export interface TacheP {
   lieu_code: string | null; lieu_nom_fr: string | null; lieu_nom_nl: string | null; priorite?: string | null;
   /** 0.26.0 (PLA-08) : bâtiment d'une tâche non planifiée (règle 9 du serveur). */
   batiment?: Batiment | null;
+  /** 0.33.0 (« démo », point 3) : échéance « prête pour » (heure locale AAAA-MM-JJ HH:MM) et ouvriers prévus. */
+  echeance?: string | null; ouvriers_prevus?: number | null;
 }
+
 
 interface Planning { du: string; au: string; aujourdhui: string; jours: Jour[]; ouvriers: OuvrierP[]; equipes: EquipeP[]; taches: TacheP[]; non_planifiees?: TacheP[]; repartissables?: number[] | null }
 /** Ligne du planning : un ouvrier, une équipe, ou une ligne de reprise (sans affectation, hors équipe). */
@@ -86,6 +89,8 @@ export default function PlanningPage() {
   const [aDeplacer, setADeplacer] = useState<Deplacement | null>(null);
   const [cibleDate, setCibleDate] = useState<Dayjs | null>(null);
   const [cibleLigne, setCibleLigne] = useState<string | null>(null);
+  // 0.33.0 (point 3) : ouvriers qui accompagnent l'ouvrier choisi (tâche à plusieurs ouvriers prévus).
+  const [avec, setAvec] = useState<number[]>([]);
   const [survol, setSurvol] = useState<string | null>(null);
   const { imprimer } = useImpression();
   const [tournee, setTournee] = useState<Batiment | null>(null);
@@ -149,7 +154,7 @@ export default function PlanningPage() {
         const o = data?.ouvriers.find((y) => y.id === vers.id);
         if (!o?.equipes.includes(x.equipe_id)) return { corps: null, refus: t('planning.refus.equipe') };
       } else if (depuis.type === 'non_planifiee') {
-        corps = { ...base, ouvriers: [vers.id as number] };
+        corps = { ...base, ouvriers: [vers.id as number, ...avec.filter((y) => y !== vers.id)].slice(0, 10) };
       } else if (!x.ouvriers.includes(vers.id as number)) {
         const reste = x.ouvriers.filter((y) => !(depuis.type === 'ouvrier' && y === depuis.id));
         corps = { ...base, ouvriers: [...reste, vers.id as number].slice(0, 10) };
@@ -188,11 +193,13 @@ export default function PlanningPage() {
   };
 
   const ouvrirDeplacer = (x: TacheP, depuis: Ligne) => {
+    setAvec([]);
     setADeplacer({ tache: x, depuis });
     setCibleDate(dayjs(x.date_prevue));
     setCibleLigne(depuis.cle);
   };
   const ouvrirPlanifier = (x: TacheP) => {
+    setAvec([]);
     setADeplacer({ tache: x, depuis: NON_PLANIFIEE });
     setCibleDate(data && data.aujourdhui >= data.du && data.aujourdhui <= data.au ? dayjs(data.aujourdhui) : du);
     const ligne = x.equipe_id && lignesPar === 'equipes' ? `e${x.equipe_id}` : x.ouvriers.length === 1 && lignesPar === 'ouvriers' ? `o${x.ouvriers[0]}` : 'aucun';
@@ -225,6 +232,10 @@ export default function PlanningPage() {
         </Typography.Text>
         <Space size={[4, 4]} wrap style={{ marginTop: 2 }}>
           {np && x.priorite && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{x.priorite}</Tag>}
+          {/* 0.33.0 (point 3) : échéance « prête pour » et ouvriers prévus. */}
+          {np && x.echeance && <Tag color={couleurEcheance(x.echeance)} className="planning-echeance" style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>
+            {t('planning.echeance').replace('{date}', dayjs(x.echeance.replace(' ', 'T')).locale(lang).format('ddd D/MM HH:mm'))}</Tag>}
+          {np && x.ouvriers_prevus && x.ouvriers_prevus > 1 && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t('planning.ouvriers_prevus').replace('{n}', String(x.ouvriers_prevus))}</Tag>}
           <Tag color={COULEUR[x.etat]} style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t(`tache.etat.${x.etat}`)}</Tag>
           {via && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t('planning.via_equipe')}</Tag>}
           {deplacable(x.id) && x.etat !== 'terminee' && (np ? (
@@ -331,6 +342,10 @@ export default function PlanningPage() {
         )}
         <Segmented<string> value={lignesPar} onChange={(v) => changer({ lignes: v === 'equipes' ? 'equipes' : null })} aria-label={t('planning.lignes')}
           options={[{ value: 'ouvriers', label: t('planning.par_ouvrier') }, { value: 'equipes', label: t('planning.par_equipe') }]} />
+        {/* 0.33.0 (« démo », point 1) : la pile des bons du jour pour la distribution du matin (un bon par demande). */}
+        {vue === 'jour' && voitDemandes && (
+          <BoutonBon chemin={`/taches/bon-du-jour?date=${du.format('YYYY-MM-DD')}&tous=1`} libelle={t('bon.jour.tous')} className="planning-bons-tous" />
+        )}
       </Space>
       {erreur && <Alert type="error" showIcon message={erreur} style={{ marginBottom: 12 }} role="alert" />}
       {data && (
@@ -374,6 +389,18 @@ export default function PlanningPage() {
               disabled={lignesPar === 'ouvriers' && !!aDeplacer.tache.equipe_id}
               options={lignes.filter((l) => !(lignesPar === 'ouvriers' && aDeplacer.tache.equipe_id) || l.cle === aDeplacer.depuis.cle).map((l) => ({ value: l.cle, label: l.nom }))} />
             {lignesPar === 'ouvriers' && !!aDeplacer.tache.equipe_id && <Typography.Text type="secondary" style={{ fontSize: 13 }}>{t('planning.refus.equipe')}</Typography.Text>}
+            {/* 0.33.0 (point 3) : plusieurs ouvriers prévus : les autres se choisissent ici ; échéance rappelée. */}
+            {aDeplacer.depuis.type === 'non_planifiee' && lignesPar === 'ouvriers' && !aDeplacer.tache.equipe_id && (aDeplacer.tache.ouvriers_prevus || 1) > 1
+              && cibleLigne?.startsWith('o') && data && (
+              <>
+                <label htmlFor="planning-avec">{t('planning.avec').replace('{n}', String(aDeplacer.tache.ouvriers_prevus))}</label>
+                <Select<number[]> id="planning-avec" mode="multiple" value={avec} onChange={setAvec} maxCount={(aDeplacer.tache.ouvriers_prevus || 2) - 1} showSearch optionFilterProp="label"
+                  style={{ width: '100%' }} options={data.ouvriers.filter((o) => `o${o.id}` !== cibleLigne).map((o) => ({ value: o.id, label: `${o.prenom} ${o.nom}` }))} />
+              </>
+            )}
+            {aDeplacer.tache.echeance && cibleDate && cibleDate.format('YYYY-MM-DD') > aDeplacer.tache.echeance.slice(0, 10) && (
+              <Alert type="warning" showIcon className="planning-apres-echeance" message={t('planning.apres_echeance').replace('{date}', dayjs(aDeplacer.tache.echeance.replace(' ', 'T')).locale(lang).format('dddd D MMMM HH:mm'))} />
+            )}
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>{hint('planning.deplacer')}</Typography.Text>
           </Space>
         )}
