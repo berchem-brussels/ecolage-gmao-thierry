@@ -18,7 +18,7 @@
  * Après l'envoi, le numéro et l'état (confirmée, ou en attente de validation) s'affichent.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Grid, Input, InputNumber, List, Radio, Result, Select, Space, Steps, Tag, Typography } from 'antd';
+import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Grid, Input, InputNumber, List, Radio, Result, Select, Space, Steps, Tag, Typography, type SelectProps } from 'antd';
 import { moduleActif, useModules } from '../../moduleMap';
 import { nomArticle, type Article } from '../../materiel';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -40,6 +40,11 @@ interface Saisie {
 type Personne = { id: number; prenom: string | null; nom: string | null };
 type DateSerie = { date: string; motifs: string[] };
 type SerieFaite = { creees: Reservation[]; ecartees: DateSerie[] };
+
+/** 0.33.1 (R1) : Select d'un champ obligatoire ; l'aria-required qu'antd pose sur son cadre est retiré (axe-core). */
+function SelectObligatoire({ 'aria-required': _obligatoire, ...props }: SelectProps<number> & { 'aria-required'?: unknown }) {
+  return <Select<number> {...props} />;
+}
 
 export default function AssistantReservation({ salle, creneau, ouvert, onClose, onDone }: {
   salle: Salle | null; creneau?: { date: string; debut: string; fin: string; personnes?: number; configuration_id?: number } | null; ouvert: boolean; onClose: () => void; onDone: (r: Reservation) => void;
@@ -90,11 +95,15 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
   // la demande au service informatique, elle le rappelle au demandeur.
   const serviceInformatique = services.find((x) => x.code === 'informatique');
   const informatiqueCoche = !!serviceInformatique && (servicesVus || []).includes(serviceInformatique.id);
+  // 0.33.1 (R2 de la recette de la 0.33.0) : un ajustement demande aussi l'installation (règle 15 du serveur).
+  const ajustVu = [Form.useWatch('ajust_tables', form), Form.useWatch('ajust_chaises', form), Form.useWatch('ajust_public', form), Form.useWatch('ajust_ecran', form)]
+    .some((x) => x !== null && x !== undefined);
+  const configurationFixe = !!salle?.capacites.find((c) => c.configuration_id === configuration)?.fixe;
   useEffect(() => {
-    if (!installationsVues?.length || !serviceInstallation) return;
+    if (!(installationsVues?.length || (ajustVu && !configurationFixe)) || !serviceInstallation) return;
     const coches = (form.getFieldValue('services') as number[] | undefined) || [];
     if (!coches.includes(serviceInstallation.id)) form.setFieldValue('services', [...coches, serviceInstallation.id]);
-  }, [installationsVues, serviceInstallation]);
+  }, [installationsVues, ajustVu, configurationFixe, serviceInstallation]);
 
   useEffect(() => {
     if (!ouvert || !salle) return;
@@ -253,10 +262,11 @@ export default function AssistantReservation({ salle, creneau, ouvert, onClose, 
                 <Input maxLength={200} showCount />
               </Form.Item>
               <Space wrap size={16} align="start">
-                {/* 0.33.0 : règle sans « required » (aria-required posé sur le cadre du Select, refusé par axe-core : aria-allowed-attr ; comme la fiche de la salle en 0.32.0). */}
+                {/* 0.33.1 (R1 de la recette de la 0.33.0) : champ obligatoire, sans « (optionnel) » ; SelectObligatoire retire
+                    l'aria-required qu'antd pose sur le cadre du Select (refusé par axe-core : aria-allowed-attr). */}
                 <Form.Item name="configuration_id" label={t('salles.champ.configuration')} tooltip={hint('resa.configuration')}
-                  rules={[{ validator: (_, x) => (x ? Promise.resolve() : Promise.reject(new Error(t('form.obligatoire')))) }]}>
-                  <Select style={{ width: 230 }} options={salle.capacites.map((c) => ({ value: c.configuration_id, label: `${libelle(c)} (${t('salles.places').replace('{n}', String(c.capacite))})` }))} />
+                  rules={[{ required: true, message: t('form.obligatoire') }]}>
+                  <SelectObligatoire style={{ width: 230 }} options={salle.capacites.map((c) => ({ value: c.configuration_id, label: `${libelle(c)} (${t('salles.places').replace('{n}', String(c.capacite))})` }))} />
                 </Form.Item>
                 <Form.Item name="nombre" label={t('resa.champ.nombre')} tooltip={hint('resa.nombre')} extra={capacite ? t('resa.nombre.max').replace('{n}', String(capacite)) : undefined}
                   rules={[{ required: true, message: t('form.obligatoire') }, { type: 'number', max: capacite ?? 5000, message: t('resa.nombre.trop').replace('{n}', String(capacite ?? '')) }]}>

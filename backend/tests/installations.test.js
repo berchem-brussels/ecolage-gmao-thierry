@@ -216,3 +216,59 @@ test('ajustement : enregistré, rendu par la fiche, écrit dans la demande de lo
   assert.equal((await agent.post('/api/reservations', { salle_id: salle.id, date: MARDI, heure_debut: '17:00', heure_fin: '17:30', objet: 'Mariage', nombre: 30,
     configuration_id: conf.theatre })).status, 201);
 });
+
+// 0.33.1 (D1 de la recette de la 0.33.0) : le bon d'une installation réelle (consigne, plan, ajustement, écran et
+// ordinateur, deux ouvriers, accès et clé, adresse) tient sur une page, feedback et signature compris.
+test('bon d’une installation complète : une seule page, feedback et signature compris (D1)', async () => {
+  const db = getDb();
+  const local = db.prepare('SELECT lieu_id FROM salles WHERE id = ?').get(salle.id).lieu_id;
+  const site = db.prepare('SELECT parent_id FROM lieux WHERE id = ?').get(local).parent_id;
+  assert.equal((await resp.put(`/api/lieux/${site}`, { adresse: 'Rue Fictive 1', code_postal: '9999', commune: 'Démoville / Demostad' })).status, 200);
+  assert.equal((await resp.put(`/api/lieux/${local}`, { acces: 'Clé au bureau de l’accueil (démo), entrée par la porte latérale' })).status, 200);
+  const consigne = 'Tables en U pour 24 : huit places au fond, président au centre, huit de chaque côté ; place libre au milieu du U pour l’écran du service informatique (démo).';
+  const m = await resa.put(`/api/salles/${salle.id}`, { capacites: [{ configuration_id: conf.reunion, capacite: 24, duree_installation_min: 75, consigne_fr: consigne,
+    consigne_nl: 'Tafels in U-vorm voor 24: acht plaatsen achteraan, voorzitter in het midden, acht aan elke kant; vrije plaats in het midden van de U voor het scherm van de informaticadienst (demo).' },
+    { configuration_id: conf.theatre, capacite: 40, fixe: 1 }] });
+  assert.equal(m.status, 200, JSON.stringify(m.body));
+  const fd = new FormData();
+  fd.append('fichier', new Blob([require('fs').readFileSync(require('path').join(__dirname, '../src/demo/plans/plan-conseil-u24.png'))], { type: 'image/png' }), 'plan.png');
+  const p = await fetch(`${srv.base}/api/salles/${salle.id}/plans/${conf.reunion}`, { method: 'POST', headers: { Cookie: resa.cookie, 'X-CSRF-Token': resa.csrf }, body: fd });
+  assert.equal(p.status, 200, await p.text());
+  const r = await agent.post('/api/reservations', { salle_id: salle.id, date: MARDI, heure_debut: '10:00', heure_fin: '12:00', objet: 'Recette', nombre: 20,
+    configuration_id: conf.reunion, services: [serv.installation, serv.informatique], ajustement: { chaises: 20, public_fond: 1, ecran: 'devant' } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const d = demandeDe(r.body.data.id);
+  const [t] = tachesDe(d.id);
+  const second = await person(srv.base, admin, 'ouvrier2.inst@exemple.test', ea.id, [[ea.id, 'ouvrier']]);
+  const a = await resp.put(`/api/taches/${t.id}/affectation`, { ouvriers: [ouvrier.id, second.id], equipe_id: null, date_prevue: MARDI, heure_debut: null, duree_estimee_min: 75 });
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  // 0.33.1 (R3) : planifiée, la tâche garde dans le planning son échéance et ses ouvriers prévus.
+  const pl = (await gest.get(`/api/planning?du=${MARDI}&au=${MARDI}`)).body.data.taches.find((x) => x.id === t.id);
+  assert.deepEqual([pl.echeance, pl.ouvriers_prevus], [t.echeance, 2]);
+  for (const langue of ['fr', 'nl']) {
+    const buf = Buffer.from(await (await fetch(`${srv.base}/api/demandes/${d.id}/bon?langue=${langue}`, { headers: { Cookie: gest.cookie } })).arrayBuffer());
+    if (process.env.BON_APERCU) require('fs').writeFileSync(`${process.env.BON_APERCU}-${langue}.pdf`, buf);
+    const pages = (buf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+    const texte = textePdf(buf);
+    assert.equal(pages, 1, `${langue} : ${pages} pages`);
+    assert.ok(texte.includes(langue === 'nl' ? 'Feedback' : 'Feedback de la personne') && texte.includes(langue === 'nl' ? 'Handtekening' : 'Signature'), texte);
+    // La consigne de la tâche (écrite en français) n'est pas répétée sous la mise en place du bon néerlandais.
+    if (langue === 'nl') assert.ok(!texte.includes('Tables en U pour 24'), texte);
+  }
+});
+
+// 0.33.1 (R2 de la recette de la 0.33.0) : un ajustement demande l'installation, comme les éléments à installer.
+test('ajustement sans « Installation de la salle » cochée : le service est ajouté, la demande de logistique porte l’installation', async () => {
+  const r = await agent.post('/api/reservations', { salle_id: salle.id, date: MARDI, heure_debut: '12:30', heure_fin: '13:30', objet: 'Ajustée', nombre: 10,
+    configuration_id: conf.reunion, ajustement: { chaises: 10 } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual(r.body.data.services.map((x) => x.code), ['installation']);
+  const d = demandeDe(r.body.data.id);
+  assert.ok(d, 'demande de logistique');
+  assert.match(tachesDe(d.id)[0].consignes, /Ajusté : 10 chaises/);
+  // Sans ajustement ni élément : aucun service ajouté.
+  const sans = await agent.post('/api/reservations', { salle_id: salle.id, date: MARDI, heure_debut: '13:30', heure_fin: '14:00', objet: 'Telle quelle', nombre: 10,
+    configuration_id: conf.reunion });
+  assert.equal(sans.status, 201, JSON.stringify(sans.body));
+  assert.deepEqual(sans.body.data.services, []);
+});

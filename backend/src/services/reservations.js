@@ -42,7 +42,8 @@
  *  15. Ajustement (0.33.0, « démo », point 4) : le demandeur ajuste légèrement la disposition choisie (nombre de tables
  *      et de chaises, public au fond, position de l'écran) ; une disposition fixe (mariage) ne s'ajuste pas (409
  *      RESERVATION_DISPOSITION_FIXE). Rendu dans la fiche (ajustement), la demande de logistique, la consigne de
- *      l'installation, la fiche d'intervention et le bon de travail ; au journal, seulement qu'il y en a un.
+ *      l'installation, la fiche d'intervention et le bon de travail ; au journal, seulement qu'il y en a un. Comme les
+ *      éléments à installer, un ajustement ajoute le service « installation » s'il est actif (0.33.1).
  *   9. Séries (SAL-04, point 3) : chaque semaine, ou chaque mois le même jour, jusqu'à une date (366 jours, 52 dates au
  *      plus). L'aperçu donne chaque date et ses motifs de refus (passée, règles de la salle, occupée) avant toute
  *      confirmation ; la série enregistre les dates sans motif, une réservation numérotée chacune, dans une transaction,
@@ -253,14 +254,16 @@ function preparer(user, data) {
   for (const v of installations) {
     if (!salle.installations.some((i) => i.id === v && i.is_active)) throw new AppError(409, 'RESERVATION_INSTALLATION', { valeur_id: v });
   }
-  if (installations.length) {
-    const inst = getDb().prepare("SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = 'service_salle' AND code = 'installation' AND is_active = 1").get(user.entiteId);
-    if (inst && !(data.services || []).includes(inst.id)) data.services = [...(data.services || []), inst.id];
-  }
   const participants = require('./invitations-salles').controler(user.entiteId, data.participants || []);
   // Règle 15 (0.33.0, « démo », point 4) : ajustement léger de la disposition ; refusé pour une disposition fixe.
   const ajustement = ajustementRecu(data.ajustement);
   if (ajustement && cap.fixe) throw new AppError(409, 'RESERVATION_DISPOSITION_FIXE');
+  // Règles 13 et 15 : des éléments à installer ou un ajustement demandent le service « installation » (0.33.1, R2 de la
+  // recette de la 0.33.0 : sans lui, l'ajustement n'arrivait à personne).
+  if (installations.length || ajustement) {
+    const inst = getDb().prepare("SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = 'service_salle' AND code = 'installation' AND is_active = 1").get(user.entiteId);
+    if (inst && !(data.services || []).includes(inst.id)) data.services = [...(data.services || []), inst.id];
+  }
   return { salle, tiers, nomTiers, participants, installations, ajustement };
 }
 

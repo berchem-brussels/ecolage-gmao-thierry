@@ -1,6 +1,6 @@
 # Écarts
 
-Version de l'application : **0.33.0** · Mis à jour le 15/12/2026
+Version de l'application : **0.33.1** · Mis à jour le 15/12/2026
 
 Écarts mesurés entre le code, le standard (v3.3 depuis la 0.9.1), le gabarit v3 (1.1.0, puis 1.3.0 pour les modules de l'étape 8 bis) et le cahier des charges. Un numéro attribué ne change plus. Les écarts relevés à l'écriture du cahier des charges portent le préfixe EG (section 33 du cahier des charges) ; ceux du développement le préfixe E.
 
@@ -20,6 +20,9 @@ Le 10/12/2026 (0.29.0) : E-17 étendu à trente-trois routes (fichier d'agenda d
 
 
 Le 15/12/2026 (0.33.0, « démo ») : E-17 étendu à quarante-trois routes (bon de travail PDF d'une demande) ; aucun écart nouveau. Installation non recettée à chaque version : la 0.33.0 s'installe sur NIXUS (écart à la section 15 du standard déjà signalé, DV-217).
+
+Le 15/12/2026 (0.33.1, correctif de la recette de la 0.33.0, DV-234) : aucun écart nouveau, E-17 inchangé (quarante-trois routes). Ordre de livraison non suivi pour la 0.33.0 : installée sur NIXUS avant son cycle GitHub ; les tests de GitHub sont passés ensuite (PR #51), CodeQL non vérifié par Claude.
+
 ## 1. Écarts du développement
 
 | N° | Version | Écart | Décision ou suite | État |

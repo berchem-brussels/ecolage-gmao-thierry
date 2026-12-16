@@ -2979,7 +2979,7 @@ export const translations: Record<string, Record<Lang, string>> = {
   'mep.informatique': { fr: 'Écran et ordinateur : installés par le service informatique, pas par les ouvriers.', nl: 'Scherm en computer: geïnstalleerd door de informaticadienst, niet door de arbeiders.' },
   // 0.33.0 (« démo », point 4) : ajustement léger de la disposition par le demandeur.
   'ajust.titre': { fr: 'Ajuster la disposition (facultatif)', nl: 'De opstelling aanpassen (facultatief)' },
-  'ajust.aide': { fr: 'Partez du plan ci-dessus et dites seulement ce qui change. Le reste suit la disposition.', nl: 'Vertrek van het plan hierboven en zeg alleen wat verandert. De rest volgt de opstelling.' },
+  'ajust.aide': { fr: 'Partez du plan ci-dessus et dites seulement ce qui change. Le reste suit la disposition. Ajuster coche aussi « Installation de la salle ».', nl: 'Vertrek van het plan hierboven en zeg alleen wat verandert. De rest volgt de opstelling. Aanpassen vinkt ook « Inrichting van de zaal » aan.' },
   'ajust.fixe': { fr: 'Disposition fixe : elle ne s’ajuste pas.', nl: 'Vaste opstelling: ze kan niet aangepast worden.' },
   'ajust.tables': { fr: 'Tables', nl: 'Tafels' },
   'ajust.chaises': { fr: 'Chaises', nl: 'Stoelen' },

@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.33.0** · Bijgewerkt op 15/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.33.1** · Bijgewerkt op 15/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.33.1
+
+Geen nieuwe tool (277). `create_reservation` en de reeks: een `ajustement` voegt de dienst `installation` toe als die actief is, zoals de te installeren elementen. `get_planning`: gedateerde taken geven ook `echeance` en `ouvriers_prevus`.
 
 ## 0.32.0
 
