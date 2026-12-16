@@ -14,7 +14,8 @@
  *      tâches ouvertes confiées à l'équipe.
  *   5. Tâches datées dans la période, à faire, en cours ou terminées (les annulées ne sont pas montrées), des demandes de
  *      l'entité : numéro de la demande, rang, titre, état, date, heure, durée estimée, équipe, ouvriers, corps de métier,
- *      priorité et état de la demande, lieu. Le demandeur n'y a pas accès (droits ci-dessus).
+ *      priorité et état de la demande, lieu ; 0.33.1 : échéance « prête pour » et ouvriers prévus. Le demandeur n'y a pas
+ *      accès (droits ci-dessus).
  *   6. Volumétrie : quelques requêtes de chargement plus une par jour (calendrier de l'entité), quel que soit le nombre
  *      d'ouvriers ; mesurée sous une seconde pour 40 ouvriers et une semaine chargée (test).
  *   7. Capacité (0.21.0, point 4 ; PLA-06) : durée de la journée de travail d'un ouvrier, en minutes, du début à la fin du
@@ -111,8 +112,9 @@ function calculer(entiteId, du, au, dates) {
   };
 
   // Tâches datées de la période (règle 5) ; 0.25.0 (EXT-01) : sans les tâches confiées à un prestataire.
+  // 0.33.1 (R3 de la recette de la 0.33.0) : échéance « prête pour » et ouvriers prévus, gardés une fois la tâche planifiée.
   const taches = db.prepare(`SELECT t.id, t.demande_id, d.numero, t.rang, t.titre, t.etat, t.date_prevue, t.heure_debut, t.duree_estimee_min, t.equipe_id,
-      t.corps_metier_id, v.libelle_fr AS corps_metier_libelle_fr, v.libelle_nl AS corps_metier_libelle_nl,
+      t.echeance, t.ouvriers_prevus, t.corps_metier_id, v.libelle_fr AS corps_metier_libelle_fr, v.libelle_nl AS corps_metier_libelle_nl,
       d.priorite, d.etat AS demande_etat, l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl
     FROM demande_taches t JOIN demandes d ON d.id = t.demande_id LEFT JOIN lieux l ON l.id = d.lieu_id LEFT JOIN listes_valeurs v ON v.id = t.corps_metier_id
     WHERE t.entite_id = ? AND t.date_prevue BETWEEN ? AND ? AND t.etat IN ('a_faire', 'en_cours', 'terminee')

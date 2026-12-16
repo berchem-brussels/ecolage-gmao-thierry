@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.33.0** · Mis à jour le 15/12/2026 · Le français fait foi.
+Version de l'application : **0.33.1** · Mis à jour le 15/12/2026 · Le français fait foi.
 
 ## Accès
 
@@ -20,6 +20,10 @@ Version de l'application : **0.33.0** · Mis à jour le 15/12/2026 · Le frança
 - Depuis la 0.5.0, le serveur retire les espaces de début et de fin de tout texte reçu, par le MCP comme par l'API, sauf les mots de passe ; un champ obligatoire fait seulement d'espaces est refusé (`VALIDATION`), avant tout jeton de confirmation.
 - Les instructions envoyées au client demandent de commencer par `get_profile` : les données métier sont celles de l'entité active ; `select_entite` la change. Elles disent aussi que le MCP ne transporte aucun fichier, et qu'une demande se dépose par `create_demande`, le lieu proposé d'office étant `lieu_propose` dans `get_profile`, et les derniers lieux de ses demandes `lieux_recents` (0.7.5). Depuis la 0.8.0, elles disent que les pièces du brouillon partent avec la demande suivante, même déposée par `create_demande`, et qu'il faut le dire à la personne.
 
+
+## 0.33.1
+
+Aucun outil nouveau (277). `create_reservation` et la série : un `ajustement` ajoute le service `installation` s'il est actif, comme les éléments à installer. `get_planning` : les tâches datées rendent aussi `echeance` et `ouvriers_prevus`.
 
 ## 0.33.0 (« démo »)
 

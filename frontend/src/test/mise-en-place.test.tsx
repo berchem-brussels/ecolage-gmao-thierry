@@ -144,12 +144,19 @@ describe('assistant de réservation : ajuster la disposition', () => {
     fireEvent.click(await screen.findByText('devant', { selector: '.ant-select-item-option-content' }));
     const r = await axe.run(volet, AXE);
     expect(r.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+    // 0.33.1 (R1) : la configuration est obligatoire, son étiquette ne dit pas « (optionnel) ».
+    const etiquette = volet.querySelector('label[for$="configuration_id"]') as HTMLElement;
+    expect(etiquette.textContent).toContain('Configuration');
+    expect(etiquette.querySelector('.ant-form-item-optional')).toBeNull();
+    expect(etiquette.className).toContain('ant-form-item-required');
     fireEvent.click(within(volet).getByRole('button', { name: 'Suivant' }));
     expect(await within(volet).findByText('8 tables, 30 chaises, public au fond, écran devant')).toBeInTheDocument();
+    // 0.33.1 (R2) : l'ajustement a coché « Installation de la salle ».
+    expect((within(volet).getByRole('checkbox', { name: 'Installation de la salle' }) as HTMLInputElement).checked).toBe(true);
     expect(within(volet.querySelector('.ant-descriptions') as HTMLElement).getByText('Ajusté')).toBeInTheDocument();
     fireEvent.click(within(volet).getByRole('button', { name: 'Confirmer la réservation' }));
     await waitFor(() => expect(appels.some((a) => a.method === 'POST' && a.url === '/api/reservations')).toBe(true));
-    expect(appels.find((a) => a.method === 'POST' && a.url === '/api/reservations')!.body).toMatchObject({ ajustement: { tables: 8, chaises: 30, public_fond: 1, ecran: 'devant' } });
+    expect(appels.find((a) => a.method === 'POST' && a.url === '/api/reservations')!.body).toMatchObject({ ajustement: { tables: 8, chaises: 30, public_fond: 1, ecran: 'devant' }, services: [61] });
     cleanup();
     const fixe = { ...SALLE, installations: [], capacites: SALLE.capacites.map((c) => (c.configuration_id === 32 ? { ...c, fixe: 1 } : c)) };
     enveloppe('fr', <AssistantReservation salle={fixe as never} ouvert creneau={{ date: '2099-01-17', debut: '14:00', fin: '16:00', configuration_id: 32 }} onClose={() => {}} onDone={() => {}} />);

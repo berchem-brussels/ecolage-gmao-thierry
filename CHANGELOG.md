@@ -1,6 +1,16 @@
 # Journal des versions
 
-Version de l'application : **0.33.0** · Mis à jour le 15/12/2026
+Version de l'application : **0.33.1** · Mis à jour le 15/12/2026
+
+## 0.33.1 (15/12/2026)
+
+Correctif de la recette de la 0.33.0 (DV-234), sans migration ni dépendance nouvelle ; aucun outil MCP nouveau (277), E-17 inchangé (quarante-trois routes).
+
+- D1 : le bon de travail d'une demande tient sur une page, feedback et signature compris, pour une installation complète (consigne, plan, ajustement, écran et ordinateur, deux ouvriers, accès et clé) : les lignes à compléter à la main (deux au plus) et le cadre du feedback (62 pt, 44 au moins) cèdent la place avant tout saut de page (`services/bon-travail.js`). Corrigé en route : sur le bon néerlandais, la consigne de la tâche (écrite en français) était répétée sous « Instructies ».
+- R1 : la liste « Configuration » de l'assistant de réservation n'est plus marquée « (optionnel) » ; règle `required`, l'`aria-required` posé par antd sur le cadre du Select retiré (`SelectObligatoire`).
+- R2 : un ajustement de la disposition coche « Installation de la salle » dans l'assistant et ajoute le service `installation` côté serveur (règle 15 de `services/reservations.js`), comme les éléments à installer ; texte d'aide et FAQ.
+- R3 : « Planifier » propose le jour de l'échéance d'une tâche (s'il n'est pas passé) ; les tâches datées du planning rendent `echeance` et `ouvriers_prevus`, et la carte d'une tâche planifiée garde « Prête pour » et les ouvriers prévus ; FAQ du planning.
+- Note de version (trois lignes) ; tests : `installations.test.js` (2 nouveaux, 1 étendu), `notes-version.test.js` (1), `mise-en-place.test.tsx` (étendu), `pages.test.tsx` (1) ; 8 preuves d'échec. Corrigé en route : un test de `demandes.test.tsx` qui échouait quand la fenêtre « Terminer » s'ouvrait juste avant un changement de minute (heure préremplie de la minute d'avant acceptée).
 
 ## 0.33.0 (15/12/2026)
 

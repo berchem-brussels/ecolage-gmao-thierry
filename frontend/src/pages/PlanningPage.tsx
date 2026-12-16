@@ -201,7 +201,10 @@ export default function PlanningPage() {
   const ouvrirPlanifier = (x: TacheP) => {
     setAvec([]);
     setADeplacer({ tache: x, depuis: NON_PLANIFIEE });
-    setCibleDate(data && data.aujourdhui >= data.du && data.aujourdhui <= data.au ? dayjs(data.aujourdhui) : du);
+    // 0.33.1 (R3) : une tâche à échéance est proposée le jour de son échéance (s'il n'est pas passé).
+    const jourEcheance = x.echeance ? x.echeance.slice(0, 10) : null;
+    setCibleDate(jourEcheance && data && jourEcheance >= data.aujourdhui ? dayjs(jourEcheance)
+      : data && data.aujourdhui >= data.du && data.aujourdhui <= data.au ? dayjs(data.aujourdhui) : du);
     const ligne = x.equipe_id && lignesPar === 'equipes' ? `e${x.equipe_id}` : x.ouvriers.length === 1 && lignesPar === 'ouvriers' ? `o${x.ouvriers[0]}` : 'aucun';
     setCibleLigne(lignes.some((l) => l.cle === ligne) ? ligne : 'aucun');
   };
@@ -232,10 +235,10 @@ export default function PlanningPage() {
         </Typography.Text>
         <Space size={[4, 4]} wrap style={{ marginTop: 2 }}>
           {np && x.priorite && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{x.priorite}</Tag>}
-          {/* 0.33.0 (point 3) : échéance « prête pour » et ouvriers prévus. */}
-          {np && x.echeance && <Tag color={couleurEcheance(x.echeance)} className="planning-echeance" style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>
+          {/* 0.33.0 (point 3) : échéance « prête pour » et ouvriers prévus ; 0.33.1 (R3) : gardés une fois la tâche planifiée. */}
+          {x.echeance && x.etat !== 'terminee' && <Tag color={couleurEcheance(x.echeance)} className="planning-echeance" style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>
             {t('planning.echeance').replace('{date}', dayjs(x.echeance.replace(' ', 'T')).locale(lang).format('ddd D/MM HH:mm'))}</Tag>}
-          {np && x.ouvriers_prevus && x.ouvriers_prevus > 1 && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t('planning.ouvriers_prevus').replace('{n}', String(x.ouvriers_prevus))}</Tag>}
+          {x.ouvriers_prevus && x.ouvriers_prevus > 1 && x.etat !== 'terminee' && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t('planning.ouvriers_prevus').replace('{n}', String(x.ouvriers_prevus))}</Tag>}
           <Tag color={COULEUR[x.etat]} style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t(`tache.etat.${x.etat}`)}</Tag>
           {via && <Tag style={{ whiteSpace: 'normal', marginInlineEnd: 0 }}>{t('planning.via_equipe')}</Tag>}
           {deplacable(x.id) && x.etat !== 'terminee' && (np ? (

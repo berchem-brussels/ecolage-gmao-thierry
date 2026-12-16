@@ -2822,6 +2822,36 @@ describe('planning (0.21.0, point 3 ; PLA-03)', () => {
     } finally { planningData.non_planifiees.splice(0, planningData.non_planifiees.length, ...garde); remettre(); }
   });
 
+  // 0.33.1 (R3 de la recette de la 0.33.0) : « Planifier » propose le jour de l'échéance ; planifiée, la carte la garde.
+  it('0.33.1 (R3) : « Planifier » propose le jour de l’échéance ; la tâche planifiée garde « Prête pour » et les ouvriers prévus', async () => {
+    const remettre = grandEcran();
+    const garde = planningData.non_planifiees.slice();
+    const gardeT = planningData.taches.slice();
+    planningData.non_planifiees.unshift({ id: 56, demande_id: 11, numero: 'AA-DI-2026-00011', rang: 1, titre: 'Installation de la salle · AA-RS-2026-00002', etat: 'a_faire',
+      date_prevue: null, heure_debut: null, duree_estimee_min: 75, equipe_id: null, ouvriers: [], lieu_code: 'MC-A', lieu_nom_fr: 'Aile A', lieu_nom_nl: 'Vleugel A', priorite: 'P4',
+      batiment: { id: 3, code: 'MC', nom_fr: 'Maison communale', nom_nl: 'Gemeentehuis' }, echeance: '2026-12-10 09:00', ouvriers_prevus: 2 } as never);
+    planningData.taches.push({ id: 57, demande_id: 12, numero: 'AA-DI-2026-00012', rang: 1, titre: 'Installation de la salle · AA-RS-2026-00003', etat: 'a_faire',
+      date_prevue: semaineP[3], heure_debut: null, duree_estimee_min: 75, equipe_id: null, ouvriers: [23], lieu_code: 'MC-A', lieu_nom_fr: 'Aile A', lieu_nom_nl: 'Vleugel A',
+      echeance: `${semaineP[3]} 09:00`, ouvriers_prevus: 2 } as never);
+    try {
+      rendre();
+      await screen.findByRole('table', { name: 'Planning' });
+      const planifiee = document.querySelector('.planning-grille [data-tache="57"], table [data-tache="57"]') as HTMLElement;
+      expect(planifiee).not.toBeNull();
+      expect(within(planifiee).getByText(/^Prête pour .* 09:00$/)).toBeInTheDocument();
+      expect(within(planifiee).getByText('2 ouvriers prévus')).toBeInTheDocument();
+      const liste = screen.getByRole('list', { name: 'Tâches non planifiées · MC · Maison communale' });
+      fireEvent.click(within(liste).getByRole('button', { name: 'Planifier AA-DI-2026-00011 · 1' }));
+      const fenetre = (await screen.findByText('Planifier · AA-DI-2026-00011 · 1')).closest('.ant-modal') as HTMLElement;
+      expect((within(fenetre).getByLabelText('Nouveau jour') as HTMLInputElement).value).toBe('10/12/2026');
+      expect(within(fenetre).queryByText(/Ce jour tombe après l’échéance/)).toBeNull();
+    } finally {
+      planningData.non_planifiees.splice(0, planningData.non_planifiees.length, ...garde);
+      planningData.taches.splice(0, planningData.taches.length, ...gardeT);
+      remettre();
+    }
+  });
+
   it('chef d’équipe (lecture) : ni glisser, ni « Déplacer », ni lien vers la demande', async () => {
     const avant = ent().roles;
     ent().roles = ['chef_lecture'];

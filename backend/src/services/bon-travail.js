@@ -489,9 +489,13 @@ function ecrireBonDemande(doc, b, l, { entite, app }) {
 
   // Instructions : consignes de chaque tâche (sans répéter la mise en place), du service, lieu d'enlèvement, accès.
   section(L.sInstructions, 70);
-  const ajustMep = mep ? require('./logistique-salles').texteAjustement(mep.ajustement, l) : null;
-  const dejaDit = new Set([consigneMep, elements ? `${L.aInstaller} : ${elements}` : null, ajustMep ? `${L.ajuste} : ${ajustMep}` : null].filter(Boolean)
-    .map((x) => x.trim().toLowerCase()));
+  // 0.33.1 : les consignes de la tâche sont écrites dans la langue de la demande ; la mise en place n'est répétée dans
+  // aucune des deux langues.
+  const dejaDit = new Set(!mep ? [] : ['fr', 'nl'].flatMap((lg) => {
+    const ajustLg = require('./logistique-salles').texteAjustement(mep.ajustement, lg);
+    const elementsLg = (mep.installations || []).map((i) => (lg === 'nl' ? i.libelle_nl : i.libelle_fr)).join(', ');
+    return [lg === 'nl' ? mep.consigne_nl : mep.consigne_fr, elementsLg ? `${T[lg].aInstaller} : ${elementsLg}` : null, ajustLg ? `${T[lg].ajuste} : ${ajustLg}` : null];
+  }).filter(Boolean).map((x) => x.trim().toLowerCase()));
   const plusieurs = b.taches.length > 1;
   const pour = (t) => (plusieurs ? ` (${L.tache} ${t.rang})` : '');
   for (const t of b.taches) {
@@ -506,17 +510,26 @@ function ecrireBonDemande(doc, b, l, { entite, app }) {
     ligne(pret ? [L.enlevementPret, pret] : [L.enlevement, '..................................................']);
   }
   if (b.acces) ligne([L.acces, b.acces.texte]);
-  pointilles(2);
+  // 0.33.1 (D1) : le bon tient sur une page tant que c'est possible. Les lignes à compléter à la main (deux au plus) et
+  // la hauteur du cadre du feedback (62 pt, 44 au moins) cèdent la place avant que feedback et signature ne passent seuls
+  // sur une deuxième page.
+  const TETE_SECTION = 24;
+  const reste = bas() - doc.y;
+  const lignesMain = Math.max(0, Math.min(2, Math.floor((reste - TETE_SECTION - 68) / 18)));
+  pointilles(lignesMain);
+  const libre = bas() - doc.y - TETE_SECTION - 8;
+  const cadre = libre >= 44 ? Math.min(62, libre) : 62; // sur une page nouvelle, le cadre reprend sa hauteur.
 
   // Feedback de la personne chargée des travaux, puis signature.
   const signatureLocal = b.taches.some((t) => t.signature && t.signature.exigee);
-  section(L.sFeedback, 90);
+  section(L.sFeedback, TETE_SECTION + cadre + 6);
   const yf = doc.y + 2;
   const wf = W * 0.64;
-  doc.strokeColor(LIGNE).lineWidth(0.8).rect(G, yf, wf, 62).stroke();
+  doc.strokeColor(LIGNE).lineWidth(0.8).rect(G, yf, wf, cadre).stroke();
   doc.font('Helvetica-Bold').fontSize(8.5).fillColor(GRIS).text(propre(signatureLocal ? L.signatureLocal : L.signature), G + wf + 10, yf, { width: W - wf - 10 });
-  doc.rect(G + wf + 10, Math.max(doc.y + 2, yf + 12), W - wf - 10, 50).stroke();
-  doc.y = yf + 68;
+  const ys = Math.max(doc.y + 2, yf + 12);
+  doc.rect(G + wf + 10, ys, W - wf - 10, yf + cadre - ys).stroke();
+  doc.y = yf + cadre + 6;
   doc.fillColor(NOIR);
   const r = doc.bufferedPageRange();
   return { debut, fin: r.start + r.count - 1 };

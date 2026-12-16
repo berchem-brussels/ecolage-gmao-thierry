@@ -1697,7 +1697,9 @@ describe('tâches d’une demande, fiche du service technique (0.20.0, point 1 ;
     expect(posts.some((p) => p.url === '/api/taches/5/etat')).toBe(false);
     await audit(fenetre);
     const [champDebut, champFin] = within(fenetre).getAllByRole('textbox') as HTMLInputElement[];
-    expect(champDebut.value).toBe(dayjs().format('DD/MM/YYYY HH:mm'));
+    // 0.33.1 : la fenêtre s'ouvre parfois la minute d'avant (audit axe-core à cheval sur un changement de minute).
+    const maintenant = dayjs();
+    expect([maintenant.format('DD/MM/YYYY HH:mm'), maintenant.subtract(1, 'minute').format('DD/MM/YYYY HH:mm')]).toContain(champDebut.value);
     expect(champFin.value).toBe(champDebut.value);
     fireEvent.click(within(fenetre).getByRole('button', { name: 'Terminer' }));
     expect(await within(fenetre).findByText('La fin doit venir après le début.')).toBeInTheDocument();

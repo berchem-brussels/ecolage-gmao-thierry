@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.33.0** · Mis à jour le 15/12/2026 · Le français fait foi.
+Version de l'application : **0.33.1** · Mis à jour le 15/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -226,6 +226,15 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.33.1 (15/12/2026)
+
+Correctif de la recette de la 0.33.0 (D1, R1 à R3 ; DV-234), **sans migration** ni dépendance nouvelle. **S'installe sur la 0.33.0.** Mise à jour par la section 3 (les deux images se reconstruisent) ; `sudo docker logs gmao-api --tail 30` montre `[APP] API 0.33.1` et aucune ligne `[DB] Migration`.
+
+- Pas de `demo.js` à rejouer.
+- `sudo bash recette.sh` : dix lignes `OK` (contrôle 4 : `0.33.1` ; contrôle 5 inchangé : `031_demo, 48 table(s) sur 48, 40 colonne(s) nouvelle(s) sur 40`).
+- Retour arrière vers la 0.33.0 : section 4, sans restaurer la base (aucune migration).
+- Contrôle à l'écran : `NOTES_LIVRAISON_v0.33.1.md`.
 
 ### 0.33.0 (15/12/2026)
 

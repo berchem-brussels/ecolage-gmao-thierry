@@ -1,8 +1,19 @@
 # Manifeste
 
-Version de l'application : **0.33.0** · Mis à jour le 15/12/2026
+Version de l'application : **0.33.1** · Mis à jour le 15/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.33.1 (15/12/2026)
+
+Fichiers comparés à l'étiquette `v0.33.0` (`0bd8876`, identique à `gmao-v0_33_0.tar.gz`) sur les fichiers que Git verse (hors `node_modules` et `dist`) : 1 nouveau, 29 modifiés, aucun retiré (744 fichiers). **Pour le contrôle du `git status` de GitHub (depuis `v0.33.0`) : 1 ligne `A`, aucune ligne `D`.**
+
+- Nouveau (ligne `A`) : `NOTES_LIVRAISON_v0.33.1.md`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.33.1) ; `config/notes-version.json` (note 0.33.1) ; services `bon-travail.js` (D1), `planning.js` (R3), `reservations.js` (R2) ; tests `installations.test.js`, `notes-version.test.js`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.33.1) ; `src/components/salles/AssistantReservation.tsx` (R1, R2), `src/pages/PlanningPage.tsx` (R3), `src/i18n.ts`, aide `src/help/topics/planning.ts` et `reservations.ts` ; tests `demandes.test.tsx` (minute de la fenêtre « Terminer »), `mise-en-place.test.tsx`, `pages.test.tsx`.
+- Modifiés, documents : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md`, `docs/fr/SECURITE.md`, `docs/fr|en|nl/APRES-DEPLOIEMENT.md`, `docs/fr|en|nl/MCP.md`.
+- Dépendances : aucune nouvelle, aucune version changée.
+- Suites : voir `ETAT.md` (section 2) et le message de livraison.
 
 ## 0.33.0 (15/12/2026)
 

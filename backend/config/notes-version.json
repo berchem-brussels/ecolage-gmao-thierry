@@ -2,6 +2,15 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.33.1",
+      "date": "2026-12-15",
+      "lignes": [
+        { "public": "demandes:entite", "module": "demandes", "fr": "Bon de travail : il tient sur une page, feedback et signature compris.", "nl": "Werkbon: hij past op één pagina, feedback en handtekening inbegrepen." },
+        { "public": "tous", "module": "salles", "fr": "Réservation d’une salle : ajuster la disposition coche aussi « Installation de la salle », pour que le service technique la prépare.", "nl": "Reservatie van een zaal: de opstelling aanpassen vinkt ook « Inrichting van de zaal » aan, zodat de technische dienst ze voorbereidt." },
+        { "public": "demandes:traiter", "module": "salles", "fr": "Planning : « Planifier » propose le jour où la salle doit être prête ; une installation planifiée garde « Prête pour ».", "nl": "Planning: « Plannen » stelt de dag voor waarop de zaal klaar moet zijn; een geplande inrichting behoudt « Klaar tegen »." }
+      ]
+    },
+    {
       "version": "0.33.0",
       "date": "2026-12-15",
       "lignes": [

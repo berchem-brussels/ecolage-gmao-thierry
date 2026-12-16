@@ -2,6 +2,31 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.33.1 (15/12/2026)
+
+Correctif de la recette de la 0.33.0 (DV-234) : bon de travail sur une page, configuration obligatoire, ajustement qui demande l'installation, échéance gardée au planning. Sans migration ; aucune route ni aucun outil nouveau ; aucune dépendance nouvelle.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Inchangée : bon d'une demande (cloison et droits de la 0.33.0), planning (`equipes:lire` ou `demandes:traiter`), réservation (règles 1 et 13 à 15) | Conforme (`cloison.test.js`, `installations.test.js`) |
+| Intégrité | Un ajustement ajoute le service `installation` actif de l'entité, contrôlé côté serveur et non seulement dans l'interface ; une disposition fixe refuse toujours l'ajustement (409) | Conforme (`installations.test.js`) |
+| Données (minimisation) | Planning : échéance et nombre d'ouvriers prévus, aucune donnée personnelle de plus ; bon : mêmes rubriques qu'en 0.33.0 | Conforme |
+| Interface | Configuration obligatoire sans violation axe-core (l'`aria-required` posé par antd sur le cadre du Select est retiré, le message « Ce champ est obligatoire » reste) | Conforme (`mise-en-place.test.tsx`) |
+| Dépendances, infrastructure | Aucune nouvelle ; `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés | Conforme |
+
+Preuves d'échec : 8 retraits, chacun a fait échouer au moins un test :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Lignes à la main et cadre du feedback ajustés à la place restante (code de la 0.33.0) | `installations.test.js` (1 : bon sur deux pages) |
+| Consigne de la tâche reconnue dans les deux langues (langue du bon seulement) | `installations.test.js` (1 : consigne française répétée sur le bon néerlandais) |
+| Ajustement dans la condition qui ajoute le service `installation` | `installations.test.js` (1) |
+| Échéance et ouvriers prévus des tâches datées du planning | `installations.test.js` (1) |
+| Règle `required` de la configuration (ancienne règle `validator`) | `mise-en-place.test.tsx` (1 : « (optionnel) ») |
+| Ajustement dans l'effet qui coche « Installation de la salle » | `mise-en-place.test.tsx` (1) |
+| Étiquette « Prête pour » hors des tâches non planifiées | `pages.test.tsx` (1) |
+| Jour de l'échéance proposé par « Planifier » | `pages.test.tsx` (1) |
+
 ## 0.32.0 (14/12/2026)
 
 Étape 26 bis : mise en place des salles (consignes, plans, éléments à installer), demandée par Thierry le 14/12/2026 (DV-231). Migration `030_etape26bis` ; un outil MCP ; deux routes binaires hors MCP (E-17 à quarante-deux).

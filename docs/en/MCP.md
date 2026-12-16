@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.33.0** · Updated on 15/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.33.1** · Updated on 15/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.33.1
+
+No new tool (277). `create_reservation` and the series: an `ajustement` adds the `installation` service when active, like the items to install. `get_planning`: dated tasks also return `echeance` and `ouvriers_prevus`.
 
 ## 0.32.0
 
