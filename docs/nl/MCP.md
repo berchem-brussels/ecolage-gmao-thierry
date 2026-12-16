@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.33.1** · Bijgewerkt op 15/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.34.0** · Bijgewerkt op 16/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.34.0
+
+Geen nieuwe tool (277). « Voir comme » (bekijken als, DV-236) blijft in de toepassing: `GET /api/auth/vue/personnes`, `POST /api/auth/vue` en `POST /api/auth/vue/fin` vallen buiten MCP (E-17, zesenveertig routes). Tijdens een weergave wordt elke schrijfbewerking van de sessie geweigerd, `POST /api/mcp` inbegrepen (403 `VUE_LECTURE_SEULE`). `get_profile` geeft `voir_comme` en `vue`; `get_role` en `list_roles` geven `voit_comme`.
 
 ## 0.33.1
 

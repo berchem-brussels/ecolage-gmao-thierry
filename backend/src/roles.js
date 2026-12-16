@@ -16,10 +16,19 @@ const rolesWith = (permission) => ROLES.filter((r) => r.portee === 'entite' && r
 /** Rôles qui lisent la liste des personnes de leur entité. */
 const MEMBRES_ROLES = rolesWith('entites:membres');
 
+/**
+ * 0.34.0 (« Voir comme » ; DV-236) : hiérarchie des rôles lue dans le catalogue. VOIT_COMME[role] = rôle juste en dessous,
+ * dont ce rôle voit l'écran en lecture seule ; un rôle absent n'en voit aucun.
+ */
+const VOIT_COMME = Object.fromEntries(ROLES.filter((r) => r.portee === 'entite' && r.voit_comme).map((r) => [r.code, r.voit_comme]));
+for (const [haut, bas] of Object.entries(VOIT_COMME)) {
+  if (!ENTITE_ROLES.includes(bas) || haut === bas) throw new Error(`roles.json : voit_comme invalide pour ${haut}`);
+}
+
 const publicRole = (r) => ({
   code: r.code, portee: r.portee, defaut: !!r.defaut,
   label_fr: r.label_fr, label_nl: r.label_nl, description_fr: r.description_fr, description_nl: r.description_nl,
-  permissions: r.permissions,
+  permissions: r.permissions, voit_comme: r.voit_comme || null,
 });
 
-module.exports = { ROLES, ENTITE_ROLES, DEFAULT_ROLE, MEMBRES_ROLES, rolesWith, publicRole };
+module.exports = { ROLES, ENTITE_ROLES, DEFAULT_ROLE, MEMBRES_ROLES, VOIT_COMME, rolesWith, publicRole };

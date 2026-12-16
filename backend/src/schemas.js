@@ -124,6 +124,9 @@ module.exports = {
   // 0.28.0 (E-62) : ui_menu_view, vue du menu « Par thèmes » ou « Par parcours ».
   preferences: obj({ preferred_lang: T.en('fr', 'nl'), ui_mode: T.en('simple', 'complet'), theme: T.en('clair', 'sombre'), ui_menu_view: T.en('themes', 'journey') }),
   entiteActive: obj({ entite_id: T.int(1) }, ['entite_id']),
+  // 0.34.0 (« Voir comme » ; DV-236) : personne et rôle vus ; fin sans corps.
+  vueDebut: obj({ user_id: T.int(1), role: { type: 'string', minLength: 1, maxLength: 40, pattern: '^[a-z_]+$' } }, ['user_id', 'role']),
+  vueFin: obj({}),
 
   entiteList: listQuery({ is_active: flag }),
   entiteCreate: obj({ code, nom_fr: T.reqStr(200), nom_nl: T.reqStr(200) }, ['code', 'nom_fr', 'nom_nl']),

@@ -1,6 +1,7 @@
 /**
  * Fiche d'aide de l'accueil (ERG-03, ROL-03 ; 0.12.0), avec le profil : lieu de travail, mot de passe, entité active.
- * 0.22.0 (étape 18, point 8) : accueil de l'ouvrier et du chef d'équipe (OUV-01), « Mon téléphone » (OUV-02, DV-210).
+ * 0.22.0 (étape 18, point 8) : accueil de l’ouvrier et du chef d’équipe (OUV-01), « Mon téléphone » (OUV-02, DV-210).
+ * 0.34.0 : « Voir comme » (DV-236).
  */
 import type { HelpTopic } from '../types';
 
@@ -55,6 +56,23 @@ const topic: HelpTopic = {
         { fr: 'Un bandeau rouge signale les tâches en retard : touchez-le pour les voir.', nl: 'Een rode balk meldt de achterstallige taken: tik erop om ze te zien.' },
       ],
       result: { fr: 'Vous arrivez sur {{nav.journee}}, à la tâche choisie ou à l’onglet {{journee.vue.en_retard}}.', nl: 'U komt op {{nav.journee}}, bij de gekozen taak of bij het tabblad {{journee.vue.en_retard}}.' },
+    },
+    // 0.34.0 (« Voir comme » ; DV-236) : responsable, gestionnaire technique et chef d'équipe voient l'écran du rôle juste en dessous.
+    {
+      title: { fr: 'Voir l’écran d’un collègue du rôle en dessous (« Voir comme »)', nl: 'Het scherm van een collega met de rol eronder bekijken (« Bekijken als »)' },
+      when: { fr: 'Pour comprendre ce que voit un gestionnaire (si vous êtes responsable), un chef d’équipe (si vous êtes gestionnaire) ou un ouvrier de vos équipes (si vous êtes chef d’équipe), par exemple pour l’aider au téléphone.', nl: 'Om te begrijpen wat een beheerder ziet (als u verantwoordelijke bent), een ploegbaas (als u beheerder bent) of een arbeider van uw ploegen (als u ploegbaas bent), bijvoorbeeld om hem telefonisch te helpen.' },
+      acces: { entite: true, ou: [{ permission: 'equipes:diriger' }, { permission: 'demandes:traiter' }] },
+      steps: [
+        { fr: 'Cliquez sur votre nom en haut à droite, puis sur {{vue.menu}}.', nl: 'Klik op uw naam rechtsboven en dan op {{vue.menu}}.' },
+        { fr: 'Choisissez la personne dans {{vue.personne}}, puis cliquez sur {{vue.commencer}}.', nl: 'Kies de persoon in {{vue.personne}} en klik dan op {{vue.commencer}}.' },
+        { fr: 'Parcourez ses écrans. Une bande jaune rappelle sous l’en-tête que vous voyez l’écran d’une autre personne.', nl: 'Doorloop haar schermen. Een gele balk onder de kop herinnert eraan dat u het scherm van een andere persoon ziet.' },
+        { fr: 'Cliquez sur {{vue.revenir}} pour retrouver votre écran.', nl: 'Klik op {{vue.revenir}} om uw eigen scherm terug te vinden.' },
+      ],
+      result: { fr: 'Vous voyez ses demandes, sa journée et ses écrans avec ses seuls droits de ce rôle, en lecture seule : rien ne peut être modifié, ni nouvelle demande, ni notification. Le début, la fin et les écrans consultés sont notés à votre nom dans le journal.', nl: 'U ziet haar aanvragen, haar dag en haar schermen met alleen haar rechten van die rol, alleen-lezen: niets kan worden gewijzigd, geen nieuwe aanvraag, geen melding. Het begin, het einde en de geraadpleegde schermen worden op uw naam in het logboek genoteerd.' },
+      errors: [
+        { problem: { fr: '{{vue.aucune}}', nl: '{{vue.aucune}}' }, solution: { fr: 'Seules les personnes de votre entité active sont proposées ; un chef d’équipe ne voit que les ouvriers de ses équipes (écran {{nav.equipes}}).', nl: 'Alleen personen van uw actieve entiteit worden voorgesteld; een ploegbaas ziet alleen de arbeiders van zijn ploegen (scherm {{nav.equipes}}).' } },
+        { problem: { fr: 'La vue s’arrête toute seule et votre écran revient.', nl: 'De weergave stopt vanzelf en uw scherm komt terug.' }, solution: { fr: 'La personne n’a plus ce rôle, son compte est désactivé ou elle a quitté votre équipe : la vue n’est plus permise.', nl: 'De persoon heeft die rol niet meer, haar account is gedeactiveerd of ze heeft uw ploeg verlaten: de weergave is niet meer toegestaan.' } },
+      ],
     },
     // 0.22.0 (point 8 ; OUV-02, DV-210) : téléphone professionnel facultatif.
     {

@@ -56,7 +56,8 @@ function valider(entiteId, userId, c) {
 /** Brouillon de la personne dans l'entité active, ou null. */
 function get(user) {
   const entiteId = entiteActive(user);
-  purger();
+  // 0.34.0 (« Voir comme ») : pas de ménage pendant une vue, qui ne fait que lire (lecture-seule.js).
+  if (!user.vue) purger();
   const b = getDb().prepare('SELECT contenu, updated_at FROM brouillons WHERE user_id = ? AND entite_id = ?').get(user.id, entiteId);
   if (!b) return null;
   return { entite_id: entiteId, contenu: valider(entiteId, user.id, JSON.parse(b.contenu)), updated_at: b.updated_at };

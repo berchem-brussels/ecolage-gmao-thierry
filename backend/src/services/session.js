@@ -11,6 +11,7 @@ const notes = require('./notes-version');
 const demandes = require('./demandes');
 const parametresEntite = require('./parametres-entite');
 const tickets = require('./tickets');
+const vue = require('./vue');
 
 const PROFILE = 'id, email, first_name, last_name, user_role, entite_id, preferred_lang, ui_mode, theme, ui_menu_view, must_change_password, lieu_habituel_id, telephone';
 
@@ -22,6 +23,7 @@ function entitesOf(userId) {
 }
 
 function profil(user) {
+  if (user.vue) return profilVue(user);
   const db = getDb();
   const p = db.prepare(`SELECT ${PROFILE} FROM users WHERE id = ?`).get(user.id);
   const s = db.prepare('SELECT entite_id FROM sessions WHERE id = ?').get(user.sid);
@@ -40,10 +42,44 @@ function profil(user) {
   // Files de tickets que la personne traite dans l'entité active (R6, 0.12.0) : l'écran Tickets ne demande les compteurs
   // qu'à qui traite au moins une file, au lieu d'essuyer un refus joint ensuite comme « dernière erreur » à ses tickets.
   const files_tickets = tickets.handlerQueues({ id: user.id, role: p.user_role, entiteId: active, roles: active ? rolesIn(user.id, active) : [] });
-  return { ...p, entites, entite_active_id: active, nouveautes, lieu_propose, lieux_recents, telephone_urgence, protection_donnees, files_tickets };
+  // 0.34.0 (« Voir comme ») : vrai si l'un des rôles de l'entité active voit l'écran d'un rôle en dessous.
+  const voir_comme = active ? vue.peutVoir(rolesIn(user.id, active)) : false;
+  return { ...p, entites, entite_active_id: active, nouveautes, lieu_propose, lieux_recents, telephone_urgence, protection_donnees, files_tickets, voir_comme, vue: null };
+}
+
+/**
+ * 0.34.0 (« Voir comme », point 1 ; DV-236) : profil rendu pendant une vue. Identité et données de la personne vue,
+ * avec son seul rôle vu dans l'entité active ; préférences d'affichage de l'acteur (il lit dans sa langue, son thème) ;
+ * ni nouveautés, ni changement de mot de passe imposé, ni téléphone de la personne (minimisation) ; « vue » dit qui
+ * regarde, qui est vu et dans quel rôle.
+ */
+function profilVue(user) {
+  const db = getDb();
+  const p = db.prepare(`SELECT ${PROFILE} FROM users WHERE id = ?`).get(user.id);
+  const a = db.prepare('SELECT id, first_name, last_name, preferred_lang, ui_mode, theme, ui_menu_view FROM users WHERE id = ?').get(user.vue.acteurId);
+  const e = db.prepare('SELECT id, code, nom_fr, nom_nl FROM entites WHERE id = ?').get(user.entiteId);
+  const entiteId = user.entiteId;
+  const roles = [user.vue.role];
+  return {
+    ...p,
+    preferred_lang: a.preferred_lang, ui_mode: a.ui_mode, theme: a.theme, ui_menu_view: a.ui_menu_view, must_change_password: 0, telephone: null,
+    entites: [{ ...e, roles }], entite_active_id: entiteId, nouveautes: [],
+    lieu_propose: demandes.lieuPropose({ id: user.id, entiteId }),
+    lieux_recents: demandes.lieuxRecents({ id: user.id, entiteId }),
+    telephone_urgence: parametresEntite.valeur(entiteId, 'urgence.telephone') || parametresEntite.valeur(entiteId, 'contact.telephone') || null,
+    protection_donnees: parametresEntite.protectionDonnees(entiteId),
+    files_tickets: tickets.handlerQueues({ id: user.id, role: 'agent', entiteId, roles }),
+    voir_comme: false,
+    vue: {
+      acteur: { id: a.id, prenom: a.first_name, nom: a.last_name },
+      personne: { id: p.id, prenom: p.first_name, nom: p.last_name },
+      role: user.vue.role, ...vue.libelle(user.vue.role), debut: user.vue.debut,
+    },
+  };
 }
 
 function choisirEntite(user, entiteId, channel = 'api') {
+  if (user.vue) throw new AppError(403, 'VUE_LECTURE_SEULE');
   if (!setActiveEntite(user, entiteId)) throw new AppError(403, 'FORBIDDEN');
   logAudit(user.id, 'session.entite', 'entite', entiteId, null, channel, entiteId);
   return profil(user);

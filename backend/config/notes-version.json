@@ -2,6 +2,15 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.34.0",
+      "date": "2026-12-16",
+      "lignes": [
+        { "public": "demandes:traiter", "module": "demandes", "fr": "« Voir comme… » dans le menu de votre nom : voyez l’écran d’un gestionnaire technique (si vous êtes responsable) ou d’un chef d’équipe (si vous êtes gestionnaire), en lecture seule ; « Revenir » vous rend votre écran.", "nl": "« Bekijken als… » in het menu van uw naam: bekijk het scherm van een technisch beheerder (als u verantwoordelijke bent) of van een ploegbaas (als u beheerder bent), alleen-lezen; « Terug » geeft u uw eigen scherm terug." },
+        { "public": "equipes:diriger", "module": "demandes", "fr": "« Voir comme… » dans le menu de votre nom : voyez la journée et les écrans d’un ouvrier de vos équipes, en lecture seule ; « Revenir » vous rend votre écran.", "nl": "« Bekijken als… » in het menu van uw naam: bekijk de dag en de schermen van een arbeider van uw ploegen, alleen-lezen; « Terug » geeft u uw eigen scherm terug." },
+        { "public": "admin", "module": null, "fr": "Journal : chaque « Voir comme » (début, fin, écrans consultés) est noté au nom de la personne qui regarde.", "nl": "Logboek: elke « Bekijken als » (begin, einde, geraadpleegde schermen) wordt genoteerd op naam van de persoon die kijkt." }
+      ]
+    },
+    {
       "version": "0.33.1",
       "date": "2026-12-15",
       "lignes": [

@@ -2,6 +2,45 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.34.0 (16/12/2026)
+
+« Voir comme » (DV-236) : un rôle voit l'écran d'une personne du rôle juste en dessous, en lecture seule. Migration `032_voir_comme` (trois colonnes de la table des sessions) ; trois routes hors MCP (E-17) ; aucune dépendance nouvelle.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Personnes proposées et vue permise décidées par le serveur seul : rôle juste en dessous (`voit_comme` de `config/roles.json`), même entité active, jamais soi-même ; chef d'équipe : ouvriers des équipes actives dont il est le chef. Pendant la vue : identité de la personne vue et ce seul rôle, sans « demandeur » ni rôle d'instance | Conforme (`voir-comme.test.js`) |
+| Intégrité | Toute écriture refusée pendant la vue (403 `VUE_LECTURE_SEULE`), par cookie comme par jeton, MCP compris, sauf la fin de la vue et la déconnexion ; seconde barrière dans la couche d'accès aux données (`lecture-seule.js`) : aucune écriture en base pendant une requête de vue, hors journal et session ; chaque route de lecture parcourue pendant la vue pour les trois rôles vus, aucune n'écrit (le ménage des brouillons, qui écrivait en lisant, est sauté pendant une vue) | Conforme (`voir-comme.test.js`) |
+| Cloison | Changement d'entité refusé pendant la vue ; vue limitée à l'entité active ; une personne de l'autre entité jamais proposée ni permise | Conforme (`voir-comme.test.js`) |
+| Révocation | Vue arrêtée d'office dès qu'elle n'est plus permise (rôle retiré, compte désactivé, ouvrier sorti de l'équipe, acteur sans le rôle du dessus), contrôlée à chaque requête | Conforme (`voir-comme.test.js`) |
+| Journal | Début, fin, arrêt d'office et écrans consultés (chemin sans paramètres, une fois par minute) au nom de l'acteur réel ; déconnexion pendant la vue au nom de l'acteur | Conforme (`voir-comme.test.js`, libellés FR et NL : `i18n.test.ts`) |
+| Données (minimisation) | Téléphone de la personne vue non rendu ; nouveautés, changement de mot de passe imposé et préférences d'affichage de la personne vue jamais appliqués ; rien de la personne vue gardé sur l'appareil, rien de l'acteur effacé, aucune action gardée envoyée | Conforme (`voir-comme.test.js`, `voir-comme.test.tsx`) |
+| Dépendances, infrastructure | Aucune nouvelle ; `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés | Conforme |
+
+Preuves d'échec : 18 retraits (11 serveur, 7 interface), chacun a fait échouer au moins un test :
+
+| Protection retirée | Échec constaté |
+| --- | --- |
+| Refus des écritures HTTP pendant la vue | `voir-comme.test.js` (4 tests) |
+| Seconde barrière de la base | `voir-comme.test.js` (lecture seule en base) |
+| Restriction du chef à ses équipes | `voir-comme.test.js` (5 tests) |
+| Exclusion de soi-même | `voir-comme.test.js` (rôle double) |
+| Arrêt d'office | `voir-comme.test.js` (vue abandonnée) |
+| Consultation au nom de l'acteur | `voir-comme.test.js` (3 tests) |
+| Ménage des brouillons sauté pendant la vue | `voir-comme.test.js` (parcours des lectures) |
+| Seul rôle vu (au lieu de tous les rôles de la personne) | `voir-comme.test.js` (droits pendant la vue) |
+| Déconnexion au nom de l'acteur | `voir-comme.test.js` (déconnexion) |
+| Même entité | `voir-comme.test.js` (8 tests) |
+| Préférences, téléphone et mot de passe de la personne vue | `voir-comme.test.js` (3 tests) |
+| Bandeau de la vue | `voir-comme.test.tsx` (2 tests) |
+| « Nouvelle demande » cachée pendant la vue | `voir-comme.test.tsx` |
+| Cloche cachée pendant la vue | `voir-comme.test.tsx` |
+| Données de l'acteur gardées sur l'appareil | `voir-comme.test.tsx` |
+| Préférences sans écriture pendant la vue | `voir-comme.test.tsx` |
+| « Voir comme… » réservé à qui peut voir | `voir-comme.test.tsx` |
+| Menu du compte réduit pendant la vue | `voir-comme.test.tsx` |
+
+Non couvert par un test : `MaJourneePage` ne garde rien de la personne vue sur l'appareil (relu dans le code ; l'essai dans Chromium n'a rien laissé dans le stockage de l'appareil). Le garde de `SynchroFile` pendant la vue est redondant (les actions gardées sont rangées par personne) : son retrait ne fait échouer aucun test.
+
 ## 0.33.1 (15/12/2026)
 
 Correctif de la recette de la 0.33.0 (DV-234) : bon de travail sur une page, configuration obligatoire, ajustement qui demande l'installation, échéance gardée au planning. Sans migration ; aucune route ni aucun outil nouveau ; aucune dépendance nouvelle.

@@ -1,6 +1,6 @@
 # Socle : entités, comptes et rôles
 
-Version 0.1.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
+Version 0.1.0, complétée en 0.34.0 · Fiche fonctionnelle (modèle du standard, section 17.8).
 
 ## Objet
 
@@ -58,3 +58,23 @@ FR et NL dans l'application, menu Aide : rubriques « Entité active », « Enti
 FR : Première version de l'application. Vous voyez en haut de l'écran l'entité pour laquelle vous travaillez. Si vous avez des rôles dans plusieurs entités, vous passez de l'une à l'autre d'un clic. L'administrateur crée les entités, les comptes et les rôles.
 
 NL : Eerste versie van de toepassing. Bovenaan het scherm ziet u de entiteit waarvoor u werkt. Als u rollen hebt in meerdere entiteiten, wisselt u met één klik. De beheerder maakt de entiteiten, de accounts en de rollen aan.
+
+## 0.34.0 : « Voir comme » (DV-235, DV-236)
+
+Demandé par Thierry à la recette de la 0.33.0 (DV-234), hors cahier des charges, sans brique hors stack.
+
+| Règle | Source |
+| --- | --- |
+| Le responsable voit l'écran d'un gestionnaire technique, le gestionnaire celui d'un chef d'équipe, le chef celui d'un ouvrier de ses équipes actives ; hiérarchie lue dans `config/roles.json` (`voit_comme`) | DV-236 |
+| Même entité active, jamais soi-même ; personnes proposées et vue permise décidées par le serveur | DV-236, SEC-01 |
+| Pendant la vue : identité de la personne vue et ce seul rôle (sans « demandeur ») ; lecture seule, toute écriture refusée (403 `VUE_LECTURE_SEULE`) sauf « Revenir » et la déconnexion ; changement d'entité refusé | DV-236 |
+| Vue arrêtée d'office dès qu'elle n'est plus permise (rôle retiré, compte désactivé, ouvrier sorti de l'équipe) | DV-236 |
+| Journal au nom de la personne qui regarde : début, fin, arrêt d'office, écrans consultés (adresse sans paramètres, une fois par minute) | DV-236, RGPD by design |
+
+Écrans : menu du compte, « Voir comme… » (fenêtre du choix de la personne) ; bandeau « Vous voyez l'écran de … (rôle), en lecture seule. — Revenir » sous l'en-tête pendant la vue ; pendant la vue, ni nouvelle demande dans l'en-tête, ni « Signaler », ni cloche, ni nouveautés, ni visite guidée ; menu du compte réduit à « Revenir à mon écran » et « Se déconnecter ».
+
+Données et conservation : trois colonnes de la session (personne vue, rôle vu, début), effacées à la fin de la vue ou avec la session ; lignes du journal d'audit, conservées comme les autres. Téléphone, nouveautés et préférences d'affichage de la personne vue jamais appliqués ; rien de la personne vue gardé sur l'appareil.
+
+Échanges : `GET /api/auth/vue/personnes`, `POST /api/auth/vue`, `POST /api/auth/vue/fin`, hors MCP (E-17) ; `get_profile` rend `voir_comme` et `vue`.
+
+Mode d'emploi : Aide, Accueil, procédure « Voir l'écran d'un collègue du rôle en dessous ».
