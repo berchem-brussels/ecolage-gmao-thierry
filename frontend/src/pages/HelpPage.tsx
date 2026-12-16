@@ -38,6 +38,7 @@ import { JOURNEYS } from '../help/journeys';
 import { groupeDeFiche } from '../help/ou';
 import { THEMES } from '../kit/kit-config';
 import type { Journey, L } from '../help/types';
+import { insecables } from '../typo';
 
 /**
  * Questions écrites dans le code ; une question rattachée à un module n'apparaît que si le module est actif, une question
@@ -299,7 +300,7 @@ export default function HelpPage() {
           {t('nouveautes.version').replace('{v}', n.version)} · {dayjs(n.date).format('L')}
         </Typography.Title>
         <ul style={{ paddingInlineStart: 20, margin: 0 }}>
-          {n.lignes.map((l, i) => <li key={i}>{lang === 'nl' ? l.nl : l.fr}</li>)}
+          {n.lignes.map((l, i) => <li key={i}>{insecables(lang === 'nl' ? l.nl : l.fr)}</li>)}
         </ul>
       </List.Item>
     )} />

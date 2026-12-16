@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.33.1** · Updated on 15/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.34.0** · Updated on 16/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.34.0
+
+No new tool (277). « Voir comme » (view as, DV-236) stays in the application: `GET /api/auth/vue/personnes`, `POST /api/auth/vue` and `POST /api/auth/vue/fin` are outside MCP (E-17, forty-six routes). During a view, every write of the session is refused, `POST /api/mcp` included (403 `VUE_LECTURE_SEULE`). `get_profile` returns `voir_comme` and `vue`; `get_role` and `list_roles` return `voit_comme`.
 
 ## 0.33.1
 

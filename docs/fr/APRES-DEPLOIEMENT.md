@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.33.1** · Mis à jour le 15/12/2026 · Le français fait foi.
+Version de l'application : **0.34.0** · Mis à jour le 16/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -226,6 +226,15 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.34.0 (16/12/2026)
+
+« Voir comme » (DV-235, DV-236) : un responsable, un gestionnaire technique ou un chef d'équipe voit l'écran d'une personne du rôle juste en dessous, en lecture seule. **S'installe sur la 0.33.1.** Mise à jour par la section 3, **avec la migration `032_voir_comme`** (`sudo docker logs gmao-api --tail 30` : `[DB] Migration 032_voir_comme appliquée`, puis `[APP] API 0.34.0 sur le port 3001`), sans dépendance nouvelle ; les deux images se reconstruisent ; `nginx.conf` inchangé.
+
+- Pas de `demo.js` à rejouer.
+- `sudo bash recette.sh` : dix lignes `OK` (contrôle 4 : `0.34.0` ; contrôle 5 : `032_voir_comme, 48 table(s) sur 48, 43 colonne(s) nouvelle(s) sur 43`).
+- Retour arrière vers la 0.33.1 : section 4. Les trois colonnes ajoutées à la table des sessions ne gênent pas la 0.33.1 ; sans restaurer la base, le contrôle 5 de `recette.sh` de la 0.33.1 attend encore `031_demo` (9 lignes `OK` sur 10) ; avec la sauvegarde, 10 sur 10.
+- Contrôle à l'écran : `NOTES_LIVRAISON_v0.34.0.md`.
 
 ### 0.33.1 (15/12/2026)
 

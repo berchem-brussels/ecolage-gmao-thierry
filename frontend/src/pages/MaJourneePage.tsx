@@ -117,7 +117,8 @@ export default function MaJourneePage() {
    * « En retard » et les fiches de leurs tâches ouvertes ; rien pour une personne qui ne réalise pas d'interventions.
    */
   const garder = useCallback(async (filtre: { ouvrier_id?: number }) => {
-    if (!user || !catalogue.length || !(await garderSession(user, catalogue))) return;
+    // 0.34.0 (« Voir comme ») : rien de la personne vue n'est gardé sur l'appareil de l'acteur.
+    if (!user || user.vue || !catalogue.length || !(await garderSession(user, catalogue))) return;
     const listes: TacheJournee[] = [];
     for (const v of ['jour', 'en_retard'] as const) {
       const r = await api.page<TacheJournee>(`/taches${qs({ vue: v, ...filtre, limit: TAILLE })}`);

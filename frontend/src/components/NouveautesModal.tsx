@@ -10,6 +10,7 @@
 import { Button, Modal, Radio, Typography } from 'antd';
 import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
+import { insecables } from '../typo';
 
 export default function NouveautesModal() {
   const { user, nouveautesLues, savePreferences } = useAuth();
@@ -31,7 +32,7 @@ export default function NouveautesModal() {
         <div key={n.version} style={{ marginBottom: 12 }}>
           {notes.length > 1 && <Typography.Title level={2} style={{ fontSize: 15 }}>{t('nouveautes.version').replace('{v}', n.version)}</Typography.Title>}
           <ul style={{ paddingInlineStart: 20, margin: 0 }}>
-            {n.lignes.map((l, i) => <li key={i} style={{ marginBottom: 6 }}>{lang === 'nl' ? l.nl : l.fr}</li>)}
+            {n.lignes.map((l, i) => <li key={i} style={{ marginBottom: 6 }}>{insecables(lang === 'nl' ? l.nl : l.fr)}</li>)}
           </ul>
         </div>
       ))}

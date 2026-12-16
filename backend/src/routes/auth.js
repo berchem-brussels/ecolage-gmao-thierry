@@ -14,6 +14,7 @@ const { TEST_MODE } = require('../config');
 const S = require('../schemas');
 const { getSetting } = require('../settings');
 const session = require('../services/session');
+const vue = require('../services/vue');
 
 const router = express.Router();
 
@@ -39,7 +40,10 @@ router.post('/login', loginLimiter, validate(S.login), handle((req, res) => {
 }));
 
 router.post('/logout', authMiddleware, handle((req, res) => {
-  logAudit(req.user.id, 'logout', 'user', req.user.id, null);
+  // 0.34.0 : déconnexion pendant une vue : fin de la vue puis déconnexion, au nom de l'acteur réel.
+  if (req.user.vue) vue.fin(req.user);
+  const acteur = req.user.vue ? req.user.vue.acteurId : req.user.id;
+  logAudit(acteur, 'logout', 'user', acteur, null);
   closeSession(req, res);
   ok(res, { closed: true }, { resource: 'session' });
 }));
@@ -51,6 +55,23 @@ router.get('/me', authMiddleware, handle((req, res) => {
 /** Entité active de la session (cahier des charges ROL-03) : seulement une entité où la personne a un rôle actif. */
 router.put('/entite', authMiddleware, validate(S.entiteActive), handle((req, res) => {
   ok(res, session.choisirEntite(req.user, req.body.entite_id), { resource: 'session' });
+}));
+
+/**
+ * 0.34.0 (« Voir comme », point 1 ; DV-236) : personnes du rôle juste en dessous dont on peut voir l'écran, début et fin
+ * d'une vue en lecture seule (services/vue.js). Hors MCP (écart E-17 étendu) : la vue sert l'écran de l'application.
+ */
+router.get('/vue/personnes', authMiddleware, handle((req, res) => {
+  ok(res, vue.personnes(req.user), { resource: 'vue' });
+}));
+
+router.post('/vue', authMiddleware, validate(S.vueDebut), handle((req, res) => {
+  vue.debut(req.user, req.body);
+  ok(res, { started: true }, { resource: 'vue' });
+}));
+
+router.post('/vue/fin', authMiddleware, validate(S.vueFin), handle((req, res) => {
+  ok(res, vue.fin(req.user), { resource: 'vue' });
 }));
 
 /** Nouveautés de la version lues (note affichée à la première connexion après une mise à jour). */

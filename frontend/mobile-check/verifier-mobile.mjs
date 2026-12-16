@@ -158,7 +158,10 @@ const COMPTES = [
     // 0.22.0 (point 8) : documents de référence (fenêtre d'un document ouverte) et « Mon téléphone ».
     '/help?onglet=documents', '/help?onglet=documents#document', '/#telephone',
     // 0.25.0 (étape 21 A) : « Mes notifications » ; prestation d'une tâche confiée et fenêtre d'envoi (rien n'est envoyé).
-    '/#notifications', ...(f.externe ? [`/demandes-entite?demande=${f.externe}#prestation`, `/demandes-entite?demande=${f.externe}#envoi`] : [])] },
+    '/#notifications', ...(f.externe ? [`/demandes-entite?demande=${f.externe}#prestation`, `/demandes-entite?demande=${f.externe}#envoi`] : []),
+    // 0.34.0 (« Voir comme ») : fenêtre du choix ouverte, liste dépliée ; puis vue d'un gestionnaire (bandeau mesuré) et
+    // retour à son écran, dans cet ordre (la vue ne garde rien d'autre que la session).
+    '/#voir-comme', '/#vue', '/#revenir'] },
   { nom: 'chef de service', user: process.env.MOBILE_VALIDEUR_USER, password: process.env.MOBILE_VALIDEUR_PASSWORD || PASSWORD,
     routes: (f) => ['/', '/#cloche', '/#recherche', '/a-valider', '/demandes', ...(f.aValider ? [`/a-valider?demande=${f.aValider}`, `/a-valider?demande=${f.aValider}#refuser`] : [])] },
   // 0.22.0 (point 8) : ouvrier (Ma journée, fiche d'intervention, photos, heures, téléphone, documents).
@@ -558,6 +561,36 @@ async function agir(page, action) {
       const t = await cliquer(page.locator('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item').filter({ hasText: /Mon téléphone|Mijn telefoon/ }), '« Mon téléphone »');
       if (t) return t;
       try { await page.locator('.ant-modal-content').filter({ hasText: /Mon téléphone|Mijn telefoon/ }).first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre « Mon téléphone » non ouverte'; }
+      return null;
+    }
+    // 0.34.0 (« Voir comme ») : fenêtre du choix (menu du compte), liste des personnes dépliée ; rien n'est envoyé.
+    case 'voir-comme': {
+      const e = await cliquer(page.locator('header button.app-compte'), 'menu du compte');
+      if (e) return e;
+      const t = await cliquer(page.locator('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item').filter({ hasText: /Voir comme|Bekijken als/ }), '« Voir comme… »');
+      if (t) return t;
+      const sel = page.locator('.ant-modal-content [data-testid="vue-personne"] .ant-select-selector');
+      try { await sel.first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre « Voir comme… » sans liste de personnes'; }
+      await sel.first().dispatchEvent('mousedown'); await page.waitForTimeout(400); return null;
+    }
+    // 0.34.0 : vue de l'écran d'un gestionnaire, bandeau « Vous voyez l'écran de … — Revenir » mesuré sur l'accueil.
+    case 'vue': {
+      const r = await page.evaluate(async () => {
+        const me = (await (await fetch('/api/auth/me')).json()).data;
+        const p = (await (await fetch('/api/auth/vue/personnes')).json()).data || [];
+        if (!p.length) return 'aucune personne à voir';
+        const x = await fetch('/api/auth/vue', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf_token }, body: JSON.stringify({ user_id: p[0].user_id, role: p[0].role }) });
+        return x.ok ? null : `début de la vue refusé (${x.status})`;
+      });
+      if (r) return r;
+      await ouvrir(page, `${B}/`);
+      try { await page.locator('[data-testid="bandeau-vue"] .ant-alert').first().waitFor({ timeout: 5000 }); } catch { return 'bandeau de la vue absent'; }
+      return null;
+    }
+    case 'revenir': {
+      const e = await cliquer(page.locator('[data-testid="vue-revenir"]'), '« Revenir »');
+      if (e) return e;
+      try { await page.locator('[data-testid="bandeau-vue"] .ant-alert').first().waitFor({ state: 'detached', timeout: 10000 }); } catch { return 'la vue ne se termine pas'; }
       return null;
     }
     // 0.25.0 (étape 21 A, point 2) : fenêtre « Mes notifications » (menu du compte) ; rien n'est envoyé.

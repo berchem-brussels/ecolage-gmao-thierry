@@ -26,6 +26,10 @@ const MESSAGES = {
   INTERNAL: { fr: 'Erreur interne. Elle a été enregistrée.', nl: 'Interne fout. Ze werd geregistreerd.' },
   BAD_JSON: { fr: 'Contenu illisible : JSON invalide.', nl: 'Onleesbare inhoud: ongeldige JSON.' },
   PAYLOAD_TOO_LARGE: { fr: 'Contenu trop volumineux.', nl: 'Inhoud te groot.' },
+  // 0.34.0 (« Voir comme » ; DV-236).
+  VUE_LECTURE_SEULE: { fr: "Vous voyez l'écran d'une autre personne, en lecture seule : rien ne peut être modifié. Cliquez sur « Revenir » pour retrouver votre écran.", nl: 'U ziet het scherm van een andere persoon, alleen-lezen: niets kan worden gewijzigd. Klik op « Terug » om uw eigen scherm terug te vinden.' },
+  VUE_EN_COURS: { fr: "Vous voyez déjà l'écran d'une autre personne : revenez d'abord à votre écran.", nl: 'U ziet al het scherm van een andere persoon: keer eerst terug naar uw eigen scherm.' },
+  VUE_INTERDITE: { fr: "Vous ne pouvez pas voir l'écran de cette personne : seulement une personne du rôle juste en dessous du vôtre, dans votre entité (pour un chef d'équipe : un ouvrier de ses équipes).", nl: 'U kunt het scherm van deze persoon niet zien: enkel een persoon met de rol net onder de uwe, in uw entiteit (voor een ploegbaas: een arbeider van zijn ploegen).' },
   NO_ENTITE: { fr: "Aucune entité active : vous n'avez de rôle dans aucune entité. Contactez l'administrateur.", nl: 'Geen actieve entiteit: u hebt in geen enkele entiteit een rol. Neem contact op met de beheerder.' },
   ENTITE_INACTIVE: { fr: 'Cette entité est désactivée.', nl: 'Deze entiteit is gedeactiveerd.' },
   ENTITE_REQUIRED: { fr: "Choisissez l'entité de rattachement de la personne.", nl: 'Kies de entiteit waartoe de persoon behoort.' },

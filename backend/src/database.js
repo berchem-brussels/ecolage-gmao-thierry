@@ -8,6 +8,8 @@ const initSqlJs = require('sql.js');
 const path = require('path');
 const fs = require('fs');
 const { DB_PATH } = require('./config');
+// 0.34.0 (« Voir comme ») : aucune écriture en base pendant une vue, hors journal et session (seconde barrière).
+const lectureSeule = require('./lecture-seule');
 
 let rawDb = null;
 let saveTimer = null;
@@ -55,6 +57,7 @@ function createWrapper(raw) {
     prepare(sql) {
       return {
         run(...params) {
+          lectureSeule.controler(sql);
           raw.run(sql, norm(params));
           scheduleSave();
           const r = raw.exec('SELECT last_insert_rowid() AS id, changes() AS c');
@@ -64,9 +67,10 @@ function createWrapper(raw) {
         all(...params) { return rows(sql, params, false); },
       };
     },
-    exec(sql) { raw.run(sql); scheduleSave(); },
+    exec(sql) { lectureSeule.controler(sql); raw.run(sql); scheduleSave(); },
     transaction(fn) {
       return (...args) => {
+        lectureSeule.controler('BEGIN TRANSACTION');
         raw.run('BEGIN TRANSACTION');
         try {
           const r = fn(...args);
@@ -1851,6 +1855,13 @@ const MIGRATIONS = [
     ALTER TABLE reservations ADD COLUMN ajust_chaises INTEGER CHECK (ajust_chaises IS NULL OR ajust_chaises BETWEEN 0 AND 2000);
     ALTER TABLE reservations ADD COLUMN ajust_public INTEGER CHECK (ajust_public IS NULL OR ajust_public IN (0, 1));
     ALTER TABLE reservations ADD COLUMN ajust_ecran TEXT CHECK (ajust_ecran IS NULL OR ajust_ecran IN ('devant', 'fond', 'milieu', 'gauche', 'droite'))
+  `],
+  // 0.34.0 (« Voir comme », point 1 ; DV-236) : vue en lecture seule de l'écran d'une personne du rôle juste en dessous,
+  // gardée sur la session de l'acteur : personne vue, rôle vu, début. La personne vue supprimée termine la vue.
+  ['032_voir_comme', `
+    ALTER TABLE sessions ADD COLUMN vue_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+    ALTER TABLE sessions ADD COLUMN vue_role TEXT CHECK (vue_role IS NULL OR length(vue_role) BETWEEN 1 AND 40);
+    ALTER TABLE sessions ADD COLUMN vue_debut TEXT
   `],
 ];
 

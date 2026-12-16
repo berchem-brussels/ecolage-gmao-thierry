@@ -11,11 +11,12 @@ import { useI18n } from '../contexts/I18nContext';
 import { actions, envoyerFile } from '../fileEnvoi';
 
 export default function SynchroFile() {
-  const { user, horsLigne } = useAuth();
+  const { user, horsLigne, enVue } = useAuth();
   const { t } = useI18n();
   const id = user?.id;
   useEffect(() => {
-    if (!id || horsLigne) return undefined;
+    // 0.34.0 : pendant une vue, aucune action gardée sur l'appareil ne part (elle serait refusée, au nom d'une autre personne).
+    if (!id || horsLigne || enVue) return undefined;
     let vivant = true;
     const envoyer = async () => {
       if (navigator.onLine === false || document.visibilityState === 'hidden') return;
@@ -31,6 +32,6 @@ export default function SynchroFile() {
     document.addEventListener('visibilitychange', h);
     const minuteur = window.setInterval(h, 30000);
     return () => { vivant = false; window.removeEventListener('online', h); document.removeEventListener('visibilitychange', h); window.clearInterval(minuteur); };
-  }, [id, horsLigne, t]);
+  }, [id, horsLigne, enVue, t]);
   return null;
 }

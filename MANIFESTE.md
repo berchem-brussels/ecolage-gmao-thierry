@@ -1,8 +1,19 @@
 # Manifeste
 
-Version de l'application : **0.33.1** · Mis à jour le 15/12/2026
+Version de l'application : **0.34.0** · Mis à jour le 16/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.34.0 (16/12/2026)
+
+Fichiers comparés à l'étiquette `v0.33.1` (`6da887a`, identique à `gmao-v0_33_1.tar.gz`, SHA-256 `40736b6a…0174`) sur les fichiers que Git verse (hors `node_modules` et `dist`) : 8 nouveaux, 51 modifiés, aucun retiré (752 fichiers). **Pour le contrôle du `git status` de GitHub (depuis `v0.33.1`) : 8 lignes `A`, aucune ligne `D`.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.34.0.md` ; serveur `src/lecture-seule.js`, `src/services/vue.js`, `tests/voir-comme.test.js` ; interface `src/components/VoirComme.tsx`, `src/typo.ts`, `src/test/voir-comme.test.tsx`, `src/test/typo.test.tsx`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.34.0) ; `config/roles.json` (`voit_comme`), `config/notes-version.json` (note 0.34.0) ; `src/auth.js`, `src/database.js` (migration `032_voir_comme`, seconde barrière), `src/i18n-server.js`, `src/recette-api.js` (contrôle 5), `src/roles.js`, `src/routes/auth.js`, `src/schemas.js`, `src/services/brouillons.js`, `src/services/session.js` ; tests `mcp.test.js` (46 routes hors MCP), `notes-version.test.js`, et la dernière migration dans `categories`, `compte-rendu`, `corps-categories`, `cycle`, `heures-taches`, `messages`, `numerotation`, `parametres`, `pointage`, `taches`, `validation`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.34.0) ; `src/components/AppLayout.tsx`, `NouveautesModal.tsx`, `SynchroFile.tsx`, `src/contexts/AuthContext.tsx`, `src/pages/HelpPage.tsx`, `MaJourneePage.tsx`, `src/help/topics/accueil.ts`, `src/hints.ts`, `src/i18n.ts`, `src/index.css` ; `mobile-check/verifier-mobile.mjs` (« Voir comme »).
+- Modifiés, documents : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md`, `docs/fr/SECURITE.md`, `docs/fonctionnel/socle.md`, `docs/fr|en|nl/APRES-DEPLOIEMENT.md`, `docs/fr|en|nl/MCP.md`.
+- Dépendances : aucune nouvelle, aucune version changée.
+- Suites : voir `ETAT.md` (section 2) et le message de livraison.
 
 ## 0.33.1 (15/12/2026)
 

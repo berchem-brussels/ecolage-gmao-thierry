@@ -3,6 +3,9 @@
  * 0.24.0 (étape 20, point 1 ; SEC-06, OUV-07) : sans réseau au lancement, la session gardée sur l'appareil d'une personne
  * qui réalise des interventions rouvre « Ma journée » (`horsLigne` vrai) ; au retour du réseau, la session est relue au
  * serveur. Les données gardées s'effacent à la déconnexion et quand une autre personne se connecte (horsLigne.ts).
+ * 0.34.0 (« Voir comme », point 2 ; DV-236) : pendant une vue, le profil est celui de la personne vue (`user.vue` dit qui
+ * regarde) ; rien n'est gardé ni effacé sur l'appareil, les préférences d'affichage ne changent qu'à l'écran, et le
+ * début comme la fin de la vue rechargent l'application à l'accueil (aucun écran de l'une ne reste chez l'autre).
  */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import api, { ApiError, setCsrfToken } from '../api';
@@ -46,6 +49,20 @@ export interface User {
   protection_donnees?: ProtectionDonnees | null;
   /** Files de tickets que la personne traite dans l'entité active (0.12.0, R6) : 'business', 'it', ou aucune. */
   files_tickets?: string[];
+  /** 0.34.0 : vrai si un rôle de l'entité active voit l'écran d'un rôle en dessous (« Voir comme… »). */
+  voir_comme?: boolean;
+  /** 0.34.0 : vue en cours (lecture seule), sinon null. */
+  vue?: VueEnCours | null;
+}
+
+/** 0.34.0 (« Voir comme ») : vue en cours, en lecture seule, de l'écran d'une personne du rôle juste en dessous. */
+export interface VueEnCours {
+  acteur: { id: number; prenom: string; nom: string };
+  personne: { id: number; prenom: string; nom: string };
+  role: string;
+  label_fr: string;
+  label_nl: string;
+  debut: string;
 }
 
 export interface ProtectionDonnees {
@@ -68,6 +85,10 @@ interface AuthContextType {
   roles: string[];
   /** 0.24.0 (SEC-06) : session rouverte sans réseau depuis l'appareil ; seul « Ma journée » s'ouvre. */
   horsLigne: boolean;
+  /** 0.34.0 : vue en cours (lecture seule) ; voirComme la commence, revenir la termine. */
+  enVue: boolean;
+  voirComme: (userId: number, role: string) => Promise<void>;
+  revenir: () => Promise<void>;
 }
 
 /** 0.25.0 (D1, DV-219) : intervalle de relecture d'une session ouverte hors connexion. */
@@ -85,7 +106,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await api.get<User>('/auth/me');
       setUser(me);
       setHorsLigne(false);
-      void verifierProprietaire(me.id);
+      // 0.34.0 : pendant une vue, les données de l'acteur gardées sur l'appareil ne sont pas celles d'une autre personne.
+      if (!me.vue) void verifierProprietaire(me.id);
     } catch (e) {
       // Sans réseau : la session gardée sur l'appareil (ouvrier, chef d'équipe), sinon l'écran de connexion.
       const gardee = estHorsReseau(e) ? await sessionGardee() : null;
@@ -177,14 +199,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try { setUser(await api.put<User>('/auth/nouveautes', {})); } catch { /* la fenêtre est fermée ; elle reviendra à la prochaine connexion */ }
   }, []);
 
+  const enVue = !!user?.vue;
   const savePreferences = useCallback(async (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme' | 'ui_menu_view'>>) => {
     setUser((u) => (u ? { ...u, ...p } : u));
+    // 0.34.0 : pendant une vue, rien ne s'écrit ; le choix vaut pour l'écran seulement.
+    if (enVue) return;
     try { setUser(await api.put<User>('/auth/preferences', p)); } catch { /* le choix reste appliqué à l'écran */ }
+  }, [enVue]);
+
+  /** 0.34.0 : début d'une vue ; l'application repart de l'accueil, avec le profil de la personne vue. */
+  const voirComme = useCallback(async (userId: number, role: string) => {
+    await api.post('/auth/vue', { user_id: userId, role });
+    redirection.vers('/');
+  }, []);
+
+  /** 0.34.0 : fin de la vue ; retour à l'accueil de l'acteur, même si la vue s'était déjà arrêtée. */
+  const revenir = useCallback(async () => {
+    try { await api.post('/auth/vue/fin', {}); } catch { /* vue déjà finie, ou session fermée : l'accueil le dira */ } finally { redirection.vers('/'); }
   }, []);
 
   const entite = user?.entites?.find((e) => e.id === user.entite_active_id) || null;
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refresh, savePreferences, setEntite, nouveautesLues, isAdmin: user?.user_role === 'admin', entite, roles: entite?.roles || [], horsLigne }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, refresh, savePreferences, setEntite, nouveautesLues, isAdmin: user?.user_role === 'admin', entite, roles: entite?.roles || [], horsLigne, enVue, voirComme, revenir }}>
       {children}
     </AuthContext.Provider>
   );

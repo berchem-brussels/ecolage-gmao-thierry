@@ -16,6 +16,9 @@
  * Visite guidée à la première ouverture (0.18.0, point 4, ERG-07 ; VisiteGuidee.tsx) : éléments marqués data-visite.
  * 0.28.0 (kit « menu, style et mode d'emploi » de Renaud, E-62, DV-224) : barre latérale claire, menu à groupes repliables
  * avec « Trouver un écran » et la vue « Par thèmes » ou « Par parcours » (kit/SideMenu.tsx, kit/kit-config.tsx).
+ * 0.34.0 (« Voir comme », point 2 ; DV-236) : « Voir comme… » dans le menu du compte (VoirComme.tsx) ; pendant la vue,
+ * bandeau « Vous voyez l'écran de … — Revenir » sous l'en-tête, menu du compte réduit à « Revenir » et « Se déconnecter »,
+ * ni nouvelle demande, ni signalement, ni cloche, ni nouveautés, ni visite guidée (rien qui écrive).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Modal, Segmented, Select, Tag, Tooltip, Typography, message } from 'antd';
@@ -23,6 +26,7 @@ import type { MenuProps } from 'antd';
 import {
   MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined, ControlOutlined,
   PlusOutlined, SearchOutlined, EnvironmentOutlined, FlagOutlined, GlobalOutlined, PhoneOutlined, BellOutlined,
+  EyeOutlined, RollbackOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -45,6 +49,7 @@ import SideMenu from '../kit/SideMenu';
 import { ecransVisibles, selectedKeyFor } from '../kit/menuNav';
 import { actions as actionsAEnvoyer } from '../fileEnvoi';
 import PreferencesNotificationModal from './PreferencesNotificationModal';
+import { BandeauVue, VoirCommeModal } from './VoirComme';
 
 const { Header, Sider, Content } = Layout;
 
@@ -87,7 +92,8 @@ export default function AppLayout() {
   const [telOpen, setTelOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const { user, logout, savePreferences, setEntite, entite } = useAuth();
+  const [vueOpen, setVueOpen] = useState(false);
+  const { user, logout, savePreferences, setEntite, entite, enVue, revenir } = useAuth();
   const { t, lang, setLang, tField } = useI18n();
   const { settings } = useSettings();
   const navigate = useNavigate();
@@ -157,7 +163,14 @@ export default function AppLayout() {
     </div>
   );
 
-  const userMenu: MenuProps = {
+  const userMenu: MenuProps = enVue ? {
+    // 0.34.0 : pendant une vue, seulement revenir à son écran ou se déconnecter (le serveur refuse toute autre écriture).
+    items: [
+      { key: 'revenir', icon: <RollbackOutlined />, label: t('vue.revenir.menu') },
+      { key: 'logout', icon: <LogoutOutlined />, label: t('layout.logout') },
+    ],
+    onClick: ({ key }) => { if (key === 'revenir') void revenir(); else void seDeconnecter(); },
+  } : {
     items: [
       // Sur téléphone, la bascule Simple ou Complet passe dans ce menu : elle reste accessible (standard section 12.5).
       ...(iconesSeules ? [{ key: 'mode', icon: <ControlOutlined />, label: `${t('layout.mode')} : ${user?.ui_mode === 'complet' ? t('layout.mode.simple') : t('layout.mode.complet')}` }] : []),
@@ -169,6 +182,8 @@ export default function AppLayout() {
       { key: 'telephone', icon: <PhoneOutlined />, label: t('profil.telephone.title') },
       // 0.25.0 (étape 21 A, point 2 ; NOT-03, NOT-05) : préférences de notification et résumé quotidien.
       { key: 'notifications', icon: <BellOutlined />, label: t('notifpref.titre') },
+      // 0.34.0 (« Voir comme ») : responsable, gestionnaire technique et chef d'équipe.
+      ...(user?.voir_comme ? [{ key: 'voir', icon: <EyeOutlined />, label: t('vue.menu') }] : []),
       { key: 'password', icon: <LockOutlined />, label: t('layout.password') },
       { key: 'logout', icon: <LogoutOutlined />, label: t('layout.logout') },
     ],
@@ -179,6 +194,7 @@ export default function AppLayout() {
       else if (key === 'lieu') setLieuOpen(true);
       else if (key === 'telephone') setTelOpen(true);
       else if (key === 'notifications') setNotifOpen(true);
+      else if (key === 'voir') setVueOpen(true);
       else if (key === 'password') setPwdOpen(true);
       else void seDeconnecter();
     },
@@ -188,9 +204,10 @@ export default function AppLayout() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <a className="skip-link" href="#main-content">{t('layout.skip')}</a>
-      <NouveautesModal />
-      {/* 0.18.0 (point 4, ERG-07) : visite guidée à la première ouverture, propre aux rôles. */}
-      <VisiteGuidee />
+      {!enVue && <NouveautesModal />}
+      {/* 0.18.0 (point 4, ERG-07) : visite guidée à la première ouverture, propre aux rôles ; jamais pendant une vue. */}
+      {!enVue && <VisiteGuidee />}
+      <VoirCommeModal open={vueOpen} onClose={() => setVueOpen(false)} />
       <LieuHabituelModal open={lieuOpen} onClose={() => setLieuOpen(false)} />
       <TelephoneModal open={telOpen} onClose={() => setTelOpen(false)} />
       <PreferencesNotificationModal open={notifOpen} onClose={() => setNotifOpen(false)} />
@@ -219,7 +236,7 @@ export default function AppLayout() {
             onClick={() => (isMobile ? ouvrirMenu() : setCollapsed(!collapsed))} />
           <div className="entete-actions" style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 4 : 12, minWidth: 0 }}>
             {/* Bouton « Nouvelle demande » sur chaque écran (DEM-01) ; sur téléphone, l'icône seule avec son nom accessible. */}
-            {entite && location.pathname !== '/demandes/nouvelle' && (
+            {entite && !enVue && location.pathname !== '/demandes/nouvelle' && (
               <Tooltip title={compact ? t('nav.demande.nouvelle') : undefined}>
                 <Button type="primary" size={isMobile ? 'middle' : 'small'} icon={<PlusOutlined />} onClick={() => navigate('/demandes/nouvelle')} data-visite="nouvelle"
                   aria-label={iconesSeules ? t('nav.demande.nouvelle') : undefined}>
@@ -227,12 +244,14 @@ export default function AppLayout() {
                 </Button>
               </Tooltip>
             )}
-            <Tooltip title={compact ? t('tickets.report') : undefined}>
-              <Button size={isMobile ? 'middle' : 'small'} icon={<FlagOutlined />} onClick={() => setReportOpen(true)} data-visite="signaler"
-                aria-label={iconesSeules ? t('tickets.report') : undefined}>
-                {iconesSeules ? null : t('tickets.report')}
-              </Button>
-            </Tooltip>
+            {!enVue && (
+              <Tooltip title={compact ? t('tickets.report') : undefined}>
+                <Button size={isMobile ? 'middle' : 'small'} icon={<FlagOutlined />} onClick={() => setReportOpen(true)} data-visite="signaler"
+                  aria-label={iconesSeules ? t('tickets.report') : undefined}>
+                  {iconesSeules ? null : t('tickets.report')}
+                </Button>
+              </Tooltip>
+            )}
             <HelpButton iconeSeule={iconesSeules} />
             {entiteSelector}
             {!iconesSeules && <Segmented size="small" aria-label={t('layout.mode')} value={user?.ui_mode || 'simple'}
@@ -251,7 +270,7 @@ export default function AppLayout() {
             {/* 0.18.0 (point 1) : recherche globale (ERG-04). */}
             <RechercheGlobale enTete={!(isMobile && etroit)} />
             {/* 0.17.0 (étape 13) : cloche de notifications (standard, section 12.3). */}
-            <NotificationsCloche />
+            {!enVue && <NotificationsCloche />}
             <Dropdown menu={userMenu} trigger={['click']}>
               <Button type="text" className="app-compte" aria-label={t('layout.compte')} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 44, paddingInline: isMobile ? 4 : undefined }}>
                 <Avatar size={30} style={{ background: 'var(--app-primary)', flexShrink: 0 }}>{user?.first_name?.[0]}{user?.last_name?.[0]}</Avatar>
@@ -262,6 +281,8 @@ export default function AppLayout() {
             </Dropdown>
           </div>
         </Header>
+        {/* 0.34.0 : bandeau de la vue, collé sous l'en-tête. */}
+        <BandeauVue />
         <Content id="main-content" role="main" aria-label={t('layout.main')} style={{ padding: isMobile ? 12 : 24, background: 'var(--app-bg-page)', minHeight: 'calc(100vh - 56px)' }}>
           <Outlet />
           <Chatbot />

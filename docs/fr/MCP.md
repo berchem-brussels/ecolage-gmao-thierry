@@ -1,6 +1,6 @@
 # Serveur MCP
 
-Version de l'application : **0.33.1** · Mis à jour le 15/12/2026 · Le français fait foi.
+Version de l'application : **0.34.0** · Mis à jour le 16/12/2026 · Le français fait foi.
 
 ## Accès
 
@@ -12,7 +12,7 @@ Version de l'application : **0.33.1** · Mis à jour le 15/12/2026 · Le frança
 ## Règles
 
 - Chaque outil appelle la même fonction de service que la route REST, sous l'identité et les droits de la personne, dans son entité active.
-- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Quarante-trois routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu (depuis la 0.30.0, aussi d'un article de matériel), depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire, depuis la 0.26.0 les exports des dix autres listes, depuis la 0.27.0 l'export des réservations, depuis la 0.29.0 le fichier d'agenda d'une réservation et l'export des clés et badges remis, depuis la 0.31.0 le bon de prêt PDF, la signature d'un prêt et son image, le dépôt et la lecture du fichier d'une photo du retour, depuis la 0.32.0 le plan d'une configuration de salle, depuis la 0.33.0 le bon de travail PDF d'une demande (écart E-17). Les deux routes publiques à jeton de l'écran et du flux d'agenda d'une salle (`/api/affichage/…`) sont sans session : hors MCP par nature.
+- Un test de parité échoue si une route n'a pas son outil ou l'inverse. Quarante-six routes en sont exclues par une liste fermée : le dépôt et la lecture du fichier d'une photo d'un lieu (depuis la 0.30.0, aussi d'un article de matériel), depuis la 0.8.0 d'une pièce jointe d'une demande, depuis la 0.14.0 l'ajout d'un fichier à une demande envoyée et depuis la 0.15.0 le dépôt d'une pièce d'un message, depuis la 0.18.0 les exports Excel et CSV, depuis la 0.22.0 le dépôt et la lecture du fichier d'une photo de tâche et d'un document de référence, depuis la 0.23.0 la signature et son image, depuis la 0.24.0 le dépôt de l'icône de l'application, depuis la 0.25.0 les deux bons de travail PDF et le dépôt et la lecture du fichier d'un rapport de prestataire, depuis la 0.26.0 les exports des dix autres listes, depuis la 0.27.0 l'export des réservations, depuis la 0.29.0 le fichier d'agenda d'une réservation et l'export des clés et badges remis, depuis la 0.31.0 le bon de prêt PDF, la signature d'un prêt et son image, le dépôt et la lecture du fichier d'une photo du retour, depuis la 0.32.0 le plan d'une configuration de salle, depuis la 0.33.0 le bon de travail PDF d'une demande (écart E-17). Les deux routes publiques à jeton de l'écran et du flux d'agenda d'une salle (`/api/affichage/…`) sont sans session : hors MCP par nature.
 - Une désactivation, un retrait ou un effacement se fait en deux appels : `prepare_*` décrit l'effet et rend un jeton de cinq minutes lié à la personne, `confirm_*` exécute. Le droit d'écrire est vérifié dès `prepare_*`.
 - Descriptions en français et en néerlandais. Aucun outil de SQL libre.
 - Un module éteint (Paramètres, Modules) retire ses outils de `tools/list` et refuse leur appel (`MODULE_DISABLED`) ; module Patrimoine éteint : `create_lieu`, `update_lieu`, `deactivate_lieu`, `delete_lieu_photo`.
@@ -20,6 +20,10 @@ Version de l'application : **0.33.1** · Mis à jour le 15/12/2026 · Le frança
 - Depuis la 0.5.0, le serveur retire les espaces de début et de fin de tout texte reçu, par le MCP comme par l'API, sauf les mots de passe ; un champ obligatoire fait seulement d'espaces est refusé (`VALIDATION`), avant tout jeton de confirmation.
 - Les instructions envoyées au client demandent de commencer par `get_profile` : les données métier sont celles de l'entité active ; `select_entite` la change. Elles disent aussi que le MCP ne transporte aucun fichier, et qu'une demande se dépose par `create_demande`, le lieu proposé d'office étant `lieu_propose` dans `get_profile`, et les derniers lieux de ses demandes `lieux_recents` (0.7.5). Depuis la 0.8.0, elles disent que les pièces du brouillon partent avec la demande suivante, même déposée par `create_demande`, et qu'il faut le dire à la personne.
 
+
+## 0.34.0
+
+Aucun outil nouveau (277). « Voir comme » (DV-236) reste dans l'application : `GET /api/auth/vue/personnes`, `POST /api/auth/vue` et `POST /api/auth/vue/fin` sont hors MCP (E-17, quarante-six routes) ; la vue sert l'écran, un client MCP lit avec ses propres droits. Pendant une vue, toute écriture de la session est refusée, `POST /api/mcp` compris (403 `VUE_LECTURE_SEULE`). `get_profile` rend `voir_comme` (vrai si un rôle de l'entité active voit l'écran d'un rôle en dessous) et `vue` (null hors vue) ; `get_role` et `list_roles` rendent `voit_comme`.
 
 ## 0.33.1
 

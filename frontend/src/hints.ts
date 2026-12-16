@@ -220,6 +220,8 @@ export const hints: Record<string, Record<Lang, string>> = {
   'lieux.code': { fr: "Code court unique dans l'entité, sans espace, par exemple AC-B1-L03.", nl: 'Korte code, uniek in de entiteit, zonder spatie, bijvoorbeeld AC-B1-L03.' },
   'lieux.nom': { fr: 'Nom du lieu tel que les agents le connaissent, par exemple « Salle du Conseil ».', nl: 'Naam van de plaats zoals de medewerkers ze kennen, bijvoorbeeld « Raadzaal ».' },
   'lieux.type': { fr: 'Type du local, tiré de la liste de valeurs « Types de lieux » ; obligatoire pour un local.', nl: 'Soort lokaal, uit de waardelijst « Soorten plaatsen »; verplicht voor een lokaal.' },
+  // 0.34.0 (« Voir comme »).
+  'vue.personne': { fr: 'Les personnes du rôle juste en dessous du vôtre, dans votre entité ; pour un chef d’équipe, les ouvriers de ses équipes. Tapez un nom pour chercher.', nl: 'De personen met de rol net onder de uwe, in uw entiteit; voor een ploegbaas, de arbeiders van zijn ploegen. Typ een naam om te zoeken.' },
   'profil.telephone': { fr: 'Votre numéro au travail, par exemple 02 000 00 00 ; laissez vide pour ne pas en donner.', nl: 'Uw nummer op het werk, bijvoorbeeld 02 000 00 00; laat leeg om er geen te geven.' },
   'documents.titre': { fr: 'Le titre que les agents verront dans l’aide, dans cette langue ; par exemple « Consignes de sécurité ».', nl: 'De titel die de medewerkers in de hulp zien, in deze taal; bijvoorbeeld « Veiligheidsinstructies ».' },
   'documents.description': { fr: 'Une ou deux phrases : à quoi sert le document et quand le lire. Facultatif.', nl: 'Een of twee zinnen: waarvoor het document dient en wanneer het te lezen. Facultatief.' },

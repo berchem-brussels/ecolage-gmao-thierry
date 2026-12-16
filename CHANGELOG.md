@@ -1,6 +1,16 @@
 # Journal des versions
 
-Version de l'application : **0.33.1** · Mis à jour le 15/12/2026
+Version de l'application : **0.34.0** · Mis à jour le 16/12/2026
+
+## 0.34.0 (16/12/2026)
+
+« Voir comme » (DV-235, DV-236) : le responsable, le gestionnaire technique et le chef d'équipe voient l'écran d'une personne du rôle juste en dessous, en lecture seule. Migration `032_voir_comme` ; aucun outil MCP nouveau (277), E-17 à quarante-six routes ; aucune dépendance nouvelle. L'étape 27 passe en 0.35.0.
+
+- Serveur (point 1) : hiérarchie `voit_comme` dans `config/roles.json` (Responsable → Gestionnaire technique → Chef d'équipe → Ouvrier) ; `services/vue.js` (personnes proposées : rôle juste en dessous, même entité, jamais soi-même ; chef : ouvriers de ses équipes actives) ; vue gardée sur la session (`vue_user_id`, `vue_role`, `vue_debut`) ; pendant la vue, identité de la personne vue et ce seul rôle, toute écriture refusée (403 `VUE_LECTURE_SEULE`) sauf la fin de la vue et la déconnexion, changement d'entité refusé ; seconde barrière dans la couche d'accès aux données (`lecture-seule.js`) ; vue arrêtée d'office quand elle n'est plus permise ; journal au nom de l'acteur réel (`vue.debut`, `vue.fin`, `vue.abandon`, `vue.consultation`) ; profil `voir_comme` et `vue` ; contrôle 5 de `recette.sh` (`032_voir_comme`, 43 colonnes).
+- Interface (point 2) : « Voir comme… » dans le menu du compte (`VoirComme.tsx`) ; bandeau « Vous voyez l'écran de … (rôle), en lecture seule. — Revenir » sous l'en-tête ; pendant la vue, ni « Nouvelle demande » dans l'en-tête, ni « Signaler », ni cloche, ni nouveautés, ni visite guidée, menu du compte réduit à « Revenir à mon écran » et « Se déconnecter » ; rien gardé ni effacé sur l'appareil, aucune action gardée envoyée, préférences d'affichage à l'écran seulement ; libellés FR et NL du journal.
+- Point 3 : espaces insécables à l'affichage des notes de version (guillemets, deux-points, point-virgule ; défaut mineur de la recette de la 0.33.1, `typo.ts`) ; note de version (trois lignes) ; aide (procédure « Voir l'écran d'un collègue du rôle en dessous » de l'accueil).
+- Corrigé en route : le ménage des brouillons écrivait en base à la simple lecture du brouillon ; sauté pendant une vue (trouvé par la seconde barrière).
+- Tests : `voir-comme.test.js` (13), `voir-comme.test.tsx` (6), `typo.test.tsx` (3), `notes-version.test.js` (1) ; parité MCP (46 routes hors MCP) ; dernière migration dans onze tests ; 18 preuves d'échec.
 
 ## 0.33.1 (15/12/2026)
 
