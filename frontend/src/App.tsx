@@ -28,6 +28,8 @@ const HomePage = React.lazy(() => import('./pages/HomePage'));
 const EntitesPage = React.lazy(() => import('./pages/EntitesPage'));
 const UsersPage = React.lazy(() => import('./pages/UsersPage'));
 const PatrimoinePage = React.lazy(() => import('./pages/PatrimoinePage'));
+// 0.35.0 (étape 27, point 1 ; REF-05) : équipements en arbre.
+const EquipementsPage = React.lazy(() => import('./pages/EquipementsPage'));
 const SallesPage = React.lazy(() => import('./pages/SallesPage'));
 const ReservationsPage = React.lazy(() => import('./pages/ReservationsPage'));
 const ListesValeursPage = React.lazy(() => import('./pages/ListesValeursPage'));
@@ -44,6 +46,8 @@ const DemandesPage = React.lazy(() => import('./pages/DemandesPage'));
 const AccessibilityPage = React.lazy(() => import('./pages/AccessibilityPage'));
 const AValiderPage = React.lazy(() => import('./pages/AValiderPage'));
 const MaJourneePage = React.lazy(() => import('./pages/MaJourneePage'));
+const MonBatimentPage = React.lazy(() => import('./pages/MonBatimentPage'));
+const PlanPluriannuelPage = React.lazy(() => import('./pages/PlanPluriannuelPage'));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage'));
 const AffichageSallePage = React.lazy(() => import('./pages/AffichageSallePage'));
 const ClesPage = React.lazy(() => import('./pages/ClesPage'));
@@ -153,6 +157,8 @@ function AppRoutes() {
           <Route path="demandes/nouvelle" element={<ModuleGate module="demandes"><NouvelleDemandePage /></ModuleGate>} />
           <Route path="demandes/encoder" element={<ModuleGate module="demandes"><PermissionOnly permission="demandes:traiter"><NouvelleDemandePage encoder /></PermissionOnly></ModuleGate>} />
           <Route path="demandes" element={<ModuleGate module="demandes"><DemandesPage perimetre="miennes" /></ModuleGate>} />
+          {/* 0.35.0 (étape 27, point 3 ; SUI-10) : « Mon bâtiment », pour le responsable d'un bâtiment ; le serveur ne rend que ses bâtiments. */}
+          <Route path="mon-batiment" element={<ModuleGate module="patrimoine"><MonBatimentPage /></ModuleGate>} />
           <Route path="demandes-entite" element={<ModuleGate module="demandes"><PermissionOnly permission="demandes:entite"><DemandesPage perimetre="entite" /></PermissionOnly></ModuleGate>} />
           {/* 0.22.0 (étape 18, point 4 ; OUV-01) : les tâches de l'ouvrier et de ses équipes. */}
           <Route path="ma-journee" element={<ModuleGate module="demandes"><PermissionOnly permission="interventions:realiser"><MaJourneePage /></PermissionOnly></ModuleGate>} />
@@ -167,6 +173,10 @@ function AppRoutes() {
           <Route path="materiel" element={<ModuleGate module="materiel"><MaterielPage /></ModuleGate>} />
           <Route path="prets" element={<ModuleGate module="materiel"><PretsPage /></ModuleGate>} />
           <Route path="patrimoine" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:lire"><PatrimoinePage /></PermissionOnly></ModuleGate>} />
+          {/* 0.35.0 (étape 27, point 1 ; REF-05) : équipements en arbre, module « patrimoine ». */}
+          <Route path="equipements" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:lire"><EquipementsPage /></PermissionOnly></ModuleGate>} />
+          {/* 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien, pour qui gère les lieux ; module « patrimoine ». */}
+          <Route path="plan-pluriannuel" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:gerer"><PlanPluriannuelPage /></PermissionOnly></ModuleGate>} />
           <Route path="listes" element={<PermissionOnly permission="listes:gerer"><ListesValeursPage /></PermissionOnly>} />
           <Route path="equipes" element={<PermissionOnly permission="equipes:lire"><EquipesPage /></PermissionOnly>} />
           {/* 0.21.0 (étape 17, point 3 ; PLA-03) : planning ; lecture equipes:lire, déplacements demandes:traiter. */}

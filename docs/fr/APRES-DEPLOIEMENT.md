@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.34.0** · Mis à jour le 16/12/2026 · Le français fait foi.
+Version de l'application : **0.35.0** · Mis à jour le 17/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -226,6 +226,15 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.35.0 (17/12/2026)
+
+Étape 27, patrimoine (DV-238 à DV-245) : équipements en arbre, équipement d'une demande, historique, fiche de bâtiment, « Mon bâtiment », documents versionnés avec alertes, plans d'étage, plan pluriannuel d'entretien. **S'installe sur la 0.34.0.** Mise à jour par la section 3, **avec quatre migrations** (`sudo docker logs gmao-api --tail 30` : `[DB] Migration 033_equipements appliquée`, `034_fiche_batiment`, `035_documents_patrimoine`, `036_plan_pluriannuel`, puis `[APP] API 0.35.0 sur le port 3001`), sans dépendance nouvelle ; les deux images se reconstruisent ; `nginx.conf` change (limite de 11 Mo sur le dépôt de la photo d'un équipement et d'une version de document).
+
+- Données de démonstration du patrimoine (section 5, avec `--equipements` à la place de la commande complète ; comptes et mots de passe inchangés) : `sudo docker compose stop api`, puis `sudo docker compose run --rm api node src/demo.js --equipements` (attendu, sur une base de démonstration : `[DEMO] 2 lieu(x), 9 équipement(s), 5 fiche(s) de bâtiment et 12 action(s) du plan pluriannuel de démonstration créé(s) ; les comptes et les mots de passe ne changent pas.` ; relancée : des zéros), puis `sudo docker compose up -d`.
+- `sudo bash recette.sh` : dix lignes `OK` (contrôle 4 : `0.35.0` ; contrôle 5 : `036_plan_pluriannuel, 56 table(s) sur 56, 44 colonne(s) nouvelle(s) sur 44`).
+- Retour arrière vers la 0.34.0 : section 4. Les tables et la colonne ajoutées ne gênent pas la 0.34.0 (essayé dans le bac à sable : connexion, demandes, lieux et notifications servis) ; sans restaurer la base, le contrôle 5 de `recette.sh` de la 0.34.0 attend encore `032_voir_comme` (9 lignes `OK` sur 10) ; avec la sauvegarde, 10 sur 10.
+- Contrôle à l'écran : `NOTES_LIVRAISON_v0.35.0.md`.
 
 ### 0.34.0 (16/12/2026)
 

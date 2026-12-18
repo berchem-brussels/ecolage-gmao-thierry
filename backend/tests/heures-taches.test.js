@@ -141,9 +141,12 @@ test('migration 018 sur une base de la 0.20.0 : colonnes ajoutées, tâche termi
   const os = require('os');
   const path = require('path');
   const { spawnSync } = require('child_process');
+  // 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+  // au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+  const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-018-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'd.db') };
-  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   const prep = run(`
     const initSqlJs = require('sql.js'); const fs = require('fs');
     const { MIGRATIONS } = require('./src/database');
@@ -168,7 +171,7 @@ test('migration 018 sur une base de la 0.20.0 : colonnes ajoutées, tâche termi
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /\[DB\] Migration 018_planning appliquée/);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migrations.at(-1), '032_voir_comme', 'la 019 suit (0.22.0)');
+  assert.equal(r.migrations.at(-1), '036_plan_pluriannuel', 'la 019 suit (0.22.0)');
   assert.ok(r.colonnes.includes('debut_reel') && r.colonnes.includes('fin_reelle'));
   assert.deepEqual(r.tache, { titre: 'Terminée sans démarrage', etat: 'terminee', debut_reel: null, fin_reelle: null });
   const encore = run(lire);

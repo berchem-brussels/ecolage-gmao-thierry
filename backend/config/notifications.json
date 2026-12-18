@@ -616,6 +616,36 @@
       "depuis": "0.31.0"
     },
     {
+      "code": "document.validite_proche",
+      "module": "patrimoine",
+      "disponible": true,
+      "pour": ["lieux:gerer"],
+      "etape": 27,
+      "libelle_fr": "Validité d'un document bientôt échue",
+      "libelle_nl": "Geldigheid van een document loopt binnenkort af",
+      "destinataires_fr": "Gestionnaires et responsables du patrimoine de l’entité",
+      "destinataires_nl": "Beheerders en verantwoordelijken van het patrimonium van de entiteit",
+      "variantes": {
+        "defaut": { "fr": "Document {numero} : validité bientôt échue.", "nl": "Document {numero}: geldigheid loopt binnenkort af." }
+      },
+      "depuis": "0.35.0"
+    },
+    {
+      "code": "document.validite_echue",
+      "module": "patrimoine",
+      "disponible": true,
+      "pour": ["lieux:gerer"],
+      "etape": 27,
+      "libelle_fr": "Validité d'un document échue",
+      "libelle_nl": "Geldigheid van een document verlopen",
+      "destinataires_fr": "Gestionnaires et responsables du patrimoine de l’entité",
+      "destinataires_nl": "Beheerders en verantwoordelijken van het patrimonium van de entiteit",
+      "variantes": {
+        "defaut": { "fr": "Document {numero} : validité échue, à renouveler.", "nl": "Document {numero}: geldigheid verlopen, te vernieuwen." }
+      },
+      "depuis": "0.35.0"
+    },
+    {
       "code": "controle.echu",
       "module": "controles",
       "disponible": false,

@@ -2,6 +2,38 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.35.0 (17/12/2026)
+
+Étape 27, patrimoine (DV-238 à DV-245) : équipements, équipement d'une demande, historique, fiche de bâtiment, « Mon bâtiment », documents versionnés et alertes, plans d'étage, plan pluriannuel d'entretien. Migrations `033_equipements` à `036_plan_pluriannuel` ; vingt-trois outils MCP ; huit routes hors MCP (E-17, cinquante-quatre) ; aucune dépendance nouvelle.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Écriture des équipements, de la fiche de bâtiment, des documents et du plan pluriannuel : `lieux:gerer` et module Patrimoine ; lecture des documents : `lieux:gerer`, `demandes:traiter`, `interventions:realiser` ; plan pluriannuel (montants budgétaires) : `lieux:gerer` ou `demandes:traiter` seulement ; historique d'un équipement ou d'un lieu : service technique seulement ; « Mon bâtiment » : bâtiments dont la personne est désignée responsable, sans accès à la fiche d'une demande | Conforme (`equipements.test.js`, `historique-equipements.test.js`, `fiche-batiment.test.js`, `documents-patrimoine.test.js`, `plans-etage.test.js`, `plan-pluriannuel.test.js`) |
+| Cloison | Lectures et écritures de chaque ressource nouvelle refusées depuis l'autre entité ; équipement d'une demande du même bâtiment que son lieu (`EQUIPEMENT_HORS_BATIMENT`) ; responsable d'un bâtiment avec un rôle dans l'entité (`RESPONSABLE_SANS_ROLE`) | Conforme (`cloison.test.js` : 22 contrôles de plus, lectures et écritures) |
+| Données (minimisation) | Historique et « Mon bâtiment » sans aucun nom de demandeur ni d'ouvrier ; contacts d'un bâtiment rendus seulement à `lieux:gerer` ou `demandes:entite` ; téléphone de la conciergerie jamais au journal ; avis de validité d'un document sans son titre ; nom du fichier d'une version jamais au journal | Conforme (tests ci-dessus, `pages.test.tsx`) |
+| Fichiers | Photo d'un équipement : images seulement, nettoyée comme celle d'un lieu (`fichiers.js`, `images.js`) ; version d'un document : PDF, JPEG ou PNG contrôlés sur leur contenu, plafond de l'entité ; fichier servi aux seuls lecteurs du document | Conforme (`equipements.test.js`, `documents-patrimoine.test.js`) |
+| Requêtes SQL | Contrôle statique des requêtes : trois interpolations refusées en route (dont `${ORDRE}`), remplacées par des requêtes paramétrées ou des listes fermées | Conforme (contrôle statique des suites) |
+| Exploitation | `recette.sh`, contrôle 5 : dernière migration et tables nouvelles attendues (défaut trouvé à la livraison : il attendait encore `032_voir_comme`) ; `nginx.conf` : 11 Mo sur le dépôt de la photo d'un équipement et d'une version de document (défaut trouvé à la relecture : 1 Mo, un PDF de plus de 1 Mo aurait été refusé par nginx hors de l'enveloppe) | Conforme (`recette.test.js`, `pieces.test.js`) ; nginx non joué en conteneurs |
+| Dépendances, infrastructure | Aucune dépendance nouvelle ; Dockerfile et `docker-compose.yml` inchangés | Conforme |
+
+Preuves d'échec : chaque test nouveau a d'abord été joué sur l'état d'avant son code et a échoué :
+
+| Point | Échec constaté avant le code |
+| --- | --- |
+| 0, personne vue nommée au journal | `journal-noms.test.js` sur le code de la 0.34.0 (« « Voir comme » : début, consultation, fin et abandon nomment la personne vue », rejoué à la livraison) |
+| 1, équipements | `equipements.test.js`, `equipements.test.tsx` sur la 0.34.0 |
+| 2, équipement d'une demande et historique | `historique-equipements.test.js` et tests de la demande sur l'état du point 1 |
+| 3, fiche de bâtiment et « Mon bâtiment » | `fiche-batiment.test.js`, `fiche-batiment.test.tsx` sur l'état du point 2 ; garde contre une réponse inattendue du serveur |
+| 4, documents versionnés | `documents-patrimoine.test.js` (11/11 en échec sur l'état du point 3) ; interface : import absent, puis garde contre une réponse inattendue |
+| 5, plans d'étage | `plans-etage.test.js` (9 en échec, dont 2 refus adaptés) ; `plans-etage.test.tsx` (composant vide : 7/7 en échec) |
+| 6, plan pluriannuel | `plan-pluriannuel.test.js` (10/10 en échec ; démonstration en échec sur l'ancien `demo.js`) ; `plan-pluriannuel.test.tsx` (composants vides : 11/13 en échec) |
+| Messages antd sans minuterie en test | `avis-fin-de-test.test.tsx` : 0 avis ouvert sur 4 après 10 s avant la correction de `setup.ts` |
+| Livraison, contrôle 5 de `recette.sh` | `recette.test.js` : « contrôle 5 : 036_plan_pluriannuel attendue » sur l'ancien `recette-api.js` |
+| Livraison, note de version | `notes-version.test.js` sans la note 0.35.0 |
+| Livraison, limite nginx | `pieces.test.js` : « bloc des quatre dépôts de fichiers » sur l'ancien `nginx.conf` |
+
+Non couvert par un test : le délai de 2 minutes des sous-processus des tests (`SOUS_PROCESSUS_MAX_MS`) n'a pas pu être vu en action (blocage de `demo.js` non reproduit sur demande) ; la limite nginx n'a pas tourné dans un nginx réel (bac à sable sans conteneurs).
+
 ## 0.34.0 (16/12/2026)
 
 « Voir comme » (DV-236) : un rôle voit l'écran d'une personne du rôle juste en dessous, en lecture seule. Migration `032_voir_comme` (trois colonnes de la table des sessions) ; trois routes hors MCP (E-17) ; aucune dépendance nouvelle.

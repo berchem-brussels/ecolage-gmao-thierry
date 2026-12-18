@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.34.0** · Bijgewerkt op 16/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.35.0** · Bijgewerkt op 17/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.35.0 (stap 27, patrimonium)
+
+Drieëntwintig nieuwe tools (300): uitrustingen (`list_`, `get_`, `create_`, `update_`, `deactivate_equipement`, `delete_equipement_photo`), uitrusting van een aanvraag (`equipement_id` in `create_demande`, `qualifier_demande`, `list_demandes_voisines`), geschiedenis (`get_historique_equipement`, `get_historique_lieu`), fiche van een gebouw (`get_fiche_batiment`, `update_fiche_batiment`), « Mijn gebouw » (`get_mon_batiment`), documenten met versies (`list_`, `get_`, `create_`, `update_`, `deactivate_document_patrimoine`), verdiepingsplannen (`get_plans_etage`), meerjarig onderhoudsplan (`list_actions_pluriannuelles`, `get_synthese_plan_pluriannuel`, `get_`, `create_`, `update_`, `deactivate_action_pluriannuelle`). Nieuwe codes: `LIEU_EQUIPEMENTS`, `EQUIPEMENT_HORS_BATIMENT`, `LIEU_PAS_BATIMENT`, `RESPONSABLE_SANS_ROLE`, `DOCUMENT_CIBLE`, `DOCUMENT_LIEU`, `DOCUMENT_SANS_VERSION`, `LIEU_PAS_LOCAL`, `PLAN_PAS_BATIMENT`, `ANNEE_PLAN`. Buiten MCP (E-17, vierenvijftig routes): foto van een uitrusting, exports, opladen en bestand van een documentversie. Details: `docs/fr/MCP.md`.
 
 ## 0.34.0
 

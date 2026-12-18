@@ -190,9 +190,12 @@ test('démonstration : deux ouvriers, deux équipes, deux prestataires et les sa
   const os = require('os');
   const path = require('path');
   const { spawnSync } = require('child_process');
+  // 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+  // au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+  const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-demo-equipes-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'd.db'), DEMO_ALLOWED: '1' };
-  const run = (args = [], code = '') => spawnSync(process.execPath, code ? ['-e', code, ...args] : ['src/demo.js', ...args], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (args = [], code = '') => spawnSync(process.execPath, code ? ['-e', code, ...args] : ['src/demo.js', ...args], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   // Installation de la 0.18.0 simulée : entités et administrateur, listes de valeurs sans corps de métier (demo.js les crée).
   const install = run([], `require('./src/database').initDb().then((db) => {
     const e1 = db.prepare("INSERT INTO entites (code, nom_fr, nom_nl) VALUES ('AC', 'A', 'A')").run().lastInsertRowid;

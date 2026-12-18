@@ -112,6 +112,8 @@ export const REDONDANTS: Record<string, Record<string, string>> = {
  */
 export const CODES_FAMILLE: Record<string, Record<string, string>> = {
   lieu: { nature: 'lieux.nature', statut: 'lieux.statut', type: 'audit.mime' },
+  // 0.35.0 (étape 27, point 1) : criticité et statut d'un équipement ; type d'une photo.
+  equipement: { criticite: 'equip.criticite', statut: 'equip.statut', type: 'audit.mime' },
   jour_non_ouvre: { nature: 'ref.cal.nature' },
   categorie: { niveau: 'ref.cat.niveau', icone: 'ref.icone' },
   priorite: { unite: 'ref.unite', couleur: 'ref.couleur' },
@@ -142,6 +144,8 @@ export const CHAMPS_FAMILLE: Record<string, Record<string, string>> = {
   prestataire: { langue: 'audit.detail.langue_correspondance' },
   // 0.22.0 (point 7) : langue d'un fichier de document de référence ; rôles qui voient le document.
   document: { langue: 'documents.langue', roles: 'documents.champ.roles' },
+  // 0.35.0 (étape 27, point 1) : équipement principal d'un équipement.
+  equipement: { parent_id: 'equip.parent' },
 };
 /** Champs qui portent un code de rôle, nommé par le catalogue des rôles. */
 const ROLES_CHAMPS = new Set(['role', 'from', 'to', 'user_role']);

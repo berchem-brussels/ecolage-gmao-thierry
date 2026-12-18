@@ -53,6 +53,7 @@ import PiecesDemande from '../components/demandes/PiecesDemande';
 import EncodageDemande, { type Encodage, ENCODAGE_VIDE } from '../components/demandes/EncodageDemande';
 import RaccourcisDemande, { type DemandeHabituelle, type ModeleDemande } from '../components/demandes/RaccourcisDemande';
 import type { ReponseDonnee } from '../referentiel';
+import EquipementPicker from '../components/demandes/EquipementPicker';
 import { type Demande, type LieuChoisi, type Piece, type PlafondsPieces, DESCRIPTION_MIN, beneficiaireTexte, cheminTexte, dateDepot, dateSouhaitee, finAnnoncee, lienTel } from '../demandes';
 
 /** Brouillon du formulaire (DEM-11) : ce que l'écran affiche, pour le reprendre tel quel. */
@@ -75,9 +76,11 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
   // 0.21.5 (R2) : vrai seulement pour un lieu choisi ou confirmé dans ce formulaire.
   const [lieuConfirme, setLieuConfirme] = useState(false);
   /** Lieu proposé (profil, brouillon, demande précédente) : à confirmer. */
-  const proposerLieu = (l: LieuChoisi | null) => { setLieuBrut(l); setLieuConfirme(false); };
+  // 0.35.0 (étape 27, point 2 ; DEM-04) : équipement concerné, facultatif ; un autre lieu le retire.
+  const [equipement, setEquipement] = useState<number | null>(null);
+  const proposerLieu = (l: LieuChoisi | null) => { setLieuBrut(l); setLieuConfirme(false); setEquipement(null); };
   /** Lieu choisi par la personne (recherche, liste, lieux récents) : vaut confirmation. */
-  const choisirLieu = (l: LieuChoisi) => { setLieuBrut(l); setLieuConfirme(true); };
+  const choisirLieu = (l: LieuChoisi) => { if (l.id !== lieu?.id) setEquipement(null); setLieuBrut(l); setLieuConfirme(true); };
   const [encodage, setEncodage] = useState<Encodage>(ENCODAGE_VIDE);
   const [categorie, setCategorie] = useState<CategorieChoisie | null>(null);
   const [reponses, setReponses] = useState<ReponseDonnee[]>([]);
@@ -208,6 +211,7 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
     setErreur(null);
     try {
       const d = await api.post<Demande>('/demandes', { lieu_id: lieu.id, categorie_id: categorie.id, description: texte, langue: lang, ...(danger ? { danger: 1 } : {}), ...champsComplements(complements),
+        ...(equipement ? { equipement_id: equipement } : {}),
         ...(valables.length ? { reponses: valables } : {}),
         ...(encoder && encodage.demandeur && encodage.canal ? { demandeur_id: encodage.demandeur.id, canal: encodage.canal } : {}) });
       setFaite(d);
@@ -352,7 +356,8 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
         <Card>
           <Typography.Title level={2} id="dem-ou" style={{ fontSize: 17 }}>{t('demande.ou.title')}</Typography.Title>
           <LieuPicker value={lieu} onChange={choisirLieu} labelledBy="dem-ou" confirme={lieuConfirme} onConfirmer={() => setLieuConfirme(true)} />
-          {!encoder && <DemandesVoisines lieuId={lieuConfirme ? lieu?.id ?? null : null} categorieId={categorie?.id ?? null} remarque={description}
+          {lieuConfirme && <EquipementPicker lieu={lieu} value={equipement} onChange={setEquipement} />}
+          {!encoder && <DemandesVoisines lieuId={lieuConfirme ? lieu?.id ?? null : null} categorieId={categorie?.id ?? null} equipementId={equipement} remarque={description}
             onSuivie={(d) => { setSuivie(d); setEnregistreA(null); setPieces([]); api.del('/demandes/brouillon').catch(() => {}); refresh(); }} />}
         </Card>
         <Card>

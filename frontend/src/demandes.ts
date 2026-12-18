@@ -56,6 +56,8 @@ export interface Demande {
   beneficiaire_id?: number | null; beneficiaire_prenom?: string | null; beneficiaire_nom?: string | null; beneficiaire_texte?: string | null;
   date_souhaitee?: string | null; creneau?: string | null; pour_moi?: 0 | 1;
   lieu_id: number; lieu_code: string; lieu_nom_fr: string; lieu_nom_nl: string; lieu_nature: string; lieu_chemin: Etape[];
+  /** 0.35.0 (étape 27, point 2 ; DEM-04, GES-04) : équipement concerné, facultatif. */
+  equipement_id?: number | null; equipement_code?: string | null; equipement_nom_fr?: string | null; equipement_nom_nl?: string | null;
   /** 0.13.0 : photo de l'endroit, pour le service technique (absente pour le demandeur). */
   photo_lieu?: PhotoLieu | null;
   categorie_id: number; categorie_code: string; categorie_libelle_fr: string; categorie_libelle_nl: string; categorie_icone: string;
@@ -409,6 +411,8 @@ export interface DemandeVoisine {
   extrait: string; meme_lieu: 0 | 1; propre: 0 | 1; suivie: 0 | 1;
   /** 0.21.5 (R6) : même catégorie que celle choisie ; proche = même local ou même catégorie. */
   meme_categorie?: 0 | 1; proche?: 0 | 1;
+  /** 0.35.0 (point 2 ; M-14) : même équipement que celui choisi, en tête. */
+  meme_equipement?: 0 | 1;
 }
 
 export interface Voisines {
@@ -416,6 +420,8 @@ export interface Voisines {
   total: number;
   /** 0.21.5 (R6) : nombre de demandes au même local ou de la même catégorie (en tête de « demandes »). */
   proches?: number;
+  /** 0.35.0 : nombre de demandes ouvertes sur le même équipement. */
+  meme_equipement?: number;
   demandes: DemandeVoisine[];
 }
 

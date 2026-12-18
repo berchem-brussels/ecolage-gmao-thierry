@@ -566,9 +566,12 @@ test('migration 017 sur une base de la 0.19.0 : table des tâches créée, deman
   const os = require('os');
   const path = require('path');
   const { spawnSync } = require('child_process');
+  // 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+  // au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+  const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-017-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'd.db') };
-  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   // Base 0.19.0 : migrations 001 à 016 (SQL), une entité, un compte, une demande qualifiée.
   const prep = run(`
     const initSqlJs = require('sql.js'); const fs = require('fs');
@@ -599,7 +602,7 @@ test('migration 017 sur une base de la 0.19.0 : table des tâches créée, deman
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /\[DB\] Migration 017_taches appliquée/);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migrations.at(-1), '032_voir_comme', 'la 018 suit (0.21.0), puis la 019 (0.22.0)');
+  assert.equal(r.migrations.at(-1), '036_plan_pluriannuel', 'la 018 suit (0.21.0), puis la 019 (0.22.0)');
   for (const c of ['demande_id', 'entite_id', 'rang', 'titre', 'consignes', 'corps_metier_id', 'duree_estimee_min', 'etat', 'motif_annulation', 'annulation_auto',
     'equipe_id', 'date_prevue', 'heure_debut']) assert.ok(r.colonnes.includes(c), c);
   assert.ok(r.ouvriers, 'table des ouvriers d’une tâche');

@@ -77,7 +77,9 @@ test('catalogue (NOT-01) : événements en données, FR et NL ; émis ceux des d
     // 0.30.0 (étape 25, point 3 ; MAT-03) : prêts de matériel.
     'pret.a_valider', 'pret.confirmee', 'pret.refusee', 'pret.annulee',
     // 0.31.0 (étape 26 ; MAT-05) : rappel de retour (annoncé depuis la 0.17.0) et retour enregistré.
-    'materiel.rappel_retour', 'pret.rendu']);
+    'materiel.rappel_retour', 'pret.rendu',
+    // 0.35.0 (étape 27, point 4 ; PAT-03) : validité d'un document d'un bâtiment ou d'un équipement, proche puis échue.
+    'document.validite_proche', 'document.validite_echue']);
   for (const e of ev) {
     assert.ok(e.libelle_fr && e.libelle_nl && e.destinataires_fr && e.destinataires_nl, e.code);
     assert.ok(e.variantes.find((v) => v.code === 'defaut'), `${e.code} : variante defaut`);

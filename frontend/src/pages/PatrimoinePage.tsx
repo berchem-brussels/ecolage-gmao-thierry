@@ -5,6 +5,10 @@
  * « lieux:gerer ». En mode Simple, la désactivation et le déplacement sont repliés (standard v3.2, section 12.5).
  * 0.13.0 (étape 8 ter, DV-101) : case « Sans photo (n) » : l'arbre ne montre que les lieux actifs sans photo (avec leurs
  * parents pour s'y retrouver), marqués « Sans photo » ; filtre gardé dans l'adresse (?photo=sans), avec le lieu choisi.
+ * 0.35.0 (étape 27, point 3 ; PAT-01) : un bâtiment choisi montre sa fiche complète (composant FicheBatiment) ; point 4
+ * (PAT-03) : et ses documents versionnés (composant DocumentsPatrimoine). Point 5 (PAT-04) : un niveau montre ses plans
+ * (mêmes documents), un local le plan de son étage (composant PlanEtage). Point 6 (PAT-07) : un bâtiment montre aussi son
+ * plan pluriannuel d'entretien (composant PlanPluriannuel), pour le service technique.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -16,7 +20,7 @@ import {
   PlusOutlined, EditOutlined, CameraOutlined, DeleteOutlined, EnvironmentOutlined, BankOutlined, BarsOutlined, AppstoreOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import api, { ApiError, qs } from '../api';
 import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
@@ -28,6 +32,11 @@ import {
 import ErreurObligatoire from '../components/ErreurObligatoire';
 import { obligatoire, seulementEspaces, texteObligatoire } from '../validation';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
+import HistoriquePatrimoine from '../components/HistoriquePatrimoine';
+import FicheBatiment from '../components/FicheBatiment';
+import DocumentsPatrimoine from '../components/DocumentsPatrimoine';
+import PlanEtage from '../components/PlanEtage';
+import PlanPluriannuel from '../components/PlanPluriannuel';
 
 const ICONS: Record<Nature, JSX.Element> = {
   site: <EnvironmentOutlined />, batiment: <BankOutlined />, niveau: <BarsOutlined />, local: <AppstoreOutlined />,
@@ -45,8 +54,12 @@ export default function PatrimoinePage() {
   const { user, roles } = useAuth();
   const catalogue = useRoles();
   const canEdit = hasPermission(catalogue, roles, 'lieux:gerer');
+  // 0.35.0 (étape 27, point 2 ; PAT-02) : historique d'un lieu, pour le service technique.
+  const voitHistorique = hasPermission(catalogue, roles, 'demandes:entite');
+  const [historique, setHistorique] = useState(false);
   const simple = user?.ui_mode !== 'complet';
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const selectedId = Number(params.get('lieu')) || null;
   // 0.13.0 (étape 8 ter, DV-101) : filtre « Sans photo », gardé dans l'adresse de la page (standard section 12.9).
   const sansPhoto = params.get('photo') === 'sans';
@@ -88,6 +101,15 @@ export default function PatrimoinePage() {
     return () => { vivant = false; };
   }, [current?.id, current?.updated_at, canEdit]);
   const accesCourant = acces && current && acces.id === current.id ? acces.texte : null;
+  // 0.35.0 (étape 27, point 1 ; REF-05) : nombre d'équipements actifs du lieu et de tout ce qu'il contient, lien vers l'écran.
+  const [nbEquipements, setNbEquipements] = useState<{ id: number; n: number } | null>(null);
+  useEffect(() => {
+    if (!current || current.nature === 'site') { setNbEquipements(null); return undefined; }
+    let vivant = true;
+    api.page(`/equipements${qs({ lieu_id: current.id, is_active: 1, limit: 1 })}`)
+      .then((r) => { if (vivant) setNbEquipements({ id: current.id, n: r.pagination.total }); }).catch(() => { if (vivant) setNbEquipements(null); });
+    return () => { vivant = false; };
+  }, [current?.id, current?.updated_at]);
   useEffect(() => {
     // Dépliage initial : les sites et le chemin du lieu choisi.
     const keys = new Set<React.Key>([...expanded, ...racines.map((r) => r.id)]);
@@ -305,9 +327,25 @@ export default function PatrimoinePage() {
         {canEdit && accesCourant && <Descriptions.Item label={t('lieux.field.acces')}><span style={{ whiteSpace: 'pre-wrap' }}>{accesCourant}</span></Descriptions.Item>}
         {current.surface_m2 !== null && <Descriptions.Item label={t('lieux.field.surface')}>{current.surface_m2} m²</Descriptions.Item>}
         {current.enfants && <Descriptions.Item label={t('lieux.contenu')}>{current.enfants.filter((e) => e.is_active).length}</Descriptions.Item>}
+        {nbEquipements && nbEquipements.id === current.id && (
+          <Descriptions.Item label={t('lieux.equipements')}>
+            <Typography.Link href={`/equipements?lieu=${current.id}`} onClick={(e) => { e.preventDefault(); navigate(`/equipements?lieu=${current.id}`); }}>
+              {t('lieux.equipements.voir').replace('{n}', String(nbEquipements.n))}
+            </Typography.Link>
+          </Descriptions.Item>
+        )}
         {!simple && <Descriptions.Item label={t('common.updated')}>{dayjs(current.updated_at).format('L LT')}</Descriptions.Item>}
         {current.motif_desactivation && <Descriptions.Item label={t('common.reason')}>{current.motif_desactivation}</Descriptions.Item>}
       </Descriptions>
+      {/* 0.35.0 (étape 27, point 3 ; PAT-01) : fiche complète d'un bâtiment (usages, année, données techniques, contacts). */}
+      {current.nature === 'batiment' && <FicheBatiment key={current.id} lieuId={current.id} actif={current.is_active === 1} canEdit={canEdit} />}
+      {/* Point 4 (PAT-03) : documents versionnés du bâtiment (plans, attestations, dossier d'intervention ultérieure). */}
+      {current.nature === 'batiment' && <DocumentsPatrimoine key={`d${current.id}`} lieuId={current.id} actif={current.is_active === 1} canEdit={canEdit} />}
+      {current.nature === 'batiment' && <PlanPluriannuel key={`p${current.id}`} lieuId={current.id} actif={current.is_active === 1} canEdit={canEdit} />}
+      {/* Point 5 (PAT-04) : plans d'un niveau, déposés sur le niveau, vus depuis la fiche de chacun de ses locaux. */}
+      {current.nature === 'niveau' && <DocumentsPatrimoine key={`n${current.id}`} lieuId={current.id} niveau actif={current.is_active === 1} canEdit={canEdit} />}
+      {current.nature === 'local' && <PlanEtage key={`p${current.id}`} lieuId={current.id} onVoirNiveau={(id) => select(id)} />}
+      {voitHistorique && <Button style={{ marginBottom: 12 }} onClick={() => setHistorique(true)}>{t('historique.voir')}</Button>}
       {canEdit && current.is_active === 1 && ENFANTS[current.nature].length > 0 && (
         <Space wrap>
           {ENFANTS[current.nature].map((n) => (
@@ -379,6 +417,10 @@ export default function PatrimoinePage() {
           </Form>
         )}
       </Modal>
+
+      <Drawer open={historique && !!current} width={900} title={current ? `${t('historique.titre')} · ${current.code}` : ''} onClose={() => setHistorique(false)} destroyOnClose>
+        {current && <HistoriquePatrimoine base={`/lieux/${current.id}`} />}
+      </Drawer>
 
       <Drawer open={editing && !!current} width={480} title={t('lieux.detail')} onClose={() => setEditing(false)} destroyOnClose>
         {current && (

@@ -12,6 +12,7 @@ const demandes = require('./demandes');
 const parametresEntite = require('./parametres-entite');
 const tickets = require('./tickets');
 const vue = require('./vue');
+const batiments = require('./batiments');
 
 const PROFILE = 'id, email, first_name, last_name, user_role, entite_id, preferred_lang, ui_mode, theme, ui_menu_view, must_change_password, lieu_habituel_id, telephone';
 
@@ -44,7 +45,9 @@ function profil(user) {
   const files_tickets = tickets.handlerQueues({ id: user.id, role: p.user_role, entiteId: active, roles: active ? rolesIn(user.id, active) : [] });
   // 0.34.0 (« Voir comme ») : vrai si l'un des rôles de l'entité active voit l'écran d'un rôle en dessous.
   const voir_comme = active ? vue.peutVoir(rolesIn(user.id, active)) : false;
-  return { ...p, entites, entite_active_id: active, nouveautes, lieu_propose, lieux_recents, telephone_urgence, protection_donnees, files_tickets, voir_comme, vue: null };
+  // 0.35.0 (étape 27, point 3 ; SUI-10) : bâtiments dont la personne est responsable dans l'entité active (menu « Mon bâtiment »).
+  const batiments_responsable = batiments.nombreResponsable(user.id, active);
+  return { ...p, entites, entite_active_id: active, nouveautes, lieu_propose, lieux_recents, telephone_urgence, protection_donnees, files_tickets, voir_comme, batiments_responsable, vue: null };
 }
 
 /**
@@ -70,6 +73,7 @@ function profilVue(user) {
     protection_donnees: parametresEntite.protectionDonnees(entiteId),
     files_tickets: tickets.handlerQueues({ id: user.id, role: 'agent', entiteId, roles }),
     voir_comme: false,
+    batiments_responsable: batiments.nombreResponsable(p.id, entiteId),
     vue: {
       acteur: { id: a.id, prenom: a.first_name, nom: a.last_name },
       personne: { id: p.id, prenom: p.first_name, nom: p.last_name },

@@ -74,6 +74,8 @@
  * 0.30.0 (étape 25, point 4) : « Matériel » (catalogue, fiche d'un article avec ses 14 jours, formulaire d'ajout ouvert,
  *   demande de prêt ouverte, vue « Hors service ») et « Prêts » (liste, fiche, fenêtre « Accorder » ouverte depuis
  *   « À valider ») ; rien n'est envoyé.
+ * 0.35.0 (étape 27) : « Équipements » et « Plan pluriannuel d'entretien » (service technique), « Mon bâtiment » (chef de
+ *   service, responsable du premier bâtiment dans la démonstration).
  */
 
 import { chromium, webkit, devices } from '@playwright/test';
@@ -111,7 +113,9 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   // 0.31.0 (étape 26) : « Remettre le matériel » et « Enregistrer le retour » ouverts, fiche d'un prêt rendu. Rien n'est envoyé.
   '/prets#remettre', '/prets#retour', '/prets#pret-rendu',
   // 0.32.0 (étape 26 bis) : fiche d'une salle, section « Mise en place » (consignes, plans, boutons des plans). Rien n'est envoyé.
-  '/salles#salle-mep'];
+  '/salles#salle-mep',
+  // 0.35.0 (étape 27) : équipements en arbre, plan pluriannuel d'entretien (filtres, synthèse, liste). Rien n'est envoyé.
+  '/equipements', '/plan-pluriannuel'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
   ['iPhone SE (320 px)', devices['iPhone SE'], 'chromium'],
@@ -163,7 +167,8 @@ const COMPTES = [
     // retour à son écran, dans cet ordre (la vue ne garde rien d'autre que la session).
     '/#voir-comme', '/#vue', '/#revenir'] },
   { nom: 'chef de service', user: process.env.MOBILE_VALIDEUR_USER, password: process.env.MOBILE_VALIDEUR_PASSWORD || PASSWORD,
-    routes: (f) => ['/', '/#cloche', '/#recherche', '/a-valider', '/demandes', ...(f.aValider ? [`/a-valider?demande=${f.aValider}`, `/a-valider?demande=${f.aValider}#refuser`] : [])] },
+    // 0.35.0 (étape 27) : « Mon bâtiment » (le chef de service de la démonstration est responsable du premier bâtiment).
+    routes: (f) => ['/', '/#cloche', '/#recherche', '/a-valider', '/demandes', '/mon-batiment', ...(f.aValider ? [`/a-valider?demande=${f.aValider}`, `/a-valider?demande=${f.aValider}#refuser`] : [])] },
   // 0.22.0 (point 8) : ouvrier (Ma journée, fiche d'intervention, photos, heures, téléphone, documents).
   { nom: 'ouvrier', user: process.env.MOBILE_OUVRIER_USER, password: process.env.MOBILE_OUVRIER_PASSWORD || PASSWORD,
     routes: (f) => ['/', '/ma-journee', '/ma-journee?vue=a_venir', '/ma-journee?vue=en_retard', '/help?onglet=documents', '/#telephone',
@@ -186,8 +191,9 @@ const mesurer = () => {
     const b = e.getBoundingClientRect(); const s = getComputedStyle(e);
     if (!b.width || s.visibility === 'hidden' || s.display === 'none') return false;
     // 0.21.5 (E-57) : la vue en colonnes (0.16.0) et la grille du planning sur tablette et bureau (0.21.0) défilent en
-    // largeur dans leur cadre (.col-tableau, .planning-defile), jamais la page ; le défilement de la page reste contrôlé.
-    if (e.closest('.ant-table-content, .ant-table-body, .ant-tabs-nav-wrap, .ant-drawer:not(.ant-drawer-open), .ant-select-dropdown, .ant-tooltip, .col-tableau, .planning-defile')) return false;
+    // largeur dans leur cadre (.col-tableau, .planning-defile, .tableau-defile depuis la 0.35.0), jamais la page ; le
+    // défilement de la page reste contrôlé.
+    if (e.closest('.ant-table-content, .ant-table-body, .ant-tabs-nav-wrap, .ant-drawer:not(.ant-drawer-open), .ant-select-dropdown, .ant-tooltip, .col-tableau, .planning-defile, .tableau-defile')) return false;
     return b.right > W + 2 && e.childElementCount === 0 && (e.textContent || '').trim();
   }).slice(0, 3).map((e) => `« ${(e.textContent || '').trim().slice(0, 30)} »`);
   const petits = [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), textarea')]

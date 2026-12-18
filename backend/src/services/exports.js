@@ -23,7 +23,11 @@ const cycleDeVie = require('../../config/cycle-de-vie.json');
 const EXPORT_MAX = 5000;
 const FORMATS = ['xlsx', 'csv'];
 const LISTES = ['demandes_miennes', 'demandes_entite', 'demandes_a_valider', 'tickets',
-  'lieux', 'equipes', 'ouvriers', 'prestataires', 'indisponibilites', 'planning', 'journal', 'utilisateurs', 'categories', 'services', 'reservations', 'remises_cles'];
+  'lieux', 'equipes', 'ouvriers', 'prestataires', 'indisponibilites', 'planning', 'journal', 'utilisateurs', 'categories', 'services', 'reservations', 'remises_cles',
+  // 0.35.0 (étape 27, points 1 et 2 ; REF-05, PAT-02) : équipements ; historique d'un équipement ou d'un lieu.
+  'equipements', 'historique',
+  // Point 6 (PAT-07) : plan pluriannuel d'entretien, pour le budget.
+  'plan_pluriannuel'];
 
 // 0.27.0 (étape 23, point 2) : états des réservations ; « interne » : bénéficiaire, le service du demandeur.
 const ETAT_RESERVATION = {
@@ -47,12 +51,32 @@ const TICKET_STATUT = {
 const TICKET_FILE = { business: ['Métier', 'Functioneel'], it: ['IT', 'IT'] };
 const NATURE = { site: ['Site', 'Site'], batiment: ['Bâtiment', 'Gebouw'], niveau: ['Niveau', 'Verdieping'], local: ['Local', 'Lokaal'] };
 const STATUT_LIEU = { en_service: ['En service', 'In gebruik'], hors_service: ['Hors service', 'Buiten gebruik'], cede: ['Cédé', 'Overgedragen'] };
+// 0.35.0 (étape 27 A, point 1 ; REF-05) : statut et criticité d'un équipement.
+const STATUT_EQUIPEMENT = { en_service: ['En service', 'In gebruik'], hors_service: ['Hors service', 'Buiten gebruik'], reforme: ['Réformé', 'Afgedankt'] };
+const CRITICITE = { basse: ['Basse', 'Laag'], moyenne: ['Moyenne', 'Gemiddeld'], haute: ['Haute', 'Hoog'] };
+// Point 6 (PAT-07) : priorité et état d'une action du plan pluriannuel.
+const PRIORITE_PLAN = { obligatoire: ['Obligatoire', 'Verplicht'], necessaire: ['Nécessaire', 'Nodig'], souhaitable: ['Souhaitable', 'Wenselijk'] };
+const ETAT_PLAN = {
+  prevue: ['Prévue', 'Gepland'], budgetee: ['Budgétée', 'Begroot'], en_cours: ['En cours', 'Bezig'], realisee: ['Réalisée', 'Uitgevoerd'],
+  reportee: ['Reportée', 'Uitgesteld'], abandonnee: ['Abandonnée', 'Opgegeven'],
+};
+const LIGNE_HISTORIQUE = { demande: ['Demande', 'Aanvraag'], tache: ['Tâche', 'Taak'] };
 const PERIODE = { journee: ['Journée entière', 'Hele dag'], matin: ['Matin', 'Voormiddag'], apres_midi: ['Après-midi', 'Namiddag'] };
 const MOTIF_ABSENCE = { conge: ['Congé', 'Verlof'], formation: ['Formation', 'Opleiding'], autre: ['Autre absence', 'Andere afwezigheid'] };
 const ETAT_TACHE = { a_faire: ['À faire', 'Te doen'], en_cours: ['En cours', 'Bezig'], terminee: ['Terminée', 'Beëindigd'], annulee: ['Annulée', 'Geannuleerd'] };
 const OUI_NON = { 1: ['Oui', 'Ja'], 0: ['Non', 'Nee'] };
 const NIVEAU = { domaine: ['Domaine', 'Domein'], nature: ['Nature', 'Soort'] };
 const COL = {
+  // 0.35.0 (étape 27 A, point 1 ; REF-05) : équipements.
+  equipement_parent: ['Équipement principal', 'Hoofduitrusting'], marque: ['Marque', 'Merk'], modele: ['Modèle', 'Model'],
+  numero_serie: ['Numéro de série', 'Serienummer'], mise_en_service: ['Mise en service', 'Ingebruikname'], garantie_fin: ['Garantie jusqu’au', 'Waarborg tot'],
+  fournisseur: ['Fournisseur', 'Leverancier'], criticite: ['Criticité', 'Kriticiteit'],
+  // Point 6 (PAT-07) : plan pluriannuel.
+  annee: ['Année', 'Jaar'], batiment: ['Bâtiment', 'Gebouw'], nature_action: ['Nature', 'Soort'],
+  cout_estime: ['Coût estimé TVAC (€)', 'Geraamde kost incl. btw (€)'], annee_initiale: ['Année initiale', 'Oorspronkelijk jaar'],
+  // Point 2 (PAT-02) : historique.
+  ligne: ['Ligne', 'Regel'], quoi: ['Quoi', 'Wat'], cloture: ['Clôturée le', 'Afgesloten op'], cause: ['Cause de la panne', 'Oorzaak van het defect'],
+  cout_reel: ['Coût réel (€)', 'Werkelijke kost (€)'], equipement: ['Équipement', 'Uitrusting'],
   // 0.29.0 (étape 24, point 3) : clés et badges remis.
   cle: ['Clé ou badge', 'Sleutel of badge'], reservation: ['Réservation', 'Reservatie'], remise_le: ['Remise le', 'Uitgegeven op'],
   retour_prevu_le: ['À rendre le', 'Terug te brengen op'], retour_le: ['Rendue le', 'Teruggebracht op'],
@@ -83,6 +107,7 @@ const NOM_FICHIER = {
   demandes_miennes: 'mes-demandes', demandes_entite: 'demandes-entite', demandes_a_valider: 'demandes-a-valider', tickets: 'tickets',
   lieux: 'patrimoine', equipes: 'equipes', ouvriers: 'ouvriers', prestataires: 'prestataires', indisponibilites: 'absences',
   planning: 'planning', journal: 'journal', utilisateurs: 'utilisateurs', categories: 'categories', services: 'services', reservations: 'reservations', remises_cles: 'cles-remises',
+  equipements: 'equipements', historique: 'historique', plan_pluriannuel: 'plan-pluriannuel',
 };
 const TITRE = {
   demandes_miennes: ['Mes demandes', 'Mijn aanvragen'], demandes_entite: ["Demandes de l'entité", 'Aanvragen van de entiteit'],
@@ -91,6 +116,8 @@ const TITRE = {
   indisponibilites: ['Absences', 'Afwezigheden'], planning: ['Planning', 'Planning'], journal: ['Journal', 'Logboek'],
   utilisateurs: ['Utilisateurs', 'Gebruikers'], categories: ['Catégories', 'Categorieën'], services: ['Services', 'Diensten'],
   reservations: ['Réservations de salles', 'Zaalreservaties'], remises_cles: ['Clés et badges remis', 'Uitgegeven sleutels en badges'],
+  equipements: ['Équipements', 'Uitrustingen'], historique: ['Historique', 'Geschiedenis'],
+  plan_pluriannuel: ['Plan pluriannuel', 'Meerjarenplan'],
 };
 // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges remis.
 const TYPE_CLE = { cle: ['Clé', 'Sleutel'], badge: ['Badge', 'Badge'] };
@@ -179,6 +206,33 @@ function colonnes(liste, lang, options = {}) {
   if (liste === 'ouvriers') {
     return [c('nom', (r) => r.nom, 20), c('prenom', (r) => r.prenom, 18), c('corps', (r) => libelle(r.corps_metier), 22),
       c('competences', (r) => (r.competences || []).map(libelle).join(', '), 40), c('equipes', (r) => (r.equipes || []).map((q) => nom(q)).join(', '), 30)];
+  }
+  if (liste === 'historique') {
+    const quand = (r) => (String(r.date).length > 10 ? dateLocale(r.date) : jour(r.date));
+    return [c('date', quand, 17), c('ligne', (r) => lib(LIGNE_HISTORIQUE, r.type, lang), 12), c('demande', (r) => r.numero, 20),
+      c('etat', (r) => (r.type === 'tache' ? lib(ETAT_TACHE, r.etat, lang) : lib(ETAT_SERVICE, r.etat, lang)), 20), c('priorite', (r) => r.priorite || '', 9),
+      c('quoi', (r) => (r.type === 'tache' ? r.titre || '' : (lang === 'nl' ? r.categorie_libelle_nl : r.categorie_libelle_fr) || ''), 30),
+      c('lieu', nomLieu, 32), c('equipement', (r) => (r.equipement_code ? `${r.equipement_code} · ${nom(r, 'equipement_')}` : ''), 28),
+      c('description', (r) => r.extrait || '', 50), c('cloture', (r) => dateLocale(r.cloturee_le), 17),
+      c('cause', (r) => (lang === 'nl' ? r.cause_libelle_nl : r.cause_libelle_fr) || '', 22),
+      c('cout_reel', (r) => (r.cout_reel_cents === null || r.cout_reel_cents === undefined ? '' : (r.cout_reel_cents / 100).toFixed(2)), 12)];
+  }
+  if (liste === 'plan_pluriannuel') {
+    // Montant en nombre (Excel le somme) ; vide quand l'action est « à chiffrer ».
+    return [c('annee', (r) => r.annee, 8), c('reference', (r) => r.reference, 12), c('batiment', (r) => `${r.batiment_code} · ${nom(r, 'batiment_')}`, 32),
+      c('equipement', (r) => (r.equipement_code ? `${r.equipement_code} · ${nom(r, 'equipement_')}` : ''), 26), c('titre', (r) => r.titre, 40),
+      c('nature_action', (r) => (lang === 'nl' ? r.nature_libelle_nl : r.nature_libelle_fr) || '', 24), c('priorite', (r) => lib(PRIORITE_PLAN, r.priorite, lang), 13),
+      c('etat', (r) => lib(ETAT_PLAN, r.etat, lang), 12), c('cout_estime', (r) => (r.cout_estime === null ? '' : r.cout_estime), 18),
+      c('annee_initiale', (r) => r.annee_initiale, 10)];
+  }
+  if (liste === 'equipements') {
+    return [c('code', (r) => r.code, 14), c('nom', (r) => nom(r), 30), c('categorie', cat, 26),
+      c('lieu', (r) => (r.chemin || []).map((p) => `${p.code} · ${nom(p)}`).join(' › '), 44),
+      c('equipement_parent', (r) => (r.parent_code ? `${r.parent_code} · ${nom(r, 'parent_')}` : ''), 26),
+      c('marque', (r) => r.marque || '', 16), c('modele', (r) => r.modele || '', 16), c('numero_serie', (r) => r.numero_serie || '', 18),
+      c('mise_en_service', (r) => jour(r.mise_en_service), 13), c('garantie_fin', (r) => jour(r.garantie_fin), 13),
+      c('fournisseur', (r) => r.fournisseur_nom || r.fournisseur_texte || '', 24), c('criticite', (r) => lib(CRITICITE, r.criticite, lang), 11),
+      c('statut', (r) => lib(STATUT_EQUIPEMENT, r.statut, lang), 14), c('actif', (r) => ouiNon(r.is_active), 8)];
   }
   if (liste === 'prestataires') {
     return [c('nom', (r) => r.nom, 30), c('numero_entreprise', (r) => r.numero_entreprise || '', 16), c('langue', (r) => (r.langue || '').toUpperCase(), 8),

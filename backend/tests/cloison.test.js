@@ -35,6 +35,22 @@ const RESSOURCES = [
   { route: 'GET /api/entites/:id/membres', tool: 'list_entite_membres', id: (ent) => ent.id },
   { route: 'GET /api/lieux/:id', tool: 'get_lieu', id: (ent) => objets[ent.code].lieu },
   { route: 'GET /api/lieux/:id/photo', tool: null, id: (ent) => objets[ent.code].lieu, statusOwn: 404 },
+  // 0.35.0 (étape 27, points 1 et 2 ; REF-05, PAT-02) : équipements, historique d'un équipement et d'un lieu, leurs exports.
+  { route: 'GET /api/lieux/:id/historique', tool: 'get_historique_lieu', id: (ent) => objets[ent.code].lieu },
+  { route: 'GET /api/lieux/:id/historique/export', query: '?format=csv', tool: null, id: (ent) => objets[ent.code].lieu },
+  // 0.35.0 (étape 27, point 3 ; PAT-01) : fiche de bâtiment ; le lieu d'essai est un site (409 LIEU_PAS_BATIMENT chez soi).
+  { route: 'GET /api/lieux/:id/fiche-batiment', tool: 'get_fiche_batiment', id: (ent) => objets[ent.code].lieu, statusOwn: 409 },
+  // 0.35.0 (étape 27, point 5 ; PAT-04) : plans d'étage d'un local (le local d'essai est sous un niveau ou non : 200 chez soi).
+  { route: 'GET /api/lieux/:id/plans-etage', tool: 'get_plans_etage', id: (ent) => objets[ent.code].local },
+  { route: 'GET /api/equipements/:id', tool: 'get_equipement', id: (ent) => objets[ent.code].equipement },
+  { route: 'GET /api/equipements/:id/photo', tool: null, id: (ent) => objets[ent.code].equipement, statusOwn: 404 },
+  { route: 'GET /api/equipements/:id/historique', tool: 'get_historique_equipement', id: (ent) => objets[ent.code].equipement },
+  // 0.35.0 (étape 27, point 4 ; PAT-03) : document versionné d'un équipement et fichier d'une version (hors MCP, E-17).
+  { route: 'GET /api/documents-patrimoine/:id', tool: 'get_document_patrimoine', id: (ent) => objets[ent.code].docPatrimoine },
+  { route: 'GET /api/documents-patrimoine/versions/:id/fichier', tool: null, id: (ent) => objets[ent.code].versionPatrimoine },
+  // 0.35.0 (étape 27, point 6 ; PAT-07) : action du plan pluriannuel d'un bâtiment.
+  { route: 'GET /api/plan-pluriannuel/:id', tool: 'get_action_pluriannuelle', id: (ent) => objets[ent.code].actionPlan },
+  { route: 'GET /api/equipements/:id/historique/export', query: '?format=csv', tool: null, id: (ent) => objets[ent.code].equipement },
   { route: 'GET /api/listes-valeurs/:id', tool: 'get_liste_valeur', id: (ent) => objets[ent.code].valeur },
   { route: 'GET /api/categories/:id', tool: 'get_categorie', id: (ent) => objets[ent.code].categorie },
   { route: 'GET /api/jours-non-ouvres/:id', tool: 'get_jour_non_ouvre', id: (ent) => objets[ent.code].jour },
@@ -120,6 +136,20 @@ const ECRITURES = [
   { route: 'DELETE /api/lieux/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_lieu', id: (ent) => objets[ent.code].lieu },
   { route: 'POST /api/lieux/:id/photo', raw: true, tool: null, id: (ent) => objets[ent.code].lieu },
   { route: 'DELETE /api/lieux/:id/photo', body: {}, tool: 'prepare_delete_lieu_photo', id: (ent) => objets[ent.code].lieu },
+  // 0.35.0 (étape 27, point 3 ; PAT-01) : fiche de bâtiment.
+  { route: 'PUT /api/lieux/:id/fiche-batiment', body: { annee_construction: 1990 }, tool: 'update_fiche_batiment', id: (ent) => objets[ent.code].lieu },
+  // 0.35.0 (étape 27, point 1 ; REF-05) : écritures d'un équipement.
+  { route: 'PUT /api/equipements/:id', body: { nom_fr: 'Piraté' }, tool: 'update_equipement', id: (ent) => objets[ent.code].equipement },
+  { route: 'DELETE /api/equipements/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_equipement', id: (ent) => objets[ent.code].equipement },
+  { route: 'POST /api/equipements/:id/photo', raw: true, tool: null, id: (ent) => objets[ent.code].equipement },
+  { route: 'DELETE /api/equipements/:id/photo', body: {}, tool: 'prepare_delete_equipement_photo', id: (ent) => objets[ent.code].equipement },
+  // 0.35.0 (étape 27, point 4 ; PAT-03) : écritures d'un document versionné.
+  { route: 'PUT /api/documents-patrimoine/:id', body: { titre: 'Piraté' }, tool: 'update_document_patrimoine', id: (ent) => objets[ent.code].docPatrimoine },
+  { route: 'DELETE /api/documents-patrimoine/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_document_patrimoine', id: (ent) => objets[ent.code].docPatrimoine },
+  { route: 'POST /api/documents-patrimoine/:id/versions', raw: true, tool: null, id: (ent) => objets[ent.code].docPatrimoine },
+  // 0.35.0 (étape 27, point 6 ; PAT-07) : écritures d'une action du plan pluriannuel.
+  { route: 'PUT /api/plan-pluriannuel/:id', body: { titre: 'Piraté' }, tool: 'update_action_pluriannuelle', id: (ent) => objets[ent.code].actionPlan },
+  { route: 'DELETE /api/plan-pluriannuel/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_action_pluriannuelle', id: (ent) => objets[ent.code].actionPlan },
   { route: 'PUT /api/listes-valeurs/:id', body: { libelle_fr: 'Piraté' }, tool: 'update_liste_valeur', id: (ent) => objets[ent.code].valeur },
   { route: 'DELETE /api/listes-valeurs/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_liste_valeur', id: (ent) => objets[ent.code].valeur },
   { route: 'PUT /api/categories/:id', body: { libelle_fr: 'Piraté' }, tool: 'update_categorie', id: (ent) => objets[ent.code].categorie },
@@ -352,7 +382,23 @@ before(async () => {
     const pret = await demandeur.post('/api/prets', { debut: `${dansJours(12)} 10:00`, fin: `${dansJours(12)} 18:00`, objet: `Fête ${ent.code}`, mode: 'retrait',
       lignes: [{ article_id: article.body.data.id, quantite: 5 }] });
     assert.equal(pret.status, 201, JSON.stringify(pret.body));
-    objets[ent.code] = { configuration: reunion, pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
+    // 0.35.0 (étape 27, point 1) : un équipement dans la salle.
+    const equipement = await c.post('/api/equipements', { code: `EQ-${ent.code}`, nom_fr: `Projecteur ${ent.code}`, nom_nl: `Projector ${ent.code}`, lieu_id: local.body.data.id });
+    assert.equal(equipement.status, 201, JSON.stringify(equipement.body));
+    // 0.35.0 (étape 27, point 4) : un document versionné de l'équipement, une version déposée.
+    const docPatrimoine = await c.post('/api/documents-patrimoine', { equipement_id: equipement.body.data.id, titre: `Notice ${ent.code}` });
+    assert.equal(docPatrimoine.status, 201, JSON.stringify(docPatrimoine.body));
+    const formVersion = new FormData();
+    formVersion.append('fichier', new Blob([Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n')], { type: 'application/pdf' }), 'notice.pdf');
+    const versionPatrimoine = await fetch(`${srv.base}/api/documents-patrimoine/${docPatrimoine.body.data.id}/versions`, { method: 'POST', headers: { Cookie: c.cookie, 'X-CSRF-Token': c.csrf }, body: formVersion });
+    assert.equal(versionPatrimoine.status, 201);
+    // 0.35.0 (étape 27, point 6) : un bâtiment sous le site et une action de son plan pluriannuel.
+    const batimentPlan = await c.post('/api/lieux', { nature: 'batiment', code: 'BP1', nom_fr: `Bâtiment ${ent.code}`, nom_nl: `Gebouw ${ent.code}`, parent_id: lieu.body.data.id });
+    assert.equal(batimentPlan.status, 201, JSON.stringify(batimentPlan.body));
+    const anneePlan = Number(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' }).slice(0, 4)) + 1;
+    const actionPlan = await c.post('/api/plan-pluriannuel', { lieu_id: batimentPlan.body.data.id, annee: anneePlan, titre: `Toiture ${ent.code}`, cout_estime: 1000 });
+    assert.equal(actionPlan.status, 201, JSON.stringify(actionPlan.body));
+    objets[ent.code] = { actionPlan: actionPlan.body.data.id, docPatrimoine: docPatrimoine.body.data.id, versionPatrimoine: (await versionPatrimoine.json()).data.version.id, equipement: equipement.body.data.id, configuration: reunion, pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
       cle: cle.body.data.id, remise: remise.body.data.id, fermeture: fermeture.body.data.id, jeton: jeton.body.data.id, salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
@@ -421,6 +467,10 @@ for (const w of ECRITURES) {
     assert.equal(docB.titre_fr, 'Procédure BB');
     assert.equal(docB.is_active, 1);
     assert.equal(docB.versions.length, 1, 'aucun fichier ajouté');
+    const docPatrimoineB = (await gestB.get(`/api/documents-patrimoine/${objets.BB.docPatrimoine}`)).body.data;
+    assert.deepEqual([docPatrimoineB.titre, docPatrimoineB.is_active, docPatrimoineB.versions.length], ['Notice BB', 1, 1], 'document versionné inchangé, aucune version ajoutée');
+    const actionPlanB = (await gestB.get(`/api/plan-pluriannuel/${objets.BB.actionPlan}`)).body.data;
+    assert.deepEqual([actionPlanB.titre, actionPlanB.etat], ['Toiture BB', 'prevue'], 'action du plan pluriannuel inchangée, pas abandonnée');
     const demande = (await gestB.get(`/api/demandes/${objets.BB.demande}`)).body.data;
     assert.equal(demande.etat, 'a_qualifier', 'la demande n’a pas été qualifiée');
     assert.equal(demande.qualifiee_par, null);
@@ -582,6 +632,6 @@ test('toute route qui porte un identifiant d’entité figure dans la liste des 
     const key = `${r.method} ${r.path}`;
     if (/^\/api\/entites\/:id/.test(r.path) && !instance.has(key)) assert.ok(declared.has(key), `${key} hors de la liste`);
     // Ressources métier rattachées à une entité : toute route à identifiant est essayée depuis l'autre entité.
-    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises|materiel|materiel\/unites|materiel\/hors-service|prets)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
+    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises|materiel|materiel\/unites|materiel\/hors-service|prets|equipements|documents-patrimoine|documents-patrimoine\/versions|plan-pluriannuel)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
   }
 });

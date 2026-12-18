@@ -65,14 +65,17 @@ function personnes(user) {
   return cibles(user.id, user.entiteId, user.roles).map((c) => ({ ...c, ...libelle(c.role) }));
 }
 
-/** Début d'une vue : la session de l'acteur porte la personne et le rôle vus. */
+/**
+ * Début d'une vue : la session de l'acteur porte la personne et le rôle vus. 0.35.0 (R1, DV-238) : chaque ligne du journal
+ * d'une vue porte « personne_vue » dans son détail, nommée par le journal ; « entity_id » reste la personne vue.
+ */
 function debut(user, body, channel = 'api') {
   if (user.vue) throw new AppError(409, 'VUE_EN_COURS');
   if (!user.entiteId) throw new AppError(403, 'NO_ENTITE');
   if (!peutVoir(user.roles)) throw new AppError(403, 'FORBIDDEN');
   if (!permise(user.id, user.entiteId, body.user_id, body.role)) throw new AppError(403, 'VUE_INTERDITE');
   getDb().prepare("UPDATE sessions SET vue_user_id = ?, vue_role = ?, vue_debut = datetime('now') WHERE id = ?").run(body.user_id, body.role, user.sid);
-  logAudit(user.id, 'vue.debut', 'user', body.user_id, { role: body.role }, channel, user.entiteId);
+  logAudit(user.id, 'vue.debut', 'user', body.user_id, { role: body.role, personne_vue: body.user_id }, channel, user.entiteId);
   return { user_id: body.user_id, role: body.role };
 }
 
@@ -89,14 +92,14 @@ const retirer = (sid) => getDb().prepare('UPDATE sessions SET vue_user_id = NULL
 function fin(user, channel = 'api') {
   if (!user.vue) return { vue: null };
   retirer(user.sid);
-  logAudit(user.vue.acteurId, 'vue.fin', 'user', user.vue.userId, { role: user.vue.role, duree_s: duree(user.vue.debut) }, channel, user.entiteId);
+  logAudit(user.vue.acteurId, 'vue.fin', 'user', user.vue.userId, { role: user.vue.role, personne_vue: user.vue.userId, duree_s: duree(user.vue.debut) }, channel, user.entiteId);
   return { vue: null };
 }
 
 /** Règle 4 : vue abandonnée d'office (appelé par le contrôle d'accès). */
 function abandonner(sid, acteurId, entiteId, cibleId, role) {
   retirer(sid);
-  logAudit(acteurId, 'vue.abandon', 'user', cibleId, { role }, 'api', entiteId);
+  logAudit(acteurId, 'vue.abandon', 'user', cibleId, { role, personne_vue: cibleId }, 'api', entiteId);
 }
 
 // Règle 5 : une consultation par minute et par chemin au plus, par session.
@@ -109,7 +112,7 @@ function consultation(req) {
   if (DERNIERES.has(cle) && maintenant - DERNIERES.get(cle) < 60 * 1000) return;
   if (DERNIERES.size > 5000) DERNIERES.clear();
   DERNIERES.set(cle, maintenant);
-  logAudit(req.user.vue.acteurId, 'vue.consultation', 'user', req.user.vue.userId, { role: req.user.vue.role, chemin }, 'api', req.user.entiteId);
+  logAudit(req.user.vue.acteurId, 'vue.consultation', 'user', req.user.vue.userId, { role: req.user.vue.role, personne_vue: req.user.vue.userId, chemin }, 'api', req.user.entiteId);
 }
 
 module.exports = { VOIT_COMME, peutVoir, cibles, permise, personnes, debut, fin, abandonner, consultation, libelle, duree };

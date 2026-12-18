@@ -89,6 +89,7 @@ const COLUMNS = `d.id, d.entite_id, d.numero, d.annee, d.sequence, d.description
   d.created_by, cb.first_name AS encodee_par_prenom, cb.last_name AS encodee_par_nom,
   d.fusionnee_dans, fm.numero AS fusionnee_dans_numero, d.issue_de, io.numero AS issue_de_numero,
   d.mere_id, me.numero AS mere_numero, d.impact, d.urgence,
+  d.equipement_id, eq.code AS equipement_code, eq.nom_fr AS equipement_nom_fr, eq.nom_nl AS equipement_nom_nl,
   d.is_demo, d.created_at, d.updated_at`;
 const FROM = `FROM demandes d JOIN lieux l ON l.id = d.lieu_id JOIN categories c ON c.id = d.categorie_id
   LEFT JOIN categories p ON p.id = c.parent_id JOIN users u ON u.id = d.demandeur_id LEFT JOIN users b ON b.id = d.beneficiaire_id
@@ -97,7 +98,7 @@ const FROM = `FROM demandes d JOIN lieux l ON l.id = d.lieu_id JOIN categories c
   LEFT JOIN services sv ON sv.id = d.service_id
   LEFT JOIN users cb ON cb.id = d.created_by AND d.created_by <> d.demandeur_id
   LEFT JOIN demandes fm ON fm.id = d.fusionnee_dans LEFT JOIN demandes io ON io.id = d.issue_de
-  LEFT JOIN demandes me ON me.id = d.mere_id`;
+  LEFT JOIN demandes me ON me.id = d.mere_id LEFT JOIN equipements eq ON eq.id = d.equipement_id`;
 /** Champs internes au service technique (0.9.0) : retirés de la fiche rendue au demandeur et à qui suit la demande. */
 const INTERNES = ['priorite_proposee', 'motif_priorite', 'duree_estimee_minutes', 'consignes', 'qualifiee_par', 'qualifiee_par_prenom', 'qualifiee_par_nom', 'qualifiee_le',
   'cause_id', 'cause_code', 'cause_libelle_fr', 'cause_libelle_nl', 'compte_rendu', 'attente_suspend', 'suspendu_ouvrable_min', 'suspendu_calendaire_min',
@@ -515,6 +516,20 @@ function lieuDeDemande(entiteId, lieuId) {
   return l;
 }
 
+/**
+ * 0.35.0 (étape 27, point 2 ; DEM-04, GES-04, M-14) : équipement admis pour une demande : de l'entité, actif (celui déjà
+ * noté reste admis désactivé), dans le même bâtiment que le lieu de la demande (même périmètre que « Moi aussi ») ;
+ * sinon 409 EQUIPEMENT_HORS_BATIMENT. null ou absent : aucun équipement.
+ */
+function equipementDeDemande(entiteId, equipementId, lieuId, actuel = null) {
+  if (!equipementId) return null;
+  const e = getDb().prepare('SELECT id, entite_id, lieu_id, is_active FROM equipements WHERE id = ?').get(equipementId);
+  if (!e || e.entite_id !== entiteId) throw new AppError(409, 'EQUIPEMENT_INVALIDE');
+  if (!e.is_active && equipementId !== actuel) throw new AppError(409, 'EQUIPEMENT_INVALIDE');
+  if (perimetreBatiment(e.lieu_id).id !== perimetreBatiment(lieuId).id) throw new AppError(409, 'EQUIPEMENT_HORS_BATIMENT');
+  return e.id;
+}
+
 /** Catégorie admise : de l'entité, active (domaine compris), nature ou domaine sans nature active. */
 function categorieDeDemande(entiteId, categorieId) {
   const db = getDb();
@@ -564,6 +579,7 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
   assertActif('demandes');
   lieuDeDemande(entiteId, data.lieu_id);
   const cat = categorieDeDemande(entiteId, data.categorie_id);
+  const equipementId = equipementDeDemande(entiteId, data.equipement_id, data.lieu_id);
   const danger = data.danger === 1 ? 1 : 0;
   const priorite = danger ? 'P1' : cat.priorite_effective || null;
   // Règle 15 (0.16.0) : encodage pour un agent, par le service technique.
@@ -617,12 +633,12 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
     const n = numerotation.attribuer(entiteId, 'demande', maintenant);
     const r = db.prepare(`INSERT INTO demandes (entite_id, numero, annee, sequence, lieu_id, categorie_id, description, langue, etat,
       priorite, danger, canal, demandeur_id, beneficiaire_id, beneficiaire_texte, date_souhaitee, creneau,
-      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id, mere_id, reservation_id, pret_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id, mere_id, reservation_id, pret_id, equipement_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(entiteId, n.numero, n.annee, n.sequence, data.lieu_id, data.categorie_id, data.description, langue, etat,
         priorite, danger, encodage ? data.canal : CANAUX[channel] || 'api', demandeurId, beneficiaireId, beneficiaireTexte, dateSouhaitee, data.creneau || null,
         priorite, ech.prise_en_charge_le, ech.echeance_le, user.id, user.id, versSql(maintenant), versSql(maintenant), versSql(maintenant), serviceId, origineTacheId,
-        mere ? mere.id : null, resa ? resa.id : null, pret ? pret.id : null);
+        mere ? mere.id : null, resa ? resa.id : null, pret ? pret.id : null, equipementId);
     questions.enregistrer(r.lastInsertRowid, reponses);
     // Historique de la fiche (0.14.0, CYC-02) : la réception est sa première étape.
     require('./cycle').ecrire(db, { demandeId: r.lastInsertRowid, entiteId, de: null, vers: etat, userId: user.id, channel, quand: versSql(maintenant) });
@@ -640,7 +656,7 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
     // Le journal garde le numéro, le lieu et la catégorie ; la description reste sur la fiche.
     logAudit(user.id, 'demande.create', 'demande', r.lastInsertRowid,
       // Ni le texte du bénéficiaire ni le créneau : textes libres, ils restent sur la fiche.
-      { numero: n.numero, lieu_id: data.lieu_id, categorie_id: data.categorie_id, priorite, danger,
+      { numero: n.numero, lieu_id: data.lieu_id, categorie_id: data.categorie_id, ...(equipementId ? { equipement_id: equipementId } : {}), priorite, danger,
         beneficiaire_id: beneficiaireId, beneficiaire_texte: beneficiaireTexte ? 1 : 0, date_souhaitee: dateSouhaitee,
         reponses: reponses.length, pieces: nbPieces, ...(encodage ? { demandeur_id: demandeurId, canal: data.canal } : {}), ...(validation ? { validation, service_id: serviceId } : {}),
         ...(terrain ? { origine_tache_id: origineTacheId } : {}), ...(mere ? { mere_id: mere.id } : {}), ...(resa ? { reservation_id: resa.id } : {}), ...(pret ? { pret_id: pret.id } : {}) }, channel, entiteId);
@@ -732,7 +748,7 @@ function descendants(entiteId, racineId) {
  * passent en tête (même local et même catégorie d'abord), leur nombre est rendu à part (proches), chaque demande dit
  * meme_categorie et proche ; l'écran montre d'abord les proches et replie le reste du bâtiment.
  */
-function voisines(user, { lieu_id: lieuId, categorie_id: categorieId, limit = 5 }) {
+function voisines(user, { lieu_id: lieuId, categorie_id: categorieId, equipement_id: equipementId, limit = 5 }) {
   const entiteId = entiteActive(user);
   if (!peut(user, 'demandes:creer')) throw new AppError(403, 'FORBIDDEN');
   const l = getDb().prepare(LIEU).get(lieuId);
@@ -744,20 +760,24 @@ function voisines(user, { lieu_id: lieuId, categorie_id: categorieId, limit = 5 
   // Seuls des « ? » sont ajoutés à la clause : les valeurs passent en paramètres.
   const clause = `WHERE d.entite_id = ? AND ${OUVERTE} AND d.lieu_id IN (${ids.map(() => '?').join(', ')})`;
   const rows = db.prepare(`SELECT d.id, d.numero, d.etat, d.danger, d.created_at, d.description, d.demandeur_id, d.beneficiaire_id, d.lieu_id, d.categorie_id,
-      l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl,
+      d.equipement_id, l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl,
       c.libelle_fr AS categorie_libelle_fr, c.libelle_nl AS categorie_libelle_nl, c.icone AS categorie_icone
     FROM demandes d JOIN lieux l ON l.id = d.lieu_id JOIN categories c ON c.id = d.categorie_id ${clause}`).all(entiteId, ...ids);
   const memeLieu = (d) => d.lieu_id === lieuId;
   const memeCat = (d) => !!categorieId && d.categorie_id === categorieId;
-  const rang = (d) => [memeLieu(d) || memeCat(d) ? 0 : 1, memeLieu(d) ? 0 : 1, memeCat(d) ? 0 : 1];
+  // 0.35.0 (point 2 ; DEM-04, M-14) : même équipement, en tête de tout.
+  const memeEq = (d) => !!equipementId && d.equipement_id === equipementId;
+  const proche = (d) => memeEq(d) || memeLieu(d) || memeCat(d);
+  const rang = (d) => [memeEq(d) ? 0 : 1, proche(d) ? 0 : 1, memeLieu(d) ? 0 : 1, memeCat(d) ? 0 : 1];
   rows.sort((a, b) => {
     const [ra, rb] = [rang(a), rang(b)];
-    return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2] || b.created_at.localeCompare(a.created_at) || b.id - a.id;
+    return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2] || ra[3] - rb[3] || b.created_at.localeCompare(a.created_at) || b.id - a.id;
   });
   return {
     batiment: { id: racine.id, nature: racine.nature, code: racine.code, nom_fr: racine.nom_fr, nom_nl: racine.nom_nl },
     total: rows.length,
-    proches: rows.filter((d) => memeLieu(d) || memeCat(d)).length,
+    proches: rows.filter(proche).length,
+    meme_equipement: rows.filter(memeEq).length,
     demandes: rows.slice(0, limit).map((d) => ({
       id: d.id, numero: d.numero, etat: d.etat, danger: d.danger, created_at: d.created_at,
       lieu_id: d.lieu_id, lieu_code: d.lieu_code, lieu_nom_fr: d.lieu_nom_fr, lieu_nom_nl: d.lieu_nom_nl,
@@ -765,7 +785,8 @@ function voisines(user, { lieu_id: lieuId, categorie_id: categorieId, limit = 5 
       categorie_icone: d.categorie_icone, extrait: extrait(d.description),
       meme_lieu: memeLieu(d) ? 1 : 0,
       meme_categorie: memeCat(d) ? 1 : 0,
-      proche: memeLieu(d) || memeCat(d) ? 1 : 0,
+      meme_equipement: memeEq(d) ? 1 : 0,
+      proche: proche(d) ? 1 : 0,
       propre: d.demandeur_id === user.id || d.beneficiaire_id === user.id ? 1 : 0,
       suivie: d.demandeur_id !== user.id && d.beneficiaire_id !== user.id && db.prepare(SUIVIE).get(d.id, user.id) ? 1 : 0,
     })),
@@ -901,4 +922,4 @@ function choisirLieuHabituel(user, lieuId, channel = 'api') {
   logAudit(user.id, 'user.lieu_habituel', 'user', user.id, { avant: avant ?? null, apres: lieuId }, channel, entite);
 }
 
-module.exports = { raccourcis, creerFille, SANS_FILLE, photoDuLieu, list, aValider, get, load, create, completer, voisines, suivre, nePlusSuivre, decrireNePlusSuivre, beneficiaires, lieuPropose, lieuxRecents, controlerLieuHabituel, choisirLieuHabituel, chemin, lieuDeDemande, categorieDeDemande, descendants };
+module.exports = { raccourcis, creerFille, SANS_FILLE, photoDuLieu, list, aValider, get, load, create, completer, voisines, suivre, nePlusSuivre, decrireNePlusSuivre, beneficiaires, lieuPropose, lieuxRecents, controlerLieuHabituel, choisirLieuHabituel, chemin, lieuDeDemande, categorieDeDemande, descendants, equipementDeDemande, perimetreBatiment };

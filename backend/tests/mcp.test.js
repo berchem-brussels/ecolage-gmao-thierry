@@ -84,14 +84,26 @@ const HORS_MCP = new Set(['POST /api/lieux/:id/photo', 'GET /api/lieux/:id/photo
   // 0.34.0 (« Voir comme » ; DV-236) : personnes proposées, début et fin d'une vue en lecture seule de l'écran d'une
   // personne du rôle juste en dessous (écart E-17 étendu) : la vue sert l'écran de l'application ; un client MCP lit avec
   // ses propres droits, et toute écriture, MCP compris, est refusée pendant une vue.
-  'GET /api/auth/vue/personnes', 'POST /api/auth/vue', 'POST /api/auth/vue/fin']);
+  'GET /api/auth/vue/personnes', 'POST /api/auth/vue', 'POST /api/auth/vue/fin',
+  // 0.35.0 (étape 27 A, point 1 ; REF-05) : export d'une liste, dépôt et lecture de la photo d'un équipement, comme pour
+  // un lieu (écart E-17 étendu) ; mêmes lignes par list_equipements, suppression par delete_equipement_photo.
+  'GET /api/equipements/export', 'POST /api/equipements/:id/photo', 'GET /api/equipements/:id/photo',
+  // Point 2 (PAT-02) : export de l'historique d'un équipement ou d'un lieu ; mêmes lignes par get_historique_equipement et get_historique_lieu.
+  'GET /api/equipements/:id/historique/export', 'GET /api/lieux/:id/historique/export',
+  // Point 4 (PAT-03) : dépôt d'une version et lecture de son fichier, comme un document de référence (écart E-17 étendu) ;
+  // fiche, versions, modification et retrait par get_document_patrimoine, update_document_patrimoine et
+  // deactivate_document_patrimoine.
+  'POST /api/documents-patrimoine/:id/versions', 'GET /api/documents-patrimoine/versions/:id/fichier',
+  // Point 6 (PAT-07) : export du plan pluriannuel pour le budget (écart E-17 étendu) ; mêmes lignes par
+  // list_actions_pluriannuelles et mêmes totaux par get_synthese_plan_pluriannuel.
+  'GET /api/plan-pluriannuel/export']);
 
 test('parité : chaque route de ressource a son outil ; chaque outil a sa route', () => {
   const routes = collectRoutes(srv.app)
-    .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes|salles|reservations|materiel|prets)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone', '/api/auth/preferences', '/api/auth/vue/personnes', '/api/auth/vue', '/api/auth/vue/fin'].includes(r.path))
+    .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes|salles|reservations|materiel|prets|equipements|documents-patrimoine|plan-pluriannuel)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone', '/api/auth/preferences', '/api/auth/vue/personnes', '/api/auth/vue', '/api/auth/vue/fin'].includes(r.path))
     .map((r) => `${r.method} ${r.path}`)
     .filter((r) => !HORS_MCP.has(r));
-  assert.equal(HORS_MCP.size, 46, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0 et 0.34.0)');
+  assert.equal(HORS_MCP.size, 54, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.34.0 et 0.35.0)');
   const covered = TOOLS.map((t) => t.route);
   for (const r of routes) assert.ok(covered.includes(r), `route sans outil MCP : ${r}`);
   for (const c of covered) assert.ok(routes.includes(c), `outil sans route : ${c}`);

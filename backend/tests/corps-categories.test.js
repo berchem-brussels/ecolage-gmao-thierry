@@ -9,6 +9,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+// 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+// au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
 const { startServer, setup, person } = require('./helpers');
 
 let srv;
@@ -108,7 +111,7 @@ test('qualification : un défaut de catégorie désactivé dans la liste n’est
 test('migration 016 sur une base de la 0.18.0 : catégories livrées complétées, réglage existant gardé', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-016-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'd.db') };
-  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   // Base 0.18.0 : migrations 001 à 015, une entité, deux catégories livrées et une créée par le responsable (« adoucisseur »),
   // sans colonne corps_metier_id ni liste des corps de métier.
   const prep = run(`
@@ -131,7 +134,7 @@ test('migration 016 sur une base de la 0.18.0 : catégories livrées complétée
     demandes: d.prepare("PRAGMA table_info(demandes)").all().some((c) => c.name === 'corps_metier_id') })))`);
   assert.equal(out.status, 0, out.stderr);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migration, '032_voir_comme', 'les migrations suivantes passent aussi (0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.34.0)');
+  assert.equal(r.migration, '036_plan_pluriannuel', 'les migrations suivantes passent aussi (0.20.0, 0.21.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.28.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.34.0, 0.35.0)');
   assert.ok(r.demandes, 'colonne des demandes');
   const by = Object.fromEntries(r.cats.map((c) => [c.code, c.corps]));
   assert.equal(by.electricite, 'electricite');

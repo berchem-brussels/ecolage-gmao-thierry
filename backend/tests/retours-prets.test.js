@@ -297,7 +297,9 @@ test('Rappel de retour 24 heures avant la fin ; en retard : demandeur et gestion
   const prets = require('../src/services/prets');
   const p = await pretAccorde(agent, { lignes: [{ article_id: tonnelles.id, quantite: 1 }] });
   await resa.post(`/api/prets/${p.id}/remise`, { remis_a: 'Marie' });
-  const maintenant = new Date(Date.now() + 4 * 86400000);
+  // 0.35.0 : heure simulée fixée le jour de la fin (vers 13 h ou 14 h à Bruxelles), avant la fin à 18:00. Avant, « dans
+  // quatre jours » suivait l'heure réelle : joué après 18 h, le prêt était déjà en retard et la fin du test échouait.
+  const maintenant = new Date(`${jour(4)}T12:00:00Z`);
   assert.ok(prets.rappelsRetour(maintenant) >= 1);
   assert.equal(notifs(agent.id, 'materiel.rappel_retour').filter((n) => n.objet_id === p.id).length, 1);
   assert.equal(prets.rappelsRetour(maintenant), 0, 'rappel une fois');

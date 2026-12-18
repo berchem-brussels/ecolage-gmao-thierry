@@ -53,3 +53,24 @@ test('recette-api, contrôle 9 (0.27.0) : borné au départ du contrôle 7, au f
   assert.match(src, /a\.created_at >= \?/);
   assert.doesNotMatch(src, /-5 minutes/);
 });
+
+// 0.35.0 (livraison) : le contrôle 5 attend la dernière migration livrée et chaque table qu'elle crée. À la 0.35.0, il
+// attendait encore 032_voir_comme : recette.sh aurait donné 9/10 sur NIXUS après les migrations 033 à 036.
+test('recette-api, contrôle 5 : dernière migration attendue = dernière livrée, tables des migrations 019 et suivantes comptées', () => {
+  const { MIGRATIONS } = require('../src/database');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'recette-api.js'), 'utf8');
+  const derniere = MIGRATIONS[MIGRATIONS.length - 1][0];
+  assert.match(src, new RegExp(`const DERNIERE = '${derniere}';`), `contrôle 5 : ${derniere} attendue`);
+  const liste = src.match(/type = 'table' AND name IN \(([^)]*)\)/)[1].split(',').map((x) => x.trim().replace(/'/g, ''));
+  const total = Number(src.match(/const TABLES = (\d+);/)[1]);
+  assert.equal(total, liste.length, 'TABLES = nombre de tables de la liste');
+  const debut = MIGRATIONS.findIndex((m) => m[0] === '019_interventions');
+  const creees = MIGRATIONS.slice(debut).flatMap((m) => [...String(m[1]).matchAll(/CREATE TABLE (?:IF NOT EXISTS )?([a-z_]+)/gi)].map((x) => x[1]))
+    .filter((t) => t !== 'schema_migrations' && !/_(new|old|tmp)$/.test(t));
+  for (const t of ['equipements', 'batiment_fiches', 'batiment_usages', 'batiment_responsables', 'patrimoine_documents',
+    'patrimoine_document_versions', 'patrimoine_document_alertes', 'plan_pluriannuel_actions']) {
+    assert.ok(creees.includes(t), `${t} créée par une migration`);
+    assert.ok(liste.includes(t), `contrôle 5 : table ${t} comptée`);
+  }
+  assert.match(src, /colonnes\('demandes'\)\.includes\('equipement_id'\)/, 'contrôle 5 : colonne demandes.equipement_id comptée');
+});

@@ -327,16 +327,20 @@ test('exploitation : backup.sh copie le dossier des pièces ; nginx accepte 11 M
   assert.match(nginx, /location ~ \^\/api\/documents\/\[0-9\]\+\/fichiers\$ \{[^}]*client_max_body_size 11m;/);
   // 0.23.0 (point 0) : complément, pièce d'un message, photo d'un lieu et photo d'une tâche, même limite.
   // 0.25.0 (point 3) : rapport d'un prestataire, même limite.
-  const re = /location ~ \^\/api\/\(demandes\/\[0-9\]\+\/\(pieces\|messages\/pieces\)\|lieux\/\[0-9\]\+\/photo\|taches\/\[0-9\]\+\/\(photos\|rapports\)\)\$ \{([^}]*)\}/;
+  // 0.35.0 (livraison) : photo d'un équipement et version d'un document du patrimoine (PDF jusqu'à 10 Mo), même limite :
+  // à 1 Mo, nginx refusait un PDF de plus de 1 Mo (413 hors de l'enveloppe) ; vu à la relecture de nginx.conf, pas par un test.
+  const re = /location ~ \^\/api\/\(demandes\/\[0-9\]\+\/\(pieces\|messages\/pieces\)\|lieux\/\[0-9\]\+\/photo\|equipements\/\[0-9\]\+\/photo\|taches\/\[0-9\]\+\/\(photos\|rapports\)\|documents-patrimoine\/\[0-9\]\+\/versions\)\$ \{([^}]*)\}/;
   const bloc = nginx.match(re);
   assert.ok(bloc, 'bloc des quatre dépôts de fichiers');
   assert.match(bloc[1], /client_max_body_size 11m;/);
   assert.match(bloc[1], /proxy_pass http:\/\/api:3001;/);
   const motif = new RegExp(nginx.match(/location ~ (\^\/api\/\(demandes[^ ]+) \{/)[1]);
-  for (const chemin of ['/api/demandes/12/pieces', '/api/demandes/12/messages/pieces', '/api/lieux/3/photo', '/api/taches/7/photos', '/api/taches/7/rapports']) {
+  for (const chemin of ['/api/demandes/12/pieces', '/api/demandes/12/messages/pieces', '/api/lieux/3/photo', '/api/taches/7/photos', '/api/taches/7/rapports',
+    '/api/equipements/3/photo', '/api/documents-patrimoine/5/versions']) {
     assert.match(chemin, motif, chemin);
   }
-  for (const chemin of ['/api/demandes/12', '/api/demandes/12/messages', '/api/demandes/12/pieces/4', '/api/taches/7', '/api/lieux/3', '/api/taches/rapports/4/fichier', '/api/taches/7/rapports/2']) {
+  for (const chemin of ['/api/demandes/12', '/api/demandes/12/messages', '/api/demandes/12/pieces/4', '/api/taches/7', '/api/lieux/3', '/api/taches/rapports/4/fichier', '/api/taches/7/rapports/2',
+    '/api/equipements/3', '/api/documents-patrimoine/5', '/api/documents-patrimoine/versions/4/fichier', '/api/equipements/3/historique']) {
     assert.doesNotMatch(chemin, motif, chemin);
   }
   assert.equal((nginx.match(/client_max_body_size 11m;/g) || []).length, 3, 'ailleurs : 1 Mo');

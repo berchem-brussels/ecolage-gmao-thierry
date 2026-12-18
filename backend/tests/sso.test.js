@@ -14,6 +14,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+// 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+// au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
 
 const TENANT = 'tenant-test';
 const CLIENT = 'client-test';
@@ -252,7 +255,7 @@ test('MCP : lecture sans secret, réglage en deux appels, refusé à un agent', 
 test('migration 009_sso sur une base 0.9.1 : accès de secours au premier administrateur réel seulement, pas de relance', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-migr-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'm.db') };
-  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   // Base 0.9.1 : migrations 001 à 008 ; un administrateur de démonstration créé avant l'administrateur réel.
   const prep = run(`
     const initSqlJs = require('sql.js'); const fs = require('fs');

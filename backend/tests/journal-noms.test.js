@@ -145,3 +145,27 @@ test('type d’un lieu modifié nommé comme valeur de liste', async () => {
   assert.equal(a.noms['apres.type_id'].nom_nl, autre.libelle_nl);
   assert.equal(a.noms['avant.type_id'].id, types[0].id);
 });
+
+// 0.35.0 (R1 de la recette de la 0.34.0, DV-238) : chaque ligne « Voir comme » nomme la personne vue dans son détail
+// (« personne_vue ») ; « entity_id » reste l'identifiant de la personne vue.
+test('« Voir comme » : début, consultation, fin et abandon nomment la personne vue', async () => {
+  const gest2 = await person(srv.base, admin, 'gest2.jn@exemple.test', ea.id, [[ea.id, 'gestionnaire']]);
+  const r = await resp.post('/api/auth/vue', { user_id: gest2.id, role: 'gestionnaire' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal((await resp.get('/api/lieux')).status, 200);
+  assert.equal((await resp.post('/api/auth/vue/fin', {})).status, 200);
+  assert.equal((await resp.post('/api/auth/vue', { user_id: gest2.id, role: 'gestionnaire' })).status, 200);
+  // Rôle retiré à la personne vue : vue arrêtée d'office à la requête suivante (« vue.abandon »).
+  const role = (await admin.get(`/api/roles-utilisateurs?user_id=${gest2.id}&limit=50`)).body.data.find((x) => x.role === 'gestionnaire' && x.entite_id === ea.id);
+  assert.equal((await admin.del(`/api/roles-utilisateurs/${role.id}`, { motif: 'Essai du journal' })).status, 200);
+  assert.equal((await resp.get('/api/auth/me')).body.data.id, resp.id);
+  const attendu = { type: 'personne', id: gest2.id, code: 'gest2.jn@exemple.test', nom_fr: 'Prénom Nom', nom_nl: 'Prénom Nom', entite_code: null };
+  for (const action of ['vue.debut', 'vue.consultation', 'vue.fin', 'vue.abandon']) {
+    const a = await ligne(action, gest2.id);
+    assert.ok(a, `ligne ${action}`);
+    assert.equal(a.user_id, resp.id, `${action} au nom de l’acteur réel`);
+    assert.equal(a.entity_id, gest2.id, `${action} : entity_id gardé`);
+    assert.equal(a.details.personne_vue, gest2.id, `${action} : personne vue dans le détail`);
+    assert.deepEqual(a.noms.personne_vue, attendu, `${action} : personne vue nommée`);
+  }
+});
