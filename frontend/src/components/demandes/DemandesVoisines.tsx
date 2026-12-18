@@ -23,6 +23,8 @@ import { type Demande, type DemandeVoisine, type Voisines, COULEUR_ETAT, dateDep
 interface Props {
   lieuId: number | null;
   categorieId: number | null;
+  /** 0.35.0 (point 2 ; M-14) : équipement choisi ; les demandes sur le même équipement passent en tête. */
+  equipementId?: number | null;
   /** Texte déjà tapé : joint comme remarque pour le service technique si la personne rejoint une demande. */
   remarque: string;
   onSuivie: (d: Demande) => void;
@@ -30,7 +32,7 @@ interface Props {
 
 const LIMITE = 5;
 
-export default function DemandesVoisines({ lieuId, categorieId, remarque, onSuivie }: Props) {
+export default function DemandesVoisines({ lieuId, categorieId, equipementId = null, remarque, onSuivie }: Props) {
   const { t, lang } = useI18n();
   const [data, setData] = useState<Voisines | null>(null);
   const [ouvert, setOuvert] = useState(false);
@@ -47,11 +49,11 @@ export default function DemandesVoisines({ lieuId, categorieId, remarque, onSuiv
   useEffect(() => {
     if (!lieuId) { setData(null); return; }
     let actif = true;
-    api.get<Voisines>(`/demandes/voisines${qs({ lieu_id: lieuId, categorie_id: categorieId || undefined, limit: tout ? 50 : LIMITE })}`)
+    api.get<Voisines>(`/demandes/voisines${qs({ lieu_id: lieuId, categorie_id: categorieId || undefined, equipement_id: equipementId || undefined, limit: tout ? 50 : LIMITE })}`)
       .then((v) => { if (actif) setData(v); })
       .catch(() => { if (actif) setData(null); });
     return () => { actif = false; };
-  }, [lieuId, categorieId, tout]);
+  }, [lieuId, categorieId, equipementId, tout]);
 
   if (!data || !data.total) return null;
 
@@ -92,6 +94,7 @@ export default function DemandesVoisines({ lieuId, categorieId, remarque, onSuiv
               <span className="dem-voisine-cat"><Icone code={d.categorie_icone} style={{ color: 'var(--app-primary)' }} /> {cat(d)}</span>
               <span className="dem-voisine-tags">
                 {d.danger === 1 && <Tag color="red" style={{ marginInlineEnd: 0 }}>{t('demande.danger.tag')}</Tag>}
+                {d.meme_equipement === 1 && <Tag color="purple" style={{ marginInlineEnd: 0 }}>{t('demande.voisines.meme_equipement')}</Tag>}
                 <Tag color={COULEUR_ETAT[d.etat]} style={{ marginInlineEnd: 0 }}>{t(`demande.etat.${d.etat}`)}</Tag>
               </span>
             </div>

@@ -4,6 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+// 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+// au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
 const { startServer, client, setup, INSTALL } = require('./helpers');
 const { getDb } = require('../src/database');
 const { collectRoutes } = require('../src/openapi');
@@ -69,7 +72,7 @@ test('mode test refusé avec NODE_ENV=production', () => {
   const r = spawnSync(process.execPath, ['-e', "require('./src/config')"], {
     cwd: require('path').join(__dirname, '..'),
     env: { ...process.env, NODE_ENV: 'production', APP_TEST_MODE: '1', JWT_SECRET: 'a'.repeat(64), CONFIG_ENC_KEY: 'b'.repeat(64) },
-    encoding: 'utf8',
+    encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS,
   });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /APP_TEST_MODE/);
@@ -146,7 +149,7 @@ test('commande de démonstration refusée sans DEMO_ALLOWED=1, sans toucher la b
   const r = spawnSync(process.execPath, ['src/demo.js'], {
     cwd: path.join(__dirname, '..'),
     env: { PATH: process.env.PATH, NODE_ENV: 'production', DB_PATH: dbPath, JWT_SECRET: 'a'.repeat(64), CONFIG_ENC_KEY: 'b'.repeat(64) },
-    encoding: 'utf8',
+    encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS,
   });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /DEMO_ALLOWED/);

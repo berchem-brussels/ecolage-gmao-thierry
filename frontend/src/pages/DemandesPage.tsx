@@ -156,6 +156,8 @@ export function FicheDemande({ d, avecDemandeur, service = false, onChange }: { 
       {/* 0.19.0 (GES-04) : corps de métier noté à la qualification, pour le service technique. */}
       {service && d.corps_metier_libelle_fr && <Descriptions.Item label={t('qualif.corps')}>{lang === 'nl' ? d.corps_metier_libelle_nl : d.corps_metier_libelle_fr}</Descriptions.Item>}
       <Descriptions.Item label={t('demande.champ.ou')}>{cheminTexte(d.lieu_chemin, lang)}</Descriptions.Item>
+      {/* 0.35.0 (étape 27, point 2 ; DEM-04, GES-04) : équipement concerné. */}
+      {d.equipement_code && <Descriptions.Item label={t('demande.equipement')}>{`${d.equipement_code} · ${(lang === 'nl' ? d.equipement_nom_nl : d.equipement_nom_fr) || ''}`}</Descriptions.Item>}
       {service && d.photo_lieu && <Descriptions.Item label={t('demande.photo_lieu')}><PhotoLieu photo={d.photo_lieu} /></Descriptions.Item>}
       {(d.reponses || []).length > 0 && (
         <Descriptions.Item label={t('demande.champ.reponses')}>

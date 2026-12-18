@@ -4,7 +4,8 @@
  *   1. Un bâtiment se range sous un site, un niveau sous un bâtiment ; un bâtiment peut exister sans niveau.
  *   2. Un local se range sous un niveau, un bâtiment ou directement un site (lieu extérieur : cour, parking, toiture).
  *   3. Le code court est unique dans l'entité : le même code peut exister dans une autre entité (REF-02).
- *   4. Un lieu qui a encore des lieux actifs en dessous ne se désactive pas.
+ *   4. Un lieu qui a encore des lieux actifs en dessous ne se désactive pas ; ni, depuis la 0.35.0, un lieu qui porte un
+ *      équipement actif (409 LIEU_EQUIPEMENTS, services/equipements.js).
  *   5. L'adresse se saisit sur le site ; un bâtiment créé sans adresse reprend celle de son site.
  *   6. Une photo par lieu ; la nouvelle efface réellement l'ancienne (standard v3.2, section 9.1).
  *   7. Le type vient de la liste « type_lieu » de l'entité ; il est exigé pour un local.
@@ -268,6 +269,9 @@ function deactivate(user, id, motif, channel = 'api') {
   if (!l.is_active) throw new AppError(409, 'CANCELLED');
   const enfants = getDb().prepare('SELECT COUNT(*) AS n FROM lieux WHERE parent_id = ? AND is_active = 1').get(id).n;
   if (enfants) throw new AppError(409, 'LIEU_ENFANTS', [`${enfants}`]);
+  // 0.35.0 (étape 27 A, point 1 ; REF-05) : un lieu qui porte encore un équipement actif ne se désactive pas.
+  const equipements = getDb().prepare('SELECT COUNT(*) AS n FROM equipements WHERE lieu_id = ? AND is_active = 1').get(id).n;
+  if (equipements) throw new AppError(409, 'LIEU_EQUIPEMENTS', [`${equipements}`]);
   getDb().prepare("UPDATE lieux SET is_active = 0, motif_desactivation = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?")
     .run(motif, user.id, id);
   logAudit(user.id, 'lieu.deactivate', 'lieu', id, { motif }, channel, user.entiteId);

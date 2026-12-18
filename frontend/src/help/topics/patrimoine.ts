@@ -1,5 +1,6 @@
 /**
  * Fiche d'aide « Patrimoine » : sites, bâtiments, niveaux, locaux et photos (REF-01 à 08 ; 0.12.0 ; filtre « Sans photo », 0.13.0).
+ * 0.35.0 (étape 27, point 4 ; PAT-03) : documents versionnés d'un bâtiment ou d'un équipement, alertes de validité.
  * 0.22.0 (étape 18, point 8) : « Accès et clé » d'un lieu, lu par l'ouvrier sur sa fiche d'intervention (OUV-02, DV-210).
  */
 import type { HelpTopic } from '../types';
@@ -66,9 +67,44 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'Le filtre reste dans l’adresse de la page : vous pouvez l’envoyer à un collègue. Décochez la case pour revoir tout l’arbre.', nl: 'De filter blijft in het adres van de pagina: u kunt het naar een collega sturen. Vink het vakje uit om de hele boom terug te zien.' },
     },
+    {
+      title: { fr: 'Compléter la fiche d’un bâtiment', nl: 'De fiche van een gebouw aanvullen' },
+      when: { fr: 'Pour noter les usages, l’année, le chauffage, la toiture, la conciergerie et les responsables d’un bâtiment.', nl: 'Om het gebruik, het bouwjaar, de verwarming, het dak, de conciërgerie en de verantwoordelijken van een gebouw te noteren.' },
+      acces: { permission: 'lieux:gerer', module: 'patrimoine' },
+      steps: [
+        { fr: 'Choisissez le bâtiment dans l’arbre, puis cliquez sur {{batiment.completer}} dans {{batiment.fiche}}.', nl: 'Kies het gebouw in de boom en klik dan op {{batiment.completer}} in {{batiment.fiche}}.' },
+        { fr: 'Remplissez ce que vous savez ; un champ vidé est effacé. Sous {{batiment.responsables}}, ajoutez les personnes qui suivent le bâtiment pour leur service.', nl: 'Vul in wat u weet; een leeggemaakt veld wordt gewist. Voeg onder {{batiment.responsables}} de personen toe die het gebouw voor hun dienst opvolgen.' },
+        { fr: 'Enregistrez.', nl: 'Sla op.' },
+      ],
+      result: { fr: 'La fiche s’affiche sous le bâtiment ; les responsables voient {{nav.mon_batiment}} dans leur menu.', nl: 'De fiche verschijnt onder het gebouw; de verantwoordelijken zien {{nav.mon_batiment}} in hun menu.' },
+    },
+    {
+      // 0.35.0 (étape 27, point 4 ; PAT-03) : documents versionnés d'un bâtiment ou d'un équipement.
+      title: { fr: 'Ranger une attestation, un plan ou un certificat', nl: 'Een attest, een plan of een certificaat opbergen' },
+      when: { fr: 'Pour garder les documents d’un bâtiment ou d’un équipement, en être averti avant leur échéance et garder les anciennes versions.', nl: 'Om de documenten van een gebouw of een uitrusting te bewaren, vóór hun vervaldag verwittigd te worden en de oude versies te behouden.' },
+      acces: { permission: 'lieux:gerer', module: 'patrimoine' },
+      steps: [
+        { fr: 'Choisissez le bâtiment dans l’arbre (ou ouvrez l’équipement dans « Équipements ») ; sous {{docpat.titre.batiment}}, cliquez sur {{docpat.ajouter}}.', nl: 'Kies het gebouw in de boom (of open de uitrusting in « Uitrustingen »); klik onder {{docpat.titre.batiment}} op {{docpat.ajouter}}.' },
+        { fr: 'Donnez le titre, la catégorie et le délai d’alerte ; joignez le fichier et sa date de fin de validité s’il en a une. Enregistrez.', nl: 'Geef de titel, de categorie en de waarschuwingstermijn; voeg het bestand en zijn einddatum van geldigheid toe als het er een heeft. Sla op.' },
+        { fr: 'Au renouvellement, cliquez sur {{docpat.nouvelle_version}} et déposez le nouveau fichier avec sa date : l’ancien reste consultable sous « Versions précédentes ».', nl: 'Bij de vernieuwing klikt u op {{docpat.nouvelle_version}} en voegt u het nieuwe bestand met zijn datum toe: het oude blijft raadpleegbaar onder « Vorige versies ».' },
+      ],
+      result: { fr: 'Les gestionnaires et le responsable reçoivent une alerte (cloche et courriel) dans le délai choisi, puis à l’échéance. Les ouvriers lisent et téléchargent les documents, sans les modifier.', nl: 'De beheerders en de verantwoordelijke krijgen een waarschuwing (bel en e-mail) binnen de gekozen termijn, en dan op de vervaldag. De arbeiders lezen en downloaden de documenten, zonder ze te wijzigen.' },
+    },
+    {
+      // 0.35.0 (étape 27, point 5 ; PAT-04) : plan d'un étage, vu depuis la fiche de chaque local.
+      title: { fr: 'Déposer le plan d’un étage', nl: 'Het plan van een verdieping toevoegen' },
+      when: { fr: 'Pour que le plan d’un étage se voie depuis la fiche de chacun de ses locaux.', nl: 'Om het plan van een verdieping zichtbaar te maken vanuit de fiche van elk van haar lokalen.' },
+      acces: { permission: 'lieux:gerer', module: 'patrimoine' },
+      steps: [
+        { fr: 'Choisissez le niveau dans l’arbre ; sous {{docpat.titre.niveau}}, cliquez sur {{docpat.ajouter_plan}}.', nl: 'Kies de verdieping in de boom; klik onder {{docpat.titre.niveau}} op {{docpat.ajouter_plan}}.' },
+        { fr: 'Donnez le titre et joignez une image (JPEG, PNG) ou un PDF. La catégorie « Plans » est proposée ; aucune alerte n’est prévue. Enregistrez.', nl: 'Geef de titel en voeg een afbeelding (JPEG, PNG) of een PDF toe. De categorie « Plannen » wordt voorgesteld; er is geen waarschuwing. Sla op.' },
+        { fr: 'Pour un plan mis à jour, cliquez sur {{docpat.nouvelle_version}} : l’ancien reste consultable.', nl: 'Voor een bijgewerkt plan klikt u op {{docpat.nouvelle_version}}: het oude blijft raadpleegbaar.' },
+      ],
+      result: { fr: 'Sur la fiche d’un local de cet étage, {{plan_etage.titre}} montre l’image (agrandie d’un clic) ou ouvre le PDF, pour le service technique et les ouvriers.', nl: 'Op de fiche van een lokaal van deze verdieping toont {{plan_etage.titre}} de afbeelding (vergroot met één klik) of opent het de PDF, voor de technische dienst en de arbeiders.' },
+    },
   ],
   faq: [],
-  seeAlso: ['listes', 'demandes-entite'],
+  seeAlso: ['listes', 'demandes-entite', 'mon-batiment', 'plan-pluriannuel'],
   shots: [{ id: 'patrimoine-overview', path: '/patrimoine', marks: [{ sel: '.ant-input-search' }, { sel: '.ant-tree' }], caption: { fr: 'Patrimoine', nl: 'Patrimonium' } }],
 };
 export default topic;

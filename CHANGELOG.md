@@ -1,6 +1,22 @@
 # Journal des versions
 
-Version de l'application : **0.34.0** · Mis à jour le 16/12/2026
+Version de l'application : **0.35.0** · Mis à jour le 17/12/2026
+
+## 0.35.0 (17/12/2026)
+
+Étape 27 entière (DV-245), patrimoine, en sept points avec un « go » chacun (DV-238 à DV-244) : équipements, équipement d'une demande, historique, fiche de bâtiment, « Mon bâtiment », documents versionnés, plans d'étage, plan pluriannuel d'entretien (REF-05, PAT-01 à PAT-04, PAT-07, SUI-10, DEM-04, GES-04, M-11, M-14, M-15). Migrations `033_equipements` à `036_plan_pluriannuel` ; vingt-trois outils MCP (300), E-17 à cinquante-quatre routes ; aucune dépendance nouvelle.
+
+- Point 0 : R1 de la recette de la 0.34.0 : le détail d'une ligne « Voir comme » du journal nomme la personne vue (`personne_vue`), FR et NL ; anciennes lignes non réécrites (DV-238).
+- Point 1 : équipements en arbre (trois niveaux), catégories en liste de valeurs (9), criticité et statut, photo, garantie ; un sous-équipement suit le lieu de son parent ; lieu avec équipement actif non désactivable (`LIEU_EQUIPEMENTS`) ; écran `/equipements` ; groupe « Équipements » de la recherche globale (DV-239).
+- Point 2 : « Équipement concerné » au dépôt et à la qualification (`EQUIPEMENT_HORS_BATIMENT`), « Même équipement » en tête de « Moi aussi » ; historique d'un équipement et d'un lieu (demandes et tâches, filtres, export, impression, sans nom) ; démonstration `demo.js --equipements` (DV-240).
+- Point 3 : fiche de bâtiment (usages, année, données techniques, conciergerie, responsables ; `LIEU_PAS_BATIMENT`, `RESPONSABLE_SANS_ROLE`) et « Mon bâtiment » (SUI-10) ; sortie explicite de `demo.js` et délai de 2 minutes sur les sous-processus des tests (DV-241).
+- Point 4 : documents versionnés d'un bâtiment ou d'un équipement, date de validité par version, alertes `document.validite_proche` et `document.validite_echue` (cloche et courriel FR et NL) ; tables `notifications`, `courriels` et `resume_elements` refaites à l'identique (DV-242).
+- Point 5 : plans d'étage (document sur un niveau, `DOCUMENT_LIEU`, `get_plans_etage`, « Plan de l'étage » d'un local) (DV-243).
+- Point 6 : plan pluriannuel d'entretien (actions par bâtiment de l'année en cours à +9, coût TVAC, priorité, états, « reportée » d'office, synthèse, export, impression ; 12 actions de démonstration) (DV-244).
+- Tests : messages et notifications antd sans minuterie en test (`src/test/setup.ts`, garde `avis-fin-de-test.test.tsx`) : un message qui se fermait après la fin d'un fichier de test faisait échouer la suite au hasard (« window is not defined »).
+- Livraison : contrôle 5 de `recette.sh` aligné sur `036_plan_pluriannuel` (il attendait encore `032_voir_comme`) ; `nginx.conf` : 11 Mo sur le dépôt de la photo d'un équipement et d'une version de document (1 Mo auparavant) ; note de version (cinq lignes) ; captures d'aide `equipements-overview`, `mon-batiment-overview`, `plan-pluriannuel-overview` (FR et NL) ; `mobile:check` étendu aux trois écrans nouveaux ; trouvé par lui et corrigé : la synthèse du plan pluriannuel (dix années) défilait dans un cadre que le contrôle ne connaissait pas (« sort de l'écran » sur sept appareils) ; cadre `.tableau-defile`.
+- Corrigé en route : une réponse inattendue du serveur faisait tomber la page Patrimoine ; `prestation.test.tsx` et `retours-prets` (test qui échouait chaque soir après 18 h) ; interpolations SQL refusées par le contrôle statique ; `aria-required` d'un Select obligatoire.
+- Tests nouveaux : serveur `equipements` (11), `historique-equipements` (5), `fiche-batiment` (10), `documents-patrimoine` (12), `plans-etage` (7), `plan-pluriannuel` (11), cloison (22 contrôles de plus), `recette` (1), note 0.35.0 (1) ; interface `equipements` (13), `fiche-batiment` (9), `documents-patrimoine` (9), `plans-etage` (7), `plan-pluriannuel` (13), `avis-fin-de-test` (1).
 
 ## 0.34.0 (16/12/2026)
 

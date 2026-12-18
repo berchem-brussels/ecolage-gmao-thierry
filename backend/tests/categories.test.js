@@ -211,9 +211,12 @@ test('MCP : lecture, création et désactivation en deux appels sous les droits 
 test('migration 004 sur une base 0.3.1 : arbre et priorités livrés à chaque entité active, rien d’autre touché, pas de relance', () => {
   const os = require('os');
   const { spawnSync } = require('child_process');
+  // 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+  // au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+  const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-migr4-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'm.db') };
-  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   // Base 0.3.1 : migrations 001 à 003, deux entités actives (AC, CPAS) et une désactivée, un lieu.
   const prep = run(`
     const initSqlJs = require('sql.js'); const fs = require('fs');
@@ -242,7 +245,7 @@ test('migration 004 sur une base 0.3.1 : arbre et priorités livrés à chaque e
   assert.match(up.stdout, /\[DB\] Migration 004_referentiel_demandes appliquée/);
   const out = JSON.parse(up.stdout.trim().split('\n').pop());
   assert.ok(out.migrations.includes('004_referentiel_demandes'));
-  assert.equal(out.migrations.at(-1), '032_voir_comme', 'les migrations suivantes passent aussi');
+  assert.equal(out.migrations.at(-1), '036_plan_pluriannuel', 'les migrations suivantes passent aussi');
   assert.deepEqual(out.parEntite, [{ code: 'AC', n: 35 }, { code: 'CPAS', n: 35 }, { code: 'OLD', n: 0 }]);
   assert.deepEqual(out.priorites, [{ code: 'AC', n: 4 }, { code: 'CPAS', n: 4 }]);
   assert.deepEqual(out.questions, [{ code: 'AC', n: 3 }, { code: 'CPAS', n: 3 }], 'questions livrées (DEM-05, 0.7.0)');

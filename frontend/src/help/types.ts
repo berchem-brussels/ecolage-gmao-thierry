@@ -17,6 +17,8 @@ export interface Acces {
   entite?: boolean;
   /** Traite au moins une file de tickets (R6, 0.12.0). */
   traitant?: boolean;
+  /** 0.35.0 (étape 27, point 3 ; SUI-10) : responsable d'au moins un bâtiment actif de l'entité active (« Mon bâtiment »). */
+  batiment?: boolean;
   /** L'une des conditions suffit (par exemple : administrateur ou permission). */
   ou?: Acces[];
 }

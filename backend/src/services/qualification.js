@@ -219,6 +219,13 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
   const demandes = require('./demandes');
   demandes.lieuDeDemande(entiteId, data.lieu_id);
   const cat = demandes.categorieDeDemande(entiteId, data.categorie_id);
+  // 0.35.0 (étape 27, point 2 ; GES-04, M-14) : équipement précisé (null : aucun). Absent, celui déjà noté reste s'il est
+  // encore dans le bâtiment du lieu qualifié ; sinon il est retiré sans erreur.
+  let equipementId;
+  if (data.equipement_id !== undefined) equipementId = demandes.equipementDeDemande(entiteId, data.equipement_id, data.lieu_id, d.equipement_id);
+  else {
+    try { equipementId = demandes.equipementDeDemande(entiteId, d.equipement_id, data.lieu_id, d.equipement_id); } catch (err) { if (!(err instanceof AppError)) throw err; equipementId = null; }
+  }
   const impact = data.impact !== undefined ? data.impact : d.impact ?? null;
   const urgence = data.urgence !== undefined ? data.urgence : d.urgence ?? null;
   if ((impact === null) !== (urgence === null)) throw new AppError(409, 'MATRICE_INCOMPLETE');
@@ -255,6 +262,7 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
     categorie_id: data.categorie_id,
     corps_metier_id: corps,
     lieu_id: data.lieu_id,
+    equipement_id: equipementId,
     priorite: data.priorite,
     priorite_proposee: proposee,
     impact,
@@ -270,10 +278,10 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
   };
   const maintenant = versSql(new Date());
   db.transaction(() => {
-    db.prepare(`UPDATE demandes SET categorie_id = ?, corps_metier_id = ?, lieu_id = ?, priorite = ?, priorite_proposee = ?, impact = ?, urgence = ?, motif_priorite = ?,
+    db.prepare(`UPDATE demandes SET categorie_id = ?, corps_metier_id = ?, lieu_id = ?, equipement_id = ?, priorite = ?, priorite_proposee = ?, impact = ?, urgence = ?, motif_priorite = ?,
       duree_estimee_minutes = ?, consignes = ?, photos_visibles = ?, date_convenue = ?, prise_en_charge_le = ?, echeance_le = ?,
       etat = ?, etat_depuis = CASE WHEN etat = ? THEN etat_depuis ELSE ? END, qualifiee_par = ?, qualifiee_le = ?, updated_by = ?, updated_at = ? WHERE id = ?`)
-      .run(champs.categorie_id, champs.corps_metier_id, champs.lieu_id, champs.priorite, champs.priorite_proposee, champs.impact, champs.urgence, champs.motif_priorite,
+      .run(champs.categorie_id, champs.corps_metier_id, champs.lieu_id, champs.equipement_id, champs.priorite, champs.priorite_proposee, champs.impact, champs.urgence, champs.motif_priorite,
         champs.duree_estimee_minutes, champs.consignes, champs.photos_visibles, champs.date_convenue, champs.prise_en_charge_le,
         champs.echeance_le, champs.etat, champs.etat, maintenant, user.id, maintenant, user.id, maintenant, d.id);
     // Historique de la fiche (0.14.0, CYC-02) : la qualification qui fait changer d'état s'y inscrit.

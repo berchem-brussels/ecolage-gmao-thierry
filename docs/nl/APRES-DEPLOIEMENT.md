@@ -1,8 +1,16 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.34.0** · Bijgewerkt op 16/12/2026
+Versie van de toepassing: **0.35.0** · Bijgewerkt op 17/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.35.0 (17/12/2026)
+
+Stap 27, patrimonium: uitrustingen, uitrusting van een aanvraag, geschiedenis, fiche van een gebouw, « Mijn gebouw », documenten met versies en waarschuwingen, verdiepingsplannen, meerjarig onderhoudsplan. Installeren op 0.34.0: migraties `033_equipements` tot `036_plan_pluriannuel` bij de start; beide images worden herbouwd; `nginx.conf` gewijzigd (11 MB voor de foto van een uitrusting en een documentversie). Demo: `node src/demo.js --equipements` (api gestopt; accounts en wachtwoorden blijven). `recette.sh`: tien regels `OK`, controle 4 verwacht 0.35.0, controle 5 `036_plan_pluriannuel`. Terug naar 0.34.0 met de back-up van de dag (zonder back-up: controle 5 van 0.34.0 faalt, de rest werkt).
+
+## 0.34.0 (16/12/2026)
+
+« Bekijken als ». Installeren op 0.33.1: migratie `032_voir_comme` bij de start; beide images worden herbouwd. `recette.sh`: tien regels `OK`, controle 4 verwacht 0.34.0, controle 5 `032_voir_comme`.
 
 ## 0.32.0 (14/12/2026)
 

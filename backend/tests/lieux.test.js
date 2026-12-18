@@ -9,6 +9,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+// 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+// au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
 const { startServer, client, setup, person, INSTALL } = require('./helpers');
 const { jpeg, png } = require('./fixtures');
 const { getDb } = require('../src/database');
@@ -72,8 +75,10 @@ test('une entité créée ensuite reçoit aussi les valeurs livrées', async () 
   // 0.14.0 : motifs d'attente (5), motifs de refus (4) et causes de panne (7) livrés aussi ; 0.19.0 : corps de métier (11)
   // et compétences (11) ; 0.22.0 : catégories des documents de référence (5) ; 0.27.0 : configurations (5), équipements (8)
   // et services liés (4) des salles ; 0.29.0 : motifs de fermeture des salles (5) ; 0.32.0 : éléments à installer (5) ;
-  // 0.33.0 : service « Écran et ordinateur (service informatique) » (1).
-  assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM listes_valeurs WHERE entite_id = ?').get(cc.id).n, 81);
+  // 0.33.0 : service « Écran et ordinateur (service informatique) » (1) ; 0.35.0 : catégories des équipements (9),
+  // usages des bâtiments (11), catégories des documents des bâtiments et des équipements (7) et natures des actions du
+  // plan pluriannuel (6).
+  assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM listes_valeurs WHERE entite_id = ?').get(cc.id).n, 114);
 });
 
 test('listes : lecture pour tout rôle de l’entité ; écriture par le responsable seul', async () => {
@@ -334,7 +339,7 @@ test('MCP : arbre, création et effacement de photo en deux appels, sous les dro
 test('commande de démonstration : lieux fictifs par entité, rejouable sans écraser, retirés par --retirer', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-demo-lieux-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'd.db'), DEMO_ALLOWED: '1' };
-  const run = (args = [], code = '') => spawnSync(process.execPath, code ? ['-e', code, ...args] : ['src/demo.js', ...args], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (args = [], code = '') => spawnSync(process.execPath, code ? ['-e', code, ...args] : ['src/demo.js', ...args], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   const install = run([], `require('./src/database').initDb().then((db) => {
     const e1 = db.prepare("INSERT INTO entites (code, nom_fr, nom_nl) VALUES ('AC', 'A', 'A')").run().lastInsertRowid;
     db.prepare("INSERT INTO entites (code, nom_fr, nom_nl) VALUES ('CPAS', 'C', 'C')").run();
@@ -345,7 +350,7 @@ test('commande de démonstration : lieux fictifs par entité, rejouable sans éc
   assert.equal(install.status, 0, install.stderr);
   const r1 = run();
   assert.equal(r1.status, 0, r1.stderr);
-  assert.match(r1.stdout, /34 lieu\(x\) de démonstration créé/, '0.32.0 : salle des fêtes de l’AC en plus ; 0.33.0 : salle Opposition et petite salle de l’accueil du 33');
+  assert.match(r1.stdout, /36 lieu\(x\) de démonstration créé/, '0.32.0 : salle des fêtes de l’AC en plus ; 0.33.0 : salle Opposition et petite salle de l’accueil du 33 ; 0.35.0 : une chaufferie par entité');
   // La requête passe en argument du processus (process.argv[1]), jamais recopiée dans le code exécuté (CodeQL, js/bad-code-sanitization).
   const q = (sql) => JSON.parse(run([sql], "require('./src/database').initDb().then((db) => console.log(JSON.stringify(db.prepare(process.argv[1]).all())))").stdout.trim().split('\n').pop());
   const lieux = q('SELECT l.code, l.nature, l.is_demo, p.code AS parent, t.code AS type FROM lieux l LEFT JOIN lieux p ON p.id = l.parent_id LEFT JOIN listes_valeurs t ON t.id = l.type_id ORDER BY l.code');
@@ -357,15 +362,24 @@ test('commande de démonstration : lieux fictifs par entité, rejouable sans éc
   assert.equal(by['CPAS-S1-X01'].type, 'exterieur');
   assert.equal(by['CPAS-B2'].nature, 'batiment');
   assert.ok(lieux.filter((l) => l.nature === 'local').every((l) => l.type), 'type sur chaque local (règle 7)');
+  // 0.35.0 (étape 27, point 2) : équipements de démonstration ; le brûleur suit sa chaudière dans la chaufferie.
+  const eqs = q('SELECT q.code, q.is_demo, l.code AS lieu, p.code AS parent, c.code AS categorie FROM equipements q JOIN lieux l ON l.id = q.lieu_id LEFT JOIN equipements p ON p.id = q.parent_id LEFT JOIN listes_valeurs c ON c.id = q.categorie_id ORDER BY q.code');
+  assert.equal(eqs.length, 9);
+  const eq = Object.fromEntries(eqs.map((x) => [x.code, x]));
+  assert.deepEqual([eq['AC-CH-01-BR'].parent, eq['AC-CH-01-BR'].lieu, eq['AC-CH-01-BR'].categorie], ['AC-CH-01', 'AC-B1-L08', 'chauffage']);
+  assert.equal(eq['CPAS-ASC-01'].lieu, 'CPAS-B2');
+  assert.ok(eqs.every((x) => x.is_demo === 1));
   run([], `require('./src/database').initDb().then((db) => { db.prepare("UPDATE lieux SET nom_fr = 'Corrigé' WHERE code = 'AC-B1'").run(); require('./src/database').saveNow(); })`);
   const r2 = run();
   assert.match(r2.stdout, /0 lieu\(x\) de démonstration créé/);
   assert.equal(q("SELECT nom_fr FROM lieux WHERE code = 'AC-B1'")[0].nom_fr, 'Corrigé', 'lieu existant gardé');
   const r3 = run(['--retirer']);
-  assert.match(r3.stdout, /34 lieu\(x\) de démonstration désactivé/);
+  assert.match(r3.stdout, /36 lieu\(x\) de démonstration désactivé/);
   assert.equal(q('SELECT COUNT(*) AS n FROM lieux WHERE is_active = 1')[0].n, 0);
+  assert.equal(q('SELECT COUNT(*) AS n FROM equipements WHERE is_active = 1')[0].n, 0, '0.35.0 : équipements retirés aussi');
   run();
-  assert.equal(q('SELECT COUNT(*) AS n FROM lieux WHERE is_active = 1')[0].n, 34, 'réactivés à la relance');
+  assert.equal(q('SELECT COUNT(*) AS n FROM lieux WHERE is_active = 1')[0].n, 36, 'réactivés à la relance');
+  assert.equal(q('SELECT COUNT(*) AS n FROM equipements WHERE is_active = 1')[0].n, 9, 'équipements réactivés à la relance');
   // 0.32.0 : aucune photo livrée ; seuls des plans de disposition dessinés pour la démonstration (src/demo/plans), sans personne.
   // 0.33.0 : les plans portent les noms des vraies salles de l'AC, mais leurs dispositions sont dessinées, fictives.
   const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'demo.js'), 'utf8');

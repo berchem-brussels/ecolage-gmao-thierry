@@ -2054,6 +2054,27 @@ describe('services et valideurs (0.16.0, point 2 ; ROL-04)', () => {
     } finally { (journal as unknown as unknown[]).splice(-2, 2); }
   });
 
+  // 0.35.0 (R1 de la recette de la 0.34.0, DV-238) : une ligne « Voir comme » nomme la personne vue, en français et en néerlandais.
+  it('journal : une ligne « Voir comme » nomme la personne vue (FR, NL)', async () => {
+    const lignes = [
+      { id: 401, created_at: '2026-12-16 08:00:00', action: 'vue.debut', entity_type: 'user', entity_id: 5, channel: 'api', entite_id: 1, entite_code: 'AA',
+        user_id: 1, user_email: 'r@exemple.test', user_first_name: 'Rita', user_last_name: 'Resp', details: { role: 'gestionnaire', personne_vue: 5 },
+        noms: { personne_vue: { type: 'personne', id: 5, code: 'gest@exemple.test', nom_fr: 'Gaston Gest', nom_nl: 'Gaston Gest', entite_code: null } } },
+    ];
+    (journal as unknown as Record<string, unknown>[]).push(...lignes);
+    try {
+      for (const [lang, champ] of [['fr', 'Personne vue'], ['nl', 'Bekeken persoon']] as const) {
+        const { container, unmount } = render(wrap(JournalPage, lang));
+        await screen.findAllByText(lang === 'fr' ? /Début d’une vue/ : /Begin van een weergave/);
+        container.querySelectorAll<HTMLButtonElement>('button.ant-table-row-expand-icon').forEach((b) => fireEvent.click(b));
+        expect(await screen.findByText('Gaston Gest (gest@exemple.test)')).toBeInTheDocument();
+        expect(screen.getAllByText(new RegExp(champ)).length).toBeGreaterThan(0);
+        expect(screen.queryByText('personne_vue'), 'clé brute jamais affichée').toBeNull();
+        unmount();
+      }
+    } finally { (journal as unknown as unknown[]).splice(-1, 1); }
+  });
+
   it('Utilisateurs et rôles : service de l’entité de rattachement, enregistré avec les rôles', async () => {
     render(wrap(UsersPage, 'fr'));
     expect(await screen.findByText('Service : Secrétariat')).toBeInTheDocument();

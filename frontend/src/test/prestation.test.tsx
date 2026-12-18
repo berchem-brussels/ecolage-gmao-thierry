@@ -154,9 +154,13 @@ describe('bon de travail (PLA-07)', () => {
     const champ = await screen.findByRole('spinbutton', { name: /Ouvriers prévus/ });
     expect(champ).toHaveValue('2');
     fireEvent.change(champ, { target: { value: '3' } });
+    const messagesAvant = screen.queryAllByText('Tâche modifiée').length;
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(appels.some((a) => a.url === '/api/taches/5' && a.method === 'PUT')).toBe(true));
     expect(appels.find((a) => a.url === '/api/taches/5' && a.method === 'PUT')!.body).toMatchObject({ ouvriers_prevus: 3 });
+    // 0.35.0 point 5 : fin de l'enregistrement attendue (un message de réussite de plus ; ceux d'antd restent d'un test à l'autre) ; sinon, sur une machine chargée, ce rendu
+    // pouvait arriver après la fin du fichier (« window is not defined », vu une fois sur la suite complète).
+    await waitFor(() => expect(screen.queryAllByText('Tâche modifiée').length).toBe(messagesAvant + 1));
   });
 
   it('lieu d’enlèvement du matériel : montré sur la tâche, envoyé à l’enregistrement, retiré vide', async () => {
@@ -166,8 +170,12 @@ describe('bon de travail (PLA-07)', () => {
     const champ = await screen.findByRole('textbox', { name: /Lieu d’enlèvement du matériel/ });
     expect(champ).toHaveValue('Dépôt des Alcyons');
     fireEvent.change(champ, { target: { value: '  ' } });
+    const messagesAvant = screen.queryAllByText('Tâche modifiée').length;
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(appels.some((a) => a.url === '/api/taches/5' && a.method === 'PUT')).toBe(true));
     expect(appels.find((a) => a.url === '/api/taches/5' && a.method === 'PUT')!.body).toMatchObject({ lieu_enlevement: null });
+    // 0.35.0 point 5 : fin de l'enregistrement attendue (un message de réussite de plus ; ceux d'antd restent d'un test à l'autre) ; sinon, sur une machine chargée, ce rendu
+    // pouvait arriver après la fin du fichier (« window is not defined », vu une fois sur la suite complète).
+    await waitFor(() => expect(screen.queryAllByText('Tâche modifiée').length).toBe(messagesAvant + 1));
   });
 });

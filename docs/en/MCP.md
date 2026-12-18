@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.34.0** · Updated on 16/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.35.0** · Updated on 17/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.35.0 (step 27, buildings and equipment)
+
+Twenty-three new tools (300): equipment (`list_`, `get_`, `create_`, `update_`, `deactivate_equipement`, `delete_equipement_photo`), equipment of a request (`equipement_id` in `create_demande`, `qualifier_demande`, `list_demandes_voisines`), history (`get_historique_equipement`, `get_historique_lieu`), building sheet (`get_fiche_batiment`, `update_fiche_batiment`), "My building" (`get_mon_batiment`), versioned documents (`list_`, `get_`, `create_`, `update_`, `deactivate_document_patrimoine`), floor plans (`get_plans_etage`), multi-year maintenance plan (`list_actions_pluriannuelles`, `get_synthese_plan_pluriannuel`, `get_`, `create_`, `update_`, `deactivate_action_pluriannuelle`). New codes: `LIEU_EQUIPEMENTS`, `EQUIPEMENT_HORS_BATIMENT`, `LIEU_PAS_BATIMENT`, `RESPONSABLE_SANS_ROLE`, `DOCUMENT_CIBLE`, `DOCUMENT_LIEU`, `DOCUMENT_SANS_VERSION`, `LIEU_PAS_LOCAL`, `PLAN_PAS_BATIMENT`, `ANNEE_PLAN`. Outside MCP (E-17, fifty-four routes): equipment photo, exports, upload and file of a document version. Details: `docs/fr/MCP.md` (French is authoritative).
 
 ## 0.34.0
 

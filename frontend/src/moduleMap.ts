@@ -16,6 +16,12 @@ export interface Module {
 /** Écran de l'interface et module qui l'ouvre ; un écran absent de la table appartient au noyau. */
 export const ROUTE_MODULE: Record<string, string> = {
   '/patrimoine': 'patrimoine',
+  // 0.35.0 (étape 27, point 1) : équipements en arbre.
+  '/equipements': 'patrimoine',
+  // 0.35.0 (étape 27, point 3 ; SUI-10) : « Mon bâtiment ».
+  '/mon-batiment': 'patrimoine',
+  // 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien.
+  '/plan-pluriannuel': 'patrimoine',
   // 0.27.0 (étape 22) : salles réservables.
   '/salles': 'salles',
   '/reservations': 'salles',

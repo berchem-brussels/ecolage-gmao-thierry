@@ -180,9 +180,12 @@ test('migration 021 depuis une base de la 0.22.x : colonnes du compte rendu ajou
   const os = require('os');
   const path = require('path');
   const { spawnSync } = require('child_process');
+  // 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+  // au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+  const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-021-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'd.db') };
-  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   const prep = run(`
     const initSqlJs = require('sql.js'); const fs = require('fs');
     const { MIGRATIONS } = require('./src/database');
@@ -206,7 +209,7 @@ test('migration 021 depuis une base de la 0.22.x : colonnes du compte rendu ajou
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /\[DB\] Migration 021_etape19 appliquée/);
   const r = JSON.parse(out.stdout.trim().split('\n').pop());
-  assert.equal(r.migrations.at(-1), '032_voir_comme');
+  assert.equal(r.migrations.at(-1), '036_plan_pluriannuel');
   assert.deepEqual(r.tache, { titre: 'Tâche de la 0.22', compte_rendu: null, compte_rendu_le: null, compte_rendu_par: null, compte_rendu_service: 0 });
   // Point 4 (OUV-09) : un domaine porte « signature non exigée », une nature la reprend de son domaine ; table des signatures.
   assert.deepEqual(r.signatures, [{ code: 'DOM', signature: 0 }, { code: 'NAT', signature: null }]);

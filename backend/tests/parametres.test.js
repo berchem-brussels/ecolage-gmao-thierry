@@ -9,6 +9,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+// 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+// au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
 const { startServer, client, setup, person, INSTALL } = require('./helpers');
 const { getDb } = require('../src/database');
 const { VERSION } = require('../src/config');
@@ -128,7 +131,7 @@ test('paramètres par MCP : mêmes contrôles, retour au défaut en deux appels,
 test('migration 003_parametres sur une base 0.2.0 : comptes existants à 0.2.0, compte nouveau à la version installée', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-migr-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'm.db') };
-  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   // Base 0.2.0 : migrations 001 et 002 seules, un compte.
   const prep = run(`
     const initSqlJs = require('sql.js'); const fs = require('fs');
@@ -157,7 +160,7 @@ test('migration 003_parametres sur une base 0.2.0 : comptes existants à 0.2.0, 
   assert.equal(up.status, 0, up.stderr);
   assert.match(up.stdout, /\[DB\] Migration 003_parametres appliquée/);
   const out = JSON.parse(up.stdout.trim().split('\n').pop());
-  assert.deepEqual(out.migrations, ['001_noyau', '002_lieux', '003_parametres', '004_referentiel_demandes', '005_demandes', '006_demandes_formulaire', '007_pieces_jointes', '008_qualification', '009_sso', '010_tickets', '011_faq', '012_cycle_de_vie', '013_messages', '014_validation', '015_notifications', '016_equipes_prestataires', '017_taches', '018_planning', '019_interventions', '020_documents', '021_etape19', '022_etape20', '023_etape21a', '024_etape21b', '025_salles', '026_menu_vue', '027_etape24', '028_etape25', '029_etape26', '030_etape26bis', '031_demo', '032_voir_comme']);
+  assert.deepEqual(out.migrations, ['001_noyau', '002_lieux', '003_parametres', '004_referentiel_demandes', '005_demandes', '006_demandes_formulaire', '007_pieces_jointes', '008_qualification', '009_sso', '010_tickets', '011_faq', '012_cycle_de_vie', '013_messages', '014_validation', '015_notifications', '016_equipes_prestataires', '017_taches', '018_planning', '019_interventions', '020_documents', '021_etape19', '022_etape20', '023_etape21a', '024_etape21b', '025_salles', '026_menu_vue', '027_etape24', '028_etape25', '029_etape26', '030_etape26bis', '031_demo', '032_voir_comme', '033_equipements', '034_fiche_batiment', '035_documents_patrimoine', '036_plan_pluriannuel']);
   assert.deepEqual(out.users, [{ email: 'ancien@exemple.test', version_vue: '0.2.0' }, { email: 'nouveau@exemple.test', version_vue: VERSION }]);
   assert.deepEqual(out.audit, { action: 'ancienne.ligne', entite_id: null }, 'journal existant gardé');
   assert.equal(out.tables, 1);

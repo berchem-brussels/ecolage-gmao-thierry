@@ -89,4 +89,11 @@ async function person(base, admin, email, entiteId, roles = []) {
   return c;
 }
 
-module.exports = { startServer, client, setup, person, INSTALL };
+/**
+ * 0.35.0 (point 3) : délai d'un sous-processus lancé par un test (demo.js, node -e). Sous Node 20, un tel processus est
+ * resté figé à sa sortie, travail fini, 2 fois sur ~500 lancements ; sans délai, la suite et le travail « tests » de
+ * GitHub attendaient sans fin. Au-delà, le processus est arrêté et le test qui contrôle son statut échoue.
+ */
+const SOUS_PROCESSUS_MAX_MS = 120000;
+
+module.exports = { startServer, client, setup, person, INSTALL, SOUS_PROCESSUS_MAX_MS };

@@ -554,6 +554,8 @@ function demarrerAlertes() {
     try { const n = verifierInstallations(); if (n) console.log(`[INSTALLATIONS] ${n} installation(s) sans personne signalée(s)`); } catch (e) { console.error('[INSTALLATIONS]', e.message); }
     // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges non rendus à temps.
     try { const n = require('./cles-salles').verifierRetards(); if (n) console.log(`[CLES] ${n} retard(s) de clé ou de badge signalé(s)`); } catch (e) { console.error('[CLES]', e.message); }
+    // 0.35.0 (étape 27, point 4 ; PAT-03) : validité des documents des bâtiments et des équipements, proche puis échue.
+    try { const n = require('./documents-patrimoine').verifierValidites(); if (n) console.log(`[DOCUMENTS] ${n} alerte(s) de validité de document`); } catch (e) { console.error('[DOCUMENTS]', e.message); }
     // 0.25.0 (étape 21 A, point 2 ; NOT-05) : résumés quotidiens, au premier passage après l'heure prévue.
     try { const n = preferences.envoyerResumes(); if (n) console.log(`[RESUMES] ${n} résumé(s) quotidien(s)`); } catch (e) { console.error('[RESUMES]', e.message); }
   };

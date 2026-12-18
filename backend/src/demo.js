@@ -54,6 +54,15 @@
  * ils relèvent du service informatique (service « informatique » de la réservation).
  *   node src/demo.js --salles  fait seulement cela, sans toucher aux comptes ni aux mots de passe (aussi fait par la
  *                              commande complète).
+ * Équipements (version 0.35.0, étape 27, point 2) : une chaufferie de plus dans chaque modèle de lieux, une chaudière
+ * avec son brûleur (et un circulateur dans l'administration), un ascenseur, et dans l'administration le tableau électrique
+ * général et la ventilation de la salle du conseil, marqués is_demo = 1 ; --retirer les désactive.
+ *   node src/demo.js --equipements  fait seulement cela, sans toucher aux comptes ni aux mots de passe (aussi fait par la
+ *                                   commande complète).
+ * Plan pluriannuel (version 0.35.0, étape 27, point 6 ; PAT-07) : une douzaine d'actions sur les bâtiments de
+ * démonstration, de l'année en cours à quatre ans plus tard, dont une « à chiffrer », marquées is_demo = 1 ; une action
+ * déjà présente (même bâtiment, même titre) n'est jamais réécrite ; --retirer les abandonne avec le motif du retrait,
+ * la commande suivante les remet « prévues ». Fait aussi par --equipements et par la commande complète.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -110,6 +119,8 @@ const MODELES = [
     ['B2', 'batiment', 'S1', 'Annexe technique (démo)', 'Technisch bijgebouw (demo)', null],
     ['B2-L01', 'local', 'B2', 'Atelier', 'Werkplaats', 'atelier'],
     ['B2-L02', 'local', 'B2', 'Garage', 'Garage', 'garage'],
+    // 0.35.0 (étape 27, point 2) : chaufferie de la maison communale, pour l'historique d'une chaudière.
+    ['B1-L08', 'local', 'B1-R0', 'Chaufferie', 'Stookplaats', 'technique'],
     ['S2', 'site', null, 'École (démo)', 'School (demo)', null],
     ['B3', 'batiment', 'S2', 'Bâtiment des classes (démo)', 'Klassengebouw (demo)', null],
     ['B3-R0', 'niveau', 'B3', 'Rez-de-chaussée', 'Gelijkvloers', null],
@@ -132,6 +143,8 @@ const MODELES = [
     ['B2-R1', 'niveau', 'B2', 'Premier étage', 'Eerste verdieping', null],
     ['B2-L01', 'local', 'B2-R0', 'Cuisine', 'Keuken', 'cuisine'],
     ['B2-L02', 'local', 'B2-R1', 'Salle commune', 'Gemeenschappelijke zaal', 'salle_reunion'],
+    // 0.35.0 (étape 27, point 2).
+    ['B2-L03', 'local', 'B2-R0', 'Chaufferie', 'Stookplaats', 'technique'],
   ],
 ];
 const ADRESSE = { adresse: 'Rue Fictive 1', code_postal: '9999', commune: 'Démoville / Demostad' };
@@ -171,6 +184,134 @@ function seedMateriel(db, entite) {
   return n;
 }
 const MOTIF_RETRAIT = 'Retrait des données de démonstration';
+
+/**
+ * 0.35.0 (étape 27, point 2) : équipements de démonstration, sur les lieux de démonstration du modèle de l'entité :
+ * [code relatif, parent relatif, lieu relatif, nom FR, nom NL, catégorie, marque, modèle, mise en service, fin de garantie,
+ * criticité]. Marques et modèles d'usage courant, numéros de série absents (fictifs, rien à inventer).
+ */
+const EQUIPEMENTS = [
+  [
+    ['CH-01', null, 'B1-L08', 'Chaudière gaz à condensation', 'Gascondensatieketel', 'chauffage', 'Viessmann', 'Vitocrossal 300', '2015-10-01', '2017-10-01', 'haute'],
+    ['CH-01-BR', 'CH-01', null, 'Brûleur', 'Brander', 'chauffage', 'Viessmann', 'MatriX', '2015-10-01', null, 'haute'],
+    ['CH-01-CI', 'CH-01', null, 'Circulateur', 'Circulatiepomp', 'chauffage', 'Grundfos', 'Magna3', '2021-03-15', '2026-03-15', 'moyenne'],
+    ['ASC-01', null, 'B1', 'Ascenseur', 'Lift', 'ascenseur', 'Schindler', '3300', '2012-06-01', null, 'haute'],
+    ['TGBT-01', null, 'B1-R0', 'Tableau électrique général', 'Algemeen elektriciteitsbord', 'electricite', null, null, '2009-01-01', null, 'haute'],
+    ['VMC-01', null, 'B1-L02', 'Ventilation de la salle du conseil', 'Ventilatie van de raadzaal', 'ventilation', null, null, null, null, 'basse'],
+  ],
+  [
+    ['CH-01', null, 'B2-L03', 'Chaudière gaz', 'Gasketel', 'chauffage', 'Vaillant', 'ecoTEC plus', '2018-09-01', '2028-09-01', 'haute'],
+    ['CH-01-BR', 'CH-01', null, 'Brûleur', 'Brander', 'chauffage', 'Vaillant', null, '2018-09-01', null, 'haute'],
+    ['ASC-01', null, 'B2', 'Ascenseur', 'Lift', 'ascenseur', 'Kone', 'MonoSpace', '2016-04-01', null, 'haute'],
+  ],
+];
+
+/** Crée les équipements de démonstration qui manquent dans l'entité (modèle de lieux de l'entité) ; rend leur nombre. */
+function seedEquipements(db, entite, modele) {
+  let n = 0;
+  const code = (rel) => `${entite.code}-${rel}`;
+  const LIRE = { lieux: 'SELECT id FROM lieux WHERE entite_id = ? AND code = ?', equipements: 'SELECT id FROM equipements WHERE entite_id = ? AND code = ?' };
+  const id = (table, rel) => db.prepare(LIRE[table]).get(entite.id, code(rel))?.id || null;
+  db.prepare("UPDATE equipements SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE entite_id = ? AND is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
+    .run(entite.id, MOTIF_RETRAIT);
+  for (const [rel, parentRel, lieuRel, fr, nl, cat, marque, modeleEq, mes, garantie, criticite] of modele) {
+    if (id('equipements', rel)) continue;
+    const parent = parentRel ? id('equipements', parentRel) : null;
+    const lieu = parent ? db.prepare('SELECT lieu_id FROM equipements WHERE id = ?').get(parent).lieu_id : id('lieux', lieuRel);
+    if (!lieu) continue;
+    const categorie = db.prepare("SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = 'categorie_equipement' AND code = ?").get(entite.id, cat)?.id || null;
+    db.prepare(`INSERT INTO equipements (entite_id, lieu_id, parent_id, code, nom_fr, nom_nl, categorie_id, marque, modele, mise_en_service, garantie_fin,
+      criticite, is_demo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
+      .run(entite.id, lieu, parent, code(rel), fr, nl, categorie, marque, modeleEq, mes, garantie, criticite);
+    n += 1;
+  }
+  return n;
+}
+
+/**
+ * 0.35.0 (étape 27, point 3 ; PAT-01, SUI-10) : fiches des bâtiments de démonstration (usages, année, données techniques,
+ * conciergerie fictive) ; le compte « valideur.<entité> » est responsable du premier bâtiment et voit « Mon bâtiment ».
+ * Une fiche déjà remplie (à l'écran ou par une commande précédente) n'est jamais réécrite. Rend le nombre de fiches créées.
+ */
+const FICHES_BATIMENT = [
+  [
+    ['B1', ['administration', 'accueil_public', 'salles'], 1909, 'Chaudière gaz à condensation (2015), radiateurs, vannes thermostatiques',
+      'Toiture en ardoises, zinguerie refaite en 2018', 'LED dans les bureaux, éclairage de secours contrôlé chaque année',
+      'Un ascenseur 8 personnes (2012)', 'Intrusion et détection incendie, centrale au rez', 'Loge de la conciergerie, rez-de-chaussée', '02 000 00 10', true],
+    ['B2', ['atelier'], 1975, 'Chaudière gaz (2018)', 'Toiture plate, membrane bitumineuse', 'Tubes fluorescents dans l’atelier', null,
+      'Intrusion', null, null, false],
+    ['B3', ['ecole'], 1962, 'Chaufferie commune avec le site', 'Toiture plate, isolée en 2020', 'LED dans les classes', null,
+      'Détection incendie', 'Conciergerie de l’école', '02 000 00 11', false],
+  ],
+  [
+    ['B1', ['administration', 'social', 'accueil_public'], 1988, 'Chaudière gaz (2018), deux circuits', 'Toiture plate, membrane EPDM',
+      'LED et détecteurs de présence', 'Un ascenseur 6 personnes (2016)', 'Intrusion et détection incendie', 'Accueil du bâtiment', '02 000 00 20', true],
+    ['B2', ['logement', 'social'], 2004, 'Chaudière collective', 'Toiture à versants, tuiles', 'LED dans les couloirs', null,
+      'Détection incendie et appel infirmier', null, null, false],
+  ],
+];
+
+function seedFichesBatiment(db, entite, modele) {
+  let n = 0;
+  const responsable = db.prepare('SELECT id FROM users WHERE email = ? AND is_active = 1').get(`valideur.${entite.code.toLowerCase()}@${DOMAIN}`)?.id || null;
+  for (const [rel, usages, annee, chauffage, toiture, eclairage, ascenseurs, alarme, concierge, tel, avecResponsable] of modele) {
+    const lieu = db.prepare("SELECT id FROM lieux WHERE entite_id = ? AND code = ? AND nature = 'batiment'").get(entite.id, `${entite.code}-${rel}`);
+    if (!lieu || db.prepare('SELECT 1 FROM batiment_fiches WHERE lieu_id = ?').get(lieu.id)) continue;
+    db.prepare(`INSERT INTO batiment_fiches (lieu_id, entite_id, annee_construction, chauffage, toiture, eclairage, ascenseurs, alarme,
+      conciergerie_libelle, conciergerie_telephone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(lieu.id, entite.id, annee, chauffage, toiture, eclairage, ascenseurs, alarme, concierge, tel);
+    usages.forEach((code, i) => {
+      const v = db.prepare("SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = 'usage_batiment' AND code = ?").get(entite.id, code);
+      if (v) db.prepare('INSERT OR IGNORE INTO batiment_usages (lieu_id, valeur_id, ordre) VALUES (?, ?, ?)').run(lieu.id, v.id, i + 1);
+    });
+    if (avecResponsable && responsable) db.prepare('INSERT OR IGNORE INTO batiment_responsables (lieu_id, user_id) VALUES (?, ?)').run(lieu.id, responsable);
+    n += 1;
+  }
+  return n;
+}
+
+/**
+ * 0.35.0 (étape 27, point 6 ; PAT-07) : actions du plan pluriannuel de démonstration : [décalage en années depuis l'année
+ * en cours, bâtiment relatif, équipement relatif ou null, titre, nature, coût estimé TVAC (null : à chiffrer), priorité, état].
+ */
+const PLAN_PLURIANNUEL = [
+  [
+    [0, 'B1', 'ASC-01', 'Contrôle et modernisation de l’ascenseur', 'conformite', 18000, 'obligatoire', 'budgetee'],
+    [0, 'B2', null, 'Remplacement des tubes fluorescents par des LED', 'remplacement', 9500, 'necessaire', 'prevue'],
+    [1, 'B1', 'CH-01-CI', 'Remplacement du circulateur', 'remplacement', 2200, 'necessaire', 'prevue'],
+    [1, 'B3', null, 'Mise en conformité de la détection incendie', 'conformite', 14000, 'obligatoire', 'prevue'],
+    [1, 'B3', null, 'Audit énergétique de l’école', 'etude', null, 'souhaitable', 'prevue'],
+    [2, 'B1', null, 'Réfection de la zinguerie et des corniches', 'entretien', 35000, 'necessaire', 'prevue'],
+    [3, 'B2', null, 'Isolation et nouvelle membrane de la toiture plate', 'renovation', 68000, 'souhaitable', 'prevue'],
+    [4, 'B1', 'CH-01', 'Remplacement de la chaudière', 'remplacement', 45000, 'necessaire', 'prevue'],
+  ],
+  [
+    [0, 'B1', null, 'Rafraîchissement des peintures de l’accueil', 'entretien', 6500, 'souhaitable', 'en_cours'],
+    [1, 'B2', 'ASC-01', 'Mise en conformité de l’ascenseur', 'conformite', 21000, 'obligatoire', 'budgetee'],
+    [2, 'B2', 'CH-01', 'Entretien approfondi de la chaudière collective', 'entretien', 3800, 'necessaire', 'prevue'],
+    [3, 'B1', null, 'Remplacement de la membrane EPDM', 'renovation', 42000, 'necessaire', 'prevue'],
+  ],
+];
+
+/** Crée les actions de démonstration qui manquent (même bâtiment, même titre) ; remet « prévues » celles du retrait. Rend leur nombre. */
+function seedPlanPluriannuel(db, entite, modele) {
+  db.prepare("UPDATE plan_pluriannuel_actions SET etat = 'prevue', motif_abandon = NULL, updated_at = datetime('now') WHERE entite_id = ? AND is_demo = 1 AND etat = 'abandonnee' AND motif_abandon = ?")
+    .run(entite.id, MOTIF_RETRAIT);
+  const annee = Number(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' }).slice(0, 4));
+  let n = 0;
+  for (const [k, batRel, eqRel, titre, nature, cout, priorite, etat] of modele) {
+    const lieu = db.prepare("SELECT id FROM lieux WHERE entite_id = ? AND code = ? AND nature = 'batiment'").get(entite.id, `${entite.code}-${batRel}`);
+    if (!lieu || db.prepare('SELECT 1 FROM plan_pluriannuel_actions WHERE lieu_id = ? AND titre = ?').get(lieu.id, titre)) continue;
+    const equipement = eqRel ? db.prepare('SELECT id FROM equipements WHERE entite_id = ? AND code = ?').get(entite.id, `${entite.code}-${eqRel}`)?.id || null : null;
+    const natureId = db.prepare("SELECT id FROM listes_valeurs WHERE entite_id = ? AND liste = 'nature_action_pluriannuelle' AND code = ?").get(entite.id, nature)?.id || null;
+    const max = db.prepare('SELECT MAX(CAST(substr(reference, 5) AS INTEGER)) AS n FROM plan_pluriannuel_actions WHERE entite_id = ?').get(entite.id).n || 0;
+    db.prepare(`INSERT INTO plan_pluriannuel_actions (entite_id, reference, lieu_id, equipement_id, annee, annee_initiale, titre, nature_id, cout_estime,
+      priorite, etat, is_demo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
+      .run(entite.id, `PPE-${String(max + 1).padStart(4, '0')}`, lieu.id, equipement, annee + k, annee + k, titre, natureId, cout, priorite, etat);
+    n += 1;
+  }
+  return n;
+}
 
 /**
  * Salles de démonstration (0.27.0) : une salle par local « salle de réunion » ou « classe » de démonstration qui n'en a
@@ -423,8 +564,14 @@ async function main() {
       .run(MOTIF_RETRAIT);
     const ma = db.prepare("UPDATE materiel_articles SET is_active = 0, motif_desactivation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 1")
       .run(MOTIF_RETRAIT);
+    // 0.35.0 : équipements de démonstration.
+    const eqp = db.prepare("UPDATE equipements SET is_active = 0, motif_desactivation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 1")
+      .run(MOTIF_RETRAIT);
+    // 0.35.0 (point 6) : actions du plan pluriannuel de démonstration abandonnées (rien ne s'efface).
+    const ppe = db.prepare("UPDATE plan_pluriannuel_actions SET etat = 'abandonnee', motif_abandon = ?, updated_at = datetime('now') WHERE is_demo = 1 AND etat <> 'abandonnee'")
+      .run(MOTIF_RETRAIT);
     logAudit(null, 'demo.retrait', 'user', null, { comptes: r.changes, lieux: l.changes, services: sv.changes, equipes: eq.changes, prestataires: pr.changes,
-      salles: sa.changes, materiel: ma.changes }, 'cli');
+      salles: sa.changes, materiel: ma.changes, equipements: eqp.changes, plan_pluriannuel: ppe.changes }, 'cli');
     saveNow();
     console.log(`[DEMO] ${r.changes} compte(s) et ${l.changes} lieu(x) de démonstration désactivé(s).`);
     return;
@@ -434,6 +581,23 @@ async function main() {
   const entites = db.prepare('SELECT id, code FROM entites WHERE is_active = 1 ORDER BY code').all();
   if (!entites.length) fail('Refusé : aucune entité active.');
 
+  // 0.35.0 (étape 27, point 2) : --equipements ajoute la chaufferie et les équipements de démonstration, sans comptes ni mot de passe nouveau.
+  if (process.argv.includes('--equipements')) {
+    let lieuxCrees = 0;
+    let n = 0;
+    let fiches = 0;
+    let actions = 0;
+    db.transaction(() => {
+      entites.forEach((e, i) => { lieuxCrees += seedLieux(db, e, MODELES[i % MODELES.length]); });
+      entites.forEach((e, i) => { n += seedEquipements(db, e, EQUIPEMENTS[i % EQUIPEMENTS.length]); });
+      entites.forEach((e, i) => { fiches += seedFichesBatiment(db, e, FICHES_BATIMENT[i % FICHES_BATIMENT.length]); });
+      entites.forEach((e, i) => { actions += seedPlanPluriannuel(db, e, PLAN_PLURIANNUEL[i % PLAN_PLURIANNUEL.length]); });
+      logAudit(null, 'demo.chargement', 'user', null, { lieux: lieuxCrees, equipements: n, fiches_batiment: fiches, plan_pluriannuel: actions }, 'cli');
+    })();
+    saveNow();
+    console.log(`[DEMO] ${lieuxCrees} lieu(x), ${n} équipement(s), ${fiches} fiche(s) de bâtiment et ${actions} action(s) du plan pluriannuel de démonstration créé(s) ; les comptes et les mots de passe ne changent pas.`);
+    return;
+  }
   // 0.30.0 : --materiel ajoute le seul matériel de démonstration, sans comptes ni mot de passe nouveau.
   if (process.argv.includes('--materiel')) {
     let n = 0;
@@ -512,6 +676,8 @@ async function main() {
     db.prepare("UPDATE lieux SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
       .run(MOTIF_RETRAIT);
     entites.forEach((e, i) => { lieux += seedLieux(db, e, MODELES[i % MODELES.length]); });
+    // 0.35.0 (étape 27, point 2) : équipements de démonstration.
+    entites.forEach((e, i) => { seedEquipements(db, e, EQUIPEMENTS[i % EQUIPEMENTS.length]); });
     // Service de démonstration (0.16.0) : créé s'il manque, réactivé s'il a été retiré par --retirer.
     db.prepare("UPDATE services SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
       .run(MOTIF_RETRAIT);
@@ -596,6 +762,10 @@ async function main() {
     // 0.32.0 : mise en place des salles de démonstration ; 0.33.0 : salles de la démo, écrans au service informatique.
     for (const e of entites) seedMiseEnPlace(db, e);
     for (const e of entites) retirerEcrans(db, e);
+    // 0.35.0 (étape 27, point 3) : fiches des bâtiments ; valideur.<entité> responsable du premier (« Mon bâtiment »).
+    entites.forEach((e, i) => { seedFichesBatiment(db, e, FICHES_BATIMENT[i % FICHES_BATIMENT.length]); });
+    // 0.35.0 (étape 27, point 6) : plan pluriannuel des bâtiments de démonstration.
+    entites.forEach((e, i) => { seedPlanPluriannuel(db, e, PLAN_PLURIANNUEL[i % PLAN_PLURIANNUEL.length]); });
     entites.forEach((e, i) => { if (i % MODELES.length === 0) seedSallesDemo(db, e); });
     // Matériel (0.30.0) : articles de démonstration qui manquent.
     for (const e of entites) materiel += seedMateriel(db, e);
@@ -615,4 +785,7 @@ async function main() {
   console.log('[DEMO] Relancer la commande donne un nouveau mot de passe ; --retirer désactive ces comptes et ces lieux.');
 }
 
-main().catch((e) => { console.error('[DEMO] Échec :', e.message); process.exit(1); });
+// 0.35.0 (point 3) : sortie explicite une fois le travail fait et la base enregistrée. Sous Node 20, la commande est restée
+// figée à sa sortie naturelle 2 fois sur ~500 lancements (travail fini, 0 % de processeur) ; sur Linux, la sortie vers un
+// terminal, un tube ou un fichier est synchrone : rien de ce qui est affiché n'est perdu.
+main().then(() => process.exit(0)).catch((e) => { console.error('[DEMO] Échec :', e.message); process.exit(1); });

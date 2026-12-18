@@ -301,6 +301,35 @@ const MESSAGES = {
   // 0.18.0 (point 2) : export d'une liste plafonné à 5 000 lignes.
   EXPORT_TROP: { fr: 'Plus de 5 000 lignes : affinez les filtres avant d’exporter.', nl: 'Meer dan 5 000 regels: verfijn de filters voor u exporteert.' },
   VUES_MAX: { fr: 'Vingt vues enregistrées au plus : supprimez-en une d’abord.', nl: 'Hoogstens twintig opgeslagen weergaven: verwijder er eerst een.' },
+  // 0.35.0 (étape 27 A, point 1 ; REF-05) : équipements en arbre.
+  EQUIPEMENT_EXISTE: { fr: 'Un équipement de cette entité a déjà ce code.', nl: 'Een uitrusting van deze entiteit heeft deze code al.' },
+  EQUIPEMENT_LIEU_INVALIDE: { fr: 'Choisissez un bâtiment, un niveau ou un local de votre administration.', nl: 'Kies een gebouw, een verdieping of een lokaal van uw bestuur.' },
+  EQUIPEMENT_LIEU_NATURE: { fr: 'Un équipement se range sur un bâtiment, un niveau ou un local, jamais directement sur un site.', nl: 'Een uitrusting hoort bij een gebouw, een verdieping of een lokaal, nooit rechtstreeks bij een site.' },
+  EQUIPEMENT_LIEU_INACTIF: { fr: "Ce lieu n'est plus actif : choisissez-en un autre ou réactivez-le d'abord.", nl: 'Deze plaats is niet meer actief: kies een andere of heractiveer ze eerst.' },
+  EQUIPEMENT_LIEU_PARENT: { fr: 'Un sous-équipement suit le lieu de son équipement : déplacez l’équipement principal, ou détachez d’abord le sous-équipement.', nl: 'Een onderdeel volgt de plaats van zijn uitrusting: verplaats de hoofduitrusting, of maak het onderdeel eerst los.' },
+  EQUIPEMENT_PARENT_INVALIDE: { fr: 'Choisissez comme équipement principal un équipement de votre administration.', nl: 'Kies als hoofduitrusting een uitrusting van uw bestuur.' },
+  EQUIPEMENT_PARENT_INACTIF: { fr: "L'équipement principal est désactivé : réactivez-le d'abord.", nl: 'De hoofduitrusting is gedeactiveerd: heractiveer ze eerst.' },
+  EQUIPEMENT_BOUCLE: { fr: 'Un équipement ne peut pas se ranger sous lui-même ni sous un de ses sous-équipements.', nl: 'Een uitrusting kan niet onder zichzelf of onder een van haar onderdelen staan.' },
+  EQUIPEMENT_PROFONDEUR: { fr: 'Trois niveaux au plus : équipement, sous-équipement, pièce.', nl: 'Hoogstens drie niveaus: uitrusting, onderdeel, stuk.' },
+  EQUIPEMENT_ENFANTS: { fr: 'Cet équipement a encore des sous-équipements actifs : désactivez-les ou déplacez-les d’abord.', nl: 'Deze uitrusting heeft nog actieve onderdelen: deactiveer of verplaats die eerst.' },
+  EQUIPEMENT_DATES: { fr: 'La fin de la garantie ne peut pas précéder la mise en service.', nl: 'Het einde van de waarborg kan niet vóór de ingebruikname liggen.' },
+  FOURNISSEUR_INVALIDE: { fr: 'Choisissez comme fournisseur un prestataire actif de votre administration, ou écrivez son nom.', nl: 'Kies als leverancier een actieve aannemer van uw bestuur, of schrijf zijn naam.' },
+  EQUIPEMENT_INVALIDE: { fr: 'Choisissez un équipement actif de votre administration.', nl: 'Kies een actieve uitrusting van uw bestuur.' },
+  EQUIPEMENT_HORS_BATIMENT: { fr: "Cet équipement n'est pas dans le bâtiment du lieu choisi : choisissez un équipement de ce bâtiment, ou aucun.", nl: 'Deze uitrusting staat niet in het gebouw van de gekozen plaats: kies een uitrusting van dit gebouw, of geen.' },
+  // 0.35.0 (étape 27, point 3 ; PAT-01) : fiche de bâtiment.
+  // Point 5 (PAT-04) : les documents ont leur propre code (DOCUMENT_LIEU) ; ce texte revient à la seule fiche.
+  LIEU_PAS_BATIMENT: { fr: 'Seul un bâtiment a une fiche ; choisissez le bâtiment qui contient ce lieu.', nl: 'Alleen een gebouw heeft een fiche; kies het gebouw waarin deze plaats ligt.' },
+  DOCUMENT_LIEU: { fr: "Un document se dépose sur un bâtiment, sur un niveau (plan d'étage) ou sur un équipement, pas sur un site ni sur un local.", nl: 'Een document wordt toegevoegd bij een gebouw, een verdieping (verdiepingsplan) of een uitrusting, niet bij een site of een lokaal.' },
+  LIEU_PAS_LOCAL: { fr: "Le plan d'étage se consulte depuis un niveau ou un local.", nl: 'Het verdiepingsplan wordt geraadpleegd vanuit een verdieping of een lokaal.' },
+  ANNEE_CONSTRUCTION: { fr: 'L’année de construction ne peut pas être une année à venir.', nl: 'Het bouwjaar kan geen toekomstig jaar zijn.' },
+  RESPONSABLE_SANS_ROLE: { fr: 'Un responsable du bâtiment doit avoir un compte actif avec un rôle dans cette entité.', nl: 'Een gebouwverantwoordelijke moet een actieve account hebben met een rol in deze entiteit.' },
+  LIEU_EQUIPEMENTS: { fr: 'Ce lieu porte encore des équipements actifs : déplacez-les ou désactivez-les d’abord.', nl: 'Op deze plaats staan nog actieve uitrustingen: verplaats of deactiveer die eerst.' },
+  // 0.35.0 (étape 27, point 4 ; PAT-03) : documents versionnés d'un bâtiment ou d'un équipement.
+  DOCUMENT_CIBLE: { fr: 'Un document se range sur un bâtiment ou sur un équipement : choisissez l’un des deux.', nl: 'Een document hoort bij een gebouw of bij een uitrusting: kies een van beide.' },
+  DOCUMENT_SANS_VERSION: { fr: 'Déposez d’abord un fichier : la date de validité est celle d’une version.', nl: 'Voeg eerst een bestand toe: de geldigheidsdatum is die van een versie.' },
+  // Point 6 (PAT-07) : plan pluriannuel d'entretien.
+  PLAN_PAS_BATIMENT: { fr: 'Le plan pluriannuel se tient par bâtiment : choisissez le bâtiment qui contient ce lieu.', nl: 'Het meerjarenplan wordt per gebouw bijgehouden: kies het gebouw waarin deze plaats ligt.' },
+  ANNEE_PLAN: { fr: 'Choisissez une année entre l’année en cours et neuf ans plus tard.', nl: 'Kies een jaar tussen het lopende jaar en negen jaar later.' },
 };
 
 function langOf(req) {

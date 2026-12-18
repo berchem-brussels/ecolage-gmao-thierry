@@ -11,7 +11,7 @@
  */
 import React from 'react';
 import {
-  HomeOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined,
+  HomeOutlined, BuildOutlined, FundProjectionScreenOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined,
   AuditOutlined, FieldTimeOutlined, PlusOutlined, ProfileOutlined, InboxOutlined, AlertOutlined, CheckSquareOutlined, ClusterOutlined,
   ToolOutlined, CalendarOutlined, CarryOutOutlined, ShopOutlined, ScheduleOutlined, ControlOutlined, FileTextOutlined, AppstoreOutlined,
   SendOutlined, FileSearchOutlined, SafetyCertificateOutlined, FormOutlined, ReadOutlined, KeyOutlined, GiftOutlined, SwapOutlined,
@@ -44,6 +44,8 @@ export const ECRANS: Ecran[] = [
   // Demandes d'intervention (0.5.0) : toute personne qui a un rôle dans l'entité active.
   { key: '/demandes/nouvelle', labelKey: 'nav.demande.nouvelle', icon: <PlusOutlined />, theme: 'g-demandes', acces: { entite: true, module: 'demandes' } },
   { key: '/demandes', labelKey: 'nav.demandes', icon: <ProfileOutlined />, theme: 'g-demandes', acces: { entite: true, module: 'demandes' } },
+  // 0.35.0 (étape 27, point 3 ; SUI-10) : le responsable d'un bâtiment désigné sur sa fiche, module « patrimoine ».
+  { key: '/mon-batiment', labelKey: 'nav.mon_batiment', icon: <BankOutlined />, theme: 'g-demandes', acces: { batiment: true, module: 'patrimoine' } },
   // 0.16.0 (étape 11) : le chef de service (rôle « Valideur »).
   { key: '/a-valider', labelKey: 'nav.avalider', icon: <CheckSquareOutlined />, theme: 'g-demandes', acces: { permission: 'demandes:valider', module: 'demandes' } },
   { key: '/demandes-entite', labelKey: 'nav.demandes.entite', icon: <InboxOutlined />, theme: 'g-demandes', acces: { permission: 'demandes:entite', module: 'demandes' } },
@@ -60,6 +62,10 @@ export const ECRANS: Ecran[] = [
   { key: '/planning', labelKey: 'nav.planning', icon: <CalendarOutlined />, theme: 'g-service-technique', acces: { permission: 'equipes:lire' } },
   { key: '/equipes', labelKey: 'nav.equipes', icon: <ToolOutlined />, theme: 'g-service-technique', acces: { permission: 'equipes:lire' } },
   { key: '/patrimoine', labelKey: 'nav.patrimoine', icon: <BankOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:lire', module: 'patrimoine' } },
+  // 0.35.0 (étape 27, point 1 ; REF-05) : équipements en arbre, module « patrimoine ».
+  { key: '/equipements', labelKey: 'nav.equipements', icon: <BuildOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:lire', module: 'patrimoine' } },
+  // 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien, pour qui gère les lieux.
+  { key: '/plan-pluriannuel', labelKey: 'nav.plan_pluriannuel', icon: <FundProjectionScreenOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:gerer', module: 'patrimoine' } },
   { key: '/referentiel', labelKey: 'nav.referentiel', icon: <FieldTimeOutlined />, theme: 'g-referentiel', acces: { permission: 'categories:gerer' } },
   { key: '/listes', labelKey: 'nav.listes', icon: <UnorderedListOutlined />, theme: 'g-referentiel', acces: { permission: 'listes:gerer' } },
   { key: '/reglages-entite', labelKey: 'nav.reglages', icon: <ControlOutlined />, theme: 'g-referentiel', acces: { permission: 'parametres:gerer' } },
@@ -79,11 +85,11 @@ export const ECRANS: Ecran[] = [
  * « Suivre et piloter » viendra avec les statistiques (étape 36).
  */
 export const JOURNEY: { key: string; labelKey: string; icon: React.ReactNode; paths: string[] }[] = [
-  { key: 'j-demander', labelKey: 'menu.parcours.demander', icon: <SendOutlined />, paths: ['/demandes/nouvelle', '/demandes'] },
+  { key: 'j-demander', labelKey: 'menu.parcours.demander', icon: <SendOutlined />, paths: ['/demandes/nouvelle', '/demandes', '/mon-batiment'] },
   { key: 'j-reserver', labelKey: 'menu.parcours.reserver', icon: <ShopOutlined />, paths: ['/salles', '/reservations', '/materiel', '/prets', '/cles'] },
   { key: 'j-valider', labelKey: 'menu.parcours.valider', icon: <FileSearchOutlined />, paths: ['/a-valider', '/demandes-entite'] },
   { key: 'j-intervenir', labelKey: 'menu.parcours.intervenir', icon: <CalendarOutlined />, paths: ['/ma-journee', '/planning', '/equipes'] },
-  { key: 'j-referentiel', labelKey: 'menu.parcours.referentiel', icon: <FormOutlined />, paths: ['/patrimoine', '/referentiel', '/listes', '/reglages-entite'] },
+  { key: 'j-referentiel', labelKey: 'menu.parcours.referentiel', icon: <FormOutlined />, paths: ['/patrimoine', '/equipements', '/plan-pluriannuel', '/referentiel', '/listes', '/reglages-entite'] },
   { key: 'j-administration', labelKey: 'menu.parcours.administration', icon: <SafetyCertificateOutlined />, paths: ['/users', '/services', '/entites', '/parametres', '/journal'] },
 ];
 
@@ -92,6 +98,7 @@ export const SCREEN_WORDS: Record<string, string> = {
   '/': 'accueil tableau de bord start startpagina',
   '/demandes/nouvelle': 'nouvelle demande intervention panne probleme fiche signaler fuite ampoule nieuwe aanvraag interventie defect probleem',
   '/demandes': 'mes demandes suivi suivre etat fiche mijn aanvragen opvolgen status',
+  '/mon-batiment': 'mon batiment responsable de batiment demandes ouvertes interventions prevues concierge mijn gebouw gebouwverantwoordelijke open aanvragen geplande interventies',
   '/a-valider': 'valider accord chef de service validation goedkeuren akkoord diensthoofd',
   '/demandes-entite': 'demandes entite qualifier qualification tri tableau de bord service technique taches affecter export aanvragen entiteit kwalificeren taken toewijzen',
   '/salles': 'salle reunion local reserver creneau disponibilite zaal vergadering reserveren beschikbaarheid',
@@ -103,6 +110,8 @@ export const SCREEN_WORDS: Record<string, string> = {
   '/planning': 'planning semaine jour agenda absences conge garde tournee affectation week dag afwezigheden verlof wachtdienst',
   '/equipes': 'equipes ouvriers prestataires entreprise competences corps de metier ploegen arbeiders aannemers vaardigheden',
   '/patrimoine': 'patrimoine lieux batiments sites locaux photos acces cle patrimonium gebouwen lokalen plaatsen',
+  '/equipements': 'equipements chaudiere bruleur ascenseur installation technique marque modele numero de serie garantie fournisseur uitrustingen ketel brander lift serienummer waarborg',
+  '/plan-pluriannuel': 'plan pluriannuel entretien budget travaux toiture renovation remplacement mise en conformite cout estime annee priorite meerjarenplan onderhoud begroting werken renovatie',
   '/referentiel': 'categories delais priorites horaire jours feries conges fermetures questions etats categorieen termijnen prioriteiten uurrooster feestdagen',
   '/listes': 'listes de valeurs motifs causes types corps de metier competences configurations equipements waardelijsten redenen',
   '/reglages-entite': 'reglages entite numerotation contact telephone urgence rgpd pieces jointes matrice cloture instellingen entiteit nummering',

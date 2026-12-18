@@ -67,6 +67,8 @@ function buildApp() {
   // 0.25.0 (étape 21 A, point 2 ; PLA-09) : gardes de l'entité.
   app.use('/api/gardes', require('./routes/gardes'));
   app.use('/api/lieux', require('./routes/lieux'));
+  // 0.35.0 (étape 27 A, point 1 ; REF-05) : équipements en arbre.
+  app.use('/api/equipements', require('./routes/equipements'));
   app.use('/api/categories', require('./routes/categories'));
   app.use('/api/questions-categorie', require('./routes/questions-categorie'));
   app.use('/api/priorites', require('./routes/priorites'));
@@ -78,6 +80,10 @@ function buildApp() {
   app.use('/api/taches', require('./routes/taches'));
   // 0.22.0 (étape 18, point 7 ; AID-01) : documents de référence de l'aide.
   app.use('/api/documents', require('./routes/documents'));
+  // 0.35.0 (étape 27, point 4 ; PAT-03) : documents versionnés d'un bâtiment ou d'un équipement.
+  app.use('/api/documents-patrimoine', require('./routes/documents-patrimoine'));
+  // Point 6 (PAT-07) : plan pluriannuel d'entretien par bâtiment.
+  app.use('/api/plan-pluriannuel', require('./routes/plan-pluriannuel'));
   app.use('/api/etats-demande', require('./routes/etats-demande'));
   app.use('/api/pieces', require('./routes/pieces'));
   app.use('/api/vues-demandes', require('./routes/vues-demandes'));

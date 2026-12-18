@@ -198,6 +198,14 @@
     { "code": "cle.retard", "ordre": 200,
       "sujet_fr": "Clé ou badge {numero} pas encore rendu", "sujet_nl": "Sleutel of badge {numero} nog niet teruggebracht",
       "corps_fr": "Bonjour,\n\nLa clé ou le badge {numero} devait être rendu et ne l'est pas encore.\nSalle : {lieu}\n\nVoir les clés et badges : {lien}",
-      "corps_nl": "Goedendag,\n\nDe sleutel of badge {numero} moest teruggebracht worden en is dat nog niet.\nZaal: {lieu}\n\nDe sleutels en badges bekijken: {lien}" }
+      "corps_nl": "Goedendag,\n\nDe sleutel of badge {numero} moest teruggebracht worden en is dat nog niet.\nZaal: {lieu}\n\nDe sleutels en badges bekijken: {lien}" },
+    { "code": "document.validite_proche", "ordre": 270,
+      "sujet_fr": "Document {numero} : validité jusqu'au {delai}", "sujet_nl": "Document {numero}: geldig tot {delai}",
+      "corps_fr": "Bonjour,\n\nLe document {numero} arrive au bout de sa validité le {delai} : pensez à le faire renouveler.\nBâtiment ou équipement : {lieu}\n\nVoir le document : {lien}",
+      "corps_nl": "Goedendag,\n\nHet document {numero} is nog geldig tot {delai}: denk eraan het te laten vernieuwen.\nGebouw of uitrusting: {lieu}\n\nHet document bekijken: {lien}" },
+    { "code": "document.validite_echue", "ordre": 271,
+      "sujet_fr": "Document {numero} : validité échue le {delai}", "sujet_nl": "Document {numero}: geldigheid verlopen op {delai}",
+      "corps_fr": "Bonjour,\n\nLa validité du document {numero} a pris fin le {delai} : déposez la nouvelle version dès qu'elle est disponible.\nBâtiment ou équipement : {lieu}\n\nVoir le document : {lien}",
+      "corps_nl": "Goedendag,\n\nDe geldigheid van het document {numero} is verlopen op {delai}: voeg de nieuwe versie toe zodra ze beschikbaar is.\nGebouw of uitrusting: {lieu}\n\nHet document bekijken: {lien}" }
   ]
 }

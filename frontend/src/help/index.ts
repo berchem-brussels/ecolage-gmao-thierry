@@ -16,6 +16,9 @@ import accessibilite from './topics/accessibilite';
 import connexion from './topics/connexion';
 import demandesEntite from './topics/demandes-entite';
 import patrimoine from './topics/patrimoine';
+import equipements from './topics/equipements';
+import monBatiment from './topics/mon-batiment';
+import planPluriannuel from './topics/plan-pluriannuel';
 import listes from './topics/listes';
 import referentiel from './topics/referentiel';
 import reglagesEntite from './topics/reglages-entite';
@@ -37,8 +40,8 @@ import prets from './topics/prets';
 
 /** Fiches dans l'ordre du menu : demandeur, service technique, administration, aide. */
 export const TOPICS: HelpTopic[] = [
-  accueil, nouvelleDemande, mesDemandes, salles, reservations, materiel, prets, cles, maJournee, aValider, tickets,
-  demandesEntite, encoderDemande, equipes, planning, patrimoine, referentiel, listes, reglagesEntite,
+  accueil, nouvelleDemande, mesDemandes, monBatiment, salles, reservations, materiel, prets, cles, maJournee, aValider, tickets,
+  demandesEntite, encoderDemande, equipes, planning, patrimoine, equipements, planPluriannuel, referentiel, listes, reglagesEntite,
   entites, users, services, parametres, journal,
   help, accessibilite, connexion,
 ];
@@ -50,6 +53,9 @@ export function topicForPath(path: string): HelpTopic | undefined {
 export function topicById(id: string | null | undefined): HelpTopic | undefined {
   return TOPICS.find((t) => t.id === id);
 }
+
+/** 0.35.0 (étape 27, point 3 ; SUI-10) : vrai si la personne est responsable d'au moins un bâtiment de l'entité active. */
+export const batimentPermis = (user?: { batiments_responsable?: number } | null): boolean => (user?.batiments_responsable || 0) > 0;
 
 /** Vrai si la personne voit ce qui est soumis à « acces » (confort d'affichage ; le serveur contrôle chaque appel). */
 export function useHelpAccess(): (acces?: Acces) => boolean {
@@ -63,8 +69,9 @@ export function useHelpAccess(): (acces?: Acces) => boolean {
     if (a.entite && !entite) return false;
     if (a.permission && !hasPermission(catalogue, roles || [], a.permission)) return false;
     if (a.traitant && !(user?.files_tickets?.length)) return false;
+    if (a.batiment && !batimentPermis(user)) return false;
     if (a.ou && !a.ou.some((x) => ok(x))) return false;
     return true;
-  }, [modules, isAdmin, entite, catalogue, roles, user?.files_tickets]);
+  }, [modules, isAdmin, entite, catalogue, roles, user?.files_tickets, user?.batiments_responsable]);
   return ok;
 }

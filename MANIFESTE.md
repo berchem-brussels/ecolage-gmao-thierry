@@ -1,8 +1,19 @@
 # Manifeste
 
-Version de l'application : **0.34.0** · Mis à jour le 16/12/2026
+Version de l'application : **0.35.0** · Mis à jour le 17/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.35.0 (17/12/2026)
+
+Fichiers comparés à l'étiquette `v0.34.0` (`7d14d4c`, clone du dépôt public) sur les fichiers que Git verse (hors `node_modules` et `dist`) : 42 nouveaux, 90 modifiés, aucun retiré (794 fichiers). **Pour le contrôle du `git status` de GitHub (depuis `v0.34.0`) : 42 lignes `A`, aucune ligne `D`.** Quatre fichiers changent de droits d'exécution dans une extraction sous Linux (`backup.sh`, `recette.sh`, `verifier-ports.sh`, `frontend/docker-entrypoint.sh`), sans effet sous Windows.
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.35.0.md` ; documents `docs/fonctionnel/equipements.md`, `documents-patrimoine.md`, `plan-pluriannuel.md` ; serveur `src/routes/equipements.js`, `src/routes/documents-patrimoine.js`, `src/routes/plan-pluriannuel.js`, `src/services/equipements.js`, `src/services/batiments.js`, `src/services/documents-patrimoine.js`, `src/services/plan-pluriannuel.js`, tests `equipements`, `historique-equipements`, `fiche-batiment`, `documents-patrimoine`, `plans-etage`, `plan-pluriannuel` ; interface `src/equipements.ts`, `src/pages/EquipementsPage.tsx`, `MonBatimentPage.tsx`, `PlanPluriannuelPage.tsx`, `src/components/FicheBatiment.tsx`, `DocumentsPatrimoine.tsx`, `PlanEtage.tsx`, `PlanPluriannuel.tsx`, `HistoriquePatrimoine.tsx`, `demandes/EquipementPicker.tsx`, `src/help/topics/equipements.ts`, `mon-batiment.ts`, `plan-pluriannuel.ts`, tests `equipements`, `fiche-batiment`, `documents-patrimoine`, `plans-etage`, `plan-pluriannuel`, `avis-fin-de-test` ; captures `public/aide-captures/fr|nl/equipements-overview.jpg`, `mon-batiment-overview.jpg`, `plan-pluriannuel-overview.jpg`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.35.0) ; `config/listes-valeurs.json` (quatre listes, 114 valeurs livrées), `modeles-courriel.json` et `notifications.json` (alertes de validité), `modules.json`, `notes-version.json` (note 0.35.0) ; `src/app.js`, `src/audit.js`, `src/database.js` (migrations `033` à `036`), `src/demo.js` (`--equipements`), `src/i18n-server.js`, `src/mcp.js` (23 outils), `src/recette-api.js` (contrôle 5), `src/routes/lieux.js`, `src/schemas.js`, `src/services/avis.js`, `demandes.js`, `exports.js`, `journal.js` (`personne_vue`), `lieux.js`, `qualification.js`, `session.js`, `vue.js` ; tests `cloison`, `helpers` (délai des sous-processus), `journal-noms`, `mcp` (54 routes hors MCP), `notes-version`, `pieces` (nginx), `recette` (contrôle 5), `retours-prets`, `equipes`, `lieux`, `modules`, `notifications`, `date-prevue`, `securite`, `sso`, et la dernière migration dans `categories`, `compte-rendu`, `corps-categories`, `cycle`, `heures-taches`, `messages`, `numerotation`, `parametres`, `pointage`, `taches`, `validation`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.35.0) ; `nginx.conf` (11 Mo pour la photo d'un équipement et une version de document) ; `src/App.tsx`, `src/components/Chatbot.tsx`, `RechercheGlobale.tsx`, `demandes/DemandesVoisines.tsx`, `demandes/QualificationForm.tsx`, `src/contexts/AuthContext.tsx`, `src/demandes.ts`, `src/help/index.ts`, `src/help/topics/patrimoine.ts`, `src/help/types.ts`, `src/hints.ts`, `src/i18n.ts`, `src/index.css` (`.tableau-defile`), `src/kit/kit-config.tsx`, `src/moduleMap.ts`, `src/pages/DemandesPage.tsx`, `JournalPage.tsx`, `NouvelleDemandePage.tsx`, `PatrimoinePage.tsx` ; tests `kit`, `pages`, `prestation`, `setup.ts` (messages antd sans minuterie) ; `mobile-check/verifier-mobile.mjs` (trois écrans, cadre `.tableau-defile`).
+- Modifiés, documents : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md`, `docs/fr/SECURITE.md`, `docs/fr/ARCHITECTURE.md`, `docs/fr/EXPLOITATION.md`, `docs/fr|en|nl/APRES-DEPLOIEMENT.md`, `docs/fr|en|nl/MCP.md`.
+- Dépendances : aucune nouvelle, aucune version changée.
+- Suites : voir `ETAT.md` (section 2) et le message de livraison.
 
 ## 0.34.0 (16/12/2026)
 

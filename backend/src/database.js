@@ -1863,6 +1863,179 @@ const MIGRATIONS = [
     ALTER TABLE sessions ADD COLUMN vue_role TEXT CHECK (vue_role IS NULL OR length(vue_role) BETWEEN 1 AND 40);
     ALTER TABLE sessions ADD COLUMN vue_debut TEXT
   `],
+  // 0.35.0 (étape 27 A, point 1 ; REF-05, DV-239) : équipements en arbre, rangés sur un bâtiment, un niveau ou un local de
+  // leur entité ; un sous-équipement (brûleur d'une chaudière) a un parent de la même entité et suit son lieu. Code court
+  // unique dans l'entité ; catégorie de la liste « categorie_equipement » ; fournisseur : prestataire de l'entité ou texte
+  // libre ; criticité et statut fixes ; une photo, effacée réellement quand elle est remplacée ; aucune suppression.
+  // Point 2 (DEM-04, GES-04, M-14) : équipement concerné par une demande, facultatif.
+  ['033_equipements', `
+    CREATE TABLE equipements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      lieu_id INTEGER NOT NULL REFERENCES lieux(id) ON DELETE RESTRICT,
+      parent_id INTEGER REFERENCES equipements(id) ON DELETE RESTRICT,
+      code TEXT NOT NULL CHECK (length(code) BETWEEN 1 AND 30),
+      nom_fr TEXT NOT NULL CHECK (length(nom_fr) BETWEEN 1 AND 200),
+      nom_nl TEXT NOT NULL CHECK (length(nom_nl) BETWEEN 1 AND 200),
+      categorie_id INTEGER REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      marque TEXT CHECK (marque IS NULL OR length(marque) BETWEEN 1 AND 100),
+      modele TEXT CHECK (modele IS NULL OR length(modele) BETWEEN 1 AND 100),
+      numero_serie TEXT CHECK (numero_serie IS NULL OR length(numero_serie) BETWEEN 1 AND 100),
+      mise_en_service TEXT CHECK (mise_en_service IS NULL OR (length(mise_en_service) = 10 AND mise_en_service GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]')),
+      garantie_fin TEXT CHECK (garantie_fin IS NULL OR (length(garantie_fin) = 10 AND garantie_fin GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]')),
+      fournisseur_id INTEGER REFERENCES prestataires(id) ON DELETE RESTRICT,
+      fournisseur_texte TEXT CHECK (fournisseur_texte IS NULL OR length(fournisseur_texte) BETWEEN 1 AND 150),
+      criticite TEXT NOT NULL DEFAULT 'moyenne' CHECK (criticite IN ('basse', 'moyenne', 'haute')),
+      statut TEXT NOT NULL DEFAULT 'en_service' CHECK (statut IN ('en_service', 'hors_service', 'reforme')),
+      photo_fichier TEXT,
+      photo_type TEXT CHECK (photo_type IS NULL OR photo_type IN ('image/jpeg', 'image/png')),
+      photo_octets INTEGER,
+      photo_at TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, code)
+    );
+    CREATE INDEX idx_equipements_entite ON equipements(entite_id);
+    CREATE INDEX idx_equipements_lieu ON equipements(lieu_id);
+    CREATE INDEX idx_equipements_parent ON equipements(parent_id);
+    ALTER TABLE demandes ADD COLUMN equipement_id INTEGER REFERENCES equipements(id) ON DELETE RESTRICT;
+    CREATE INDEX idx_demandes_equipement ON demandes(equipement_id)
+  `],
+  // 0.35.0 (étape 27, point 3 ; PAT-01, SUI-10 ; DV-241) : fiche d'un bâtiment, une ligne au plus par bâtiment de lieux :
+  // année de construction, cinq données techniques en texte libre, conciergerie (libellé et téléphone professionnel) ;
+  // usages (liste « usage_batiment », plusieurs) ; responsables de bâtiment (comptes de l'entité), lus par « Mon bâtiment ».
+  ['034_fiche_batiment', `
+    CREATE TABLE batiment_fiches (
+      lieu_id INTEGER PRIMARY KEY REFERENCES lieux(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      annee_construction INTEGER CHECK (annee_construction IS NULL OR annee_construction BETWEEN 1000 AND 2100),
+      chauffage TEXT CHECK (chauffage IS NULL OR length(chauffage) BETWEEN 1 AND 1000),
+      toiture TEXT CHECK (toiture IS NULL OR length(toiture) BETWEEN 1 AND 1000),
+      eclairage TEXT CHECK (eclairage IS NULL OR length(eclairage) BETWEEN 1 AND 1000),
+      ascenseurs TEXT CHECK (ascenseurs IS NULL OR length(ascenseurs) BETWEEN 1 AND 1000),
+      alarme TEXT CHECK (alarme IS NULL OR length(alarme) BETWEEN 1 AND 1000),
+      conciergerie_libelle TEXT CHECK (conciergerie_libelle IS NULL OR length(conciergerie_libelle) BETWEEN 1 AND 150),
+      conciergerie_telephone TEXT CHECK (conciergerie_telephone IS NULL OR length(conciergerie_telephone) BETWEEN 1 AND 30),
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_batiment_fiches_entite ON batiment_fiches(entite_id);
+    CREATE TABLE batiment_usages (
+      lieu_id INTEGER NOT NULL REFERENCES lieux(id) ON DELETE RESTRICT,
+      valeur_id INTEGER NOT NULL REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      ordre INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (lieu_id, valeur_id)
+    );
+    CREATE TABLE batiment_responsables (
+      lieu_id INTEGER NOT NULL REFERENCES lieux(id) ON DELETE RESTRICT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (lieu_id, user_id)
+    );
+    CREATE INDEX idx_batiment_responsables_user ON batiment_responsables(user_id)
+  `],
+  // 0.35.0 (étape 27, point 4 ; PAT-03 ; DV-242) : documents versionnés d'un bâtiment ou d'un équipement. Un document a une
+  // référence propre à son entité (DOC-0001), un titre, une catégorie (liste « categorie_document_patrimoine ») et un délai
+  // d'alerte ; chaque dépôt est une version numérotée avec sa date de validité ; rien ne se supprime. Alertes « proche » et
+  // « échue » notées une fois par document, type et date. Étape JavaScript : l'objet « document_patrimoine » est admis par la cloche,
+  // la file des courriels et le résumé quotidien (tables refaites à l'identique, contrainte élargie).
+  ['035_documents_patrimoine', `
+    CREATE TABLE patrimoine_documents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      reference TEXT NOT NULL CHECK (length(reference) BETWEEN 8 AND 20),
+      lieu_id INTEGER REFERENCES lieux(id) ON DELETE RESTRICT,
+      equipement_id INTEGER REFERENCES equipements(id) ON DELETE RESTRICT,
+      titre TEXT NOT NULL CHECK (length(titre) BETWEEN 1 AND 200),
+      categorie_id INTEGER REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      alerte_jours INTEGER NOT NULL DEFAULT 30 CHECK (alerte_jours BETWEEN 0 AND 365),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, reference),
+      CHECK ((lieu_id IS NULL) <> (equipement_id IS NULL))
+    );
+    CREATE INDEX idx_patrimoine_documents_lieu ON patrimoine_documents(lieu_id);
+    CREATE INDEX idx_patrimoine_documents_equipement ON patrimoine_documents(equipement_id);
+    CREATE TABLE patrimoine_document_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      document_id INTEGER NOT NULL REFERENCES patrimoine_documents(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      numero INTEGER NOT NULL CHECK (numero >= 1),
+      fichier TEXT NOT NULL,
+      nom TEXT NOT NULL CHECK (length(nom) BETWEEN 1 AND 255),
+      type TEXT NOT NULL CHECK (type IN ('application/pdf', 'image/jpeg', 'image/png')),
+      octets INTEGER NOT NULL CHECK (octets >= 1),
+      valide_jusqu_au TEXT CHECK (valide_jusqu_au IS NULL OR (length(valide_jusqu_au) = 10 AND valide_jusqu_au GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]')),
+      canal TEXT NOT NULL DEFAULT 'ecran' CHECK (canal IN ('ecran', 'mcp', 'api')),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (document_id, numero)
+    );
+    CREATE TABLE patrimoine_document_alertes (
+      document_id INTEGER NOT NULL REFERENCES patrimoine_documents(id) ON DELETE CASCADE,
+      type TEXT NOT NULL CHECK (type IN ('proche', 'echue')),
+      echeance TEXT NOT NULL CHECK (length(echeance) = 10),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (document_id, type, echeance)
+    )
+  `, (db) => {
+    // Cloche, file des courriels, résumé quotidien : contrainte « objet IN (...) » élargie à « document_patrimoine », tables
+    // recopiées à l'identique (colonnes, index) ; aucune clé étrangère ne les désigne.
+    for (const table of ['notifications', 'courriels', 'resume_elements']) {
+      const t = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table);
+      const nouveau = t.sql.replace(/(objet IN \('demande', 'ticket'[^)]*)\)/, "$1, 'document_patrimoine')");
+      if (nouveau === t.sql) throw new Error(`Migration 035 : contrainte « objet » introuvable dans ${table}`);
+      const index = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL").all(table).map((x) => x.sql);
+      const colonnes = db.prepare('SELECT name FROM pragma_table_info(?)').all(table).map((c) => c.name).join(', ');
+      rawDb.run(nouveau.replace(/^CREATE TABLE "?[a-z_]+"?/, `CREATE TABLE ${table}_035`));
+      rawDb.run(`INSERT INTO ${table}_035 (${colonnes}) SELECT ${colonnes} FROM ${table}`);
+      rawDb.run(`DROP TABLE ${table}`);
+      rawDb.run(`ALTER TABLE ${table}_035 RENAME TO ${table}`);
+      for (const sql of index) rawDb.run(sql);
+    }
+  }],
+  // 0.35.0 (étape 27, point 6 ; PAT-07, M-11 ; DV-244) : plan pluriannuel d'entretien. Une action vise un bâtiment (et au
+  // besoin un équipement de ce bâtiment), porte une référence propre à son entité (PPE-0001), une année, l'année initiale
+  // (jamais changée : un report se lit), un titre, une nature (liste « nature_action_pluriannuelle »), un coût estimé en
+  // euros entiers TVAC (facultatif), une priorité et un état ; rien ne s'efface (abandon avec motif).
+  ['036_plan_pluriannuel', `
+    CREATE TABLE plan_pluriannuel_actions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      reference TEXT NOT NULL CHECK (length(reference) BETWEEN 8 AND 20),
+      lieu_id INTEGER NOT NULL REFERENCES lieux(id) ON DELETE RESTRICT,
+      equipement_id INTEGER REFERENCES equipements(id) ON DELETE RESTRICT,
+      annee INTEGER NOT NULL CHECK (annee BETWEEN 2000 AND 2100),
+      annee_initiale INTEGER NOT NULL CHECK (annee_initiale BETWEEN 2000 AND 2100),
+      titre TEXT NOT NULL CHECK (length(titre) BETWEEN 1 AND 200),
+      description TEXT CHECK (description IS NULL OR length(description) BETWEEN 1 AND 2000),
+      nature_id INTEGER REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      cout_estime INTEGER CHECK (cout_estime IS NULL OR cout_estime BETWEEN 0 AND 99999999),
+      priorite TEXT NOT NULL DEFAULT 'necessaire' CHECK (priorite IN ('obligatoire', 'necessaire', 'souhaitable')),
+      etat TEXT NOT NULL DEFAULT 'prevue' CHECK (etat IN ('prevue', 'budgetee', 'en_cours', 'realisee', 'reportee', 'abandonnee')),
+      motif_abandon TEXT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, reference),
+      CHECK ((etat = 'abandonnee') = (motif_abandon IS NOT NULL))
+    );
+    CREATE INDEX idx_plan_pluriannuel_entite_annee ON plan_pluriannuel_actions(entite_id, annee);
+    CREATE INDEX idx_plan_pluriannuel_lieu ON plan_pluriannuel_actions(lieu_id);
+    CREATE INDEX idx_plan_pluriannuel_equipement ON plan_pluriannuel_actions(equipement_id)
+  `],
 ];
 
 function migrate() {

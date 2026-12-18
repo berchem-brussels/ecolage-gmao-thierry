@@ -86,6 +86,11 @@ const REFERENCES = [
   { chemin: 'membres', type: 'personne', entity: 'equipe' },
   { chemin: 'membres_ajoutes', type: 'personne', entity: 'equipe' },
   { chemin: 'membres_retires', type: 'personne', entity: 'equipe' },
+  // 0.35.0 (étape 27, point 3 ; PAT-01) : usages et responsables d'un bâtiment.
+  { chemin: 'usages.avant', type: 'valeur', action: 'lieu.fiche_batiment' },
+  { chemin: 'usages.apres', type: 'valeur', action: 'lieu.fiche_batiment' },
+  { chemin: 'responsables_ajoutes', type: 'personne', action: 'lieu.fiche_batiment' },
+  { chemin: 'responsables_retires', type: 'personne', action: 'lieu.fiche_batiment' },
   { chemin: 'corps_metier.avant', type: 'valeur', entity: 'ouvrier' },
   { chemin: 'corps_metier.apres', type: 'valeur', entity: 'ouvrier' },
   { chemin: 'competences.avant', type: 'valeur', entity: 'ouvrier' },
@@ -118,6 +123,31 @@ const REFERENCES = [
   // Point 4 : corps de métier d'une catégorie et d'une demande qualifiée.
   { chemin: 'avant.corps_metier_id', type: 'valeur' },
   { chemin: 'apres.corps_metier_id', type: 'valeur' },
+  // 0.35.0 (R1 de la recette de la 0.34.0, DV-238) : personne dont l'écran est vu (« Voir comme »).
+  { chemin: 'personne_vue', type: 'personne', entity: 'user' },
+  // 0.35.0 (étape 27 A, point 1 ; REF-05) : lieu (« lieu_id » : règle générale ci-dessus), équipement principal, catégorie
+  // (valeur de liste : placée après la règle générale des catégories d'intervention, elle la remplace) et fournisseur.
+  { chemin: 'avant.lieu_id', type: 'lieu', entity: 'equipement' },
+  { chemin: 'apres.lieu_id', type: 'lieu', entity: 'equipement' },
+  { chemin: 'parent_id', type: 'equipement', entity: 'equipement' },
+  { chemin: 'avant.parent_id', type: 'equipement', entity: 'equipement' },
+  { chemin: 'apres.parent_id', type: 'equipement', entity: 'equipement' },
+  { chemin: 'categorie_id', type: 'valeur', entity: 'equipement' },
+  { chemin: 'avant.categorie_id', type: 'valeur', entity: 'equipement' },
+  { chemin: 'apres.categorie_id', type: 'valeur', entity: 'equipement' },
+  { chemin: 'avant.fournisseur_id', type: 'prestataire', entity: 'equipement' },
+  { chemin: 'apres.fournisseur_id', type: 'prestataire', entity: 'equipement' },
+  // Point 2 (DEM-04, GES-04, M-14) : équipement d'une demande au dépôt et à la qualification.
+  { chemin: 'equipement_id', type: 'equipement', action: 'demande.create' },
+  { chemin: 'avant.equipement_id', type: 'equipement', action: 'demande.qualifier' },
+  { chemin: 'apres.equipement_id', type: 'equipement', action: 'demande.qualifier' },
+  // Point 6 (PAT-07, DV-244) : nature (valeur de liste) et équipement d'une action du plan pluriannuel ; bâtiment : « lieu_id ».
+  { chemin: 'nature_valeur_id', type: 'valeur', entity: 'action_pluriannuelle' },
+  { chemin: 'avant.nature_valeur_id', type: 'valeur', entity: 'action_pluriannuelle' },
+  { chemin: 'apres.nature_valeur_id', type: 'valeur', entity: 'action_pluriannuelle' },
+  { chemin: 'equipement_id', type: 'equipement', entity: 'action_pluriannuelle' },
+  { chemin: 'avant.equipement_id', type: 'equipement', entity: 'action_pluriannuelle' },
+  { chemin: 'apres.equipement_id', type: 'equipement', entity: 'action_pluriannuelle' },
 ];
 const NOMS = {
   lieu: `SELECT l.id, l.code, l.nom_fr, l.nom_nl, e.code AS entite_code FROM lieux l LEFT JOIN entites e ON e.id = l.entite_id
@@ -136,6 +166,9 @@ const NOMS = {
   // 0.25.0 (point 1) : prestataire d'une tâche.
   prestataire: `SELECT p.id, p.numero_entreprise AS code, p.nom AS nom_fr, p.nom AS nom_nl, e.code AS entite_code FROM prestataires p
     LEFT JOIN entites e ON e.id = p.entite_id WHERE p.id IN (SELECT value FROM json_each(?))`,
+  // 0.35.0 (étape 27 A, point 1) : équipement principal d'un équipement.
+  equipement: `SELECT q.id, q.code, q.nom_fr, q.nom_nl, e.code AS entite_code FROM equipements q
+    LEFT JOIN entites e ON e.id = q.entite_id WHERE q.id IN (SELECT value FROM json_each(?))`,
   personne: `SELECT u.id, u.email AS code, (u.first_name || ' ' || u.last_name) AS nom_fr, (u.first_name || ' ' || u.last_name) AS nom_nl,
     NULL AS entite_code FROM users u WHERE u.id IN (SELECT value FROM json_each(?))`,
 };

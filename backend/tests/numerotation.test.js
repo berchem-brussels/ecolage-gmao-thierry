@@ -180,9 +180,12 @@ test('migration 005 sur une base 0.4.1 : tables créées, textes nettoyés, jour
   const os = require('os');
   const path = require('path');
   const { spawnSync } = require('child_process');
+  // 0.35.0 (point 3) : un sous-processus figé à sa sortie (vu 2 fois sur ~500 lancements sous Node 20) échoue en deux minutes
+  // au lieu de bloquer la suite et le travail « tests » de GitHub jusqu'à son délai.
+  const { SOUS_PROCESSUS_MAX_MS } = require('./helpers');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gmao-m005-'));
   const env = { PATH: process.env.PATH, NODE_ENV: 'test', APP_TEST_MODE: '1', DB_PATH: path.join(dir, 'm.db') };
-  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const run = (code) => spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: SOUS_PROCESSUS_MAX_MS });
   // Base 0.4.1 : migrations 001 à 004, une entité, une valeur « Mobilier » avec une espace finale (recette du 24/10/2026).
   const prep = run(`
     const initSqlJs = require('sql.js'); const fs = require('fs');
@@ -208,7 +211,7 @@ test('migration 005 sur une base 0.4.1 : tables créées, textes nettoyés, jour
   assert.match(up.stdout, /\[DB\] Espaces retirés sur 1 fiche\(s\)/);
   assert.match(up.stdout, /\[DB\] Migration 005_demandes appliquée/);
   const out = JSON.parse(up.stdout.trim().split('\n').pop());
-  assert.equal(out.migrations.at(-1), '032_voir_comme');
+  assert.equal(out.migrations.at(-1), '036_plan_pluriannuel');
   assert.equal(out.mobilier, 'Mobilier');
   assert.equal(out.journal, 1);
   assert.equal(out.demandes, 0);

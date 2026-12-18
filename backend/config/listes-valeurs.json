@@ -165,6 +165,67 @@
         { "code": "evenement", "libelle_fr": "Événement de l'administration", "libelle_nl": "Evenement van het bestuur" },
         { "code": "autre", "libelle_fr": "Autre raison", "libelle_nl": "Andere reden" }
       ]
+    },
+    "categorie_equipement": {
+      "label_fr": "Catégories des équipements",
+      "label_nl": "Categorieën van de uitrustingen",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "chauffage", "libelle_fr": "Chauffage (chaudière, brûleur, circulateur)", "libelle_nl": "Verwarming (ketel, brander, circulatiepomp)" },
+        { "code": "ventilation", "libelle_fr": "Ventilation et climatisation", "libelle_nl": "Ventilatie en klimaatregeling" },
+        { "code": "sanitaire", "libelle_fr": "Sanitaire et eau chaude", "libelle_nl": "Sanitair en warm water" },
+        { "code": "electricite", "libelle_fr": "Électricité (tableau, éclairage de secours)", "libelle_nl": "Elektriciteit (bord, noodverlichting)" },
+        { "code": "ascenseur", "libelle_fr": "Ascenseur et monte-charge", "libelle_nl": "Lift en goederenlift" },
+        { "code": "incendie", "libelle_fr": "Incendie (détection, extincteurs, dévidoirs)", "libelle_nl": "Brand (detectie, blusapparaten, haspels)" },
+        { "code": "securite", "libelle_fr": "Sécurité (alarme, contrôle d'accès)", "libelle_nl": "Beveiliging (alarm, toegangscontrole)" },
+        { "code": "menuiserie", "libelle_fr": "Portes, volets et menuiseries motorisées", "libelle_nl": "Gemotoriseerde deuren, luiken en schrijnwerk" },
+        { "code": "autre", "libelle_fr": "Autre équipement", "libelle_nl": "Andere uitrusting" }
+      ]
+    },
+    "usage_batiment": {
+      "label_fr": "Usages des bâtiments",
+      "label_nl": "Gebruik van de gebouwen",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "administration", "libelle_fr": "Administration, bureaux", "libelle_nl": "Bestuur, kantoren" },
+        { "code": "accueil_public", "libelle_fr": "Accueil du public, guichets", "libelle_nl": "Onthaal van het publiek, loketten" },
+        { "code": "ecole", "libelle_fr": "École", "libelle_nl": "School" },
+        { "code": "creche", "libelle_fr": "Crèche, petite enfance", "libelle_nl": "Kinderdagverblijf, kleine kinderen" },
+        { "code": "social", "libelle_fr": "Action sociale", "libelle_nl": "Sociale actie" },
+        { "code": "salles", "libelle_fr": "Salles de réunion et des fêtes", "libelle_nl": "Vergader- en feestzalen" },
+        { "code": "sport", "libelle_fr": "Sport", "libelle_nl": "Sport" },
+        { "code": "culture", "libelle_fr": "Culture, bibliothèque", "libelle_nl": "Cultuur, bibliotheek" },
+        { "code": "atelier", "libelle_fr": "Atelier, dépôt", "libelle_nl": "Werkplaats, depot" },
+        { "code": "logement", "libelle_fr": "Logement", "libelle_nl": "Huisvesting" },
+        { "code": "autre", "libelle_fr": "Autre usage", "libelle_nl": "Ander gebruik" }
+      ]
+    },
+    "categorie_document_patrimoine": {
+      "label_fr": "Catégories des documents des bâtiments et des équipements",
+      "label_nl": "Categorieën van de documenten van de gebouwen en de uitrustingen",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "plan", "libelle_fr": "Plans", "libelle_nl": "Plannen" },
+        { "code": "attestation", "libelle_fr": "Attestation", "libelle_nl": "Attest" },
+        { "code": "certificat", "libelle_fr": "Certificat", "libelle_nl": "Certificaat" },
+        { "code": "diu", "libelle_fr": "Dossier d'intervention ultérieure", "libelle_nl": "Postinterventiedossier" },
+        { "code": "rapport", "libelle_fr": "Rapport de contrôle ou d'entretien", "libelle_nl": "Keurings- of onderhoudsverslag" },
+        { "code": "notice", "libelle_fr": "Notice, mode d'emploi", "libelle_nl": "Handleiding" },
+        { "code": "autre", "libelle_fr": "Autre document", "libelle_nl": "Ander document" }
+      ]
+    },
+    "nature_action_pluriannuelle": {
+      "label_fr": "Natures des actions du plan pluriannuel d'entretien",
+      "label_nl": "Soorten acties van het meerjarig onderhoudsplan",
+      "gestion": "listes:gerer",
+      "defauts": [
+        { "code": "entretien", "libelle_fr": "Gros entretien", "libelle_nl": "Groot onderhoud" },
+        { "code": "remplacement", "libelle_fr": "Remplacement d'un équipement", "libelle_nl": "Vervanging van een uitrusting" },
+        { "code": "conformite", "libelle_fr": "Mise en conformité", "libelle_nl": "Conform maken" },
+        { "code": "renovation", "libelle_fr": "Rénovation", "libelle_nl": "Renovatie" },
+        { "code": "etude", "libelle_fr": "Étude, audit", "libelle_nl": "Studie, audit" },
+        { "code": "autre", "libelle_fr": "Autre action", "libelle_nl": "Andere actie" }
+      ]
     }
   }
 }

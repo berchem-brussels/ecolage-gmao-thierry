@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.32.0 · Le français fait foi.
+Version 0.35.0 · Le français fait foi.
 
 ## Services
 
@@ -572,3 +572,11 @@ Repris du gabarit 1.3.0 (`services/tickets.js`, `routes/tickets.js`, schémas, n
 
 - `saisieDate.ts` : `installerSaisieDate()`, appelée une fois dans `main.tsx` (et dans `test/setup.ts` pour les tests), écoute en capture `click` et `submit` sur le document ; quand un champ de date ou d'heure (rc-picker) a encore le focus et que l'événement vient d'ailleurs (ni le champ, ni son calendrier), elle envoie Entrée au champ (rc-picker retient tout de suite un texte valide ; la seule perte du focus ne le retient que deux images plus tard, après la lecture des valeurs) puis lui retire le focus. L'Entrée simulée n'envoie jamais un formulaire.
 - `texteNonRetenu(id, valeur, format)` compare le texte affiché au moment du clic (gardé deux secondes) à la valeur retenue ; « Terminer la tâche » (`TachesDemande.tsx`, formulaire nommé `tache-heures`, champs `tache-heures_debut` et `tache-heures_fin`) refuse l'envoi quand ils diffèrent (« Date ou heure non retenue »).
+
+## Étape 27 : patrimoine (0.35.0)
+
+- Tables : `equipements` (arbre de trois niveaux, `parent_id`, lieu, catégorie, criticité, statut, photo) et `demandes.equipement_id` (`033_equipements`) ; `batiment_fiches`, `batiment_usages`, `batiment_responsables` (`034_fiche_batiment`) ; `patrimoine_documents`, `patrimoine_document_versions`, `patrimoine_document_alertes` (`035_documents_patrimoine`) ; `plan_pluriannuel_actions` (`036_plan_pluriannuel`).
+- Listes de valeurs livrées : catégories d'équipement, `usage_batiment`, `categorie_document_patrimoine`, `nature_action_pluriannuelle` (114 valeurs livrées en tout).
+- Services : `services/equipements.js`, `services/batiments.js` (fiche, « Mon bâtiment », historique), `services/documents-patrimoine.js` (versions, plans d'étage, alertes dans `avis.js`), `services/plan-pluriannuel.js` (synthèse, export).
+- Routes : `/api/equipements`, `/api/lieux/:id/fiche-batiment`, `/api/lieux/mon-batiment`, `/api/lieux/:id/historique`, `/api/lieux/:id/plans-etage`, `/api/documents-patrimoine`, `/api/plan-pluriannuel` ; vingt-trois outils MCP (300) ; E-17 à cinquante-quatre routes.
+- Interface : écrans `/equipements`, `/mon-batiment`, `/plan-pluriannuel` ; composants `FicheBatiment`, `DocumentsPatrimoine`, `PlanEtage`, `PlanPluriannuel`, `HistoriquePatrimoine`, `EquipementPicker` (dépôt et qualification d'une demande).

@@ -76,13 +76,15 @@ test('Patrimoine éteint : toutes les écritures des lieux refusées, lecture ou
 
   // Chaque route d'écriture de /api/lieux, énumérée sur l'application montée : 403 MODULE_DISABLED.
   const ecritures = collectRoutes(srv.app).filter((r) => r.path.startsWith('/api/lieux') && r.method !== 'GET');
-  assert.equal(ecritures.length, 5, ecritures.map((r) => `${r.method} ${r.path}`).join(', '));
+  // 0.35.0 (étape 27, point 3 ; PAT-01) : sixième écriture, la fiche d'un bâtiment.
+  assert.equal(ecritures.length, 6, ecritures.map((r) => `${r.method} ${r.path}`).join(', '));
   for (const r of ecritures) {
     const url = r.path.replace(':id', String(site.id));
     let res;
     if (r.path.endsWith('/photo') && r.method === 'POST') res = { status: (await photo(gest, site.id)).status, body: { code: 'MODULE_DISABLED' } };
     else {
-      const body = r.method === 'POST' ? { nature: 'site', code: 'MS2', nom_fr: 'x', nom_nl: 'x' } : r.method === 'PUT' ? { nom_fr: 'y' } : (r.path.endsWith('/photo') ? {} : { motif: 'x' });
+      const body = r.method === 'POST' ? { nature: 'site', code: 'MS2', nom_fr: 'x', nom_nl: 'x' }
+        : r.method === 'PUT' ? (r.path.endsWith('/fiche-batiment') ? { annee_construction: 1990 } : { nom_fr: 'y' }) : (r.path.endsWith('/photo') ? {} : { motif: 'x' });
       res = await gest[{ POST: 'post', PUT: 'put', DELETE: 'del' }[r.method]](url, body);
     }
     assert.equal(res.status, 403, `${r.method} ${r.path}`);

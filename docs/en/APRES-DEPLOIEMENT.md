@@ -1,8 +1,16 @@
 # After deployment
 
-Application version: **0.34.0** · Updated on 16/12/2026
+Application version: **0.35.0** · Updated on 17/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.35.0 (17/12/2026)
+
+Step 27, buildings and equipment: equipment tree, equipment of a request, history, building sheet, "My building", versioned documents with alerts, floor plans, multi-year maintenance plan. Install on 0.34.0: migrations `033_equipements` to `036_plan_pluriannuel` at start-up; both images are rebuilt; `nginx.conf` changed (11 MB for an equipment photo and a document version). Demo data: `node src/demo.js --equipements` (api stopped; accounts and passwords unchanged). `recette.sh`: ten `OK` lines, check 4 expects 0.35.0, check 5 `036_plan_pluriannuel`. Roll back to 0.34.0 with the day's backup (without it, check 5 of 0.34.0 fails, the rest works).
+
+## 0.34.0 (16/12/2026)
+
+"View as". Install on 0.33.1: migration `032_voir_comme` at start-up; both images are rebuilt. `recette.sh`: ten `OK` lines, check 4 expects 0.34.0, check 5 `032_voir_comme`.
 
 ## 0.32.0 (14/12/2026)
 

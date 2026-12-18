@@ -13,6 +13,9 @@ const { PHOTO_MAX_OCTETS } = require('../config');
 const S = require('../schemas');
 const exports_ = require('../services/exports');
 const lieux = require('../services/lieux');
+const equipements = require('../services/equipements');
+const batiments = require('../services/batiments');
+const documentsPatrimoine = require('../services/documents-patrimoine');
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -33,6 +36,35 @@ router.get('/export', validateQuery(S.lieuExport), handle(async (req, res) => {
 
 router.get('/arbre', validateQuery(S.lieuArbre), handle((req, res) => {
   ok(res, lieux.arbre(req.user, req.query), { resource: 'lieux' });
+}));
+
+// 0.35.0 (étape 27, point 3 ; SUI-10, DV-241) : « Mon bâtiment », bâtiments dont la personne est responsable ; avant « /:id ».
+router.get('/mon-batiment', validateQuery(S.monBatiment), handle((req, res) => {
+  ok(res, batiments.monBatiment(req.user), { resource: 'lieux' });
+}));
+
+// Point 3 (PAT-01) : fiche d'un bâtiment (usages, année, données techniques, contacts).
+router.get('/:id/fiche-batiment', validateParams(idParam), handle((req, res) => {
+  ok(res, batiments.fiche(req.user, Number(req.params.id)), { resource: 'lieux' });
+}));
+router.put('/:id/fiche-batiment', validateParams(idParam), validate(S.ficheBatiment), handle((req, res) => {
+  ok(res, batiments.majFiche(req.user, Number(req.params.id), req.body), { resource: 'lieux' });
+}));
+
+// Point 5 (PAT-04, DV-243) : plans d'étage d'un local (ceux de son niveau) ou d'un niveau ; même service que les documents.
+router.get('/:id/plans-etage', validateParams(idParam), handle((req, res) => {
+  ok(res, documentsPatrimoine.plansEtage(req.user, Number(req.params.id)), { resource: 'lieux' });
+}));
+
+// 0.35.0 (étape 27, point 2 ; PAT-02) : historique d'un lieu et de tout ce qu'il contient, pour le service technique ; son export.
+router.get('/:id/historique', validateParams(idParam), validateQuery(S.historiqueQuery), handle((req, res) => {
+  const { rows, pagination } = equipements.historiqueLieu(req.user, Number(req.params.id), req.query);
+  ok(res, rows, { resource: 'lieux' }, pagination);
+}));
+router.get('/:id/historique/export', validateParams(idParam), validateQuery(S.historiqueExport), handle(async (req, res) => {
+  const { format, ...filtres } = req.query;
+  exports_.envoyer(res, await exports_.produire(req.user, { liste: 'historique', format, lang: req.user.lang,
+    lire: (limit) => equipements.historiqueLieu(req.user, Number(req.params.id), { ...filtres, limit: Math.min(limit, 5000), offset: 0 }) }));
 }));
 
 router.get('/:id', validateParams(idParam), handle((req, res) => {

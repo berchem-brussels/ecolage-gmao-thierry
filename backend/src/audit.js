@@ -28,6 +28,8 @@ const LIGNE = {
   reservations: 'SELECT * FROM reservations WHERE id = ?',
   // 0.30.0 (étape 25, point 1 ; MAT-01).
   materiel_articles: 'SELECT * FROM materiel_articles WHERE id = ?',
+  // 0.35.0 (étape 27 A, point 1 ; REF-05).
+  equipements: 'SELECT * FROM equipements WHERE id = ?',
   documents: 'SELECT * FROM documents WHERE id = ?',
 };
 const egal = (a, b) => (a ?? null) === (b ?? null);

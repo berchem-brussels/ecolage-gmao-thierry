@@ -2,6 +2,17 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.35.0",
+      "date": "2026-12-17",
+      "lignes": [
+        { "public": "tous", "module": "patrimoine", "fr": "En déposant une demande, vous pouvez préciser l’équipement concerné (chaudière, ascenseur…), si vous le connaissez. Ce n’est pas obligatoire.", "nl": "Bij het indienen van een aanvraag kunt u de betrokken uitrusting aangeven (verwarmingsketel, lift…), als u die kent. Dit is niet verplicht." },
+        { "public": "tous", "module": "patrimoine", "fr": "Si vous êtes responsable d’un bâtiment, « Mon bâtiment » montre les demandes en cours et les travaux prévus dans ce bâtiment.", "nl": "Als u verantwoordelijke van een gebouw bent, toont « Mijn gebouw » de lopende aanvragen en de geplande werken in dat gebouw." },
+        { "public": "demandes:traiter", "module": "patrimoine", "fr": "Équipements : précisez-les à la qualification ; « Moi aussi » place en tête les demandes sur le même équipement ; l’historique d’un équipement ou d’un lieu montre ses demandes et ses tâches, à exporter ou imprimer.", "nl": "Uitrustingen: geef ze aan bij de kwalificatie; « Ik ook » zet de aanvragen over dezelfde uitrusting bovenaan; de geschiedenis van een uitrusting of plaats toont de aanvragen en taken, om te exporteren of af te drukken." },
+        { "public": "lieux:gerer", "module": "patrimoine", "fr": "Patrimoine : équipements de chaque bâtiment, fiche du bâtiment (usages, contacts, responsables), documents avec leurs versions et une alerte avant la fin de validité, plans d’étage.", "nl": "Patrimonium: uitrustingen van elk gebouw, fiche van het gebouw (gebruik, contacten, verantwoordelijken), documenten met hun versies en een waarschuwing vóór het einde van de geldigheid, verdiepingsplannen." },
+        { "public": "lieux:gerer", "module": "patrimoine", "fr": "« Plan pluriannuel d’entretien » : les travaux prévus bâtiment par bâtiment sur dix ans, avec coût, priorité et état, une synthèse par année, l’export Excel et l’impression.", "nl": "« Meerjarig onderhoudsplan »: de geplande werken per gebouw over tien jaar, met kost, prioriteit en status, een overzicht per jaar, export naar Excel en afdrukken." }
+      ]
+    },
+    {
       "version": "0.34.0",
       "date": "2026-12-16",
       "lignes": [

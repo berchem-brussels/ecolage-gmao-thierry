@@ -32,6 +32,12 @@ export const ACCES_ECRANS: [string, Acces][] = [
   ['/ma-journee', { permission: 'interventions:realiser', module: 'demandes' }],
   ['/a-valider', { permission: 'demandes:valider', module: 'demandes' }],
   ['/patrimoine', { permission: 'lieux:lire', module: 'patrimoine' }],
+  // 0.35.0 (étape 27, point 1) : équipements en arbre.
+  ['/equipements', { permission: 'lieux:lire', module: 'patrimoine' }],
+  // 0.35.0 (étape 27, point 3 ; SUI-10) : « Mon bâtiment », pour un responsable de bâtiment.
+  ['/mon-batiment', { batiment: true, module: 'patrimoine' }],
+  // 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien.
+  ['/plan-pluriannuel', { permission: 'lieux:gerer', module: 'patrimoine' }],
   // 0.27.0 (étapes 22 et 23) : salles et réservations, pour toute personne d'une entité.
   ['/salles', { entite: true, module: 'salles' }],
   ['/reservations', { entite: true, module: 'salles' }],

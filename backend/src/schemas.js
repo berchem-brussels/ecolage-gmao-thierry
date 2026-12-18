@@ -51,6 +51,15 @@ const prestataireChamps = {
   adresse: T.str(200), code_postal: { type: ['string', 'null'], maxLength: 10 }, commune: T.str(100), reference_marche: T.str(100),
   corps_metier: { type: 'array', uniqueItems: true, maxItems: 30, items: T.int(1) },
 };
+// 0.35.0 (étape 27 A, point 1 ; REF-05) : champs d'un équipement ; dates « AAAA-MM-JJ ».
+const dateOuNull = { type: ['string', 'null'], format: 'date' };
+const equipementChamps = {
+  code: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._+-]{0,29}$' }, nom_fr: T.reqStr(200), nom_nl: T.reqStr(200),
+  lieu_id: T.int(1), parent_id: { type: ['integer', 'null'], minimum: 1 }, categorie_id: { type: ['integer', 'null'], minimum: 1 },
+  marque: T.str(100), modele: T.str(100), numero_serie: T.str(100), mise_en_service: dateOuNull, garantie_fin: dateOuNull,
+  fournisseur_id: { type: ['integer', 'null'], minimum: 1 }, fournisseur_texte: T.str(150),
+  criticite: T.en('basse', 'moyenne', 'haute'), statut: T.en('en_service', 'hors_service', 'reforme'),
+};
 const horaireEquipe = {
   type: 'array', maxItems: 7,
   items: obj({ jour: T.int(1, 7), debut: heureCreneau, fin: heureCreneau }, ['jour', 'debut', 'fin']),
@@ -395,6 +404,59 @@ module.exports = {
   prestataireCreate: obj(prestataireChamps, ['nom']),
   prestataireUpdate: obj({ ...prestataireChamps, is_active: { type: 'integer', enum: [1] } }),
   prestataireDeactivate: obj({ motif }, ['motif']),
+  // 0.35.0 (étape 27 A, point 1 ; REF-05, DV-239) : équipements en arbre (services/equipements.js).
+  equipementList: listQuery({
+    lieu_id: T.int(1), parent_id: T.int(1), racines: flag, categorie_id: T.int(1), criticite: T.en('basse', 'moyenne', 'haute'),
+    statut: T.en('en_service', 'hors_service', 'reforme'), is_active: flag, garantie: flag,
+  }),
+  equipementCreate: obj(equipementChamps, ['code', 'nom_fr', 'nom_nl']),
+  equipementUpdate: obj({ ...equipementChamps, is_active: { type: 'integer', enum: [1] } }),
+  equipementDeactivate: obj({ motif }, ['motif']),
+  // Point 2 (PAT-02) : historique d'un équipement ou d'un lieu ; du et au sur la date de la ligne.
+  historiqueQuery: obj({ limit: { ...T.int(1, 200), default: 200 }, offset: { ...T.int(0), default: 0 },
+    du: { type: 'string', format: 'date' }, au: { type: 'string', format: 'date' }, type: T.en('demande', 'tache') }),
+  // Point 3 (PAT-01 ; DV-241) : fiche d'un bâtiment ; un champ absent ne change pas, null l'efface, un tableau remplace.
+  ficheBatiment: obj({
+    usages: { type: 'array', uniqueItems: true, maxItems: 12, items: T.int(1) },
+    annee_construction: { type: ['integer', 'null'], minimum: 1000, maximum: 2100 },
+    chauffage: T.str(1000), toiture: T.str(1000), eclairage: T.str(1000), ascenseurs: T.str(1000), alarme: T.str(1000),
+    conciergerie_libelle: T.str(150),
+    conciergerie_telephone: { type: ['string', 'null'], maxLength: 30, pattern: '^[0-9+ ./()-]*$' },
+    responsables: { type: 'array', uniqueItems: true, maxItems: 10, items: T.int(1) },
+  }),
+  monBatiment: obj({}),
+  // Point 4 (PAT-03 ; DV-242) : documents versionnés d'un bâtiment ou d'un équipement ; la cible ne change jamais.
+  documentPatrimoineListe: listQuery({
+    lieu_id: T.int(1), equipement_id: T.int(1), categorie_id: T.int(1), validite: T.en('valide', 'proche', 'echue', 'sans'),
+    inclure_inactifs: { ...flag, default: 0 },
+  }),
+  documentPatrimoineCreate: obj({
+    lieu_id: T.int(1), equipement_id: T.int(1), titre: T.reqStr(200), categorie_id: { type: ['integer', 'null'], minimum: 1 },
+    alerte_jours: T.int(0, 365),
+  }, ['titre']),
+  documentPatrimoineUpdate: obj({
+    titre: T.reqStr(200), categorie_id: { type: ['integer', 'null'], minimum: 1 }, alerte_jours: T.int(0, 365),
+    valide_jusqu_au: dateOuNull, is_active: { type: 'integer', enum: [1] },
+  }),
+  documentPatrimoineDeactivate: obj({ motif }, ['motif']),
+  documentPatrimoineVersion: obj({ valide_jusqu_au: { type: 'string', format: 'date' } }),
+  // Point 6 (PAT-07, M-11 ; DV-244) : plan pluriannuel d'entretien ; une action naît « prévue », s'abandonne par DELETE avec
+  // un motif ; le bâtiment ne change jamais ; coût en euros entiers TVAC.
+  actionPluriannuelleListe: listQuery({
+    lieu_id: T.int(1), equipement_id: T.int(1), annee: T.int(2000, 2100), priorite: T.en('obligatoire', 'necessaire', 'souhaitable'),
+    etat: T.en('prevue', 'budgetee', 'en_cours', 'realisee', 'reportee', 'abandonnee'), nature_id: T.int(1),
+  }),
+  actionPluriannuelleCreate: obj({
+    lieu_id: T.int(1), equipement_id: { type: ['integer', 'null'], minimum: 1 }, annee: T.int(2000, 2100), titre: T.reqStr(200),
+    description: T.str(2000), nature_id: { type: ['integer', 'null'], minimum: 1 }, cout_estime: { type: ['integer', 'null'], minimum: 0, maximum: 99999999 },
+    priorite: T.en('obligatoire', 'necessaire', 'souhaitable'),
+  }, ['lieu_id', 'annee', 'titre']),
+  actionPluriannuelleUpdate: obj({
+    equipement_id: { type: ['integer', 'null'], minimum: 1 }, annee: T.int(2000, 2100), titre: T.reqStr(200), description: T.str(2000),
+    nature_id: { type: ['integer', 'null'], minimum: 1 }, cout_estime: { type: ['integer', 'null'], minimum: 0, maximum: 99999999 },
+    priorite: T.en('obligatoire', 'necessaire', 'souhaitable'), etat: T.en('prevue', 'budgetee', 'en_cours', 'realisee', 'reportee'),
+  }),
+  actionPluriannuelleDeactivate: obj({ motif }, ['motif']),
   ouvrierUpdate: obj({
     corps_metier_id: { type: ['integer', 'null'], minimum: 1 },
     competences: { type: 'array', uniqueItems: true, maxItems: 50, items: T.int(1) },
@@ -456,6 +518,8 @@ module.exports = {
     // 0.26.0 (étape 21 B, point 1 ; PRI-05) : impact et urgence, ensemble ou pas du tout ; absents, ceux déjà notés ; null : retirés.
     impact: { type: ['string', 'null'], enum: ['personne', 'service', 'batiment', null] },
     urgence: { type: ['string', 'null'], enum: ['faible', 'moyenne', 'forte', null] },
+    // 0.35.0 (étape 27, point 2 ; GES-04, M-14) : équipement précisé ; absent, celui déjà noté ; null : aucun.
+    equipement_id: { type: ['integer', 'null'], minimum: 1 },
   }, ['categorie_id', 'lieu_id', 'priorite']),
   // 0.26.0 (étape 21 B, point 1 ; GES-10) : fiche fille ; lieu et catégorie de la mère si absents.
   demandeFille: obj({ description: { type: 'string', minLength: 10, maxLength: 5000 }, langue: T.en('fr', 'nl'), lieu_id: T.int(1), categorie_id: T.int(1) }, ['description']),
@@ -479,6 +543,8 @@ module.exports = {
     date_souhaitee: { type: ['string', 'null'], format: 'date' }, creneau: T.str(200),
     // 0.7.0 (DEM-05) : réponses aux questions de la catégorie et de son domaine.
     reponses: reponsesDemande,
+    // 0.35.0 (étape 27, point 2 ; DEM-04, M-14) : équipement concerné, facultatif, dans le bâtiment du lieu.
+    equipement_id: { type: ['integer', 'null'], minimum: 1 },
   }, ['lieu_id', 'categorie_id', 'description']),
   // Brouillon du formulaire (DEM-11, 0.7.0) : ce que l'écran affiche, pour le reprendre tel quel ; tout est facultatif.
   brouillonSave: obj({
@@ -502,7 +568,7 @@ module.exports = {
   // Recherche d'un collègue de l'entité active pour le champ « Pour » : 2 caractères au moins.
   demandeBeneficiaires: obj({ q: { type: 'string', minLength: 2, maxLength: 100 } }, ['q']),
   // Demandes ouvertes du même bâtiment, avant l'envoi (DEM-04, 0.7.0) : lieu choisi, catégorie choisie pour l'ordre.
-  demandeVoisines: obj({ lieu_id: T.int(1), categorie_id: T.int(1), limit: { ...T.int(1, 50), default: 5 } }, ['lieu_id']),
+  demandeVoisines: obj({ lieu_id: T.int(1), categorie_id: T.int(1), equipement_id: T.int(1), limit: { ...T.int(1, 50), default: 5 } }, ['lieu_id']),
   // « Moi aussi » (DEM-04) : la remarque facultative est lisible du seul service technique.
   // 0.15.0 (point 5, SUI-09) : source « abonnement » pour suivre une demande vue, sans remarque.
   demandeSuivre: obj({ remarque: T.str(5000), source: T.en('moi_aussi', 'abonnement') }),
@@ -590,11 +656,14 @@ const exportDe = (liste) => obj({
   ...Object.fromEntries(Object.entries(liste.properties).filter(([k]) => k !== 'limit' && k !== 'offset')), format: T.en('xlsx', 'csv'),
 }, ['format']);
 for (const [liste, exp] of [['lieuList', 'lieuExport'], ['equipeList', 'equipeExport'], ['ouvrierList', 'ouvrierExport'],
-  ['prestataireList', 'prestataireExport'], ['indispoList', 'indispoExport'], ['planningQuery', 'planningExport'], ['auditList', 'auditExport'],
-  ['userList', 'userExport'], ['categorieList', 'categorieExport'], ['serviceList', 'serviceExport']]) {
+  ['prestataireList', 'prestataireExport'], ['equipementList', 'equipementExport'], ['historiqueQuery', 'historiqueExport'], ['indispoList', 'indispoExport'], ['planningQuery', 'planningExport'], ['auditList', 'auditExport'],
+  ['userList', 'userExport'], ['categorieList', 'categorieExport'], ['serviceList', 'serviceExport'], ['actionPluriannuelleListe', 'actionPluriannuelleExport']]) {
   module.exports[exp] = exportDe(module.exports[liste]);
 }
 // 0.26.0 (point 2 ; PLA-08, M-09) : tournée par bâtiment ; tâches non planifiées du bâtiment, ou celles choisies.
+// Point 6 (PAT-07) : synthèse du plan pluriannuel, mêmes filtres que la liste sans l'année ni la pagination.
+module.exports.actionPluriannuelleSynthese = obj(Object.fromEntries(Object.entries(module.exports.actionPluriannuelleListe.properties)
+  .filter(([k]) => !['limit', 'offset', 'q', 'annee'].includes(k))));
 module.exports.planningTournee = obj({
   batiment_id: T.int(1), ouvrier_id: T.int(1), date_prevue: { type: 'string', format: 'date' },
   heure_debut: { type: ['string', 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },

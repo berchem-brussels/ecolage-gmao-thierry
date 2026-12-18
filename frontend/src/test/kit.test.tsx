@@ -119,7 +119,12 @@ describe('menu latéral (SideMenu)', () => {
   it('« Trouver un écran » : liste à la place du menu, Entrée ouvre le premier, Échap vide, un clic ouvre et vide', () => {
     const { go } = rendre('/');
     const champ = screen.getByPlaceholderText('Trouver un écran');
+    // 0.35.0 : « equipe » trouve aussi « Équipements » (rangé avant, à score égal, par ordre alphabétique) ; « equipes » vise
+    // les équipes seules.
     fireEvent.change(champ, { target: { value: 'equipe' } });
+    expect(within(screen.getByRole('listbox', { name: 'Trouver un écran' })).getAllByRole('option').map((o) => o.textContent))
+      .toEqual(expect.arrayContaining([expect.stringContaining('Équipements'), expect.stringContaining('Équipes et prestataires')]));
+    fireEvent.change(champ, { target: { value: 'equipes' } });
     const liste = screen.getByRole('listbox', { name: 'Trouver un écran' });
     expect(within(liste).getAllByRole('option')[0]).toHaveTextContent('Équipes et prestataires');
     expect(document.querySelector('.app-nav')!.className).toContain('app-menu-hidden');

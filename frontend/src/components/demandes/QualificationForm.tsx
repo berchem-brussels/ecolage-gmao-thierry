@@ -22,6 +22,7 @@ import { useI18n } from '../../contexts/I18nContext';
 import type { ArbreCategories, Categorie, PrioriteFiche } from '../../referentiel';
 import { type Demande, type LieuChoisi, type Impact, type Urgence, IMPACTS, URGENCES } from '../../demandes';
 import LieuPicker from './LieuPicker';
+import EquipementPicker from './EquipementPicker';
 import { obligatoire } from '../../validation';
 import { ChampDate, useSaisieRetenue } from '../ChampDate';
 
@@ -39,6 +40,8 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
   const [priorites, setPriorites] = useState<PrioriteFiche[]>([]);
   const [categorieId, setCategorieId] = useState<number>(d.categorie_id);
   const [lieu, setLieu] = useState<LieuChoisi | null>({ id: d.lieu_id, code: d.lieu_code, nom_fr: d.lieu_nom_fr, nom_nl: d.lieu_nom_nl, chemin: d.lieu_chemin });
+  // 0.35.0 (étape 27, point 2 ; GES-04, M-14) : équipement précisé ; le picker le retire s'il n'est pas dans le bâtiment du lieu.
+  const [equipement, setEquipement] = useState<number | null>(d.equipement_id ?? null);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const priorite = Form.useWatch('priorite', form);
@@ -103,6 +106,8 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
     try {
       const corps: Record<string, unknown> = {
         categorie_id: categorieId, lieu_id: lieu.id, priorite: v.priorite, corps_metier_id: v.corps_metier_id ?? null,
+        // 0.35.0 : l'équipement ne part que s'il change (absent, le serveur garde celui déjà noté dans le même bâtiment).
+        ...(equipement !== (d.equipement_id ?? null) ? { equipement_id: equipement } : {}),
         // Impact et urgence : seulement quand le serveur a rendu la matrice (service technique).
         ...(d.matrice ? { impact: v.impact ?? null, urgence: v.urgence ?? null } : {}),
         motif_priorite: motifRequis ? v.motif_priorite?.trim() || null : null,
@@ -175,6 +180,7 @@ export default function QualificationForm({ d, onDone, onCancel }: { d: Demande;
       )}
       <Form.Item label={t('qualif.lieu')} required>
         <LieuPicker value={lieu} onChange={setLieu} />
+        <EquipementPicker lieu={lieu} value={equipement} onChange={setEquipement} />
       </Form.Item>
       <Form.Item name="duree_heures" label={t('qualif.duree')} tooltip={hint('qualif.duree')} extra={t('qualif.duree.aide')}>
         <InputNumber min={0.25} max={168} step={0.25} decimalSeparator="," addonAfter={t('qualif.duree.heures')} style={{ width: 200 }} />

@@ -49,6 +49,8 @@ export interface User {
   protection_donnees?: ProtectionDonnees | null;
   /** Files de tickets que la personne traite dans l'entité active (0.12.0, R6) : 'business', 'it', ou aucune. */
   files_tickets?: string[];
+  /** 0.35.0 (étape 27, point 3 ; SUI-10) : bâtiments actifs de l'entité active dont la personne est responsable. */
+  batiments_responsable?: number;
   /** 0.34.0 : vrai si un rôle de l'entité active voit l'écran d'un rôle en dessous (« Voir comme… »). */
   voir_comme?: boolean;
   /** 0.34.0 : vue en cours (lecture seule), sinon null. */
