@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.35.0** · Bijgewerkt op 17/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.36.0** · Bijgewerkt op 21/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.36.0 (stappen 28 en 29, preventief)
+
+Elf nieuwe tools (311): preventieve plannen (`list_plans_preventifs`, `get_plan_preventif`, `create_plan_preventif`, `update_plan_preventif`, `deactivate_plan_preventif` in twee oproepen), aanmaak van de fiches (`lancer_generation_preventive`, `generer_fiche_preventive`), jaarkalender (`get_calendrier_preventif`), controlelijsten van een taak (`get_controles_tache`, `repondre_controles_tache`, `creer_fiche_corrective`). `change_etat_tache` weigert « terminee » zolang een punt geen antwoord heeft (`CONTROLES_INCOMPLETS`); `get_tableau_bord` geeft `preventif_proche`. Buiten MCP (E-17, vijfenvijftig routes): export van de plannen, dezelfde regels via `list_plans_preventifs`.
 
 ## 0.35.0 (stap 27, patrimonium)
 

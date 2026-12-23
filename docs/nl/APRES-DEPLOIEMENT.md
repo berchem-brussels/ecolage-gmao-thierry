@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.35.0** · Bijgewerkt op 17/12/2026
+Versie van de toepassing: **0.36.0** · Bijgewerkt op 21/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.36.0 (21/12/2026)
+
+Stappen 28 en 29, preventief onderhoud en controlelijsten. Installeren op 0.35.0: migratie `037_preventif` bij de start; beide images worden opnieuw gebouwd; `nginx.conf` ongewijzigd. Demogegevens: `node src/demo.js --equipements` (api gestopt; accounts en wachtwoorden ongewijzigd; zeven plannen). `recette.sh`: tien regels `OK`, controle 4 verwacht 0.36.0, controle 5 `037_preventif`. Terug naar 0.35.0 met de back-up van de dag (zonder herstel: controle 5 alleen in fout).
 
 ## 0.35.0 (17/12/2026)
 

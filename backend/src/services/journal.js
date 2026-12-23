@@ -148,6 +148,13 @@ const REFERENCES = [
   { chemin: 'equipement_id', type: 'equipement', entity: 'action_pluriannuelle' },
   { chemin: 'avant.equipement_id', type: 'equipement', entity: 'action_pluriannuelle' },
   { chemin: 'apres.equipement_id', type: 'equipement', entity: 'action_pluriannuelle' },
+  // 0.36.0 (point 1) : plans préventifs ; lieu : « lieu_id ».
+  ...['', 'avant.', 'apres.'].flatMap((p) => [
+    { chemin: `${p}equipement_id`, type: 'equipement', entity: 'plan_preventif' },
+    ...(p ? [{ chemin: `${p}categorie_id`, type: 'categorie', entity: 'plan_preventif' }] : []),
+    { chemin: `${p}corps_metier_id`, type: 'valeur', entity: 'plan_preventif' },
+    { chemin: `${p}prestataire_id`, type: 'prestataire', entity: 'plan_preventif' },
+  ]),
 ];
 const NOMS = {
   lieu: `SELECT l.id, l.code, l.nom_fr, l.nom_nl, e.code AS entite_code FROM lieux l LEFT JOIN entites e ON e.id = l.entite_id

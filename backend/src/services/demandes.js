@@ -571,9 +571,10 @@ function controlerDateSouhaitee(jour, maintenant) {
 // chemin pour la demande de logistique d'un prêt de matériel accordé (demandes.pret_id).
 // reparation = { entiteId, demandeurId } : demande de réparation du matériel abîmé au retour d'un prêt (services/prets.js,
 // règle 11), au nom de qui enregistre le retour, par le même chemin (sans brouillon ni pièces ni chef de service).
-function create(user, data, channel = 'api', { origineTacheId = null, mere = null, reservation: resa = null, pret = null, reparation = null } = {}) {
+function create(user, data, channel = 'api', { origineTacheId = null, mere = null, reservation: resa = null, pret = null, reparation = null, preventif = null } = {}) {
   // Une demande du système (logistique d'une réservation ou d'un prêt, réparation au retour) suit le même chemin ; son lien est noté à part.
-  const reservation = resa || pret || reparation;
+  // 0.36.0 (étapes 28 et 29, point 2 ; PRE-02) : fiche préventive générée, canal « preventif » (services/preventif.js).
+  const reservation = resa || pret || reparation || preventif;
   const entiteId = reservation ? reservation.entiteId : entiteActive(user);
   if (!reservation && !peut(user, 'demandes:creer')) throw new AppError(403, 'FORBIDDEN');
   assertActif('demandes');
@@ -636,7 +637,7 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
       priorite_proposee, prise_en_charge_le, echeance_le, created_by, updated_by, created_at, updated_at, etat_depuis, service_id, origine_tache_id, mere_id, reservation_id, pret_id, equipement_id)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(entiteId, n.numero, n.annee, n.sequence, data.lieu_id, data.categorie_id, data.description, langue, etat,
-        priorite, danger, encodage ? data.canal : CANAUX[channel] || 'api', demandeurId, beneficiaireId, beneficiaireTexte, dateSouhaitee, data.creneau || null,
+        priorite, danger, preventif ? 'preventif' : encodage ? data.canal : CANAUX[channel] || 'api', demandeurId, beneficiaireId, beneficiaireTexte, dateSouhaitee, data.creneau || null,
         priorite, ech.prise_en_charge_le, ech.echeance_le, user.id, user.id, versSql(maintenant), versSql(maintenant), versSql(maintenant), serviceId, origineTacheId,
         mere ? mere.id : null, resa ? resa.id : null, pret ? pret.id : null, equipementId);
     questions.enregistrer(r.lastInsertRowid, reponses);
@@ -659,7 +660,7 @@ function create(user, data, channel = 'api', { origineTacheId = null, mere = nul
       { numero: n.numero, lieu_id: data.lieu_id, categorie_id: data.categorie_id, ...(equipementId ? { equipement_id: equipementId } : {}), priorite, danger,
         beneficiaire_id: beneficiaireId, beneficiaire_texte: beneficiaireTexte ? 1 : 0, date_souhaitee: dateSouhaitee,
         reponses: reponses.length, pieces: nbPieces, ...(encodage ? { demandeur_id: demandeurId, canal: data.canal } : {}), ...(validation ? { validation, service_id: serviceId } : {}),
-        ...(terrain ? { origine_tache_id: origineTacheId } : {}), ...(mere ? { mere_id: mere.id } : {}), ...(resa ? { reservation_id: resa.id } : {}), ...(pret ? { pret_id: pret.id } : {}) }, channel, entiteId);
+        ...(terrain ? { origine_tache_id: origineTacheId } : {}), ...(mere ? { mere_id: mere.id } : {}), ...(resa ? { reservation_id: resa.id } : {}), ...(pret ? { pret_id: pret.id } : {}), ...(preventif ? { plan_preventif_id: preventif.id } : {}) }, channel, entiteId);
     // 0.29.0 : les tâches de la demande de logistique naissent dans la même transaction (tout ou rien).
     if (reservation && reservation.apres) reservation.apres(db, r.lastInsertRowid);
     return r.lastInsertRowid;

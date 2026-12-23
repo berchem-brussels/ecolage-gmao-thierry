@@ -449,6 +449,11 @@ function controlerPassage(user, id, { etat, motif, debut, fin, compte_rendu: com
   if (etat !== 'annulee' && m) throw new AppError(409, 'TACHE_MOTIF_INUTILE');
   // Règle 22 : signature exigée par la catégorie ; l'intervenant ne termine pas sans elle, le service n'est pas bloqué.
   if (parIntervenant && etat === 'terminee' && require('./signatures-taches').manque(t)) throw new AppError(409, 'SIGNATURE_REQUISE');
+  // 0.36.0 (étapes 28 et 29, point 5 ; PRE-04) : liste de contrôle complète avant « Terminée », pour tous.
+  if (etat === 'terminee') {
+    const manquants = require('./controles-taches').manquants(t.id);
+    if (manquants.length) throw new AppError(409, 'CONTROLES_INCOMPLETS', { ordres: manquants });
+  }
   return { t, d, motif: m || null, heures: controlerHeures(t, etat, debut, fin), parIntervenant, pour,
     compteRendu: compteRendu === undefined ? undefined : texteCompteRendu(compteRendu) };
 }
@@ -1134,6 +1139,8 @@ function intervention(user, id) {
       repartition: repartissable(user, t, d.etat) ? repartition(user, t.entite_id) : null,
       // Règle 22 : signature du responsable du local (exigée, donnée, nom du signataire, possible).
       signature: require('./signatures-taches').deTache(user, t),
+      // 0.36.0 (point 5 ; PRE-04) : liste de contrôle copiée du plan préventif, réponses et totaux.
+      controles: require('./controles-taches').bilan(t.id),
     },
     demande: {
       id: d.id, numero: d.numero, etat: d.etat, priorite: d.priorite, danger: d.danger,

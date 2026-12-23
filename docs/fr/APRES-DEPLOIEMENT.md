@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.35.0** · Mis à jour le 17/12/2026 · Le français fait foi.
+Version de l'application : **0.36.0** · Mis à jour le 21/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -226,6 +226,15 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.36.0 (21/12/2026)
+
+Étapes 28 et 29, préventif et listes de contrôle (DV-247 à DV-253). **S'installe sur la 0.35.0.** Mise à jour par la section 3, **avec la migration `037_preventif`** (`sudo docker logs gmao-api --tail 30` : `[DB] Migration 037_preventif appliquée`, puis `[APP] API 0.36.0 sur le port 3001`, et parfois `[PREVENTIF] N fiche(s) préventive(s) générée(s)`), sans dépendance nouvelle ; les deux images se reconstruisent ; `nginx.conf` inchangé.
+
+- Plans préventifs de démonstration (section 5, avec `--equipements`, comme pour la 0.35.0 ; comptes et mots de passe inchangés) : `sudo docker compose stop api`, puis `sudo docker compose run --rm api node src/demo.js --equipements` (attendu, sur la base de NIXUS déjà garnie en 0.35.0 : `[DEMO] 0 lieu(x), 0 équipement(s), 0 fiche(s) de bâtiment, 0 action(s) du plan pluriannuel et 7 plan(s) préventif(s) de démonstration créé(s) ; les comptes et les mots de passe ne changent pas.`), puis `sudo docker compose up -d` ; au démarrage, les plans dont le jour de création est atteint créent leur fiche.
+- `sudo bash recette.sh` : dix lignes `OK` (contrôle 4 : `0.36.0` ; contrôle 5 : `037_preventif, 60 table(s) sur 60, 44 colonne(s) nouvelle(s) sur 44`).
+- Retour arrière vers la 0.35.0 : section 4. Les quatre tables ajoutées ne gênent pas la 0.35.0 ; les fiches préventives déjà créées restent des demandes ordinaires ; sans restaurer la base, le contrôle 5 de `recette.sh` de la 0.35.0 attend encore `036_plan_pluriannuel` (9 lignes `OK` sur 10) ; avec la sauvegarde, 10 sur 10.
+- Contrôle à l'écran : `NOTES_LIVRAISON_v0.36.0.md`.
 
 ### 0.35.0 (17/12/2026)
 

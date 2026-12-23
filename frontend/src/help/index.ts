@@ -19,6 +19,8 @@ import patrimoine from './topics/patrimoine';
 import equipements from './topics/equipements';
 import monBatiment from './topics/mon-batiment';
 import planPluriannuel from './topics/plan-pluriannuel';
+import preventif from './topics/preventif';
+import calendrierPreventif from './topics/calendrier-preventif';
 import listes from './topics/listes';
 import referentiel from './topics/referentiel';
 import reglagesEntite from './topics/reglages-entite';
@@ -41,7 +43,7 @@ import prets from './topics/prets';
 /** Fiches dans l'ordre du menu : demandeur, service technique, administration, aide. */
 export const TOPICS: HelpTopic[] = [
   accueil, nouvelleDemande, mesDemandes, monBatiment, salles, reservations, materiel, prets, cles, maJournee, aValider, tickets,
-  demandesEntite, encoderDemande, equipes, planning, patrimoine, equipements, planPluriannuel, referentiel, listes, reglagesEntite,
+  demandesEntite, encoderDemande, equipes, planning, preventif, calendrierPreventif, patrimoine, equipements, planPluriannuel, referentiel, listes, reglagesEntite,
   entites, users, services, parametres, journal,
   help, accessibilite, connexion,
 ];

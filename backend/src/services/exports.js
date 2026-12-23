@@ -27,7 +27,9 @@ const LISTES = ['demandes_miennes', 'demandes_entite', 'demandes_a_valider', 'ti
   // 0.35.0 (étape 27, points 1 et 2 ; REF-05, PAT-02) : équipements ; historique d'un équipement ou d'un lieu.
   'equipements', 'historique',
   // Point 6 (PAT-07) : plan pluriannuel d'entretien, pour le budget.
-  'plan_pluriannuel'];
+  'plan_pluriannuel',
+  // 0.36.0 (étapes 28 et 29, point 1 ; PRE-01) : plans préventifs.
+  'plans_preventifs'];
 
 // 0.27.0 (étape 23, point 2) : états des réservations ; « interne » : bénéficiaire, le service du demandeur.
 const ETAT_RESERVATION = {
@@ -60,6 +62,18 @@ const ETAT_PLAN = {
   prevue: ['Prévue', 'Gepland'], budgetee: ['Budgétée', 'Begroot'], en_cours: ['En cours', 'Bezig'], realisee: ['Réalisée', 'Uitgevoerd'],
   reportee: ['Reportée', 'Uitgesteld'], abandonnee: ['Abandonnée', 'Opgegeven'],
 };
+// 0.36.0 (point 1) : état et fréquence d'un plan préventif.
+const ETAT_PREVENTIF = { actif: ['Actif', 'Actief'], suspendu: ['Suspendu', 'Opgeschort'], annule: ['Annulé', 'Geannuleerd'] };
+const UNITE_FREQUENCE = {
+  jour: [['Tous les jours', 'Tous les {n} jours'], ['Elke dag', 'Om de {n} dagen']], semaine: [['Toutes les semaines', 'Toutes les {n} semaines'], ['Elke week', 'Om de {n} weken']],
+  mois: [['Tous les mois', 'Tous les {n} mois'], ['Elke maand', 'Om de {n} maanden']], annee: [['Tous les ans', 'Tous les {n} ans'], ['Elk jaar', 'Om de {n} jaar']],
+};
+const frequence = (r, lang) => {
+  const u = UNITE_FREQUENCE[r.frequence_unite];
+  if (!u) return '';
+  const [un, plusieurs] = u[lang === 'nl' ? 1 : 0];
+  return r.frequence_nombre === 1 ? un : plusieurs.replace('{n}', String(r.frequence_nombre));
+};
 const LIGNE_HISTORIQUE = { demande: ['Demande', 'Aanvraag'], tache: ['Tâche', 'Taak'] };
 const PERIODE = { journee: ['Journée entière', 'Hele dag'], matin: ['Matin', 'Voormiddag'], apres_midi: ['Après-midi', 'Namiddag'] };
 const MOTIF_ABSENCE = { conge: ['Congé', 'Verlof'], formation: ['Formation', 'Opleiding'], autre: ['Autre absence', 'Andere afwezigheid'] };
@@ -71,6 +85,9 @@ const COL = {
   equipement_parent: ['Équipement principal', 'Hoofduitrusting'], marque: ['Marque', 'Merk'], modele: ['Modèle', 'Model'],
   numero_serie: ['Numéro de série', 'Serienummer'], mise_en_service: ['Mise en service', 'Ingebruikname'], garantie_fin: ['Garantie jusqu’au', 'Waarborg tot'],
   fournisseur: ['Fournisseur', 'Leverancier'], criticite: ['Criticité', 'Kriticiteit'],
+  // 0.36.0 (point 1) : plans préventifs.
+  prochaine_echeance: ['Prochaine échéance', 'Volgende vervaldag'], generation: ['Fiche générée le', 'Fiche aangemaakt op'],
+  fait_par: ['Fait par', 'Uitgevoerd door'], frequence: ['Fréquence', 'Frequentie'],
   // Point 6 (PAT-07) : plan pluriannuel.
   annee: ['Année', 'Jaar'], batiment: ['Bâtiment', 'Gebouw'], nature_action: ['Nature', 'Soort'],
   cout_estime: ['Coût estimé TVAC (€)', 'Geraamde kost incl. btw (€)'], annee_initiale: ['Année initiale', 'Oorspronkelijk jaar'],
@@ -107,7 +124,7 @@ const NOM_FICHIER = {
   demandes_miennes: 'mes-demandes', demandes_entite: 'demandes-entite', demandes_a_valider: 'demandes-a-valider', tickets: 'tickets',
   lieux: 'patrimoine', equipes: 'equipes', ouvriers: 'ouvriers', prestataires: 'prestataires', indisponibilites: 'absences',
   planning: 'planning', journal: 'journal', utilisateurs: 'utilisateurs', categories: 'categories', services: 'services', reservations: 'reservations', remises_cles: 'cles-remises',
-  equipements: 'equipements', historique: 'historique', plan_pluriannuel: 'plan-pluriannuel',
+  equipements: 'equipements', historique: 'historique', plan_pluriannuel: 'plan-pluriannuel', plans_preventifs: 'plans-preventifs',
 };
 const TITRE = {
   demandes_miennes: ['Mes demandes', 'Mijn aanvragen'], demandes_entite: ["Demandes de l'entité", 'Aanvragen van de entiteit'],
@@ -118,6 +135,7 @@ const TITRE = {
   reservations: ['Réservations de salles', 'Zaalreservaties'], remises_cles: ['Clés et badges remis', 'Uitgegeven sleutels en badges'],
   equipements: ['Équipements', 'Uitrustingen'], historique: ['Historique', 'Geschiedenis'],
   plan_pluriannuel: ['Plan pluriannuel', 'Meerjarenplan'],
+  plans_preventifs: ['Plans préventifs', 'Preventieve plannen'],
 };
 // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges remis.
 const TYPE_CLE = { cle: ['Clé', 'Sleutel'], badge: ['Badge', 'Badge'] };
@@ -224,6 +242,14 @@ function colonnes(liste, lang, options = {}) {
       c('nature_action', (r) => (lang === 'nl' ? r.nature_libelle_nl : r.nature_libelle_fr) || '', 24), c('priorite', (r) => lib(PRIORITE_PLAN, r.priorite, lang), 13),
       c('etat', (r) => lib(ETAT_PLAN, r.etat, lang), 12), c('cout_estime', (r) => (r.cout_estime === null ? '' : r.cout_estime), 18),
       c('annee_initiale', (r) => r.annee_initiale, 10)];
+  }
+  if (liste === 'plans_preventifs') {
+    return [c('prochaine_echeance', (r) => jour(r.prochaine_echeance), 13), c('generation', (r) => jour(r.generation_le), 13), c('reference', (r) => r.reference, 10),
+      c('titre', (r) => r.titre, 40), c('lieu', (r) => `${r.lieu_code} · ${nom(r, 'lieu_')}`, 32),
+      c('equipement', (r) => (r.equipement_code ? `${r.equipement_code} · ${nom(r, 'equipement_')}` : ''), 26),
+      c('categorie', (r) => (lang === 'nl' ? r.categorie_libelle_nl : r.categorie_libelle_fr) || '', 24),
+      c('fait_par', (r) => r.prestataire_nom || (lang === 'nl' ? r.corps_metier_libelle_nl : r.corps_metier_libelle_fr) || '', 26),
+      c('frequence', (r) => frequence(r, lang), 20), c('priorite', (r) => r.priorite, 9), c('etat', (r) => lib(ETAT_PREVENTIF, r.etat, lang), 11)];
   }
   if (liste === 'equipements') {
     return [c('code', (r) => r.code, 14), c('nom', (r) => nom(r), 30), c('categorie', cat, 26),

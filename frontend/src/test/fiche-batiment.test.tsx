@@ -203,6 +203,35 @@ describe('« Mon bâtiment » (SUI-10)', () => {
     expect(await violations(container)).toEqual([]);
   });
 
+  it('R1 (recette de la 0.35.0) : interventions en retard à part ; état « en attente de l’accord » sans « votre » ; NL', async () => {
+    const b = MON.batiments[0];
+    monBatiment = {
+      ...MON,
+      batiments: [{
+        ...b,
+        demandes: [{ ...b.demandes[0], etat: 'en_validation', date_prevue: '2020-01-06', en_retard: true }],
+        interventions: [
+          { ...b.interventions[0], id: 71, titre: 'Remplacer le ferme-porte', date_prevue: '2020-01-06', heure_debut: null, en_retard: true },
+          { ...b.interventions[0], en_retard: false },
+        ],
+      }],
+      total_interventions: 1, total_en_retard: 1,
+    };
+    grandEcran();
+    const { container, unmount } = enveloppe('fr', <MonBatimentPage />, '/mon-batiment');
+    expect(await screen.findByText('Interventions prévues (1)')).toBeInTheDocument();
+    expect(screen.getByText('En retard (1)')).toBeInTheDocument();
+    expect(screen.getByText('Remplacer le ferme-porte')).toBeInTheDocument();
+    expect(screen.getByText(/Prévue le 06\/01\/2020 · en retard/)).toBeInTheDocument();
+    expect(screen.getByText('En attente de l’accord du chef de service')).toBeInTheDocument();
+    expect(screen.queryByText(/votre chef de service/)).toBeNull();
+    expect(await violations(container)).toEqual([]);
+    unmount();
+    enveloppe('nl', <MonBatimentPage />, '/mon-batiment');
+    expect(await screen.findByText('Achterstallig (1)')).toBeInTheDocument();
+    expect(screen.getByText('Wacht op akkoord van het diensthoofd')).toBeInTheDocument();
+  });
+
   it('aucun bâtiment désigné : message clair ; NL', async () => {
     monBatiment = { batiments: [], total_demandes: 0, total_interventions: 0 };
     grandEcran();

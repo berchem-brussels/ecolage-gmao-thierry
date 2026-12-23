@@ -2,6 +2,16 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.36.0",
+      "date": "2026-12-21",
+      "lignes": [
+        { "public": "tous", "module": "patrimoine", "fr": "« Mon bâtiment » montre à part les interventions dont la date est passée.", "nl": "« Mijn gebouw » toont de interventies waarvan de datum verstreken is apart." },
+        { "public": "demandes:traiter", "module": "preventif", "fr": "Préventif : les entretiens qui reviennent (chaudière, extincteurs, éclairage de secours…) créent tout seuls leur fiche quelques jours avant l’échéance ; « Nouveau plan » vous guide en quatre étapes, avec la liste de contrôle à cocher.", "nl": "Preventief: terugkerende onderhoudsbeurten (ketel, brandblussers, noodverlichting…) maken vanzelf hun fiche aan enkele dagen voor de vervaldag; « Nieuw plan » begeleidt u in vier stappen, met de af te vinken controlelijst." },
+        { "public": "demandes:traiter", "module": "preventif", "fr": "« Calendrier préventif » montre les entretiens de l’année, bâtiment par bâtiment, et la charge par mois ; le tableau de bord compte les échéances des trente prochains jours.", "nl": "« Preventieve kalender » toont de onderhoudsbeurten van het jaar, gebouw per gebouw, en de werklast per maand; het dashboard telt de vervaldagen van de komende dertig dagen." },
+        { "public": "interventions:realiser", "module": "preventif", "fr": "Sur la fiche d’un entretien, cochez la liste de contrôle point par point ; pour un point non conforme, demandez la réparation en un geste.", "nl": "Vink op de fiche van een onderhoud de controlelijst punt per punt af; vraag voor een niet-conform punt het herstel aan met één handeling." }
+      ]
+    },
+    {
       "version": "0.35.0",
       "date": "2026-12-17",
       "lignes": [

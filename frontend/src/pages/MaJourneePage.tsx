@@ -43,6 +43,7 @@ import { hasPermission, useRoles } from '../useRoles';
 import { PhotosTache } from '../components/demandes/PhotosTache';
 import PhotoLieu from '../components/demandes/PhotoLieu';
 import { SignatureIntervention } from '../components/demandes/SignatureTache';
+import ListeControle from '../components/demandes/ListeControle';
 import { COULEUR_TACHE, type Intervention, type TacheJournee, type VueJournee, cheminTexte, duree } from '../demandes';
 import { estHorsReseau, ficheGardee, garderFiche, garderJournee, garderSession, journeeGardee, preparerFiches } from '../horsLigne';
 import { type Brouillon, executer } from '../fileEnvoi';
@@ -326,7 +327,12 @@ function ActionsIntervention({ x, service, onChange, onSigner }: { x: Interventi
   const [crFin, setCrFin] = useState('');
   // 0.23.0 (point 4 ; OUV-09) : signature exigée et absente : la fenêtre de signature s'ouvre d'abord (le serveur refuse sinon).
   const signatureManque = !service && x.signature?.exigee === 1 && x.signature.donnee !== 1;
-  const avantFin = (suite: () => void) => () => { if (signatureManque) { message.info(t('signature.avant')); onSigner(); } else suite(); };
+  // 0.36.0 (point 5 ; PRE-04) : liste de contrôle incomplète : on y renvoie d'abord (le serveur refuse sinon).
+  const controlesManquent = !!x.controles && x.controles.total > 0 && !x.controles.complete;
+  const avantFin = (suite: () => void) => () => {
+    if (controlesManquent) { message.warning(t('ctl.avant')); document.getElementById('liste-controle-titre')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (signatureManque) { message.info(t('signature.avant')); onSigner(); } else suite();
+  };
   const terminer = avantFin(() => { setCrFin(x.compte_rendu || ''); setConfirmer(true); });
   const confirmerFin = () => {
     setConfirmer(false);
@@ -494,6 +500,19 @@ function CompteRenduIntervention({ x, onChange }: { x: Intervention['tache']; on
   );
 }
 
+/** 0.36.0 (point 5 ; PRE-04) : liste de contrôle ; chaque réponse et la fiche corrective passent par la file d'envoi. */
+function ControlesIntervention({ x, onChange }: { x: Intervention['tache']; onChange: () => void }) {
+  const { t } = useI18n();
+  const [, setEnvoi] = useState(false);
+  const agir = useAgir(x, onChange, setEnvoi, (e) => message.error(e instanceof ApiError ? e.message : t('common.error')));
+  if (!x.controles || !x.controles.total) return null;
+  return (
+    <ListeControle bilan={x.controles} modifiable={x.etat === 'a_faire' || x.etat === 'en_cours'}
+      envoyer={(ordre, r) => agir({ type: 'controles', methode: 'PUT', chemin: `/taches/${x.id}/controles`, corps: { reponses: [{ ordre, ...r }] } }, 'ctl.enregistre')}
+      creerCorrective={(ordre) => agir({ type: 'corrective', methode: 'POST', chemin: `/taches/${x.id}/controles/${ordre}/corrective`, corps: {} }, 'ctl.corrective.envoyee')} />
+  );
+}
+
 /** 0.23.0 (point 3 ; OUV-08) : autre problème vu sur place, au lieu de l'intervention ; la demande est celle de la personne. */
 function SignalerProbleme({ x, lieu, onChange }: { x: Intervention['tache']; lieu: string; onChange: () => void }) {
   const { t, hint } = useI18n();
@@ -625,6 +644,8 @@ function FicheIntervention({ f, onChange }: { f: Intervention; onChange: () => v
       <ActionsIntervention x={x} service={service} onChange={onChange} onSigner={() => setSigner(true)} />
       {/* 0.23.0 (point 4 ; OUV-09) : signature du responsable du local, quand la catégorie l'exige ou si elle est donnée. */}
       <SignatureIntervention key={`sig-${x.id}`} tacheId={x.id} numero={x.demande_numero} s={x.signature} ouvrir={signer} onOuvrir={setSigner} onChange={onChange} />
+      {/* 0.36.0 (point 5 ; PRE-04) : liste de contrôle d'une intervention préventive. */}
+      <ControlesIntervention key={`ctl-${x.id}`} x={x} onChange={onChange} />
       <CompteRenduIntervention key={`cr-${x.id}`} x={x} onChange={onChange} />
       <RepartitionTache key={`rp-${x.id}`} x={x} onChange={onChange} />
       {x.etat !== 'annulee' && <SignalerProbleme key={`sg-${x.id}`} x={x} lieu={cheminTexte(d.lieu_chemin, lang)} onChange={onChange} />}

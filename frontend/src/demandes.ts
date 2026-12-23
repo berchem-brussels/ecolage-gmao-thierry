@@ -4,6 +4,7 @@
  * section 8.1 ; libellés réglables par entité depuis la 0.14.0, CYC-04). Les règles font foi côté serveur
  * (backend/src/services/demandes.js).
  */
+import type { BilanControles } from './preventif';
 import dayjs from 'dayjs';
 
 /** 0.23.0 (point 4 ; OUV-09) : signature du responsable du local d'une tâche, telle que le serveur la rend. */
@@ -183,6 +184,8 @@ export interface TableauBord {
   messages_a_lire: number;
   /** 0.15.0 (point 3) : demandes où la personne est mentionnée dans une note qu'elle n'a pas lue. */
   mentions: number;
+  /** 0.36.0 (point 3) : plans actifs dont l'échéance tombe d'ici jours_preventif jours ; null : module éteint. */
+  preventif_proche?: number | null; preventif_jusqu_au?: string | null; jours_preventif?: number;
 }
 
 /** Filtres de la liste du service technique (0.9.0, GES-02) ; les mêmes clés forment une vue enregistrée. */
@@ -305,6 +308,8 @@ export interface TacheJournee {
 /** 0.22.0 (point 4, OUV-02) : fiche d'intervention (GET /api/taches/:id/intervention). */
 export interface Intervention {
   tache: TacheJournee & {
+    /** 0.36.0 (point 5 ; PRE-04) : liste de contrôle copiée du plan préventif, réponses et totaux. */
+    controles?: BilanControles;
     consignes: string | null; lieu_enlevement?: string | null; corps_metier_libelle_fr: string | null; corps_metier_libelle_nl: string | null;
     /** 0.23.0 (point 1 ; OUV-04) : compte rendu ; compte_rendu_service = 1 : corrigé par le service (sans son nom). */
     compte_rendu: string | null; compte_rendu_le: string | null; compte_rendu_service: 0 | 1; compte_rendu_modifiable: 0 | 1;

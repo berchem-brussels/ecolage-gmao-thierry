@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Select, Space, Table, Tag, Tooltip, Typography, message } from 'antd';
+import { Button, Grid, Select, Space, Table, Tag, Tooltip, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { EditOutlined, PlusOutlined, StopOutlined, UndoOutlined } from '@ant-design/icons';
 import api, { ApiError, qs } from '../api';
@@ -49,6 +49,8 @@ export default function PlanPluriannuelPage() {
   const [natures, setNatures] = useState<Valeur[]>([]);
   const [modale, setModale] = useState<Modale>(null);
   const { enImpression, imprimer } = useImpression();
+  // Grid.useBreakpoint() est vide au premier rendu : seul « md === false » dit téléphone.
+  const mobile = Grid.useBreakpoint().md === false;
 
   const filtres = useMemo(() => ({ lieu_id: lieuId, priorite, etat, nature_id: natureId }), [lieuId, priorite, etat, natureId]);
   const charger = useCallback(() => {
@@ -72,7 +74,7 @@ export default function PlanPluriannuelPage() {
     }
   };
 
-  const colonnes: ColumnsType<ActionPlan> = [
+  const colonnesBase: ColumnsType<ActionPlan> = [
     { title: t('ppe.champ.annee'), dataIndex: 'annee', key: 'annee', width: 72 },
     { title: t('ppe.col.reference'), dataIndex: 'reference', key: 'reference', width: 100 },
     { title: t('ppe.champ.batiment'), key: 'batiment', width: 170, render: (_, a) => `${a.batiment_code} · ${lang === 'nl' ? a.batiment_nom_nl : a.batiment_nom_fr}` },
@@ -109,6 +111,8 @@ export default function PlanPluriannuelPage() {
       )),
     }] : []),
   ];
+  // Recette de la 0.35.0 : sur téléphone, le titre vient en premier pour être lu sans faire défiler la liste de côté.
+  const colonnes = mobile ? [...colonnesBase.filter((c) => c.key === 'titre'), ...colonnesBase.filter((c) => c.key !== 'titre')] : colonnesBase;
 
   const montant = (n: number | undefined) => (n ? euros(n, lang) : '');
   const cellule = { padding: '6px 10px', borderBottom: '1px solid #f0f0f0', textAlign: 'right' as const, whiteSpace: 'nowrap' as const };

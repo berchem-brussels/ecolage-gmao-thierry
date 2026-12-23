@@ -2036,6 +2036,89 @@ const MIGRATIONS = [
     CREATE INDEX idx_plan_pluriannuel_lieu ON plan_pluriannuel_actions(lieu_id);
     CREATE INDEX idx_plan_pluriannuel_equipement ON plan_pluriannuel_actions(equipement_id)
   `],
+  // 0.36.0 (étapes 28 et 29 ; PRE-01 à PRE-06, TEC-04, GES-01) : plans préventifs, leur liste de contrôle et la trace de
+  // chaque échéance générée (une fiche par plan et par échéance : la génération est idempotente).
+  ['037_preventif', `
+    CREATE TABLE plans_preventifs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      reference TEXT NOT NULL CHECK (length(reference) BETWEEN 7 AND 20),
+      lieu_id INTEGER NOT NULL REFERENCES lieux(id) ON DELETE RESTRICT,
+      equipement_id INTEGER REFERENCES equipements(id) ON DELETE RESTRICT,
+      titre TEXT NOT NULL CHECK (length(titre) BETWEEN 3 AND 200),
+      consignes TEXT CHECK (consignes IS NULL OR length(consignes) BETWEEN 1 AND 2000),
+      categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+      priorite TEXT NOT NULL DEFAULT 'P3' CHECK (priorite IN ('P1', 'P2', 'P3', 'P4')),
+      duree_estimee_min INTEGER CHECK (duree_estimee_min IS NULL OR duree_estimee_min BETWEEN 15 AND 10080),
+      corps_metier_id INTEGER REFERENCES listes_valeurs(id) ON DELETE RESTRICT,
+      prestataire_id INTEGER REFERENCES prestataires(id) ON DELETE RESTRICT,
+      declencheur TEXT NOT NULL DEFAULT 'calendrier' CHECK (declencheur IN ('calendrier', 'compteur')),
+      frequence_nombre INTEGER NOT NULL CHECK (frequence_nombre BETWEEN 1 AND 999),
+      frequence_unite TEXT NOT NULL CHECK (frequence_unite IN ('jour', 'semaine', 'mois', 'annee')),
+      base_calcul TEXT NOT NULL DEFAULT 'prevue' CHECK (base_calcul IN ('prevue', 'realisation')),
+      prochaine_echeance TEXT NOT NULL CHECK (length(prochaine_echeance) = 10 AND prochaine_echeance GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      delai_generation_jours INTEGER NOT NULL DEFAULT 14 CHECK (delai_generation_jours BETWEEN 0 AND 365),
+      etat TEXT NOT NULL DEFAULT 'actif' CHECK (etat IN ('actif', 'suspendu', 'annule')),
+      motif_annulation TEXT CHECK (motif_annulation IS NULL OR length(motif_annulation) BETWEEN 1 AND 500),
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, reference),
+      CHECK ((corps_metier_id IS NULL) <> (prestataire_id IS NULL)),
+      CHECK ((etat = 'annule') = (motif_annulation IS NOT NULL))
+    );
+    CREATE INDEX idx_plans_preventifs_entite_echeance ON plans_preventifs(entite_id, etat, prochaine_echeance);
+    CREATE INDEX idx_plans_preventifs_lieu ON plans_preventifs(lieu_id);
+    CREATE INDEX idx_plans_preventifs_equipement ON plans_preventifs(equipement_id);
+    CREATE TABLE plan_preventif_points (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL REFERENCES plans_preventifs(id) ON DELETE CASCADE,
+      ordre INTEGER NOT NULL CHECK (ordre BETWEEN 1 AND 50),
+      libelle TEXT NOT NULL CHECK (length(libelle) BETWEEN 1 AND 200),
+      type TEXT NOT NULL CHECK (type IN ('case', 'mesure', 'conformite')),
+      unite TEXT CHECK (unite IS NULL OR length(unite) BETWEEN 1 AND 20),
+      valeur_min REAL,
+      valeur_max REAL,
+      UNIQUE (plan_id, ordre),
+      CHECK (type = 'mesure' OR (unite IS NULL AND valeur_min IS NULL AND valeur_max IS NULL)),
+      CHECK (valeur_min IS NULL OR valeur_max IS NULL OR valeur_min <= valeur_max)
+    );
+    CREATE TABLE preventif_occurrences (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL REFERENCES plans_preventifs(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      echeance TEXT NOT NULL CHECK (length(echeance) = 10 AND echeance GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      demande_id INTEGER REFERENCES demandes(id) ON DELETE RESTRICT,
+      tache_id INTEGER REFERENCES demande_taches(id) ON DELETE RESTRICT,
+      realisee_le TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (plan_id, echeance)
+    );
+    CREATE INDEX idx_preventif_occurrences_demande ON preventif_occurrences(demande_id);
+    CREATE INDEX idx_preventif_occurrences_tache ON preventif_occurrences(tache_id);
+    -- Liste de contrôle copiée sur la tâche à la génération (PRE-04) : réponses de l'ouvrier au point 5.
+    CREATE TABLE tache_controles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tache_id INTEGER NOT NULL REFERENCES demande_taches(id) ON DELETE CASCADE,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      ordre INTEGER NOT NULL CHECK (ordre BETWEEN 1 AND 50),
+      libelle TEXT NOT NULL CHECK (length(libelle) BETWEEN 1 AND 200),
+      type TEXT NOT NULL CHECK (type IN ('case', 'mesure', 'conformite')),
+      unite TEXT CHECK (unite IS NULL OR length(unite) BETWEEN 1 AND 20),
+      valeur_min REAL,
+      valeur_max REAL,
+      coche INTEGER CHECK (coche IS NULL OR coche IN (0, 1)),
+      valeur REAL,
+      conforme INTEGER CHECK (conforme IS NULL OR conforme IN (0, 1)),
+      commentaire TEXT CHECK (commentaire IS NULL OR length(commentaire) BETWEEN 1 AND 500),
+      repondu_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      repondu_le TEXT,
+      demande_corrective_id INTEGER REFERENCES demandes(id) ON DELETE SET NULL,
+      UNIQUE (tache_id, ordre)
+    )
+  `],
 ];
 
 function migrate() {

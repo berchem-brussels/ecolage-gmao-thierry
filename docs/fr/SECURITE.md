@@ -2,6 +2,35 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.36.0 (21/12/2026)
+
+Étapes 28 et 29, préventif et listes de contrôle (DV-247 à DV-253) : plans préventifs, génération des fiches, calendrier annuel, compteur du tableau de bord, création guidée, listes de contrôle et fiche corrective. Migration `037_preventif` ; onze outils MCP ; une route hors MCP (E-17, cinquante-cinq) ; aucune dépendance nouvelle.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Écriture des plans, génération et fiche anticipée : `preventif:gerer` (gestionnaire, responsable) puis module Préventif actif ; lecture des plans et du calendrier : `preventif:gerer` ou `demandes:traiter` ; liste de contrôle : l'intervenant de la tâche et le service technique ; un ouvrier qui n'intervient pas sur la tâche : 404 | Conforme (`preventif.test.js`, `controles-taches.test.js`) |
+| Cloison | Plans, calendrier, génération, listes de contrôle et fiche corrective refusés depuis l'autre entité (403) ; génération par entité ; fiche créée dans le registre de l'entité du plan | Conforme (`cloison.test.js` : lectures et écritures nouvelles, `:ordre` compris) |
+| Intégrité | Une seule fiche par plan et par échéance (`UNIQUE(plan_id, echeance)`) ; réponse renvoyée par le téléphone jamais jouée deux fois (`X-Action-Id`) ; « Terminée » refusée tant que la liste n'est pas complète (`CONTROLES_INCOMPLETS`), pour l'intervenant comme pour le service ; une fiche corrective par point | Conforme (`preventif-generation.test.js`, `controles-taches.test.js`) |
+| Données (minimisation) | Plan sans donnée personnelle hors auteur et dernier modificateur ; journal des réponses sans le contenu des commentaires (points touchés, nombre de non-conformités) ; fiche générée au nom de l'auteur du plan, jamais d'un tiers | Conforme (tests ci-dessus) |
+| Requêtes SQL | Contrôle statique : interpolations `${table}`, liste des rôles et `${where}` refusées en route, remplacées par une liste fermée, `json_each(?)` et des filtres paramétrés | Conforme (`securite.test.js`) |
+| Traitement planifié | Génération dans le contrôle des alertes (15 minutes, démarrage), sans minuteur de plus (E-53) ; un plan en échec est passé sans arrêter les autres, l'erreur au journal du conteneur | Conforme (`preventif-generation.test.js`) |
+| Exploitation | `recette.sh`, contrôle 5 : `037_preventif`, 60 tables ; `nginx.conf` relu : aucun dépôt de fichier nouveau, inchangé | Conforme (`recette.test.js`, rejoué sur une base montée depuis la 0.35.0) |
+| Dépendances, infrastructure | Aucune dépendance nouvelle ; Dockerfile, `docker-compose.yml` et `nginx.conf` inchangés | Conforme |
+
+Preuves d'échec : chaque test nouveau a d'abord été joué sur l'état d'avant son code et a échoué :
+
+| Point | Échec constaté avant le code |
+| --- | --- |
+| 0, remarques de la recette de la 0.35.0 | `fiche-batiment.test.js` (R1, « En retard »), `fiche-batiment.test.tsx`, `plan-pluriannuel.test.tsx` (titre en premier) : en échec au contrôle de départ, chargés pendant le passage |
+| 1, plans préventifs | `preventif.test.js` (module absent) ; `preventif.test.tsx` (écran absent) |
+| 2, génération | `preventif-generation.test.js` (0/8) ; `preventif.test.tsx`, bouton « Lancer la génération » |
+| 3, calendrier et compteur | `preventif-calendrier.test.js` (0/4) ; `calendrier-preventif.test.tsx` (import absent) |
+| 4, création guidée | `assistant-preventif.test.tsx` (import absent) |
+| 5, listes de contrôle | `controles-taches.test.js` (0/5) ; `liste-controle.test.tsx` (import absent) |
+| Livraison, note de version | `notes-version.test.js` sans la note 0.36.0 |
+
+Non couvert par un test : le titre de la liste « Préventif » coupé à 1280 px (vu sur la capture de l'aide, contrôlé par la capture refaite) ; la génération un vrai matin sur NIXUS (serveur arrêté, puis démarré) ; vrai téléphone.
+
 ## 0.35.0 (17/12/2026)
 
 Étape 27, patrimoine (DV-238 à DV-245) : équipements, équipement d'une demande, historique, fiche de bâtiment, « Mon bâtiment », documents versionnés et alertes, plans d'étage, plan pluriannuel d'entretien. Migrations `033_equipements` à `036_plan_pluriannuel` ; vingt-trois outils MCP ; huit routes hors MCP (E-17, cinquante-quatre) ; aucune dépendance nouvelle.

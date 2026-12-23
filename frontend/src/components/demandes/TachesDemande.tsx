@@ -46,6 +46,7 @@ import { ChampDate, ChampHeure, useSaisieRetenue } from '../ChampDate';
 import { type ConflitAffectation, couleurEcheance, texteConflits } from '../../planning';
 import { SignatureService } from './SignatureTache';
 import PrestationTache from './PrestationTache';
+import { ControlesService } from './ListeControle';
 import BoutonBon from '../BoutonBon';
 
 interface ValeurListe { id: number; libelle_fr: string; libelle_nl: string; is_active: number }
@@ -445,6 +446,8 @@ export default function TachesDemande({ d, onChange }: { d: Demande; onChange: (
               )}
               {/* 0.23.0 (point 4 ; OUV-09) : signature du responsable du local (nom, date, qui l'a recueillie, image). */}
               <SignatureService tacheId={x.id} s={x.signature} />
+              {/* 0.36.0 (point 5 ; PRE-04) : liste de contrôle d'une tâche préventive (rien sans liste). */}
+              <ControlesService tacheId={x.id} etat={x.etat} />
               {edition?.mode === 'compte_rendu' && enEdition(x) && (
                 <div className="tache-compte-rendu-saisie">
                   <label htmlFor={`compte-rendu-${x.id}`} style={{ display: 'block', marginBottom: 4 }}>{t('tache.compte_rendu')}</label>

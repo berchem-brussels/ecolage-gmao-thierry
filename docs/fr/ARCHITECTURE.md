@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.35.0 · Le français fait foi.
+Version 0.36.0 · Le français fait foi.
 
 ## Services
 
@@ -572,6 +572,13 @@ Repris du gabarit 1.3.0 (`services/tickets.js`, `routes/tickets.js`, schémas, n
 
 - `saisieDate.ts` : `installerSaisieDate()`, appelée une fois dans `main.tsx` (et dans `test/setup.ts` pour les tests), écoute en capture `click` et `submit` sur le document ; quand un champ de date ou d'heure (rc-picker) a encore le focus et que l'événement vient d'ailleurs (ni le champ, ni son calendrier), elle envoie Entrée au champ (rc-picker retient tout de suite un texte valide ; la seule perte du focus ne le retient que deux images plus tard, après la lecture des valeurs) puis lui retire le focus. L'Entrée simulée n'envoie jamais un formulaire.
 - `texteNonRetenu(id, valeur, format)` compare le texte affiché au moment du clic (gardé deux secondes) à la valeur retenue ; « Terminer la tâche » (`TachesDemande.tsx`, formulaire nommé `tache-heures`, champs `tache-heures_debut` et `tache-heures_fin`) refuse l'envoi quand ils diffèrent (« Date ou heure non retenue »).
+
+## Étapes 28 et 29 : préventif et listes de contrôle (0.36.0)
+
+- Tables (`037_preventif`) : `plans_preventifs` (cible lieu ou équipement, catégorie, priorité, durée, corps de métier ou prestataire, déclencheur, fréquence, base de calcul, prochaine échéance, délai de création, état), `plan_preventif_points` (liste de contrôle du plan), `preventif_occurrences` (une fiche par plan et par échéance, unique), `tache_controles` (points copiés sur la tâche et leurs réponses, fiche corrective).
+- Services : `services/preventif.js` (plans, échéance suivante, génération, calendrier, compteur) ; `services/controles-taches.js` (réponses, bilan, fiche corrective) ; génération appelée par le contrôle des alertes de `services/avis.js` (E-53) ; avance de l'échéance appelée par `services/cycle.js` au passage d'une fiche préventive ; blocage « Terminée » dans `services/taches.js`.
+- Routes : `/api/plans-preventifs` (liste, `/calendrier`, `/export`, `/generation`, `/:id/generer`, fiche, création, modification, annulation) ; `/api/taches/:id/controles`, `/api/taches/:id/controles/:ordre/corrective` ; onze outils MCP (311) ; E-17 à cinquante-cinq routes.
+- Interface : écrans `/preventif` et `/calendrier-preventif` ; `AssistantPlanPreventif`, `ListeControle` (fiche du service et « Ma journée », réponses par la file d'envoi) ; carte du tableau de bord.
 
 ## Étape 27 : patrimoine (0.35.0)
 

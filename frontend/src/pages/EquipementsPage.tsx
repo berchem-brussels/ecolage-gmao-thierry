@@ -29,6 +29,7 @@ import ErreurObligatoire from '../components/ErreurObligatoire';
 import { obligatoire, seulementEspaces, texteObligatoire } from '../validation';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 import HistoriquePatrimoine from '../components/HistoriquePatrimoine';
+import { BoutonPlanEquipement } from '../components/AssistantPlanPreventif';
 import DocumentsPatrimoine from '../components/DocumentsPatrimoine';
 
 interface Prestataire { id: number; nom: string; is_active: number }
@@ -349,6 +350,8 @@ export default function EquipementsPage() {
           {(fiche.parents || []).length + 1 < 3 && <Button icon={<PlusOutlined />} onClick={() => ouvrirAjout(fiche)}>{t('equip.ajouter.sous')}</Button>}
         </Space>
       )}
+      {/* 0.36.0 (point 4 ; PRE-06) : plan préventif de cet équipement, pour qui gère le préventif. */}
+      {fiche.is_active === 1 && <BoutonPlanEquipement equipementId={fiche.id} />}
       {canEdit && !simple && (fiche.is_active ? (
         <div className="carte-desactivation">
           <Typography.Text strong>{t('equip.desactiver')}</Typography.Text>
