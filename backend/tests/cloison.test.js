@@ -50,6 +50,8 @@ const RESSOURCES = [
   { route: 'GET /api/documents-patrimoine/versions/:id/fichier', tool: null, id: (ent) => objets[ent.code].versionPatrimoine },
   // 0.35.0 (étape 27, point 6 ; PAT-07) : action du plan pluriannuel d'un bâtiment.
   { route: 'GET /api/plan-pluriannuel/:id', tool: 'get_action_pluriannuelle', id: (ent) => objets[ent.code].actionPlan },
+  // 0.36.0 (étapes 28 et 29, point 1 ; PRE-01) : plan préventif.
+  { route: 'GET /api/plans-preventifs/:id', tool: 'get_plan_preventif', id: (ent) => objets[ent.code].planPreventif },
   { route: 'GET /api/equipements/:id/historique/export', query: '?format=csv', tool: null, id: (ent) => objets[ent.code].equipement },
   { route: 'GET /api/listes-valeurs/:id', tool: 'get_liste_valeur', id: (ent) => objets[ent.code].valeur },
   { route: 'GET /api/categories/:id', tool: 'get_categorie', id: (ent) => objets[ent.code].categorie },
@@ -109,6 +111,8 @@ const RESSOURCES = [
   { route: 'GET /api/taches/:id/suggestions', tool: 'suggerer_affectation_tache', id: (ent) => objets[ent.code].tache },
   // 0.22.0 (étape 18, point 1 ; OUV-02) : fiche d'intervention d'une tâche de l'autre entité.
   { route: 'GET /api/taches/:id/intervention', tool: 'get_intervention', id: (ent) => objets[ent.code].tache },
+  // 0.36.0 (point 5 ; PRE-04) : liste de contrôle d'une tâche.
+  { route: 'GET /api/taches/:id/controles', tool: 'get_controles_tache', id: (ent) => objets[ent.code].tache },
   // 0.22.0 (point 5 bis, OUV-04) : photos avant et après d'une tâche.
   { route: 'GET /api/taches/:id/photos', tool: 'list_photos_tache', id: (ent) => objets[ent.code].tache },
   { route: 'GET /api/demandes/:id/photos-taches', tool: 'list_photos_demande', id: (ent) => objets[ent.code].demande },
@@ -150,6 +154,10 @@ const ECRITURES = [
   // 0.35.0 (étape 27, point 6 ; PAT-07) : écritures d'une action du plan pluriannuel.
   { route: 'PUT /api/plan-pluriannuel/:id', body: { titre: 'Piraté' }, tool: 'update_action_pluriannuelle', id: (ent) => objets[ent.code].actionPlan },
   { route: 'DELETE /api/plan-pluriannuel/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_action_pluriannuelle', id: (ent) => objets[ent.code].actionPlan },
+  // 0.36.0 (point 1) : écritures d'un plan préventif.
+  { route: 'PUT /api/plans-preventifs/:id', body: { titre: 'Piraté' }, tool: 'update_plan_preventif', id: (ent) => objets[ent.code].planPreventif },
+  { route: 'DELETE /api/plans-preventifs/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_plan_preventif', id: (ent) => objets[ent.code].planPreventif },
+  { route: 'POST /api/plans-preventifs/:id/generer', body: {}, tool: 'generer_fiche_preventive', id: (ent) => objets[ent.code].planPreventif },
   { route: 'PUT /api/listes-valeurs/:id', body: { libelle_fr: 'Piraté' }, tool: 'update_liste_valeur', id: (ent) => objets[ent.code].valeur },
   { route: 'DELETE /api/listes-valeurs/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_liste_valeur', id: (ent) => objets[ent.code].valeur },
   { route: 'PUT /api/categories/:id', body: { libelle_fr: 'Piraté' }, tool: 'update_categorie', id: (ent) => objets[ent.code].categorie },
@@ -247,6 +255,9 @@ const ECRITURES = [
   { route: 'PUT /api/taches/:id/heures', body: { debut: '2026-01-05T08:00:00Z' }, tool: 'corriger_heures_tache', id: (ent) => objets[ent.code].tache },
   // 0.23.0 (étape 19, point 1 ; OUV-04) : compte rendu d'une tâche de l'autre entité.
   { route: 'PUT /api/taches/:id/compte-rendu', body: { compte_rendu: 'Piraté' }, tool: 'set_compte_rendu_tache', id: (ent) => objets[ent.code].tache },
+  // 0.36.0 (point 5 ; PRE-04) : réponses d'une liste de contrôle, fiche corrective d'un point.
+  { route: 'PUT /api/taches/:id/controles', body: { reponses: [{ ordre: 1, coche: 1 }] }, tool: 'repondre_controles_tache', id: (ent) => objets[ent.code].tache },
+  { route: 'POST /api/taches/:id/controles/:ordre/corrective', body: {}, ordre: 1, tool: 'creer_fiche_corrective', id: (ent) => objets[ent.code].tache },
   // 0.23.0 (point 2 ; OUV-05) : mise en attente et reprise d'une tâche de l'autre entité.
   { route: 'POST /api/taches/:id/attente', body: { motif_id: 1 }, tool: 'mettre_en_attente_tache', id: (ent) => objets[ent.code].tache },
   { route: 'POST /api/taches/:id/fin-attente', body: {}, tool: 'reprendre_apres_attente_tache', id: (ent) => objets[ent.code].tache },
@@ -398,7 +409,14 @@ before(async () => {
     const anneePlan = Number(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' }).slice(0, 4)) + 1;
     const actionPlan = await c.post('/api/plan-pluriannuel', { lieu_id: batimentPlan.body.data.id, annee: anneePlan, titre: `Toiture ${ent.code}`, cout_estime: 1000 });
     assert.equal(actionPlan.status, 201, JSON.stringify(actionPlan.body));
-    objets[ent.code] = { actionPlan: actionPlan.body.data.id, docPatrimoine: docPatrimoine.body.data.id, versionPatrimoine: (await versionPatrimoine.json()).data.version.id, equipement: equipement.body.data.id, configuration: reunion, pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
+    // 0.36.0 (point 1) : un plan préventif de l'équipement.
+    const categoriePlan = (await c.get('/api/categories?niveau=nature&q=extincteur')).body.data[0];
+    const corpsPlan = (await c.get('/api/listes-valeurs?liste=corps_metier&limit=1')).body.data[0];
+    const echeancePlan = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(new Date(Date.now() + 40 * 86400000));
+    const planPreventif = await c.post('/api/plans-preventifs', { equipement_id: equipement.body.data.id, titre: `Entretien ${ent.code}`, categorie_id: categoriePlan.id,
+      corps_metier_id: corpsPlan.id, frequence_nombre: 1, frequence_unite: 'annee', prochaine_echeance: echeancePlan });
+    assert.equal(planPreventif.status, 201, JSON.stringify(planPreventif.body));
+    objets[ent.code] = { planPreventif: planPreventif.body.data.id, actionPlan: actionPlan.body.data.id, docPatrimoine: docPatrimoine.body.data.id, versionPatrimoine: (await versionPatrimoine.json()).data.version.id, equipement: equipement.body.data.id, configuration: reunion, pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
       cle: cle.body.data.id, remise: remise.body.data.id, fermeture: fermeture.body.data.id, jeton: jeton.body.data.id, salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
@@ -436,7 +454,7 @@ for (const r of RESSOURCES) {
 for (const w of ECRITURES) {
   test(`${w.route} : une écriture sur l'objet de l'autre entité est refusée, par l'API et par le MCP`, async () => {
     const [method, pattern] = w.route.split(' ');
-    const url = pattern.replace(':id', w.id(eb)).replace(':configuration_id', objets.BB.configuration) + (w.query || '');
+    const url = pattern.replace(':id', w.id(eb)).replace(':configuration_id', objets.BB.configuration).replace(':ordre', String(w.ordre || '')) + (w.query || '');
     let res;
     if (w.raw) {
       res = await fetch(srv.base + url, { method, headers: { Cookie: gestA.cookie, 'X-CSRF-Token': gestA.csrf, 'Content-Type': 'image/png' }, body: Buffer.from('x') });
@@ -444,7 +462,7 @@ for (const w of ECRITURES) {
       res = await gestA[{ PUT: 'put', DELETE: 'del', POST: 'post' }[method]](url, w.body);
     }
     assert.equal(res.status, 403, `${w.route} : ${res.status}`);
-    if (w.tool) assert.equal((await tool(gestA, w.tool, { id: w.id(eb), ...w.body })).code, 'FORBIDDEN', w.tool);
+    if (w.tool) assert.equal((await tool(gestA, w.tool, { id: w.id(eb), ...(w.ordre ? { ordre: w.ordre } : {}), ...w.body })).code, 'FORBIDDEN', w.tool);
     const lieu = (await gestB.get(`/api/lieux/${objets.BB.lieu}`)).body.data;
     assert.equal(lieu.nom_fr, 'Site BB');
     assert.equal(lieu.is_active, 1);
@@ -471,6 +489,8 @@ for (const w of ECRITURES) {
     assert.deepEqual([docPatrimoineB.titre, docPatrimoineB.is_active, docPatrimoineB.versions.length], ['Notice BB', 1, 1], 'document versionné inchangé, aucune version ajoutée');
     const actionPlanB = (await gestB.get(`/api/plan-pluriannuel/${objets.BB.actionPlan}`)).body.data;
     assert.deepEqual([actionPlanB.titre, actionPlanB.etat], ['Toiture BB', 'prevue'], 'action du plan pluriannuel inchangée, pas abandonnée');
+    const planPreventifB = (await gestB.get(`/api/plans-preventifs/${objets.BB.planPreventif}`)).body.data;
+    assert.deepEqual([planPreventifB.titre, planPreventifB.etat], ['Entretien BB', 'actif'], 'plan préventif inchangé, pas annulé');
     const demande = (await gestB.get(`/api/demandes/${objets.BB.demande}`)).body.data;
     assert.equal(demande.etat, 'a_qualifier', 'la demande n’a pas été qualifiée');
     assert.equal(demande.qualifiee_par, null);
@@ -632,6 +652,6 @@ test('toute route qui porte un identifiant d’entité figure dans la liste des 
     const key = `${r.method} ${r.path}`;
     if (/^\/api\/entites\/:id/.test(r.path) && !instance.has(key)) assert.ok(declared.has(key), `${key} hors de la liste`);
     // Ressources métier rattachées à une entité : toute route à identifiant est essayée depuis l'autre entité.
-    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises|materiel|materiel\/unites|materiel\/hors-service|prets|equipements|documents-patrimoine|documents-patrimoine\/versions|plan-pluriannuel)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
+    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises|materiel|materiel\/unites|materiel\/hors-service|prets|equipements|documents-patrimoine|documents-patrimoine\/versions|plan-pluriannuel|plans-preventifs)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
   }
 });

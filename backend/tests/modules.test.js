@@ -53,7 +53,10 @@ test('catalogue des modules lisible par toute personne connectée : noyau, dispo
   // 0.30.0 (étape 25) : « materiel » rendu disponible.
   assert.equal(by.materiel.disponible, true);
   assert.ok(by.materiel.ferme_fr && by.materiel.ferme_nl);
-  assert.equal((await agent.get('/api/modules?disponible=1')).body.data.length, 4);
+  // 0.36.0 (étapes 28 et 29) : « preventif » rendu disponible.
+  assert.equal(by.preventif.disponible, true);
+  assert.ok(by.preventif.ferme_fr && by.preventif.ferme_nl);
+  assert.equal((await agent.get('/api/modules?disponible=1')).body.data.length, 5);
   assert.equal((await agent.get('/api/modules/inconnu')).status, 400);
 });
 

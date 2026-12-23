@@ -38,6 +38,9 @@ export const ACCES_ECRANS: [string, Acces][] = [
   ['/mon-batiment', { batiment: true, module: 'patrimoine' }],
   // 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien.
   ['/plan-pluriannuel', { permission: 'lieux:gerer', module: 'patrimoine' }],
+  // 0.36.0 (étapes 28 et 29) : plans préventifs, pour le service technique.
+  ['/preventif', { permission: 'demandes:traiter', module: 'preventif' }],
+  ['/calendrier-preventif', { permission: 'demandes:traiter', module: 'preventif' }],
   // 0.27.0 (étapes 22 et 23) : salles et réservations, pour toute personne d'une entité.
   ['/salles', { entite: true, module: 'salles' }],
   ['/reservations', { entite: true, module: 'salles' }],

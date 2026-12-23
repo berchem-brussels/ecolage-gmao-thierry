@@ -76,6 +76,9 @@
  *   « À valider ») ; rien n'est envoyé.
  * 0.35.0 (étape 27) : « Équipements » et « Plan pluriannuel d'entretien » (service technique), « Mon bâtiment » (chef de
  *   service, responsable du premier bâtiment dans la démonstration).
+ * 0.36.0 (étapes 28 et 29) : « Préventif » (liste, fiche d'un plan, assistant « Nouveau plan » ouvert à sa première étape),
+ *   « Calendrier préventif » (service technique) ; ouvrier : fiche d'une intervention préventive, liste de contrôle
+ *   comprise (« tacheControles » : une tâche de l'ouvrier qui a une liste ; rien n'est envoyé).
  */
 
 import { chromium, webkit, devices } from '@playwright/test';
@@ -115,7 +118,9 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   // 0.32.0 (étape 26 bis) : fiche d'une salle, section « Mise en place » (consignes, plans, boutons des plans). Rien n'est envoyé.
   '/salles#salle-mep',
   // 0.35.0 (étape 27) : équipements en arbre, plan pluriannuel d'entretien (filtres, synthèse, liste). Rien n'est envoyé.
-  '/equipements', '/plan-pluriannuel'];
+  '/equipements', '/plan-pluriannuel',
+  // 0.36.0 (étapes 28 et 29) : préventif (liste, fiche d'un plan, assistant ouvert), calendrier annuel. Rien n'est envoyé.
+  '/preventif', '/preventif#plan', '/preventif#nouveau-plan', '/calendrier-preventif'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
   ['iPhone SE (320 px)', devices['iPhone SE'], 'chromium'],
@@ -176,6 +181,8 @@ const COMPTES = [
         `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#heures`,
         // 0.23.0 (étape 19) : fenêtres « Mettre en attente » et « Faire signer » ouvertes (rien n'est envoyé).
         `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#attente`, `/ma-journee?vue=${f.tache.vue}&tache=${f.tache.id}#signature`] : []),
+      // 0.36.0 (point 5) : intervention préventive, liste de contrôle comprise (rien n'est envoyé).
+      ...(f.tacheControles ? [`/ma-journee?vue=${f.tacheControles.vue}&tache=${f.tacheControles.id}#controles`] : []),
       // 0.24.0 (étape 20) : mode avion, puis actions à envoyer (action fictive « refusée », jamais envoyée).
       '/ma-journee#hors-ligne', '/ma-journee#a-envoyer',
       // 0.25.0 (étape 21 A) : « Mes notifications ».
@@ -665,7 +672,10 @@ async function agir(page, action) {
       try { await page.locator('.ant-drawer-open .journee-fiche').first().waitFor({ timeout: 8000 }); } catch { return 'fiche d’intervention non ouverte'; }
       const e = await cliquer(page.locator('.ant-drawer-open .journee-actions button').filter({ hasText: /Corriger les heures|De uren verbeteren|Je l'ai déjà faite|Ik heb ze al gedaan/ }), '« Corriger les heures » ou « Je l’ai déjà faite »');
       if (e) return e;
-      try { await page.locator('.ant-modal-content').filter({ hasText: /Heures du|Uren van/ }).first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre des heures non ouverte'; }
+      // 0.36.0 (point 5) : une tâche dont la liste de contrôle est incomplète renvoie d'abord à la liste (message), voulu.
+      const fenetre = page.locator('.ant-modal-content').filter({ hasText: /Heures du|Uren van/ }).first();
+      const liste = page.locator('.ant-message').filter({ hasText: /liste de contrôle|controlelijst/ }).first();
+      try { await fenetre.or(liste).waitFor({ timeout: 5000 }); } catch { return 'fenêtre des heures non ouverte'; }
       return null;
     }
     // 0.23.0 (point 5) : fenêtre « Mettre en attente » (motifs en gros boutons) ; tâche ouverte attendue.
@@ -683,6 +693,14 @@ async function agir(page, action) {
       if (e) return e;
       try { await page.locator('.ant-modal-content .signature-canevas').first().waitFor({ timeout: 5000 }); } catch { return 'fenêtre de signature non ouverte'; }
       return null;
+    }
+    // 0.36.0 (étapes 28 et 29) : fiche du premier plan, assistant « Nouveau plan », liste de contrôle d'une intervention.
+    case 'plan': return cliquer(page.locator('.ant-table-row button:has(.anticon-eye)'), 'plan préventif');
+    case 'nouveau-plan': return cliquer(page.locator('button').filter({ hasText: /^(Nouveau plan|Nieuw plan)$/ }), '« Nouveau plan »');
+    case 'controles': {
+      const l = page.locator('.liste-controle');
+      if (!(await l.count())) return 'liste de contrôle introuvable';
+      await l.first().scrollIntoViewIfNeeded(); await page.waitForTimeout(400); return null;
     }
     default: return null;
   }
@@ -822,6 +840,17 @@ for (const compte of COMPTES.filter((c) => c.user && ECRANS)) {
             return null;
           })(),
           equipe: (await ids('/api/equipes?limit=1'))[0] ?? null,
+          // 0.36.0 (point 5) : une tâche de l'ouvrier avec une liste de contrôle.
+          tacheControles: await (async () => {
+            for (const vue of ['jour', 'en_retard', 'a_venir']) {
+              const r = await fetch(`/api/taches?vue=${vue}&limit=20`);
+              for (const x of (r.ok ? ((await r.json()).data || []) : [])) {
+                const f = await fetch(`/api/taches/${x.id}/intervention`); if (!f.ok) continue;
+                if ((((await f.json()).data || {}).tache?.controles?.total || 0) > 0) return { id: x.id, vue };
+              }
+            }
+            return null;
+          })(),
           // 0.25.0 (étape 21 A) : une demande « Confiée à une entreprise extérieure ».
           externe: (await ids('/api/demandes?perimetre=entite&etats=externe&limit=1'))[0] ?? null,
           // 0.22.0 (point 8) : tâche de l'ouvrier, du jour d'abord, avec le plus de choses à montrer (accès, photos, demandeur).

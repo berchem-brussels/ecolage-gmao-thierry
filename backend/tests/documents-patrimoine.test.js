@@ -397,7 +397,7 @@ test('migration 035 sur une base 0.35.0 au point 3 : cloche, courriels et résum
   assert.match(up.stdout, /\[DB\] Migration 035_documents_patrimoine appliquée/);
   const out = JSON.parse(up.stdout.trim().split('\n').pop());
   assert.ok(out.migrations.includes('035_documents_patrimoine'));
-  assert.equal(out.migrations.at(-1), '036_plan_pluriannuel', 'les migrations suivantes passent aussi (point 6)');
+  assert.equal(out.migrations.at(-1), '037_preventif', 'les migrations suivantes passent aussi (point 6)');
   assert.deepEqual(out.notifications.map((n) => [n.objet, n.numero]), [['pret', 'AA-PR-2026-00004'], ['document_patrimoine', 'DOC-0001']]);
   assert.equal(out.notifications[0].lien, '/prets?pret=4');
   assert.deepEqual(out.courriels.map((c) => [c.objet, c.numero, c.etat]), [['pret', 'AA-PR-2026-00004', 'test'], ['document_patrimoine', 'DOC-0001', 'test']]);

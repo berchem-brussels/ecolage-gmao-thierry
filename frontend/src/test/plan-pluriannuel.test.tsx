@@ -243,6 +243,16 @@ describe('écran « Plan pluriannuel »', () => {
     expect(await violations(container)).toEqual([]);
   });
 
+  it('téléphone : la colonne « Titre » vient en premier dans la liste (recette de la 0.35.0)', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: /max-width/.test(q), media: q, onchange: null, addListener: () => {}, removeListener: () => {},
+      addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }));
+    enveloppe('fr', <PlanPluriannuelPage />, '/plan-pluriannuel');
+    await screen.findByText('Réfection de la toiture');
+    const liste = screen.getAllByRole('table').find((t) => !t.getAttribute('aria-label'))!;
+    const entetes = Array.from(liste.querySelectorAll('thead th')).map((c) => sansEspaces(c.textContent)).filter(Boolean);
+    expect(entetes[0]).toBe('Titre');
+  });
+
   it('filtres : bâtiment de l’adresse, priorité ; la liste, la synthèse et l’export suivent', async () => {
     grandEcran();
     enveloppe('fr', <PlanPluriannuelPage />, '/plan-pluriannuel?lieu=2');

@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.35.0** · Updated on 17/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.36.0** · Updated on 21/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.36.0 (steps 28 and 29, preventive maintenance)
+
+Eleven new tools (311): preventive plans (`list_plans_preventifs`, `get_plan_preventif`, `create_plan_preventif`, `update_plan_preventif`, `deactivate_plan_preventif` in two calls), work-order generation (`lancer_generation_preventive`, `generer_fiche_preventive`), yearly calendar (`get_calendrier_preventif`), task checklists (`get_controles_tache`, `repondre_controles_tache`, `creer_fiche_corrective`). `change_etat_tache` refuses "terminee" while a checklist item has no answer (`CONTROLES_INCOMPLETS`); `get_tableau_bord` returns `preventif_proche`. Outside MCP (E-17, fifty-five routes): plan export, same rows through `list_plans_preventifs`.
 
 ## 0.35.0 (step 27, buildings and equipment)
 

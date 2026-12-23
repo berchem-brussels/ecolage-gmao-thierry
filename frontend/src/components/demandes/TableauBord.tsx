@@ -8,10 +8,12 @@
  * d'entité.
  * 0.15.0 (point 2) : « Messages à lire », demandes dont le fil a un message que la personne n'a pas lu. Point 3 (GES-08) :
  * « Vous êtes mentionné », demandes où une note interne la mentionne et qu'elle n'a pas lue (en attendant la cloche).
+ * 0.36.0 (étapes 28 et 29, point 3 ; GES-01, E-35) : « Échéances préventives d'ici 30 jours », plans actifs dont l'échéance
+ * tombe d'ici là, en lien vers « Préventif » filtré (même total) ; absent quand le serveur rend null (module éteint).
  */
 import { useEffect, useRef, useState } from 'react';
 import { Card, Typography } from 'antd';
-import { CheckCircleOutlined, ClockCircleOutlined, InboxOutlined, MessageOutlined, NotificationOutlined, PauseCircleOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
+import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, InboxOutlined, MessageOutlined, NotificationOutlined, PauseCircleOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -58,6 +60,14 @@ export default function TableauBord({ titre = true, rafraichir = 0 }: { titre?: 
             </Link>
           );
         })}
+        {bord && typeof bord.preventif_proche === 'number' && typeof bord.preventif_jusqu_au === 'string' && (
+          <Link to={`/preventif?echeance_avant=${bord.preventif_jusqu_au}&etat=actif`} className="bord-compteur">
+            <Card size="small" hoverable style={{ height: '100%' }}>
+              <div className="bord-nombre"><CalendarOutlined aria-hidden /> <span>{bord.preventif_proche}</span></div>
+              <div className="bord-libelle">{t('bord.preventif_proche').replace('{n}', String(bord.jours_preventif ?? 30))}</div>
+            </Card>
+          </Link>
+        )}
       </div>
     </section>
   );

@@ -53,6 +53,20 @@ const prestataireChamps = {
 };
 // 0.35.0 (étape 27 A, point 1 ; REF-05) : champs d'un équipement ; dates « AAAA-MM-JJ ».
 const dateOuNull = { type: ['string', 'null'], format: 'date' };
+// 0.36.0 (point 1) : champs communs d'un plan préventif ; « declencheur » compteur refusé par le service jusqu'à l'étape 31.
+const pointControle = obj({
+  libelle: T.reqStr(200), type: T.en('case', 'mesure', 'conformite'), unite: { type: ['string', 'null'], minLength: 1, maxLength: 20 },
+  valeur_min: { type: ['number', 'null'] }, valeur_max: { type: ['number', 'null'] },
+}, ['libelle', 'type']);
+const planPreventifChamps = {
+  titre: { type: 'string', minLength: 3, maxLength: 200 }, consignes: { type: ['string', 'null'], maxLength: 2000 },
+  categorie_id: T.int(1), priorite: T.en('P1', 'P2', 'P3', 'P4'),
+  duree_estimee_min: { type: ['integer', 'null'], minimum: 15, maximum: 10080 },
+  corps_metier_id: { type: ['integer', 'null'], minimum: 1 }, prestataire_id: { type: ['integer', 'null'], minimum: 1 },
+  declencheur: T.en('calendrier', 'compteur'), frequence_nombre: T.int(1, 999), frequence_unite: T.en('jour', 'semaine', 'mois', 'annee'),
+  base_calcul: T.en('prevue', 'realisation'), prochaine_echeance: jourIso, delai_generation_jours: T.int(0, 365),
+  points: { type: 'array', maxItems: 50, items: pointControle },
+};
 const equipementChamps = {
   code: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._+-]{0,29}$' }, nom_fr: T.reqStr(200), nom_nl: T.reqStr(200),
   lieu_id: T.int(1), parent_id: { type: ['integer', 'null'], minimum: 1 }, categorie_id: { type: ['integer', 'null'], minimum: 1 },
@@ -457,6 +471,28 @@ module.exports = {
     priorite: T.en('obligatoire', 'necessaire', 'souhaitable'), etat: T.en('prevue', 'budgetee', 'en_cours', 'realisee', 'reportee'),
   }),
   actionPluriannuelleDeactivate: obj({ motif }, ['motif']),
+  // 0.36.0 (étapes 28 et 29, point 1 ; PRE-01, PRE-03) : plans préventifs ; la cible (lieu ou équipement) ne change
+  // jamais ; la liste de contrôle se remplace en entier ; un plan s'annule par DELETE avec un motif.
+  planPreventifListe: listQuery({
+    lieu_id: T.int(1), equipement_id: T.int(1), etat: T.en('actif', 'suspendu', 'annule'), corps_metier_id: T.int(1),
+    prestataire_id: T.int(1), categorie_id: T.int(1), echeance_avant: jourIso,
+  }),
+  planPreventifCreate: obj({
+    lieu_id: T.int(1), equipement_id: T.int(1), ...planPreventifChamps,
+  }, ['titre', 'categorie_id', 'frequence_nombre', 'frequence_unite', 'prochaine_echeance']),
+  planPreventifUpdate: obj({ ...planPreventifChamps, etat: T.en('actif', 'suspendu') }),
+  planPreventifDeactivate: obj({ motif }, ['motif']),
+  // 0.36.0 (point 2) : « Lancer la génération », « Créer la fiche maintenant » (corps vide).
+  planPreventifGeneration: obj({}),
+  // 0.36.0 (point 3 ; PRE-05) : calendrier annuel.
+  // 0.36.0 (point 5 ; PRE-04) : réponses d'une liste de contrôle (lot partiel ; null efface) et ordre d'un point.
+  tacheControles: obj({ reponses: { type: 'array', minItems: 1, maxItems: 50, items: obj({
+    ordre: T.int(1, 50), coche: { type: ['integer', 'null'], enum: [0, 1, null] }, valeur: { type: ['number', 'null'] },
+    conforme: { type: ['integer', 'null'], enum: [0, 1, null] }, commentaire: { type: ['string', 'null'], maxLength: 500 },
+  }, ['ordre']) } }, ['reponses']),
+  tacheControleParams: obj({ id: { type: 'string', pattern: '^[1-9][0-9]{0,9}$' }, ordre: { type: 'string', pattern: '^([1-9]|[1-4][0-9]|50)$' } }, ['id', 'ordre']),
+  tacheCorrective: obj({}),
+  planPreventifCalendrier: obj({ annee: T.int(2000, 2100), lieu_id: T.int(1), corps_metier_id: T.int(1) }, ['annee']),
   ouvrierUpdate: obj({
     corps_metier_id: { type: ['integer', 'null'], minimum: 1 },
     competences: { type: 'array', uniqueItems: true, maxItems: 50, items: T.int(1) },
@@ -657,7 +693,7 @@ const exportDe = (liste) => obj({
 }, ['format']);
 for (const [liste, exp] of [['lieuList', 'lieuExport'], ['equipeList', 'equipeExport'], ['ouvrierList', 'ouvrierExport'],
   ['prestataireList', 'prestataireExport'], ['equipementList', 'equipementExport'], ['historiqueQuery', 'historiqueExport'], ['indispoList', 'indispoExport'], ['planningQuery', 'planningExport'], ['auditList', 'auditExport'],
-  ['userList', 'userExport'], ['categorieList', 'categorieExport'], ['serviceList', 'serviceExport'], ['actionPluriannuelleListe', 'actionPluriannuelleExport']]) {
+  ['userList', 'userExport'], ['categorieList', 'categorieExport'], ['serviceList', 'serviceExport'], ['actionPluriannuelleListe', 'actionPluriannuelleExport'], ['planPreventifListe', 'planPreventifExport']]) {
   module.exports[exp] = exportDe(module.exports[liste]);
 }
 // 0.26.0 (point 2 ; PLA-08, M-09) : tournée par bâtiment ; tâches non planifiées du bâtiment, ou celles choisies.

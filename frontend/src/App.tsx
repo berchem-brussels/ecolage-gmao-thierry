@@ -48,6 +48,8 @@ const AValiderPage = React.lazy(() => import('./pages/AValiderPage'));
 const MaJourneePage = React.lazy(() => import('./pages/MaJourneePage'));
 const MonBatimentPage = React.lazy(() => import('./pages/MonBatimentPage'));
 const PlanPluriannuelPage = React.lazy(() => import('./pages/PlanPluriannuelPage'));
+const PreventifPage = React.lazy(() => import('./pages/PreventifPage'));
+const CalendrierPreventifPage = React.lazy(() => import('./pages/CalendrierPreventifPage'));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage'));
 const AffichageSallePage = React.lazy(() => import('./pages/AffichageSallePage'));
 const ClesPage = React.lazy(() => import('./pages/ClesPage'));
@@ -177,6 +179,8 @@ function AppRoutes() {
           <Route path="equipements" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:lire"><EquipementsPage /></PermissionOnly></ModuleGate>} />
           {/* 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien, pour qui gère les lieux ; module « patrimoine ». */}
           <Route path="plan-pluriannuel" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:gerer"><PlanPluriannuelPage /></PermissionOnly></ModuleGate>} />
+          <Route path="preventif" element={<ModuleGate module="preventif"><PermissionOnly permission="demandes:traiter"><PreventifPage /></PermissionOnly></ModuleGate>} />
+          <Route path="calendrier-preventif" element={<ModuleGate module="preventif"><PermissionOnly permission="demandes:traiter"><CalendrierPreventifPage /></PermissionOnly></ModuleGate>} />
           <Route path="listes" element={<PermissionOnly permission="listes:gerer"><ListesValeursPage /></PermissionOnly>} />
           <Route path="equipes" element={<PermissionOnly permission="equipes:lire"><EquipesPage /></PermissionOnly>} />
           {/* 0.21.0 (étape 17, point 3 ; PLA-03) : planning ; lecture equipes:lire, déplacements demandes:traiter. */}

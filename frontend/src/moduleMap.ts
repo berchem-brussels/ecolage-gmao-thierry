@@ -22,6 +22,9 @@ export const ROUTE_MODULE: Record<string, string> = {
   '/mon-batiment': 'patrimoine',
   // 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien.
   '/plan-pluriannuel': 'patrimoine',
+  // 0.36.0 (étapes 28 et 29) : plans préventifs.
+  '/preventif': 'preventif',
+  '/calendrier-preventif': 'preventif',
   // 0.27.0 (étape 22) : salles réservables.
   '/salles': 'salles',
   '/reservations': 'salles',

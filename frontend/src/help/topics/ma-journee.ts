@@ -23,6 +23,15 @@ const topic: HelpTopic = {
     { fr: '[[3]] Le bouton de langue : un appui passe l’écran en néerlandais ou en français.', nl: '[[3]] De taalknop: één tik zet het scherm in het Nederlands of in het Frans.' },
   ],
   procedures: [
+    {
+      title: { fr: 'Remplir la liste de contrôle d’un entretien', nl: 'De controlelijst van een onderhoud invullen' },
+      when: { fr: 'L’intervention vient d’un plan préventif et sa fiche montre une {{ctl.titre}}.', nl: 'De interventie komt van een preventief plan en haar fiche toont een {{ctl.titre}}.' },
+      steps: [
+        { fr: 'Pour chaque point, touchez {{ctl.fait}} ou {{ctl.pas_fait}}, {{ctl.conforme}} ou {{ctl.non_conforme}}, ou tapez la mesure ; la réponse part tout de suite, et sans réseau elle attend sur le téléphone.', nl: 'Tik voor elk punt op {{ctl.fait}} of {{ctl.pas_fait}}, {{ctl.conforme}} of {{ctl.non_conforme}}, of typ de meting; het antwoord vertrekt meteen, en zonder netwerk wacht het op de telefoon.' },
+        { fr: 'Un point non conforme : écrivez au besoin un commentaire, puis touchez {{ctl.corrective}} pour que la réparation soit demandée.', nl: 'Een niet-conform punt: schrijf zo nodig een commentaar en tik op {{ctl.corrective}} zodat het herstel aangevraagd wordt.' },
+      ],
+      result: { fr: 'Quand chaque point a sa réponse, vous pouvez terminer l’intervention ; avant, l’application vous ramène à la liste.', nl: 'Als elk punt beantwoord is, kunt u de interventie beëindigen; daarvoor brengt de toepassing u terug naar de lijst.' },
+    },
     // 0.25.0 (étape 21 A, points 1 et 2 ; PLA-07, PLA-09).
     {
       title: { fr: 'Imprimer mon bon du jour', nl: 'Mijn werkbon van de dag afdrukken' },

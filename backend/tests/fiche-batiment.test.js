@@ -197,6 +197,19 @@ test('« Mon bâtiment » : demandes ouvertes du bâtiment et de ce qu’il cont
   const texte = JSON.stringify(m.body.data);
   for (const cle of ['demandeur', 'beneficiaire', 'ouvrier', 'first_name', 'last_name', 'email']) assert.ok(!texte.includes(cle), cle);
   assert.equal(m.body.data.total_demandes, b.demandes.length);
+  assert.equal(b.interventions[0].en_retard, false, 'tâche future : pas en retard');
+  assert.equal(d.en_retard, false);
+
+  // R1 de la recette de la 0.35.0 (DV-246) : une tâche ouverte datée du passé est rendue « en retard », avant les prévues.
+  const t3 = await resp.post(`/api/demandes/${ouverte}/taches`, { titre: 'Remplacer le ferme-porte' });
+  getDb().prepare("UPDATE demande_taches SET date_prevue = '2020-01-06' WHERE id = ?").run(t3.body.data.id);
+  const m2 = (await chefBat.get('/api/lieux/mon-batiment')).body.data;
+  const b2 = m2.batiments.find((x) => x.id === L.bat);
+  assert.deepEqual(b2.interventions.map((x) => [x.titre, x.en_retard]), [['Remplacer le ferme-porte', true], ['Régler la gâche électrique', false]]);
+  assert.equal(b2.demandes.find((x) => x.id === ouverte).en_retard, true, 'première date prévue passée : demande en retard');
+  assert.equal(m2.total_interventions, 1, 'le total ne compte que les interventions à venir');
+  assert.equal(m2.total_en_retard, 1);
+  getDb().prepare("UPDATE demande_taches SET etat = 'annulee' WHERE id = ?").run(t3.body.data.id);
 
   const rien = await agent.get('/api/lieux/mon-batiment');
   assert.equal(rien.status, 200);

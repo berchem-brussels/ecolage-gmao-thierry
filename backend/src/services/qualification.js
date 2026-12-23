@@ -182,6 +182,8 @@ function tableauBord(user) {
     messages_a_lire: compter(nonLu.sql, nonLu.params),
     // 0.15.0 (point 3, GES-08) : demandes où la personne est mentionnée dans une note qu'elle n'a pas lue (mentions=a_voir).
     mentions: compter(mention.sql, mention.params),
+    // 0.36.0 (étapes 28 et 29, point 3 ; GES-01, E-35) : plans actifs dont l'échéance tombe d'ici 30 jours (null : module éteint).
+    ...require('./preventif').compterProches(entiteId),
   };
 }
 
@@ -313,4 +315,4 @@ function qualifier(user, id, data, channel = 'api', { terrain = false } = {}) {
   return demandes.get(user, d.id);
 }
 
-module.exports = { matrice, IMPACTS, URGENCES, calculer, completerEcheances, tableauBord, qualifier, filtreEcheance, filtreAttente, etatEcheance, limiteProche, ECHEANCE, EN_COURS, HORS_DELAI, JOURS_PROCHES };
+module.exports = { finDuJour, matrice, IMPACTS, URGENCES, calculer, completerEcheances, tableauBord, qualifier, filtreEcheance, filtreAttente, etatEcheance, limiteProche, ECHEANCE, EN_COURS, HORS_DELAI, JOURS_PROCHES };

@@ -1,6 +1,20 @@
 # Journal des versions
 
-Version de l'application : **0.35.0** · Mis à jour le 17/12/2026
+Version de l'application : **0.36.0** · Mis à jour le 21/12/2026
+
+## 0.36.0 (21/12/2026)
+
+Étapes 28 et 29 ensemble (DV-245), préventif et listes de contrôle, en sept points avec un « go » chacun (DV-247 à DV-253) : plans préventifs, génération quotidienne des fiches, calendrier annuel, création guidée, compteur du tableau de bord, listes de contrôle sur le téléphone et fiche corrective (PRE-01 à PRE-06, TEC-04, GES-01 ; E-35 fermé). Migration `037_preventif` ; onze outils MCP (311), E-17 à cinquante-cinq routes ; aucune dépendance nouvelle ; `nginx.conf` inchangé.
+
+- Point 0 : remarques de la recette de la 0.35.0 (DV-246, DV-247) : « Mon bâtiment » met à part « En retard (n) » les interventions dont la date prévue est passée et marque une demande en retard ; « En attente de l'accord du chef de service » et « Refusée par le chef de service » dans « Mon bâtiment » ; titre en premier dans la liste du plan pluriannuel sur téléphone.
+- Point 1 : plans préventifs (`services/preventif.js`, `/api/plans-preventifs`) : cible lieu ou équipement, catégorie, corps de métier ou prestataire, fréquence et base, délai de création, liste de contrôle (case, mesure, conformité), suspendre, annuler, remettre en route ; module `preventif` disponible, permission `preventif:gerer` ; écran « Préventif » (DV-248).
+- Point 2 : génération des fiches dans le contrôle des alertes (fiche « Qualifiée » avec sa tâche et sa liste ; prestataire : « Confiée à une entreprise extérieure ») ; échéance suivante, échéances manquées sautées ; « Lancer la génération », « Créer la fiche maintenant » (DV-249).
+- Point 3 : calendrier annuel par bâtiment (`/api/plans-preventifs/calendrier`, écran « Calendrier préventif ») et compteur « Échéances préventives d'ici 30 jours » du tableau de bord (DV-250).
+- Point 4 : « Nouveau plan » et « Modifier » par un assistant en volet (`AssistantPlanPreventif.tsx`) ; « Plan préventif » sur la fiche d'un équipement (DV-251).
+- Point 5 : liste de contrôle de la tâche (`services/controles-taches.js`, `GET` et `PUT /api/taches/:id/controles`), dans « Ma journée » (hors réseau par la file d'envoi) et sur la fiche du service ; « Terminée » refusée tant que la liste n'est pas complète (`CONTROLES_INCOMPLETS`) ; « Demander la réparation » d'un point non conforme (`POST /api/taches/:id/controles/:ordre/corrective`) (DV-252).
+- Point 6, livraison : note de version (quatre lignes) ; aide (« Préventif » : trois procédures ; « Calendrier préventif » : deux ; « Ma journée » : une ; captures FR et NL `preventif-overview`, `calendrier-preventif-overview`, `mon-batiment-overview`) ; sept plans de démonstration par `demo.js --equipements` ; contrôle 5 de `recette.sh` (`037_preventif`, 60 tables) ; `mobile:check` étendu ; fiche fonctionnelle `docs/fonctionnel/preventif.md` (DV-253).
+- Corrigé en route : interpolations SQL refusées par le contrôle statique (`json_each`, listes fermées) ; import d'icône en double ; libellés du journal `plan_preventif.*` ; champ de commentaire en `ZoneTexte` (règle de la dictée, DV-219) ; test de la génération adapté au blocage du point 5 ; à la livraison, titre de la liste « Préventif » coupé lettre à lettre à 1280 px (vu sur la capture de l'aide).
+- Tests nouveaux : serveur `preventif`, `preventif-generation`, `preventif-calendrier`, `controles-taches`, R1 de `fiche-batiment`, cloison (lectures et écritures du préventif et des listes), note 0.36.0 ; interface `preventif`, `calendrier-preventif`, `assistant-preventif`, `liste-controle`, R1 de `fiche-batiment`, titre du plan pluriannuel sur téléphone.
 
 ## 0.35.0 (17/12/2026)
 

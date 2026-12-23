@@ -14,11 +14,14 @@
  * jusqu'à ce que la personne retire l'action refusée. Une erreur du serveur (5xx) ou l'absence de réseau arrête l'envoi,
  * qui reprendra plus tard. Aucune dépendance.
  */
+import { recalculer, type ReponseControle } from './preventif';
 import api, { ApiError } from './api';
 import { PREFIXE_ENVOI, estHorsReseau, ficheGardee, garderFiche, journeeGardee, magasinBrut } from './horsLigne';
 import type { Intervention, MotifAttente, TacheJournee } from './demandes';
 
-export type TypeAction = 'demarrer' | 'pause' | 'reprise' | 'terminer' | 'heures' | 'attente' | 'fin_attente' | 'compte_rendu' | 'photo' | 'signature' | 'signalement';
+// 0.36.0 (point 5 ; PRE-04) : « controles » (réponses d'une liste de contrôle) et « corrective » (fiche d'un point non conforme).
+export type TypeAction = 'demarrer' | 'pause' | 'reprise' | 'terminer' | 'heures' | 'attente' | 'fin_attente' | 'compte_rendu' | 'photo' | 'signature' | 'signalement'
+  | 'controles' | 'corrective';
 
 /** Action telle que l'écran la prépare. */
 export interface Brouillon {
@@ -122,6 +125,9 @@ export function appliquer(f: Intervention, a: ActionAppareil): Intervention {
     case 'signature':
       t.signature = { ...(t.signature || { exigee: 0, possible: 1 }), donnee: 1, signataire: typeof c.signataire === 'string' ? c.signataire : null, le: quand,
         apercu: typeof c.image === 'string' ? c.image : undefined } as typeof t.signature;
+      break;
+    case 'controles':
+      if (t.controles && Array.isArray(c.reponses)) t.controles = recalculer(t.controles, c.reponses as ReponseControle[]);
       break;
     default:
       break;

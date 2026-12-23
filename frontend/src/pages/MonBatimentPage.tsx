@@ -4,9 +4,13 @@
  * ouvertes du bâtiment et de tout ce qu'il contient (numéro, état, lieu, catégorie, début de la description, date
  * prévue) et les interventions prévues (date, heure, travail, lieu). Lecture seule, sans nom de demandeur ni d'ouvrier :
  * le serveur ne les rend pas. Sur téléphone, les cartes et les listes passent l'une sous l'autre.
+ * 0.36.0 (point 0, R1 de la recette de la 0.35.0, DV-246) : les interventions dont la date prévue est passée (« en_retard »
+ * rendu par le serveur) forment une liste « En retard » au-dessus des prévues, marquée par une icône et par le mot, jamais
+ * par la couleur seule ; l'état d'une demande se lit sans « votre » (la personne n'en est pas le demandeur).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Col, Empty, List, Row, Space, Spin, Tag, Typography } from 'antd';
+import { ExclamationCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import api from '../api';
 import { useAuth } from '../contexts/AuthContext';
@@ -15,19 +19,21 @@ import { COULEUR_ETAT, COULEUR_TACHE, type Etat, type EtatTache } from '../deman
 
 interface DemandeBat {
   id: number; numero: string; etat: Etat; priorite: string | null; danger: number; created_at: string; lieu_id: number; lieu_code: string;
-  lieu_nom_fr: string; lieu_nom_nl: string; categorie_libelle_fr: string; categorie_libelle_nl: string; extrait: string; date_prevue: string | null;
+  lieu_nom_fr: string; lieu_nom_nl: string; categorie_libelle_fr: string; categorie_libelle_nl: string; extrait: string; date_prevue: string | null; en_retard?: boolean;
 }
 interface InterventionBat {
   id: number; demande_id: number; numero: string; titre: string; etat: EtatTache; date_prevue: string; heure_debut: string | null;
-  lieu_id: number; lieu_code: string; lieu_nom_fr: string; lieu_nom_nl: string;
+  lieu_id: number; lieu_code: string; lieu_nom_fr: string; lieu_nom_nl: string; en_retard?: boolean;
 }
 interface Batiment {
   id: number; code: string; nom_fr: string; nom_nl: string; adresse: string | null; code_postal: string | null; commune: string | null;
   demandes: DemandeBat[]; interventions: InterventionBat[];
 }
-interface Vue { batiments: Batiment[]; total_demandes: number; total_interventions: number }
+interface Vue { batiments: Batiment[]; total_demandes: number; total_interventions: number; total_en_retard?: number }
 
 const jour = (iso: string) => dayjs(iso).format('DD/MM/YYYY');
+/** État d'une demande vu par un responsable de bâtiment : les libellés du demandeur qui disent « votre » sont remplacés. */
+const CLE_ETAT_NEUTRE: Partial<Record<Etat, string>> = { en_validation: 'monbat.etat.en_validation', refusee_validation: 'monbat.etat.refusee_validation' };
 
 export default function MonBatimentPage() {
   const { t, lang } = useI18n();
@@ -67,41 +73,63 @@ export default function MonBatimentPage() {
                       <Space direction="vertical" size={2} style={{ width: '100%' }}>
                         <Space wrap size={6}>
                           <Typography.Text strong>{d.numero}</Typography.Text>
-                          <Tag color={COULEUR_ETAT[d.etat]} style={{ marginInlineEnd: 0 }}>{t(`demande.etat.${d.etat}`)}</Tag>
+                          <Tag color={COULEUR_ETAT[d.etat]} style={{ marginInlineEnd: 0 }}>{t(CLE_ETAT_NEUTRE[d.etat] || `demande.etat.${d.etat}`)}</Tag>
                           {d.priorite && <Tag style={{ marginInlineEnd: 0 }}>{d.priorite}</Tag>}
                         </Space>
                         <Typography.Text>{d.extrait}</Typography.Text>
                         <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                           {[lieu(d), lang === 'nl' ? d.categorie_libelle_nl : d.categorie_libelle_fr].join(' · ')}
                         </Typography.Text>
-                        {d.date_prevue && <Typography.Text style={{ fontSize: 13 }}>{t('monbat.prevue').replace('{date}', jour(d.date_prevue))}</Typography.Text>}
+                        {d.date_prevue && (
+                          <Typography.Text type={d.en_retard ? 'danger' : undefined} style={{ fontSize: 13 }}>
+                            {d.en_retard && <ExclamationCircleOutlined aria-hidden style={{ marginInlineEnd: 4 }} />}
+                            {t(d.en_retard ? 'monbat.prevue.retard' : 'monbat.prevue').replace('{date}', jour(d.date_prevue))}
+                          </Typography.Text>
+                        )}
                       </Space>
                     </List.Item>
                   )} />
                 ) : <Typography.Paragraph type="secondary">{t('monbat.demandes.aucune')}</Typography.Paragraph>}
               </Col>
               <Col xs={24} lg={10}>
-                <Typography.Title level={2} style={{ fontSize: 16 }}>{t('monbat.interventions').replace('{n}', String(b.interventions.length))}</Typography.Title>
-                {b.interventions.length ? (
-                  <List size="small" dataSource={b.interventions} renderItem={(x) => (
-                    <List.Item key={x.id}>
-                      <Space direction="vertical" size={2} style={{ width: '100%' }}>
-                        <Typography.Text strong>{[jour(x.date_prevue), x.heure_debut].filter(Boolean).join(' · ')}</Typography.Text>
-                        <Typography.Text>{x.titre}</Typography.Text>
-                        <Space wrap size={6}>
-                          <Typography.Text type="secondary" style={{ fontSize: 13 }}>{x.numero}</Typography.Text>
-                          <Tag color={COULEUR_TACHE[x.etat]} style={{ marginInlineEnd: 0 }}>{t(`tache.etat.${x.etat}`)}</Tag>
-                        </Space>
-                        <Typography.Text type="secondary" style={{ fontSize: 13 }}>{lieu(x)}</Typography.Text>
-                      </Space>
-                    </List.Item>
-                  )} />
-                ) : <Typography.Paragraph type="secondary">{t('monbat.interventions.aucune')}</Typography.Paragraph>}
+                {b.interventions.some((x) => x.en_retard) && (
+                  <>
+                    <Typography.Title level={2} style={{ fontSize: 16 }} type="danger">
+                      <ExclamationCircleOutlined aria-hidden style={{ marginInlineEnd: 6 }} />
+                      {t('monbat.retard').replace('{n}', String(b.interventions.filter((x) => x.en_retard).length))}
+                    </Typography.Title>
+                    <ListeInterventions lignes={b.interventions.filter((x) => x.en_retard)} lieu={lieu} t={t} />
+                  </>
+                )}
+                <Typography.Title level={2} style={{ fontSize: 16 }}>{t('monbat.interventions').replace('{n}', String(b.interventions.filter((x) => !x.en_retard).length))}</Typography.Title>
+                {b.interventions.some((x) => !x.en_retard)
+                  ? <ListeInterventions lignes={b.interventions.filter((x) => !x.en_retard)} lieu={lieu} t={t} />
+                  : <Typography.Paragraph type="secondary">{t('monbat.interventions.aucune')}</Typography.Paragraph>}
               </Col>
             </Row>
           </Card>
         ))}
       </Space>
     </div>
+  );
+}
+
+function ListeInterventions({ lignes, lieu, t }: {
+  lignes: InterventionBat[]; lieu: (x: InterventionBat) => string; t: (k: string) => string;
+}) {
+  return (
+    <List size="small" dataSource={lignes} renderItem={(x) => (
+      <List.Item key={x.id}>
+        <Space direction="vertical" size={2} style={{ width: '100%' }}>
+          <Typography.Text strong>{[jour(x.date_prevue), x.heure_debut].filter(Boolean).join(' · ')}</Typography.Text>
+          <Typography.Text>{x.titre}</Typography.Text>
+          <Space wrap size={6}>
+            <Typography.Text type="secondary" style={{ fontSize: 13 }}>{x.numero}</Typography.Text>
+            <Tag color={COULEUR_TACHE[x.etat]} style={{ marginInlineEnd: 0 }}>{t(`tache.etat.${x.etat}`)}</Tag>
+          </Space>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>{lieu(x)}</Typography.Text>
+        </Space>
+      </List.Item>
+    )} />
   );
 }

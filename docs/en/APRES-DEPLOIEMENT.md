@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.35.0** · Updated on 17/12/2026
+Application version: **0.36.0** · Updated on 21/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.36.0 (21/12/2026)
+
+Steps 28 and 29, preventive maintenance and checklists. Install on 0.35.0: migration `037_preventif` at start-up; both images are rebuilt; `nginx.conf` unchanged. Demo data: `node src/demo.js --equipements` (api stopped; accounts and passwords unchanged; seven plans). `recette.sh`: ten `OK` lines, check 4 expects 0.36.0, check 5 `037_preventif`. Roll back to 0.35.0 with the day's backup (without restoring: only check 5 fails).
 
 ## 0.35.0 (17/12/2026)
 

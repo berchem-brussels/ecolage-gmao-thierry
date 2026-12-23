@@ -212,6 +212,8 @@ function ecrire(db, { demandeId, entiteId, de, vers, userId, motifId = null, com
   if (de && FERMES.includes(vers)) require('./taches').annulerOuvertes(db, { demandeId, entiteId, userId, vers, channel });
   // 0.23.0 (étape 19, point 2 ; OUV-05) : une demande qui sort de « En attente » lève l'attente de ses tâches.
   if (de === 'en_attente' && vers !== 'en_attente') require('./taches').leverAttentes(db, demandeId);
+  // 0.36.0 (étapes 28 et 29, point 2 ; PRE-03) : une fiche préventive terminée ou fermée fait avancer son plan.
+  if (de) require('./preventif').apresPassage(db, { demandeId, vers, quand });
 }
 
 /** Demande de l'entité active, pour un passage : 404 inconnue, 403 autre entité. */

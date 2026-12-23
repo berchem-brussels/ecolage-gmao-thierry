@@ -1,8 +1,20 @@
 # Manifeste
 
-Version de l'application : **0.35.0** · Mis à jour le 17/12/2026
+Version de l'application : **0.36.0** · Mis à jour le 21/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.36.0 (21/12/2026)
+
+Fichiers comparés à l'archive 0.35.0 (`gmao-v0_35_0.tar.gz`, SHA-256 `2d2fc3fd…995971`, identique à l'étiquette `v0.35.0`) sur les fichiers que Git verse (hors `node_modules` et `dist`) : 24 nouveaux, 75 modifiés, aucun retiré (818 fichiers). **Pour le contrôle du `git status` de GitHub (depuis `v0.35.0`) : 24 lignes `A`, aucune ligne `D`.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.36.0.md` ; `docs/fonctionnel/preventif.md` ; serveur `src/routes/plans-preventifs.js`, `src/services/preventif.js`, `src/services/controles-taches.js`, tests `preventif`, `preventif-generation`, `preventif-calendrier`, `controles-taches` ; interface `src/preventif.ts`, `src/pages/PreventifPage.tsx`, `CalendrierPreventifPage.tsx`, `src/components/AssistantPlanPreventif.tsx`, `demandes/ListeControle.tsx`, `src/help/topics/preventif.ts`, `calendrier-preventif.ts`, tests `preventif`, `calendrier-preventif`, `assistant-preventif`, `liste-controle` ; captures `public/aide-captures/fr|nl/preventif-overview.jpg`, `calendrier-preventif-overview.jpg`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.36.0, quatre fichiers de test) ; `config/modules.json` (`preventif` disponible), `notes-version.json` (note 0.36.0), `roles.json` (`preventif:gerer`) ; `src/app.js`, `src/database.js` (`037_preventif`), `src/demo.js` (plans préventifs), `src/i18n-server.js`, `src/mcp.js` (11 outils), `src/recette-api.js` (contrôle 5), `src/routes/taches.js` (listes de contrôle), `src/schemas.js` ; services `avis.js` (génération), `batiments.js` (R1), `cycle.js` (avance de l'échéance), `demandes.js` (canal « preventif »), `exports.js`, `journal.js`, `qualification.js` (compteur), `taches.js` (blocage) ; tests `cloison`, `fiche-batiment`, `installation`, `mcp` (55 routes hors MCP), `modules`, `notes-version`, `documents-patrimoine`, et la dernière migration dans `categories`, `compte-rendu`, `corps-categories`, `cycle`, `heures-taches`, `messages`, `numerotation`, `parametres`, `pointage`, `taches`, `validation`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.36.0) ; `src/App.tsx`, `src/components/Chatbot.tsx`, `demandes/TableauBord.tsx`, `demandes/TachesDemande.tsx`, `src/demandes.ts`, `src/fileEnvoi.ts`, `src/help/index.ts`, `src/help/topics/ma-journee.ts`, `src/hints.ts`, `src/i18n.ts`, `src/kit/kit-config.tsx`, `src/moduleMap.ts`, `src/pages/EquipementsPage.tsx`, `MaJourneePage.tsx`, `MonBatimentPage.tsx`, `PlanPluriannuelPage.tsx` ; tests `fiche-batiment`, `plan-pluriannuel` ; captures `mon-batiment-overview.jpg` (FR, NL) ; `mobile-check/verifier-mobile.mjs`.
+- Modifiés, documents : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md`, `docs/fr/SECURITE.md`, `docs/fr/ARCHITECTURE.md`, `docs/fr/EXPLOITATION.md`, `docs/fr|en|nl/APRES-DEPLOIEMENT.md`, `docs/fr|en|nl/MCP.md`.
+- Inchangés : `nginx.conf`, les deux Dockerfile, `docker-compose.yml`, `backup.sh`, `recette.sh`, `ci.yml`.
+- Dépendances : aucune nouvelle, aucune version changée.
+- Suites : voir `ETAT.md` (section 2) et le message de livraison.
 
 ## 0.35.0 (17/12/2026)
 

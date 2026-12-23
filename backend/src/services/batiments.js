@@ -17,7 +17,10 @@
  *   8. « Mon bâtiment » (SUI-10) : bâtiments actifs de l'entité active dont la personne est responsable ; pour chacun, les
  *      demandes ouvertes du bâtiment et de tout ce qu'il contient (sans brouillon), avec la première date prévue, et les
  *      interventions planifiées (tâches à faire ou en cours qui ont une date prévue). Aucun nom de demandeur, de
- *      bénéficiaire ni d'ouvrier ; l'équipe et le prestataire ne sont pas rendus non plus.
+ *      bénéficiaire ni d'ouvrier ; l'équipe et le prestataire ne sont pas rendus non plus. Une intervention dont la date
+ *      prévue est passée (jour de Bruxelles) porte « en_retard », de même qu'une demande dont la première date prévue est
+ *      passée ; total_interventions ne compte que les interventions à venir, total_en_retard les autres (R1 de la recette
+ *      de la 0.35.0, DV-246 ; 0.36.0, point 0).
  * Cloison (SEC-01) : un bâtiment d'une autre entité répond 403, par l'API comme par le MCP.
  */
 const { getDb } = require('../database');
@@ -33,6 +36,8 @@ const SCALAIRES = ['annee_construction', ...TEXTES, 'conciergerie_libelle'];
 const MAX_LIGNES = 200;
 const EXTRAIT = 80;
 const extrait = (t) => (t && t.length > EXTRAIT ? `${t.slice(0, EXTRAIT - 1).trimEnd()}…` : t || '');
+
+const jourBruxelles = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(date);
 
 const voitContacts = (user) => user.roles.some((r) => rolesWith('lieux:gerer').includes(r) || rolesWith('demandes:entite').includes(r));
 
@@ -149,8 +154,9 @@ function lieuxSous(entiteId, racineId) {
 /** Règle 8 : vue « Mon bâtiment ». */
 function monBatiment(user) {
   const entiteId = user.entiteId;
-  if (!entiteId) return { batiments: [], total_demandes: 0, total_interventions: 0 };
+  if (!entiteId) return { batiments: [], total_demandes: 0, total_interventions: 0, total_en_retard: 0 };
   const db = getDb();
+  const jour = jourBruxelles();
   const bats = db.prepare(`SELECT l.id, l.code, l.nom_fr, l.nom_nl, l.adresse, l.code_postal, l.commune FROM batiment_responsables r
     JOIN lieux l ON l.id = r.lieu_id WHERE r.user_id = ? AND l.entite_id = ? AND l.is_active = 1 AND l.nature = 'batiment' ORDER BY l.code`)
     .all(user.id, entiteId);
@@ -163,19 +169,21 @@ function monBatiment(user) {
       FROM demandes d JOIN lieux l ON l.id = d.lieu_id JOIN categories c ON c.id = d.categorie_id
       WHERE d.entite_id = ? AND d.etat NOT IN ('brouillon', 'cloturee', 'refusee', 'refusee_validation', 'fusionnee', 'annulee') AND d.lieu_id IN (SELECT value FROM json_each(?))
       ORDER BY d.created_at DESC, d.id DESC LIMIT ?`).all(entiteId, ids, MAX_LIGNES)
-      .map(({ description, ...d }) => ({ ...d, extrait: extrait(description) }));
+      .map(({ description, ...d }) => ({ ...d, extrait: extrait(description), en_retard: !!d.date_prevue && d.date_prevue < jour }));
     const interventions = db.prepare(`SELECT t.id, t.demande_id, d.numero, t.titre, t.etat, t.date_prevue, t.heure_debut, d.lieu_id,
         l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl
       FROM demande_taches t JOIN demandes d ON d.id = t.demande_id JOIN lieux l ON l.id = d.lieu_id
       WHERE d.entite_id = ? AND d.etat NOT IN ('brouillon', 'cloturee', 'refusee', 'refusee_validation', 'fusionnee', 'annulee') AND t.etat IN ('a_faire', 'en_cours') AND t.date_prevue IS NOT NULL
         AND d.lieu_id IN (SELECT value FROM json_each(?))
-      ORDER BY t.date_prevue, COALESCE(t.heure_debut, '99:99'), t.id LIMIT ?`).all(entiteId, ids, MAX_LIGNES);
+      ORDER BY t.date_prevue, COALESCE(t.heure_debut, '99:99'), t.id LIMIT ?`).all(entiteId, ids, MAX_LIGNES)
+      .map((t) => ({ ...t, en_retard: t.date_prevue < jour }));
     return { ...b, demandes, interventions };
   });
   return {
     batiments,
     total_demandes: batiments.reduce((n, b) => n + b.demandes.length, 0),
-    total_interventions: batiments.reduce((n, b) => n + b.interventions.length, 0),
+    total_interventions: batiments.reduce((n, b) => n + b.interventions.filter((t) => !t.en_retard).length, 0),
+    total_en_retard: batiments.reduce((n, b) => n + b.interventions.filter((t) => t.en_retard).length, 0),
   };
 }
 

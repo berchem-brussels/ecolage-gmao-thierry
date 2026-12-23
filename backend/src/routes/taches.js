@@ -137,6 +137,17 @@ router.post('/:id/demande', validateParams(idParam), validate(S.tacheSignalement
 }));
 
 /** 0.23.0 (étape 19, point 1 ; OUV-04, CLO-01) : compte rendu de la tâche, par l'intervenant ou le service ; jamais au demandeur. */
+// 0.36.0 (étapes 28 et 29, point 5 ; PRE-04) : liste de contrôle d'une tâche préventive, fiche corrective d'un point.
+router.get('/:id/controles', validateParams(idParam), handle((req, res) => {
+  ok(res, require('../services/controles-taches').lire(req.user, Number(req.params.id)), { resource: 'taches' });
+}));
+router.put('/:id/controles', validateParams(idParam), validate(S.tacheControles), handle((req, res) => {
+  ok(res, require('../services/controles-taches').repondre(req.user, Number(req.params.id), req.body), { resource: 'taches' });
+}));
+router.post('/:id/controles/:ordre/corrective', validateParams(S.tacheControleParams), validate(S.tacheCorrective), handle((req, res) => {
+  ok(res, require('../services/controles-taches').corrective(req.user, Number(req.params.id), Number(req.params.ordre)), { resource: 'taches' }, null, 201);
+}));
+
 router.put('/:id/compte-rendu', validateParams(idParam), validate(S.tacheCompteRendu), handle((req, res) => {
   ok(res, taches.compteRendu(req.user, Number(req.params.id), req.body), { resource: 'taches' });
 }));

@@ -330,6 +330,23 @@ const MESSAGES = {
   // Point 6 (PAT-07) : plan pluriannuel d'entretien.
   PLAN_PAS_BATIMENT: { fr: 'Le plan pluriannuel se tient par bâtiment : choisissez le bâtiment qui contient ce lieu.', nl: 'Het meerjarenplan wordt per gebouw bijgehouden: kies het gebouw waarin deze plaats ligt.' },
   ANNEE_PLAN: { fr: 'Choisissez une année entre l’année en cours et neuf ans plus tard.', nl: 'Kies een jaar tussen het lopende jaar en negen jaar later.' },
+  // 0.36.0 (étapes 28 et 29, point 1 ; PRE-01, PRE-03) : plans préventifs.
+  PREVENTIF_CIBLE: { fr: 'Un plan préventif vise un équipement, un bâtiment, un niveau ou un local, jamais un site entier.', nl: 'Een preventief plan geldt voor een uitrusting, een gebouw, een verdieping of een lokaal, nooit voor een volledige site.' },
+  PREVENTIF_EQUIPEMENT_LIEU: { fr: 'Cet équipement n’est pas dans le lieu choisi : choisissez l’équipement seul, son lieu est repris d’office.', nl: 'Deze uitrusting staat niet op de gekozen plaats: kies enkel de uitrusting, haar plaats wordt overgenomen.' },
+  PREVENTIF_QUI: { fr: 'Choisissez qui fait le travail : un corps de métier ou une entreprise extérieure, l’un des deux.', nl: 'Kies wie het werk doet: een vakgebied of een externe firma, een van beide.' },
+  PREVENTIF_COMPTEUR: { fr: 'Le déclenchement par compteur (heures, kilomètres) arrive avec les compteurs : choisissez une fréquence en jours, semaines, mois ou années.', nl: 'De activering via een teller (uren, kilometers) komt met de tellers: kies een frequentie in dagen, weken, maanden of jaren.' },
+  PREVENTIF_ECHEANCE_PASSEE: { fr: 'La prochaine échéance doit être aujourd’hui ou plus tard.', nl: 'De volgende vervaldag moet vandaag of later zijn.' },
+  PREVENTIF_POINT: { fr: 'Un point de la liste de contrôle est incomplet : un libellé, et une unité ou des bornes seulement pour une mesure (la plus petite d’abord).', nl: 'Een punt van de controlelijst is onvolledig: een label, en een eenheid of grenzen alleen voor een meting (de kleinste eerst).' },
+  // 0.36.0 (point 2) : génération.
+  PREVENTIF_SUSPENDU: { fr: 'Ce plan est suspendu : reprenez-le avant de créer sa fiche.', nl: 'Dit plan is opgeschort: hervat het voordat u zijn fiche aanmaakt.' },
+  PREVENTIF_DEJA_GENERE: { fr: 'La fiche de cette échéance existe déjà.', nl: 'De fiche voor deze vervaldag bestaat al.' },
+  PREVENTIF_DEMANDEUR: { fr: 'Aucune personne de l’entité ne peut être le demandeur de cette fiche : l’auteur du plan n’y a plus de rôle.', nl: 'Niemand van de entiteit kan de aanvrager van deze fiche zijn: de auteur van het plan heeft er geen rol meer.' },
+  // 0.36.0 (point 5 ; PRE-04) : listes de contrôle.
+  CONTROLES_INCOMPLETS: { fr: 'Répondez à chaque point de la liste de contrôle avant de terminer.', nl: 'Beantwoord elk punt van de controlelijst voordat u beëindigt.' },
+  CONTROLE_INCONNU: { fr: 'Ce point n’existe pas dans la liste de contrôle de cette tâche.', nl: 'Dit punt bestaat niet in de controlelijst van deze taak.' },
+  CONTROLE_REPONSE: { fr: 'Cette réponse ne va pas avec ce point : une case se coche, une mesure se chiffre, une conformité se dit conforme ou non.', nl: 'Dit antwoord past niet bij dit punt: een vakje wordt aangevinkt, een meting krijgt een getal, een conformiteit is conform of niet.' },
+  CONTROLE_CONFORME: { fr: 'Une fiche corrective se crée pour un point non conforme seulement.', nl: 'Een herstelfiche wordt alleen voor een niet-conform punt aangemaakt.' },
+  CONTROLE_CORRECTIVE_EXISTE: { fr: 'La fiche corrective de ce point existe déjà.', nl: 'De herstelfiche van dit punt bestaat al.' },
 };
 
 function langOf(req) {
