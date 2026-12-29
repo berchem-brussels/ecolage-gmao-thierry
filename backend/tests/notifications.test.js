@@ -79,7 +79,9 @@ test('catalogue (NOT-01) : événements en données, FR et NL ; émis ceux des d
     // 0.31.0 (étape 26 ; MAT-05) : rappel de retour (annoncé depuis la 0.17.0) et retour enregistré.
     'materiel.rappel_retour', 'pret.rendu',
     // 0.35.0 (étape 27, point 4 ; PAT-03) : validité d'un document d'un bâtiment ou d'un équipement, proche puis échue.
-    'document.validite_proche', 'document.validite_echue']);
+    'document.validite_proche', 'document.validite_echue',
+    // 0.37.0 (étape 30, point 2 ; CTL-02) : échéance d'un contrôle réglementaire, proche puis passée.
+    'controle.proche', 'controle.echu']);
   for (const e of ev) {
     assert.ok(e.libelle_fr && e.libelle_nl && e.destinataires_fr && e.destinataires_nl, e.code);
     assert.ok(e.variantes.find((v) => v.code === 'defaut'), `${e.code} : variante defaut`);
@@ -199,7 +201,10 @@ test('émission : événement inconnu ou à venir refusé ; compte inactif ou sa
   const db = getDb();
   const base = { entiteId: ea.id, objet: 'demande', objetId: 1, numero: 'AA-DI-2026-00001' };
   assert.throws(() => notifier(db, { ...base, evenement: 'demande.inconnue', destinataires: [] }), /inconnu ou à venir/);
-  assert.throws(() => notifier(db, { ...base, evenement: 'controle.echu', destinataires: [] }), /inconnu ou à venir/, 'à venir (module des contrôles)');
+  // 0.37.0 : plus aucun événement du catalogue n'est « à venir » ; le refus se vérifie sur un événement rendu indisponible.
+  const aVenir = require('../config/notifications.json').evenements.find((e) => e.code === 'controle.echu');
+  aVenir.disponible = false;
+  try { assert.throws(() => notifier(db, { ...base, evenement: 'controle.echu', destinataires: [] }), /inconnu ou à venir/); } finally { aVenir.disponible = true; }
   const gestB = db.prepare("SELECT id FROM users WHERE email = 'gest.notb@exemple.test'").get().id;
   const n = notifier(db, { ...base, evenement: 'demande.recue', destinataires: [
     { userId: collegue.id, lien: '/demandes?demande=1' }, { userId: collegue.id, lien: '/demandes?demande=1' }, { userId: gestB, lien: '/demandes?demande=1' }, { userId: null, lien: '/x' }] });

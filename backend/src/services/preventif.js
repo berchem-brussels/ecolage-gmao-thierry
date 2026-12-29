@@ -8,8 +8,8 @@
  *      une semaine), priorité de la fiche générée (P3 par défaut).
  *   3. Qui : un corps de métier (valeur de la liste « corps_metier ») ou un prestataire actif de l'entité, l'un des deux,
  *      jamais les deux ni aucun (409 PREVENTIF_QUI ; prestataire inactif : 409 PRESTATAIRE_INVALIDE).
- *   4. Quand : fréquence en jours, semaines, mois ou années (1 à 999) ; le déclenchement par compteur attend les compteurs
- *      de l'étape 31 (409 PREVENTIF_COMPTEUR, écart à ECARTS-CDC.md) ; prochaine échéance aujourd'hui (Bruxelles) ou plus
+ *   4. Quand : fréquence en jours, semaines, mois ou années (1 à 999) ; déclenchement au calendrier, ou par un compteur
+ *      d'heures (règle 18) ; prochaine échéance aujourd'hui (Bruxelles) ou plus
  *      tard, à la création et à chaque changement (409 PREVENTIF_ECHEANCE_PASSEE) ; génération de la fiche N jours avant
  *      (0 à 365, 14 par défaut) ; échéance suivante depuis la date prévue (défaut) ou la date de réalisation (PRE-03).
  *   5. Échéance suivante (echeanceSuivante) : jours et semaines ajoutés tels quels ; mois et années au même quantième,
@@ -51,11 +51,20 @@
  *      prévue dans l'année, regroupée par bâtiment (code, puis échéance, puis référence) ; douze mois ; dans chaque mois
  *      les fiches créées (type « fiche » : jour d'échéance, numéro, état, réalisée le) et, pour un plan actif, les échéances
  *      prévues (type « prevue ») calculées depuis la prochaine échéance (celle-ci exclue si sa fiche existe déjà) ; base
- *      « réalisation » : les échéances après la prochaine sont « estimées » (l'entretien supposé fait à l'échéance).
+ *      « réalisation » : les échéances après la prochaine sont « estimées » (l'entretien supposé fait à l'échéance),
+ *      toutes pour un plan à compteur (les heures peuvent l'avancer).
  *      Charge par mois : somme des durées estimées des entrées, et nombre d'entrées sans durée. Filtres bâtiment (ce lieu
  *      et ce qu'il contient) et corps de métier ; année obligatoire (2000 à 2100). Lecture : règle 8.
  *  17. Tableau de bord (GES-01, E-35) : compterProches(entité) = plans actifs dont l'échéance tombe d'ici 30 jours
  *      (aujourd'hui compris, échéances passées comprises) ; null quand le module est éteint.
+ *  18. Compteur d'heures (0.37.0, étape 31 ; CPT-04, PRE-01) : « declencheur » compteur, compteur_id d'un compteur d'heures
+ *      actif de l'entité (409 PREVENTIF_COMPTEUR), seuil_pas (toutes les N heures) et prochain_seuil (dernier index plus N par
+ *      défaut ; toujours au-dessus du dernier index : 409 PREVENTIF_SEUIL). La fréquence reste un maximum : « toutes les 500 h,
+ *      au plus tard tous les ans », au premier des deux termes. Seuil atteint par un relevé : la fiche se crée aussitôt
+ *      (genererSeuil), ou au passage suivant, pour aujourd'hui ; l'échéance du plan est ramenée à ce jour. Une fiche de la même
+ *      échéance ou du même seuil existe déjà : pas de seconde. Seuil suivant : base « prévue », le seuil plus N (au-delà de
+ *      l'index) ; fiche née du calendrier, ou base « réalisation » quand le travail est fait : dernier index plus N. Relevé
+ *      annulé (apresAnnulation) : le seuil qu'il avait fait avancer revient ; sa fiche annulée aussi : l'échéance d'avant revient. Module Compteurs éteint : le calendrier seul.
  * Le MCP lit, crée, modifie et annule (en deux temps), lance la génération, crée une fiche en avance et lit le calendrier,
  * par les mêmes fonctions.
  */
@@ -71,10 +80,13 @@ const { categorieDeDemande } = require('./demandes');
 const UNITES = ['jour', 'semaine', 'mois', 'annee'];
 const TYPES_POINT = ['case', 'mesure', 'conformite'];
 const CHAMPS = ['titre', 'consignes', 'categorie_id', 'priorite', 'duree_estimee_min', 'corps_metier_id', 'prestataire_id',
-  'frequence_nombre', 'frequence_unite', 'base_calcul', 'prochaine_echeance', 'delai_generation_jours', 'etat'];
+  'frequence_nombre', 'frequence_unite', 'base_calcul', 'prochaine_echeance', 'delai_generation_jours', 'etat',
+  'declencheur', 'compteur_id', 'seuil_pas', 'prochain_seuil'];
 const COLUMNS = `p.id, p.entite_id, p.reference, p.lieu_id, p.equipement_id, p.titre, p.consignes, p.categorie_id, p.priorite,
   p.duree_estimee_min, p.corps_metier_id, p.prestataire_id, p.declencheur, p.frequence_nombre, p.frequence_unite, p.base_calcul,
   p.prochaine_echeance, p.delai_generation_jours, p.etat, p.motif_annulation, p.created_at, p.updated_at,
+  p.compteur_id, p.seuil_pas, p.prochain_seuil, co.reference AS compteur_reference, co.nom_fr AS compteur_nom_fr, co.nom_nl AS compteur_nom_nl,
+  (SELECT r.valeur FROM compteur_releves r WHERE r.compteur_id = p.compteur_id AND r.annule = 0 ORDER BY r.date_releve DESC, r.id DESC LIMIT 1) AS compteur_index,
   date(p.prochaine_echeance, '-' || p.delai_generation_jours || ' days') AS generation_le,
   l.code AS lieu_code, l.nom_fr AS lieu_nom_fr, l.nom_nl AS lieu_nom_nl, l.nature AS lieu_nature,
   e.code AS equipement_code, e.nom_fr AS equipement_nom_fr, e.nom_nl AS equipement_nom_nl,
@@ -83,7 +95,7 @@ const COLUMNS = `p.id, p.entite_id, p.reference, p.lieu_id, p.equipement_id, p.t
   pr.nom AS prestataire_nom`;
 const FROM = `FROM plans_preventifs p JOIN lieux l ON l.id = p.lieu_id JOIN categories c ON c.id = p.categorie_id
   LEFT JOIN equipements e ON e.id = p.equipement_id LEFT JOIN listes_valeurs v ON v.id = p.corps_metier_id
-  LEFT JOIN prestataires pr ON pr.id = p.prestataire_id`;
+  LEFT JOIN prestataires pr ON pr.id = p.prestataire_id LEFT JOIN compteurs co ON co.id = p.compteur_id`;
 
 const peut = (user, permission) => user.roles.some((r) => rolesWith(permission).includes(r));
 
@@ -265,6 +277,27 @@ function prochaineReference(entiteId) {
 
 const texte = (t) => (typeof t === 'string' && t.trim() ? t.trim() : null);
 
+const arrondi = (x) => Math.round((x + Number.EPSILON) * 1000) / 1000;
+/** Dernier relevé d'un compteur : { id, valeur } ou null. */
+const releveDe = (compteurId) => require('./compteurs').dernierDe(compteurId);
+
+/** Règle 18 : déclencheur, compteur et seuils d'un plan ; « p » est le plan avant la modification. */
+function declencheurDe(entiteId, data, p = null) {
+  const declencheur = data.declencheur ?? (p ? p.declencheur : 'calendrier');
+  if (declencheur === 'calendrier') return { declencheur, compteur_id: null, seuil_pas: null, prochain_seuil: null };
+  const compteurId = data.compteur_id ?? p?.compteur_id ?? null;
+  const c = compteurId && getDb().prepare('SELECT id, entite_id, type, is_active FROM compteurs WHERE id = ?').get(compteurId);
+  if (c && c.entite_id !== entiteId) throw new AppError(403, 'FORBIDDEN');
+  const pas = data.seuil_pas ?? p?.seuil_pas ?? null;
+  if (!c || c.type !== 'heures' || !c.is_active || !pas) throw new AppError(409, 'PREVENTIF_COMPTEUR');
+  const d = releveDe(c.id);
+  const index = d ? d.valeur : 0;
+  const memeCompteur = p && p.compteur_id === c.id;
+  const seuil = arrondi(data.prochain_seuil ?? (memeCompteur ? p.prochain_seuil : index + pas));
+  if (seuil <= index && !(memeCompteur && seuil === p.prochain_seuil)) throw new AppError(409, 'PREVENTIF_SEUIL', { index });
+  return { declencheur, compteur_id: c.id, seuil_pas: pas, prochain_seuil: seuil };
+}
+
 function create(user, data, channel = 'api') {
   gestion(user);
   const entiteId = user.entiteId;
@@ -275,7 +308,7 @@ function create(user, data, channel = 'api') {
   const corps = data.corps_metier_id ?? null;
   const prestataire = data.prestataire_id ?? null;
   controlerQui(entiteId, corps, prestataire);
-  if ((data.declencheur || 'calendrier') !== 'calendrier') throw new AppError(409, 'PREVENTIF_COMPTEUR');
+  const quand = declencheurDe(entiteId, data);
   controlerEcheance(data.prochaine_echeance);
   const points = pointsNets(data.points || []);
   const db = getDb();
@@ -283,14 +316,15 @@ function create(user, data, channel = 'api') {
     const reference = prochaineReference(entiteId);
     const r = db.prepare(`INSERT INTO plans_preventifs (entite_id, reference, lieu_id, equipement_id, titre, consignes, categorie_id, priorite,
       duree_estimee_min, corps_metier_id, prestataire_id, frequence_nombre, frequence_unite, base_calcul, prochaine_echeance, delai_generation_jours,
-      created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      declencheur, compteur_id, seuil_pas, prochain_seuil, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(entiteId, reference, lieuId, equipementId, titre, texte(data.consignes), data.categorie_id, data.priorite || 'P3', data.duree_estimee_min ?? null,
         corps, prestataire, data.frequence_nombre, data.frequence_unite, data.base_calcul || 'prevue', data.prochaine_echeance,
-        data.delai_generation_jours ?? 14, user.id, user.id);
+        data.delai_generation_jours ?? 14, quand.declencheur, quand.compteur_id, quand.seuil_pas, quand.prochain_seuil, user.id, user.id);
     ecrirePoints(db, r.lastInsertRowid, points);
     logAudit(user.id, 'plan_preventif.create', 'plan_preventif', r.lastInsertRowid, { reference, lieu_id: lieuId, equipement_id: equipementId, titre,
       categorie_id: data.categorie_id, corps_metier_id: corps, prestataire_id: prestataire, frequence_nombre: data.frequence_nombre,
-      frequence_unite: data.frequence_unite, prochaine_echeance: data.prochaine_echeance, points: points.length }, channel, entiteId);
+      frequence_unite: data.frequence_unite, prochaine_echeance: data.prochaine_echeance, points: points.length,
+      ...(quand.compteur_id && { declencheur: quand.declencheur, compteur_id: quand.compteur_id, seuil_pas: quand.seuil_pas, prochain_seuil: quand.prochain_seuil }) }, channel, entiteId);
     return r.lastInsertRowid;
   })();
   return get(user, id);
@@ -314,7 +348,10 @@ function update(user, id, data, channel = 'api') {
   for (const k of ['priorite', 'duree_estimee_min', 'frequence_nombre', 'frequence_unite', 'base_calcul', 'delai_generation_jours', 'etat']) {
     if (data[k] !== undefined) nouveau[k] = data[k];
   }
-  if (data.declencheur !== undefined && data.declencheur !== 'calendrier') throw new AppError(409, 'PREVENTIF_COMPTEUR');
+  // Règle 18 ; un plan annulé qui repart revoit aussi son compteur.
+  if (['declencheur', 'compteur_id', 'seuil_pas', 'prochain_seuil'].some((k) => data[k] !== undefined) || (p.etat === 'annule' && p.compteur_id)) {
+    Object.assign(nouveau, declencheurDe(p.entite_id, data, p));
+  }
   if (data.corps_metier_id !== undefined || data.prestataire_id !== undefined) {
     const corps = data.corps_metier_id !== undefined ? data.corps_metier_id : p.corps_metier_id;
     const prestataire = data.prestataire_id !== undefined ? data.prestataire_id : p.prestataire_id;
@@ -344,6 +381,7 @@ function update(user, id, data, channel = 'api') {
     const params = [];
     for (const k of CHAMPS) if (k in apres) { sets.push(`${k} = ?`); params.push(apres[k]); }
     if (remise) sets.push('motif_annulation = NULL');
+    if ('prochain_seuil' in apres || 'compteur_id' in apres) sets.push('seuil_releve_id = NULL', 'seuil_avant = NULL');
     sets.push('updated_by = ?', "updated_at = datetime('now')");
     db.prepare(`UPDATE plans_preventifs SET ${sets.join(', ')} WHERE id = ?`).run(...params, user.id, id);
     if (points) ecrirePoints(db, id, points);
@@ -414,26 +452,92 @@ function avancer(db, p, nouvelle, cause, userId, channel) {
   logAudit(userId, 'plan_preventif.avance', 'plan_preventif', p.id, { reference: p.reference, avant: p.prochaine_echeance, apres: nouvelle, cause }, channel, p.entite_id);
 }
 
+const nombre = (x) => String(x).replace('.', ',');
+
+/**
+ * Règle 18 : seuil suivant, dans la transaction de l'appelant. « atteint » : le seuil plus N, au-delà de l'index, et l'ancien
+ * seuil gardé pour l'annulation du relevé ; sinon le travail est fait (ou prévu) : dernier index plus N ; « avant » : seuil
+ * d'une fiche annulée, rendu si le relevé l'est aussi.
+ */
+function avancerSeuil(db, p, releve, atteint, avant = null) {
+  const index = releve ? releve.valeur : 0;
+  const suivant = atteint ? p.prochain_seuil + p.seuil_pas * (Math.floor((index - p.prochain_seuil) / p.seuil_pas) + 1) : index + p.seuil_pas;
+  db.prepare("UPDATE plans_preventifs SET prochain_seuil = ?, seuil_releve_id = ?, seuil_avant = ?, updated_at = datetime('now') WHERE id = ?")
+    .run(arrondi(suivant), releve ? releve.id : null, atteint ? p.prochain_seuil : avant, p.id);
+}
+
+/**
+ * Règle 18 : relevé faux et sa fiche annulés, dans un ordre ou dans l'autre : l'entretien n'a pas eu lieu, le plan retrouve
+ * l'échéance d'avant (une fois). Rend vrai si elle a été rendue.
+ */
+function rendreEcheance(db, planId) {
+  const p = planBrut(db, planId);
+  const o = db.prepare(`SELECT o.id, o.echeance_avant FROM preventif_occurrences o JOIN demandes d ON d.id = o.demande_id
+    WHERE o.plan_id = ? AND o.seuil = ? AND o.echeance_avant IS NOT NULL AND d.etat IN ('annulee', 'refusee')`).get(planId, p.prochain_seuil);
+  if (!o) return false;
+  db.prepare('UPDATE preventif_occurrences SET echeance_avant = NULL WHERE id = ?').run(o.id);
+  if (o.echeance_avant !== p.prochaine_echeance) avancer(db, p, o.echeance_avant, 'releve_annule', null, 'systeme');
+  return true;
+}
+
+/** Règle 18 : après un relevé, fiches des plans dont le seuil est atteint ; rend [{ plan, id, numero, echeance }]. */
+function genererSeuil(compteurId = null, { entiteId = null, user = null, channel = 'systeme' } = {}) {
+  const mod = require('../modules');
+  if (!['preventif', 'demandes', 'compteurs'].every((m) => mod.estActif(m))) return [];
+  const plans = getDb().prepare(`SELECT id, reference, compteur_id, prochain_seuil FROM plans_preventifs WHERE etat = 'actif' AND compteur_id IS NOT NULL
+    AND (? IS NULL OR compteur_id = ?) AND (? IS NULL OR entite_id = ?) ORDER BY prochain_seuil, id`).all(compteurId, compteurId, entiteId, entiteId);
+  const fiches = [];
+  for (const p of plans) {
+    try {
+      const d = releveDe(p.compteur_id);
+      const r = d && d.valeur >= p.prochain_seuil ? genererPour(p.id, { seuil: true, user, channel }) : null;
+      if (r) fiches.push({ plan: p.reference, ...r });
+    } catch (e) { console.error('[PREVENTIF]', p.id, e.message); }
+  }
+  return fiches;
+}
+
+/** Règle 18 : relevé annulé (déjà marqué) ; les plans dont il avait fixé le seuil le retrouvent. */
+function apresAnnulation(db, compteurId, releveId) {
+  const d = releveDe(compteurId);
+  for (const p of db.prepare('SELECT id, seuil_pas, seuil_avant FROM plans_preventifs WHERE compteur_id = ? AND seuil_releve_id = ?').all(compteurId, releveId)) {
+    db.prepare("UPDATE plans_preventifs SET prochain_seuil = ?, seuil_releve_id = ?, seuil_avant = NULL, updated_at = datetime('now') WHERE id = ?")
+      .run(p.seuil_avant ?? arrondi((d ? d.valeur : 0) + p.seuil_pas), p.seuil_avant === null && d ? d.id : null, p.id);
+    if (p.seuil_avant !== null) rendreEcheance(db, p.id);
+  }
+}
+
 /**
  * Règles 11 à 13 : crée la fiche de la prochaine échéance d'un plan (hors de toute transaction : la création d'une
  * demande ouvre la sienne). Rend { id, numero, echeance } ou null quand il n'y a rien à faire.
  */
-function genererPour(planId, { anticipee = false, user = null, channel = 'systeme' } = {}) {
+function genererPour(planId, { anticipee = false, seuil = false, user = null, channel = 'systeme' } = {}) {
   const db = getDb();
   const p = planBrut(db, planId);
-  if (!p || p.etat !== 'actif' || p.declencheur !== 'calendrier') return null;
+  if (!p || p.etat !== 'actif') return null;
   const aujourdhui = jourBruxelles();
-  if (!anticipee && p.generation_le > aujourdhui) return null;
+  // Règle 18 : dernier relevé du compteur ; seuil atteint, la fiche est pour aujourd'hui.
+  const releve = p.compteur_id ? releveDe(p.compteur_id) : null;
+  if (seuil ? !(releve && releve.valeur >= p.prochain_seuil) : !anticipee && p.generation_le > aujourdhui) return null;
   if (db.prepare('SELECT 1 FROM preventif_occurrences WHERE plan_id = ? AND echeance = ?').get(p.id, p.prochaine_echeance)) return null;
+  const existe = (jour) => db.prepare('SELECT 1 FROM preventif_occurrences WHERE plan_id = ? AND echeance = ?').get(p.id, jour);
+  if (seuil) {
+    // La fiche de ce seuil existe déjà (relevé annulé puis refait) : le seuil avance, sans seconde fiche.
+    if (db.prepare(`SELECT 1 FROM preventif_occurrences o JOIN demandes d ON d.id = o.demande_id WHERE o.plan_id = ? AND o.seuil = ?
+      AND d.etat NOT IN ('annulee', 'refusee', 'fusionnee')`).get(p.id, p.prochain_seuil)) { avancerSeuil(db, p, releve, true); return null; }
+    if (existe(aujourdhui)) return null;
+  }
   const demandeurId = demandeurDe(db, p);
   if (!demandeurId) { console.error(`[PREVENTIF] ${p.reference} : aucun demandeur possible dans l'entité, fiche non créée`); return null; }
   const demandeur = db.prepare('SELECT preferred_lang FROM users WHERE id = ?').get(demandeurId);
   const lang = demandeur.preferred_lang === 'nl' ? 'nl' : 'fr';
   const equipementActif = p.equipement_id && db.prepare('SELECT 1 FROM equipements WHERE id = ? AND is_active = 1').get(p.equipement_id) ? p.equipement_id : null;
-  const echeance = p.prochaine_echeance;
+  const echeance = seuil ? aujourdhui : p.prochaine_echeance;
   const description = (lang === 'nl'
     ? `Preventief onderhoud ${p.reference}: ${p.titre}. Vervaldag ${jourFr(echeance)}.`
-    : `Entretien préventif ${p.reference} : ${p.titre}. Échéance du ${jourFr(echeance)}.`).slice(0, 2000);
+    : `Entretien préventif ${p.reference} : ${p.titre}. Échéance du ${jourFr(echeance)}.`)
+    .concat(seuil ? (lang === 'nl' ? ` Urenteller: ${nombre(releve.valeur)} u, drempel ${nombre(p.prochain_seuil)} u.` : ` Compteur : ${nombre(releve.valeur)} h, seuil ${nombre(p.prochain_seuil)} h.`) : '')
+    .slice(0, 2000);
   const points = pointsDe(p.id);
   let resultat = null;
   const apres = (tx, demandeId) => {
@@ -451,8 +555,8 @@ function genererPour(planId, { anticipee = false, user = null, channel = 'system
       corps_metier_id: p.corps_metier_id, duree_estimee_min: p.duree_estimee_min, prestataire_id: p.prestataire_id, auto: 'preventif' }, 'systeme', p.entite_id);
     const ins = tx.prepare(`INSERT INTO tache_controles (tache_id, entite_id, ordre, libelle, type, unite, valeur_min, valeur_max) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
     for (const x of points) ins.run(t.lastInsertRowid, p.entite_id, x.ordre, x.libelle, x.type, x.unite, x.valeur_min, x.valeur_max);
-    tx.prepare('INSERT INTO preventif_occurrences (plan_id, entite_id, echeance, demande_id, tache_id) VALUES (?, ?, ?, ?, ?)')
-      .run(p.id, p.entite_id, echeance, demandeId, t.lastInsertRowid);
+    tx.prepare('INSERT INTO preventif_occurrences (plan_id, entite_id, echeance, demande_id, tache_id, seuil, echeance_avant) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(p.id, p.entite_id, echeance, demandeId, t.lastInsertRowid, seuil ? p.prochain_seuil : null, seuil ? p.prochaine_echeance : null);
     // Règle 12 : prestataire, fiche confiée à une entreprise extérieure (table des passages).
     require('./taches').replanifier(tx, SYSTEME, demandeId, 'systeme', { parIntervenant: true });
     // Règle 13 : base « prévue », l'échéance avance tout de suite (saut des échéances déjà passées).
@@ -460,10 +564,15 @@ function genererPour(planId, { anticipee = false, user = null, channel = 'system
     if (p.base_calcul === 'prevue') {
       const r = rattraper(echeanceSuivante(echeance, p.frequence_nombre, p.frequence_unite), p.frequence_nombre, p.frequence_unite, aujourdhui);
       sauts = r.sauts;
+      // Une échéance qui a déjà sa fiche (créée en avance, puis seuil atteint) est passée : le plan resterait bloqué.
+      while (existe(r.echeance)) r.echeance = echeanceSuivante(r.echeance, p.frequence_nombre, p.frequence_unite);
       tx.prepare("UPDATE plans_preventifs SET prochaine_echeance = ?, updated_at = datetime('now') WHERE id = ?").run(r.echeance, p.id);
+      if (p.compteur_id) avancerSeuil(tx, p, releve, seuil);
+    } else if (seuil) {
+      tx.prepare("UPDATE plans_preventifs SET prochaine_echeance = ?, updated_at = datetime('now') WHERE id = ?").run(echeance, p.id);
     }
     logAudit(user ? user.id : null, 'plan_preventif.generation', 'plan_preventif', p.id, { reference: p.reference, echeance, numero: d.numero, demande_id: demandeId,
-      sauts, anticipee: anticipee ? 1 : 0 }, channel, p.entite_id);
+      sauts, anticipee: anticipee ? 1 : 0, ...(seuil && { index: releve.valeur, seuil: p.prochain_seuil }) }, channel, p.entite_id);
     resultat = { id: demandeId, numero: d.numero, echeance };
   };
   require('./demandes').create({ ...SYSTEME, entiteId: p.entite_id }, { lieu_id: p.lieu_id, categorie_id: p.categorie_id, equipement_id: equipementActif || undefined,
@@ -477,7 +586,7 @@ function generer({ entiteId = null } = {}, sortie = null) {
   if (!mod.estActif('preventif') || !mod.estActif('demandes')) return 0;
   const db = getDb();
   const aujourdhui = jourBruxelles();
-  const ids = db.prepare(`SELECT p.id FROM plans_preventifs p WHERE p.etat = 'actif' AND p.declencheur = 'calendrier'
+  const ids = db.prepare(`SELECT p.id FROM plans_preventifs p WHERE p.etat = 'actif'
     AND date(p.prochaine_echeance, '-' || p.delai_generation_jours || ' days') <= ? AND (? IS NULL OR p.entite_id = ?)
     AND NOT EXISTS (SELECT 1 FROM preventif_occurrences o WHERE o.plan_id = p.id AND o.echeance = p.prochaine_echeance)
     ORDER BY p.prochaine_echeance, p.id`).all(aujourdhui, entiteId, entiteId).map((x) => x.id);
@@ -487,6 +596,11 @@ function generer({ entiteId = null } = {}, sortie = null) {
       const r = genererPour(id, sortie ? { user: sortie.user, channel: sortie.channel } : {});
       if (r) { n += 1; if (sortie) sortie.numeros.push(r.numero); }
     } catch (e) { console.error('[PREVENTIF]', id, e.message); }
+  }
+  // Règle 18 : seuils atteints qui n'ont pas encore leur fiche (module éteint au relevé, plan repris).
+  for (const r of genererSeuil(null, { entiteId, ...(sortie && { user: sortie.user, channel: sortie.channel }) })) {
+    n += 1;
+    if (sortie) sortie.numeros.push(r.numero);
   }
   return n;
 }
@@ -522,7 +636,7 @@ function genererMaintenant(user, id, channel = 'api') {
  */
 function apresPassage(db, { demandeId, vers, quand }) {
   if (!['terminee', 'cloturee', 'annulee', 'refusee', 'fusionnee'].includes(vers)) return;
-  const o = db.prepare('SELECT id, plan_id, echeance, realisee_le FROM preventif_occurrences WHERE demande_id = ?').get(demandeId);
+  const o = db.prepare('SELECT id, plan_id, echeance, realisee_le, seuil FROM preventif_occurrences WHERE demande_id = ?').get(demandeId);
   if (!o) return;
   const p = db.prepare('SELECT * FROM plans_preventifs WHERE id = ?').get(o.plan_id);
   const aujourdhui = jourBruxelles(quand ? new Date(`${quand.replace(' ', 'T')}Z`) : maintenant());
@@ -532,12 +646,15 @@ function apresPassage(db, { demandeId, vers, quand }) {
     if (p.base_calcul === 'realisation' && p.prochaine_echeance === o.echeance) {
       avancer(db, p, rattraper(echeanceSuivante(aujourdhui, p.frequence_nombre, p.frequence_unite), p.frequence_nombre, p.frequence_unite, aujourdhui).echeance,
         'realisation', null, 'systeme');
+      if (p.compteur_id) avancerSeuil(db, p, releveDe(p.compteur_id), false);
     }
     return;
   }
+  if (!o.realisee_le && o.seuil !== null && p.compteur_id && rendreEcheance(db, p.id)) return;
   if (o.realisee_le || p.base_calcul !== 'realisation' || p.prochaine_echeance !== o.echeance) return;
   avancer(db, p, rattraper(echeanceSuivante(o.echeance, p.frequence_nombre, p.frequence_unite), p.frequence_nombre, p.frequence_unite, aujourdhui).echeance,
     vers, null, 'systeme');
+  if (p.compteur_id) avancerSeuil(db, p, releveDe(p.compteur_id), false, o.seuil);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -573,11 +690,11 @@ function calendrier(user, q) {
     for (const f of siennes) {
       ajouter({ jour: f.echeance, type: 'fiche', estimee: false, demande_id: f.demande_id, numero: f.numero, etat: f.etat, realisee_le: f.realisee_le });
     }
-    if (p.etat === 'actif' && p.declencheur === 'calendrier') {
+    if (p.etat === 'actif') {
       const dejaCreees = new Set(db.prepare('SELECT echeance FROM preventif_occurrences WHERE plan_id = ?').all(p.id).map((x) => x.echeance));
       let e = p.prochaine_echeance;
       for (let i = 0; e <= fin && i < 400; i += 1) {
-        if (e >= debut && !dejaCreees.has(e)) ajouter({ jour: e, type: 'prevue', estimee: p.base_calcul === 'realisation' && i > 0 });
+        if (e >= debut && !dejaCreees.has(e)) ajouter({ jour: e, type: 'prevue', estimee: p.compteur_id !== null || (p.base_calcul === 'realisation' && i > 0) });
         e = echeanceSuivante(e, p.frequence_nombre, p.frequence_unite);
       }
     }
@@ -604,5 +721,5 @@ function compterProches(entiteId) {
 module.exports = {
   calendrier, compterProches, JOURS_PROCHES,
   UNITES, TYPES_POINT, echeanceSuivante, jourBruxelles, list, get, create, update, resumeAnnulation, deactivate,
-  generer, genererPour, lancer, genererMaintenant, apresPassage, rattraper,
+  generer, genererPour, lancer, genererMaintenant, apresPassage, rattraper, genererSeuil, apresAnnulation,
 };

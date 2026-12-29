@@ -55,7 +55,7 @@ const PAGE = 50;
 // 0.13.0 : validation d'une catégorie, comptes (mot de passe à changer, accès de secours), motif d'un ticket donné (D8).
 // 0.14.0 : commentaire et compte rendu donnés lors d'un changement d'état d'une demande (le texte reste sur la fiche).
 export const BOOLEENS = new Set(['icone_remplacee', 'commentaire_donne', 'compte_rendu_donne', 'remplacee', 'suspendu', 'danger', 'beneficiaire_texte', 'is_active', 'obligatoire', 'remarque', 'brouillon', 'premiere', 'priorite_confirmee', 'photos_visibles', 'motif_priorite', 'consignes', 'internal', 'interne',
-  'validation', 'must_change_password', 'is_admin_local', 'motif_donne',
+  'validation', 'organisme_agree', 'anticipee', 'must_change_password', 'is_admin_local', 'motif_donne',
   // 0.22.0 (étape 18, point 2 ; DV-210) : téléphone du profil, accès et clé d'un lieu (jamais le texte).
   'telephone_donne', 'acces_donne', 'acces_modifie',
   // 0.20.0 (point 1) : tâches (textes jamais au journal : on note qu'ils sont donnés ou modifiés).
@@ -136,6 +136,12 @@ export const CODES_FAMILLE: Record<string, Record<string, string>> = {
   // 0.29.0 (étape 24, points 2 et 3) : type d'une clé (clé ou badge), d'un jeton (agenda ou écran).
   cle: { type: 'cles.type' },
   salle: { type: 'salles.jeton' },
+  // 0.37.0 (étape 30, point 1 ; D6) : famille et fréquence d'un type de contrôle ; état et fréquence d'un plan préventif.
+  controle: { resultat: 'ctr.resultat', type: 'audit.mime' },
+  type_controle: { famille: 'tcr.famille', frequence_unite: 'prev.unite' },
+  plan_preventif: { etat: 'prev.etat', frequence_unite: 'prev.unite', base_calcul: 'prev.base.choix', declencheur: 'prev.declencheur', cause: 'audit.cause' },
+  // Étape 31 (point 4) : type d'un compteur.
+  compteur: { type: 'cpt.type' },
 };
 /** Libellé d'un champ propre à une famille, quand le même nom veut dire autre chose ailleurs (« fin » d'une priorité ou de l'horaire). */
 export const CHAMPS_FAMILLE: Record<string, Record<string, string>> = {
@@ -146,12 +152,14 @@ export const CHAMPS_FAMILLE: Record<string, Record<string, string>> = {
   document: { langue: 'documents.langue', roles: 'documents.champ.roles' },
   // 0.35.0 (étape 27, point 1) : équipement principal d'un équipement.
   equipement: { parent_id: 'equip.parent' },
+  // 0.37.0 (étape 31, point 4) : unité et index d'un compteur (« unite » et « valeur » disent autre chose ailleurs).
+  compteur: { unite: 'cpt.unite', valeur: 'cpt.index' },
 };
 /** Champs qui portent un code de rôle, nommé par le catalogue des rôles. */
 const ROLES_CHAMPS = new Set(['role', 'from', 'to', 'user_role']);
 /** Champs de date sans heure : « 2026-12-26 » ou, pour un congé annuel, « 12-26 ». */
 // 0.21.0 (R4, DV-164) : date prévue d'une tâche affectée, en jj/mm/aaaa comme les autres dates.
-const DATES = new Set(['date_debut', 'date_fin', 'date_souhaitee', 'date_convenue', 'date_prevue', 'du', 'au']);
+const DATES = new Set(['date_debut', 'date_fin', 'date_souhaitee', 'date_convenue', 'date_prevue', 'du', 'au', 'date_controle', 'date_releve', 'levee_le', 'date_effet', 'verifiee_le', 'validee_le', 'prochaine_echeance', 'echeance']);
 /**
  * 0.21.0 (R4) : champ au féminin en français, dont le vide se dit « aucune » (« Date prévue : aucune ») ; en néerlandais,
  * « geen » dans les deux cas.

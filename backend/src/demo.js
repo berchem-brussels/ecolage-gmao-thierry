@@ -63,13 +63,17 @@
  * démonstration, de l'année en cours à quatre ans plus tard, dont une « à chiffrer », marquées is_demo = 1 ; une action
  * déjà présente (même bâtiment, même titre) n'est jamais réécrite ; --retirer les abandonne avec le motif du retrait,
  * la commande suivante les remet « prévues ». Fait aussi par --equipements et par la commande complète.
- * Plans préventifs (version 0.36.0, étapes 28 et 29) : sept plans sur les équipements et les bâtiments de démonstration
+ * Plans préventifs (version 0.36.0, étapes 28 et 29) : huit plans sur les équipements et les bâtiments de démonstration
  * (chaudières, éclairage de secours, ventilation, tableau électrique, extincteurs), avec listes de contrôle, dont trois
  * à moins de quatorze jours de leur échéance : leurs fiches sont créées au démarrage suivant de l'API. Au nom du compte
  * « gestionnaire.<entité> » s'il existe ; marqués is_demo = 1 ; un plan déjà présent (même lieu, même titre) n'est jamais
  * réécrit ; --retirer les annule avec le motif du retrait, la commande suivante les remet en route. Faits aussi par
  * --equipements et par la commande complète. La catégorie est la plus proche des catégories livrées (il n'y a pas de
  * catégorie « entretien » ; la chaudière est rangée sous « Radiateur »).
+ * Compteurs et contrôles (version 0.37.0, étapes 30 et 31) : sept compteurs avec un relevé par mois depuis janvier de
+ * l'année précédente, un plan de plus déclenché toutes les 500 heures (le compteur s'arrête 40 heures avant), sept contrôles
+ * réglementaires (un échu, plusieurs proches, trois remarques ouvertes, organisme fictif, aucun rapport). Marqués is_demo = 1,
+ * jamais réécrits, retirés par --retirer et remis par la commande suivante. Faits aussi par --equipements.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -338,6 +342,9 @@ const PLANS_PREVENTIFS = [
       [['Aucun point chaud', 'conformite'], ['Serrage des bornes vérifié', 'case']]],
     ['B3', null, 'Contrôle des extincteurs de l’école', 'extincteur', 'polyvalent', null, 6, 'mois', 60, 'prevue', 90,
       [['Extincteurs à leur place', 'case'], ['Pression dans le vert', 'conformite'], ['Scellés intacts', 'case']]],
+    // 0.37.0 (CPT-04) : toutes les 500 heures, au plus tard tous les ans.
+    [null, 'VMC-01', 'Révision de la ventilation', 'ventilation', 'chauffage', null, 1, 'annee', 200, 'realisation', 90,
+      [['Courroie vérifiée', 'conformite'], ['Moteur graissé', 'case']], { pas: 500, prochain: 4500 }],
   ],
   [
     [null, 'CH-01', 'Entretien de la chaudière collective', 'radiateur', 'chauffage', 'Chauffagiste fictif', 1, 'annee', 8, 'prevue', 180, POINTS_CHAUDIERE],
@@ -345,15 +352,30 @@ const PLANS_PREVENTIFS = [
   ],
 ];
 
+/** Jour de Bruxelles, dates relatives et auteur (gestionnaire.<entité> s'il existe) des données de démonstration (0.37.0). */
+function reperes(db, entite) {
+  const jour = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+  const dans = (n) => { const d = new Date(`${jour}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const auteur = db.prepare('SELECT id FROM users WHERE email = ? AND is_active = 1').get(`gestionnaire.${entite.code.toLowerCase()}@${DOMAIN}`)?.id || null;
+  return { jour, dans, auteur };
+}
+/** Lieu, et équipement éventuel, d'une donnée de démonstration ; null s'il manque. */
+function cibleDemo(db, entite, lieuRel, eqRel) {
+  if (eqRel) {
+    const e = db.prepare('SELECT id, lieu_id FROM equipements WHERE entite_id = ? AND code = ? AND is_active = 1').get(entite.id, `${entite.code}-${eqRel}`);
+    return e ? { lieuId: e.lieu_id, equipementId: e.id } : null;
+  }
+  const l = db.prepare('SELECT id FROM lieux WHERE entite_id = ? AND code = ? AND is_active = 1').get(entite.id, `${entite.code}-${lieuRel}`);
+  return l ? { lieuId: l.id, equipementId: null } : null;
+}
+
 /** Crée les plans de démonstration qui manquent (même lieu, même titre) ; remet en route ceux du retrait. Rend leur nombre. */
 function seedPlansPreventifs(db, entite, modele) {
   db.prepare("UPDATE plans_preventifs SET etat = 'actif', motif_annulation = NULL, updated_at = datetime('now') WHERE entite_id = ? AND is_demo = 1 AND etat = 'annule' AND motif_annulation = ?")
     .run(entite.id, MOTIF_RETRAIT);
-  const jour = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
-  const dans = (n) => { const d = new Date(`${jour}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-  const auteur = db.prepare('SELECT id FROM users WHERE email = ? AND is_active = 1').get(`gestionnaire.${entite.code.toLowerCase()}@${DOMAIN}`)?.id || null;
+  const { dans, auteur } = reperes(db, entite);
   let n = 0;
-  for (const [lieuRel, eqRel, titre, nature, corpsCode, prestataireNom, nombre, unite, decalage, base, duree, points] of modele) {
+  for (const [lieuRel, eqRel, titre, nature, corpsCode, prestataireNom, nombre, unite, decalage, base, duree, points, heures = null] of modele) {
     const equipement = eqRel ? db.prepare('SELECT id, lieu_id FROM equipements WHERE entite_id = ? AND code = ? AND is_active = 1').get(entite.id, `${entite.code}-${eqRel}`) : null;
     const lieuId = equipement ? equipement.lieu_id : (lieuRel ? db.prepare('SELECT id FROM lieux WHERE entite_id = ? AND code = ? AND is_active = 1').get(entite.id, `${entite.code}-${lieuRel}`)?.id : null);
     if (!lieuId || (eqRel && !equipement)) continue;
@@ -373,6 +395,103 @@ function seedPlansPreventifs(db, entite, modele) {
       db.prepare('INSERT INTO plan_preventif_points (plan_id, ordre, libelle, type, unite, valeur_min, valeur_max) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(r.lastInsertRowid, i + 1, libelle, type, uniteP, min, maxP);
     });
+    // 0.37.0 : plan à compteur d'heures ; sans compteur, il garde son calendrier seul.
+    const compteur = heures && equipement ? db.prepare("SELECT id FROM compteurs WHERE equipement_id = ? AND type = 'heures' AND is_active = 1 AND is_demo = 1").get(equipement.id) : null;
+    if (compteur) db.prepare("UPDATE plans_preventifs SET declencheur = 'compteur', compteur_id = ?, seuil_pas = ?, prochain_seuil = ? WHERE id = ?").run(compteur.id, heures.pas, heures.prochain, r.lastInsertRowid);
+    n += 1;
+  }
+  return n;
+}
+
+/**
+ * Compteurs de démonstration (0.37.0) : [lieu, équipement, nom FR, nom NL, type, unité, emplacement, index de départ, par mois
+ * [été, hiver]] ; un relevé le 1er de chaque mois depuis janvier de l'année précédente. Le compteur d'heures finit à 40 heures
+ * du seuil de la « Révision de la ventilation » : un relevé en atelier crée sa fiche.
+ */
+const COMPTEURS = [
+  [
+    ['B1', null, 'Électricité, maison communale', 'Elektriciteit, gemeentehuis', 'electricite', 'kWh', 'Local technique, à gauche de la porte', 182400, [5200, 8900]],
+    ['B1', null, 'Gaz, maison communale', 'Gas, gemeentehuis', 'gaz', 'm³', 'Coffret en façade', 45210, [60, 2100]],
+    ['B1', null, 'Eau, maison communale', 'Water, gemeentehuis', 'eau', 'm³', 'Cave', 3120, [38, 52]],
+    ['B3', null, 'Électricité, école', 'Elektriciteit, school', 'electricite', 'kWh', 'Couloir du rez-de-chaussée', 96050, [1400, 6100]],
+    [null, 'VMC-01', 'Heures de la ventilation', 'Uren van de ventilatie', 'heures', 'h', 'Sur l’armoire de commande', null, null],
+  ],
+  [
+    ['B1', null, 'Électricité, siège', 'Elektriciteit, zetel', 'electricite', 'kWh', 'Local technique', 77300, [3100, 5200]],
+    ['B1', null, 'Eau, siège', 'Water, zetel', 'eau', 'm³', 'Cave', 1540, [30, 41]],
+  ],
+];
+const INDEX_VENTILATION = 4460;
+
+/** Crée les compteurs de démonstration qui manquent (même lieu, même nom), avec leurs relevés ; remet en service ceux du retrait. */
+function seedCompteurs(db, entite, modele) {
+  db.prepare("UPDATE compteurs SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE entite_id = ? AND is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
+    .run(entite.id, MOTIF_RETRAIT);
+  const { jour, auteur } = reperes(db, entite);
+  const annee = Number(jour.slice(0, 4));
+  const premiers = [];
+  for (let a = annee - 1; a <= annee; a += 1) for (let m = 1; m <= 12; m += 1) { const d = `${a}-${String(m).padStart(2, '0')}-01`; if (d <= jour) premiers.push(d); }
+  let n = 0;
+  for (const [lieuRel, eqRel, fr, nl, type, unite, emplacement, depart, mois] of modele) {
+    const cible = cibleDemo(db, entite, lieuRel, eqRel);
+    if (!cible || db.prepare('SELECT 1 FROM compteurs WHERE lieu_id = ? AND nom_fr = ?').get(cible.lieuId, fr)) continue;
+    const max = db.prepare('SELECT MAX(CAST(substr(reference, 4) AS INTEGER)) AS n FROM compteurs WHERE entite_id = ?').get(entite.id).n || 0;
+    const id = db.prepare(`INSERT INTO compteurs (entite_id, reference, type, unite, nom_fr, nom_nl, lieu_id, equipement_id, principal, emplacement, is_demo, created_by, updated_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`).run(entite.id, `CP-${String(max + 1).padStart(4, '0')}`, type, unite, fr, nl, cible.lieuId, cible.equipementId, eqRel ? 0 : 1, emplacement, auteur, auteur).lastInsertRowid;
+    const ins = db.prepare('INSERT INTO compteur_releves (compteur_id, entite_id, date_releve, valeur, created_by) VALUES (?, ?, ?, ?, ?)');
+    let index = depart;
+    premiers.forEach((d, i) => {
+      if (type === 'heures') { ins.run(id, entite.id, d, INDEX_VENTILATION - (premiers.length - 1 - i) * 180, auteur); return; }
+      ins.run(id, entite.id, d, index, auteur);
+      const m = Number(d.slice(5, 7));
+      const froid = (1 + Math.cos(((m - 1) / 12) * 2 * Math.PI)) / 2; // 1 en janvier, 0 en juillet
+      // Année en cours : 6 % de moins, pour que la comparaison se voie.
+      index += Math.round((mois[0] + (mois[1] - mois[0]) * froid) * (d.startsWith(String(annee)) ? 0.94 : 1));
+    });
+    n += 1;
+  }
+  return n;
+}
+
+/** Contrôles de démonstration (0.37.0) : [code du type, lieu, équipement, échéance dans … jours, dernier passage [il y a … jours, résultat, remarques [texte, délai dans … jours]]]. */
+const CONTROLES = [
+  [
+    ['INC-EXT', 'B3', null, -12, [377, 'conforme', []]],
+    ['ASC-TRI', null, 'ASC-01', 20, [71, 'remarques', [['Éclairage de la cabine à remplacer', 10], ['Consignes en néerlandais absentes', -15]]]],
+    ['CHAUD-GAZ', null, 'CH-01', 75, [660, 'conforme', []]],
+    ['ELEC-BT', 'B1', null, 420, [1400, 'remarques', [['Schéma du tableau général à mettre à jour', null]]]],
+    ['JEUX', 'B3', null, 45, null],
+  ],
+  [
+    ['ASC-TRI', null, 'ASC-01', 25, [66, 'conforme', []]],
+    ['ELEC-BT', 'B1', null, 6, [1820, 'conforme', []]],
+  ],
+];
+
+/** Suit les contrôles de démonstration qui manquent (même type, même cible) ; remet en route ceux du retrait. Rend leur nombre. */
+function seedControles(db, entite, modele) {
+  db.prepare("UPDATE controles SET is_active = 1, motif_desactivation = NULL, updated_at = datetime('now') WHERE entite_id = ? AND is_demo = 1 AND is_active = 0 AND motif_desactivation = ?")
+    .run(entite.id, MOTIF_RETRAIT);
+  require('./services/types-controle').seedEntite(entite.id, db);
+  const { dans, auteur } = reperes(db, entite);
+  let n = 0;
+  for (const [code, lieuRel, eqRel, decalage, passage] of modele) {
+    const cible = cibleDemo(db, entite, lieuRel, eqRel);
+    const type = db.prepare('SELECT id FROM types_controle WHERE entite_id = ? AND code = ? AND is_active = 1').get(entite.id, code);
+    if (!cible || !type) continue;
+    if (db.prepare('SELECT 1 FROM controles WHERE type_id = ? AND lieu_id = ? AND equipement_id IS ?').get(type.id, cible.lieuId, cible.equipementId)) continue;
+    const max = db.prepare('SELECT MAX(CAST(substr(reference, 4) AS INTEGER)) AS n FROM controles WHERE entite_id = ?').get(entite.id).n || 0;
+    const id = db.prepare(`INSERT INTO controles (entite_id, reference, type_id, lieu_id, equipement_id, prochaine_echeance, is_demo, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+      .run(entite.id, `CR-${String(max + 1).padStart(4, '0')}`, type.id, cible.lieuId, cible.equipementId, dans(decalage), auteur, auteur).lastInsertRowid;
+    if (passage) {
+      const [ilYA, resultat, remarques] = passage;
+      const version = db.prepare('SELECT id FROM types_controle_versions WHERE type_id = ? ORDER BY numero LIMIT 1').get(type.id);
+      const p = db.prepare(`INSERT INTO controle_passages (controle_id, entite_id, version_id, date_controle, organisme, resultat, commentaire, prochaine_echeance, echeance_avant, created_by)
+        VALUES (?, ?, ?, ?, 'Organisme fictif (démo)', ?, 'Passage de démonstration, sans rapport réel.', ?, ?, ?)`)
+        .run(id, entite.id, version ? version.id : null, dans(-ilYA), resultat, dans(decalage), dans(-ilYA), auteur).lastInsertRowid;
+      remarques.forEach(([texte, delai], i) => db.prepare('INSERT INTO controle_remarques (passage_id, entite_id, ordre, texte, delai_le, updated_by) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(p, entite.id, i + 1, texte, delai === null ? null : dans(delai), auteur));
+    }
     n += 1;
   }
   return n;
@@ -638,8 +757,13 @@ async function main() {
     // 0.36.0 : plans préventifs de démonstration annulés (rien ne s'efface ; les fiches déjà créées suivent leur cours).
     const pp = db.prepare("UPDATE plans_preventifs SET etat = 'annule', motif_annulation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND etat <> 'annule'")
       .run(MOTIF_RETRAIT);
+    // 0.37.0 : compteurs hors service et contrôles retirés de l'échéancier (relevés et passages gardés).
+    const cpt = db.prepare("UPDATE compteurs SET is_active = 0, motif_desactivation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 1")
+      .run(MOTIF_RETRAIT);
+    const ctl = db.prepare("UPDATE controles SET is_active = 0, motif_desactivation = ?, updated_at = datetime('now') WHERE is_demo = 1 AND is_active = 1")
+      .run(MOTIF_RETRAIT);
     logAudit(null, 'demo.retrait', 'user', null, { comptes: r.changes, lieux: l.changes, services: sv.changes, equipes: eq.changes, prestataires: pr.changes,
-      salles: sa.changes, materiel: ma.changes, equipements: eqp.changes, plan_pluriannuel: ppe.changes, plans_preventifs: pp.changes }, 'cli');
+      salles: sa.changes, materiel: ma.changes, equipements: eqp.changes, plan_pluriannuel: ppe.changes, plans_preventifs: pp.changes, compteurs: cpt.changes, controles: ctl.changes }, 'cli');
     saveNow();
     console.log(`[DEMO] ${r.changes} compte(s) et ${l.changes} lieu(x) de démonstration désactivé(s).`);
     return;
@@ -656,16 +780,20 @@ async function main() {
     let fiches = 0;
     let actions = 0;
     let plans = 0;
+    let compteurs = 0;
+    let controles = 0;
     db.transaction(() => {
       entites.forEach((e, i) => { lieuxCrees += seedLieux(db, e, MODELES[i % MODELES.length]); });
       entites.forEach((e, i) => { n += seedEquipements(db, e, EQUIPEMENTS[i % EQUIPEMENTS.length]); });
       entites.forEach((e, i) => { fiches += seedFichesBatiment(db, e, FICHES_BATIMENT[i % FICHES_BATIMENT.length]); });
       entites.forEach((e, i) => { actions += seedPlanPluriannuel(db, e, PLAN_PLURIANNUEL[i % PLAN_PLURIANNUEL.length]); });
+      entites.forEach((e, i) => { compteurs += seedCompteurs(db, e, COMPTEURS[i % COMPTEURS.length]); });
       entites.forEach((e, i) => { plans += seedPlansPreventifs(db, e, PLANS_PREVENTIFS[i % PLANS_PREVENTIFS.length]); });
-      logAudit(null, 'demo.chargement', 'user', null, { lieux: lieuxCrees, equipements: n, fiches_batiment: fiches, plan_pluriannuel: actions, plans_preventifs: plans }, 'cli');
+      entites.forEach((e, i) => { controles += seedControles(db, e, CONTROLES[i % CONTROLES.length]); });
+      logAudit(null, 'demo.chargement', 'user', null, { lieux: lieuxCrees, equipements: n, fiches_batiment: fiches, plan_pluriannuel: actions, plans_preventifs: plans, compteurs, controles }, 'cli');
     })();
     saveNow();
-    console.log(`[DEMO] ${lieuxCrees} lieu(x), ${n} équipement(s), ${fiches} fiche(s) de bâtiment, ${actions} action(s) du plan pluriannuel et ${plans} plan(s) préventif(s) de démonstration créé(s) ; les comptes et les mots de passe ne changent pas.`);
+    console.log(`[DEMO] ${lieuxCrees} lieu(x), ${n} équipement(s), ${fiches} fiche(s) de bâtiment, ${actions} action(s) du plan pluriannuel, ${plans} plan(s) préventif(s), ${compteurs} compteur(s) et ${controles} contrôle(s) réglementaire(s) de démonstration créé(s) ; les comptes et les mots de passe ne changent pas.`);
     return;
   }
   // 0.30.0 : --materiel ajoute le seul matériel de démonstration, sans comptes ni mot de passe nouveau.
@@ -837,6 +965,9 @@ async function main() {
     // 0.35.0 (étape 27, point 6) : plan pluriannuel des bâtiments de démonstration.
     entites.forEach((e, i) => { seedPlanPluriannuel(db, e, PLAN_PLURIANNUEL[i % PLAN_PLURIANNUEL.length]); });
     // 0.36.0 (étapes 28 et 29) : plans préventifs de démonstration (après les prestataires).
+    // 0.37.0 (étapes 30 et 31) : compteurs (avant les plans, dont un suit un compteur d'heures) et contrôles réglementaires.
+    entites.forEach((e, i) => { seedCompteurs(db, e, COMPTEURS[i % COMPTEURS.length]); });
+    entites.forEach((e, i) => { seedControles(db, e, CONTROLES[i % CONTROLES.length]); });
     entites.forEach((e, i) => { seedPlansPreventifs(db, e, PLANS_PREVENTIFS[i % PLANS_PREVENTIFS.length]); });
     entites.forEach((e, i) => { if (i % MODELES.length === 0) seedSallesDemo(db, e); });
     // Matériel (0.30.0) : articles de démonstration qui manquent.

@@ -25,6 +25,10 @@ export const ROUTE_MODULE: Record<string, string> = {
   // 0.36.0 (étapes 28 et 29) : plans préventifs.
   '/preventif': 'preventif',
   '/calendrier-preventif': 'preventif',
+  '/types-controle': 'controles',
+  '/controles': 'controles',
+  // Étape 31 (point 4) : compteurs et relevés.
+  '/compteurs': 'compteurs',
   // 0.27.0 (étape 22) : salles réservables.
   '/salles': 'salles',
   '/reservations': 'salles',

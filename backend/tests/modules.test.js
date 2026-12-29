@@ -55,8 +55,11 @@ test('catalogue des modules lisible par toute personne connectée : noyau, dispo
   assert.ok(by.materiel.ferme_fr && by.materiel.ferme_nl);
   // 0.36.0 (étapes 28 et 29) : « preventif » rendu disponible.
   assert.equal(by.preventif.disponible, true);
+  assert.equal(by.controles.disponible, true); // 0.37.0 (étape 30)
+  assert.ok(by.controles.ferme_fr && by.controles.ferme_nl);
+  assert.ok(by.compteurs.disponible && by.compteurs.ferme_fr && by.compteurs.ferme_nl); // point 4 (étape 31)
   assert.ok(by.preventif.ferme_fr && by.preventif.ferme_nl);
-  assert.equal((await agent.get('/api/modules?disponible=1')).body.data.length, 5);
+  assert.equal((await agent.get('/api/modules?disponible=1')).body.data.length, 7);
   assert.equal((await agent.get('/api/modules/inconnu')).status, 400);
 });
 

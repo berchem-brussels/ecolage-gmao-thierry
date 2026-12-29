@@ -23,7 +23,8 @@ import { useI18n } from '../contexts/I18nContext';
 import { hasPermission, useRoles } from '../useRoles';
 import { moduleActif, useModules } from '../moduleMap';
 import { ChampDate, useSaisieRetenue } from './ChampDate';
-import { TYPES_POINT, UNITES, libelleFrequence, type PlanPreventif, type PrioritePlan, type TypePoint, type UniteFrequence } from '../preventif';
+import { avecUnite, compteursValides, nomCompteur, type Compteur } from '../compteurs';
+import { TYPES_POINT, UNITES, frequencePlan, type PlanPreventif, type PrioritePlan, type TypePoint, type UniteFrequence } from '../preventif';
 
 interface Nature { id: number; code: string; libelle_fr: string; libelle_nl: string; natures?: Nature[] }
 interface Equipement { id: number; code: string; nom_fr: string; nom_nl: string; lieu_id: number; lieu_code: string; lieu_nom_fr: string; lieu_nom_nl: string }
@@ -34,12 +35,16 @@ interface PointSaisi { libelle?: string; type?: TypePoint; unite?: string | null
 interface Saisie {
   titre?: string; categorie_id?: number; priorite?: PrioritePlan; duree_estimee_min?: number | null; consignes?: string; points?: PointSaisi[];
   cible?: 'equipement' | 'lieu'; equipement_id?: number; lieu_id?: number;
+  declencheur?: 'calendrier' | 'compteur'; compteur_id?: number; seuil_pas?: number | null; prochain_seuil?: number | null;
   frequence_nombre?: number; frequence_unite?: UniteFrequence; prochaine_echeance?: Dayjs; base_calcul?: 'prevue' | 'realisation'; delai_generation_jours?: number;
   qui?: 'corps' | 'prestataire'; corps_metier_id?: number; prestataire_id?: number;
 }
 
 const tableau = <T,>(r: unknown): T[] => (Array.isArray(r) ? r as T[] : []);
 const nombreOuNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** Phrase seule sur sa ligne (récapitulatif) : le même texte suit « · » en minuscule sur la fiche du plan. */
+const majuscule = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export default function AssistantPlanPreventif({ plan, equipementId, onClose, onDone }: {
   plan?: PlanPreventif; equipementId?: number; onClose: () => void; onDone: (p: PlanPreventif) => void;
@@ -54,6 +59,9 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
   const [lieux, setLieux] = useState<Lieu[]>([]);
   const [corps, setCorps] = useState<Valeur[]>([]);
   const [prestataires, setPrestataires] = useState<Prestataire[]>([]);
+  const [compteurs, setCompteurs] = useState<Compteur[] | null>(null);
+  const { modules } = useModules();
+  const avecCompteurs = moduleActif(modules, 'compteurs') || !!plan?.compteur_id;
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const verifierSaisie = useSaisieRetenue();
@@ -80,6 +88,21 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
     }).catch(() => {});
   }, [equipementId, modification]);
 
+  // 0.37.0 (CPT-04) : compteurs d'heures en service, cherchés au serveur ; celui du plan reste parmi les choix.
+  const chercheCompteur = useRef(0);
+  const chercherCompteurs = (q = '') => {
+    const n = ++chercheCompteur.current;
+    api.page<Compteur>(`/compteurs${qs({ type: 'heures', q: q.trim() || undefined, limit: 50 })}`)
+      .then((r) => { if (n === chercheCompteur.current) setCompteurs((avant) => { const l = compteursValides(r.data); const choisi = (avant || []).find((x) => x.id === form.getFieldValue('compteur_id')); return choisi && !l.some((x) => x.id === choisi.id) ? [choisi, ...l] : l; }); })
+      .catch(() => { if (n === chercheCompteur.current) setCompteurs((avant) => avant || []); });
+  };
+  const veutCompteur = (Form.useWatch('declencheur', form) ?? plan?.declencheur) === 'compteur';
+  useEffect(() => {
+    if (!veutCompteur) return;
+    chercherCompteurs();
+    if (plan?.compteur_id) api.get<Compteur>(`/compteurs/${plan.compteur_id}`).then((c) => { if (c?.reference) setCompteurs((l) => (l?.some((x) => x.id === c.id) ? l : [c, ...(l || [])])); }).catch(() => {});
+  }, [veutCompteur, plan?.compteur_id]);
+
   const chercherEquipements = (q: string) => {
     const n = ++recherche.current;
     api.page<Equipement>(`/equipements${qs({ is_active: 1, q: q.trim() || undefined, limit: 50 })}`)
@@ -97,11 +120,12 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
     titre: plan.titre, categorie_id: plan.categorie_id, priorite: plan.priorite, duree_estimee_min: plan.duree_estimee_min, consignes: plan.consignes || '',
     points: (plan.points || []).map((p) => ({ libelle: p.libelle, type: p.type, unite: p.unite ?? null, valeur_min: p.valeur_min ?? null, valeur_max: p.valeur_max ?? null })),
     frequence_nombre: plan.frequence_nombre, frequence_unite: plan.frequence_unite, prochaine_echeance: dayjs(plan.prochaine_echeance), base_calcul: plan.base_calcul,
+    declencheur: plan.declencheur || 'calendrier', compteur_id: plan.compteur_id ?? undefined, seuil_pas: plan.seuil_pas ?? undefined, prochain_seuil: plan.prochain_seuil ?? undefined,
     delai_generation_jours: plan.delai_generation_jours, qui: plan.prestataire_id ? 'prestataire' : 'corps',
     corps_metier_id: plan.corps_metier_id ?? undefined, prestataire_id: plan.prestataire_id ?? undefined,
   } : {
     priorite: 'P3', points: [], cible: 'equipement', equipement_id: equipementId, frequence_nombre: 1, frequence_unite: 'annee', base_calcul: 'prevue',
-    delai_generation_jours: 14, qui: 'corps',
+    declencheur: 'calendrier', delai_generation_jours: 14, qui: 'corps',
   };
 
   const ETAPES = modification ? ['quoi', 'quand', 'qui', 'recap'] : ['quoi', 'ou', 'quand', 'qui', 'recap'];
@@ -109,6 +133,8 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
   const v = Form.useWatch([], form) as Saisie | undefined;
   const points = Form.useWatch('points', form) as PointSaisi[] | undefined;
   const requis = { required: true, message: t('prev.requis') };
+  // Choix sans « required » : l'aria-required qu'antd pose sur le cadre d'un Select ou d'un groupe de boutons est refusé par axe-core.
+  const choix = { validator: async (_: unknown, x: unknown) => { if (!x) throw new Error(t('prev.requis')); } };
 
   const champsEtape = (c: string): (string | (string | number)[])[] => {
     if (c === 'quoi') {
@@ -117,7 +143,7 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
         ...Array.from({ length: n }, (_, i) => [['points', i, 'libelle'], ['points', i, 'type'], ['points', i, 'unite'], ['points', i, 'valeur_min'], ['points', i, 'valeur_max']]).flat()];
     }
     if (c === 'ou') return ['cible', 'equipement_id', 'lieu_id'];
-    if (c === 'quand') return ['frequence_nombre', 'frequence_unite', 'prochaine_echeance', 'base_calcul', 'delai_generation_jours'];
+    if (c === 'quand') return ['declencheur', 'compteur_id', 'seuil_pas', 'prochain_seuil', 'frequence_nombre', 'frequence_unite', 'prochaine_echeance', 'base_calcul', 'delai_generation_jours'];
     if (c === 'qui') return ['qui', 'corps_metier_id', 'prestataire_id'];
     return [];
   };
@@ -144,6 +170,8 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
       }),
       frequence_nombre: s.frequence_nombre, frequence_unite: s.frequence_unite,
       prochaine_echeance: s.prochaine_echeance ? s.prochaine_echeance.format('YYYY-MM-DD') : undefined,
+      ...(s.declencheur === 'compteur' ? { declencheur: 'compteur', compteur_id: s.compteur_id, seuil_pas: s.seuil_pas, ...(typeof s.prochain_seuil === 'number' && { prochain_seuil: s.prochain_seuil }) }
+        : plan?.compteur_id ? { declencheur: 'calendrier' } : {}),
       base_calcul: s.base_calcul, delai_generation_jours: s.delai_generation_jours,
       prestataire_id: s.qui === 'prestataire' ? s.prestataire_id ?? null : null, corps_metier_id: s.qui === 'corps' ? s.corps_metier_id ?? null : null,
     };
@@ -179,11 +207,11 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
           <Form.Item name="titre" label={t('prev.champ.titre')} tooltip={hint('prev.titre')} rules={[{ ...requis, whitespace: true }, { min: 3, message: t('prev.titre.court') }, { max: 200 }]}>
             <Input maxLength={200} autoComplete="off" />
           </Form.Item>
-          <Form.Item name="categorie_id" label={t('prev.champ.categorie')} tooltip={hint('prev.categorie')} rules={[requis]}>
+          <Form.Item name="categorie_id" label={t('prev.champ.categorie')} tooltip={hint('prev.categorie')} rules={[choix]}>
             <TreeSelect<number> aria-label={t('prev.champ.categorie')} showSearch treeNodeFilterProp="title" treeData={arbreSelect} loading={arbre === null} style={{ width: '100%' }} />
           </Form.Item>
           <Space wrap size={16}>
-            <Form.Item name="priorite" label={t('prev.champ.priorite')} tooltip={hint('prev.priorite')} rules={[requis]}>
+            <Form.Item name="priorite" label={t('prev.champ.priorite')} tooltip={hint('prev.priorite')} rules={[choix]}>
               <Select aria-label={t('prev.champ.priorite')} style={{ width: 120 }} options={['P1', 'P2', 'P3', 'P4'].map((p) => ({ value: p, label: p }))} />
             </Form.Item>
             <Form.Item name="duree_estimee_min" label={t('prev.champ.duree')} tooltip={hint('prev.duree')}>
@@ -207,7 +235,7 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
                         <Form.Item name={[c.name, 'libelle']} label={t('prev.point.n').replace('{n}', String(n))} tooltip={hint('prev.point.libelle')} rules={[{ ...requis, whitespace: true }, { max: 200 }]} style={{ marginBottom: 4 }}>
                           <Input maxLength={200} style={{ width: mobile ? 240 : 260 }} />
                         </Form.Item>
-                        <Form.Item name={[c.name, 'type']} label={t('prev.point.type').replace('{n}', String(n))} tooltip={hint('prev.point.type')} rules={[requis]} style={{ marginBottom: 4 }}>
+                        <Form.Item name={[c.name, 'type']} label={t('prev.point.type').replace('{n}', String(n))} tooltip={hint('prev.point.type')} rules={[choix]} style={{ marginBottom: 4 }}>
                           <Select aria-label={t('prev.point.type').replace('{n}', String(n))} style={{ width: 200 }}
                             options={TYPES_POINT.map((x) => ({ value: x, label: t(`prev.point.${x}`) }))} />
                         </Form.Item>
@@ -246,16 +274,16 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
 
         {!modification && (
           <div style={{ display: cle === 'ou' ? 'block' : 'none' }}>
-            <Form.Item name="cible" label={t('prev.assistant.cible')} tooltip={hint('prev.cible')} rules={[requis]}>
+            <Form.Item name="cible" label={t('prev.assistant.cible')} tooltip={hint('prev.cible')} rules={[choix]}>
               <Radio.Group options={[{ value: 'equipement', label: t('prev.assistant.cible.equipement') }, { value: 'lieu', label: t('prev.assistant.cible.lieu') }]} />
             </Form.Item>
             {v?.cible !== 'lieu' ? (
-              <Form.Item name="equipement_id" label={t('prev.champ.equipement')} tooltip={hint('prev.equipement')} rules={[requis]}>
+              <Form.Item name="equipement_id" label={t('prev.champ.equipement')} tooltip={hint('prev.equipement')} rules={[choix]}>
                 <Select aria-label={t('prev.champ.equipement')} showSearch filterOption={false} onSearch={chercherEquipements}
                   options={equipements.map((e) => ({ value: e.id, label: nomEq(e) }))} style={{ width: '100%' }} />
               </Form.Item>
             ) : (
-              <Form.Item name="lieu_id" label={t('prev.champ.lieu')} tooltip={hint('prev.lieu')} rules={[requis]}>
+              <Form.Item name="lieu_id" label={t('prev.champ.lieu')} tooltip={hint('prev.lieu')} rules={[choix]}>
                 <Select aria-label={t('prev.champ.lieu')} showSearch optionFilterProp="label"
                   options={lieux.map((l) => ({ value: l.id, label: `${l.code} · ${lang === 'nl' ? l.nom_nl : l.nom_fr}` }))} style={{ width: '100%' }} />
               </Form.Item>
@@ -264,11 +292,30 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
         )}
 
         <div style={{ display: cle === 'quand' ? 'block' : 'none' }}>
+          {avecCompteurs && (
+            <Form.Item name="declencheur" label={t('prev.champ.declencheur')} tooltip={hint('prev.declencheur')}>
+              <Radio.Group options={[{ value: 'calendrier', label: t('prev.declencheur.calendrier') }, { value: 'compteur', label: t('prev.declencheur.compteur') }]} />
+            </Form.Item>
+          )}
+          {v?.declencheur === 'compteur' && (
+            <>
+              {compteurs && !compteurs.length && <Alert type="warning" showIcon message={t('prev.compteur.aucun')} style={{ marginBottom: 16 }} />}
+              <Form.Item name="compteur_id" label={t('prev.champ.compteur')} tooltip={hint('prev.compteur')} rules={[choix]}>
+                <Select showSearch filterOption={false} onSearch={chercherCompteurs} loading={compteurs === null} style={{ width: '100%' }} onChange={() => form.setFieldValue('prochain_seuil', undefined)}
+                  options={(compteurs || []).map((c) => ({ value: c.id, label: `${c.reference} · ${nomCompteur(c, lang)}${c.dernier_releve ? ` (${avecUnite(c.dernier_releve.valeur, 'h', lang)})` : ''}` }))} />
+              </Form.Item>
+              <Space wrap size={8} align="start">
+                <Form.Item name="seuil_pas" label={t('prev.champ.seuil_pas')} tooltip={hint('prev.seuil_pas')} rules={[requis]}><InputNumber min={1} max={1000000} decimalSeparator="," style={{ width: 140 }} /></Form.Item>
+                <Form.Item name="prochain_seuil" label={t('prev.champ.prochain_seuil')} tooltip={hint('prev.prochain_seuil')}><InputNumber min={0} max={1000000000} decimalSeparator="," style={{ width: 160 }} /></Form.Item>
+              </Space>
+              <Typography.Paragraph type="secondary">{t('prev.compteur.aide')}</Typography.Paragraph>
+            </>
+          )}
           <Space wrap size={8} align="start">
             <Form.Item name="frequence_nombre" label={t('prev.champ.tous_les')} tooltip={hint('prev.frequence')} rules={[requis]}>
               <InputNumber min={1} max={999} precision={0} style={{ width: 100 }} />
             </Form.Item>
-            <Form.Item name="frequence_unite" label={t('prev.champ.unite')} tooltip={hint('prev.frequence')} rules={[requis]}>
+            <Form.Item name="frequence_unite" label={t('prev.champ.unite')} tooltip={hint('prev.frequence')} rules={[choix]}>
               <Select aria-label={t('prev.champ.unite')} style={{ width: 140 }} options={UNITES.map((u) => ({ value: u, label: t(`prev.unite.${u}`) }))} />
             </Form.Item>
           </Space>
@@ -279,21 +326,21 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
             <InputNumber min={0} max={365} precision={0} style={{ width: 120 }} />
           </Form.Item>
           {phrase && <Alert type="info" showIcon message={phrase} style={{ marginBottom: 16 }} />}
-          <Form.Item name="base_calcul" label={t('prev.champ.base')} tooltip={hint('prev.base')} rules={[requis]}>
+          <Form.Item name="base_calcul" label={t('prev.champ.base')} tooltip={hint('prev.base')} rules={[choix]}>
             <Radio.Group options={[{ value: 'prevue', label: t('prev.base.choix.prevue') }, { value: 'realisation', label: t('prev.base.choix.realisation') }]} />
           </Form.Item>
         </div>
 
         <div style={{ display: cle === 'qui' ? 'block' : 'none' }}>
-          <Form.Item name="qui" label={t('prev.assistant.qui')} tooltip={hint('prev.qui')} rules={[requis]}>
+          <Form.Item name="qui" label={t('prev.assistant.qui')} tooltip={hint('prev.qui')} rules={[choix]}>
             <Radio.Group options={[{ value: 'corps', label: t('prev.assistant.qui.corps') }, { value: 'prestataire', label: t('prev.assistant.qui.prestataire') }]} />
           </Form.Item>
           {v?.qui === 'prestataire' ? (
-            <Form.Item name="prestataire_id" label={t('prev.champ.prestataire')} tooltip={hint('prev.prestataire')} rules={[requis]}>
+            <Form.Item name="prestataire_id" label={t('prev.champ.prestataire')} tooltip={hint('prev.prestataire')} rules={[choix]}>
               <Select aria-label={t('prev.champ.prestataire')} showSearch optionFilterProp="label" options={prestataires.map((p) => ({ value: p.id, label: p.nom }))} style={{ width: '100%' }} />
             </Form.Item>
           ) : (
-            <Form.Item name="corps_metier_id" label={t('cal.corps')} tooltip={hint('prev.corps')} rules={[requis]}>
+            <Form.Item name="corps_metier_id" label={t('cal.corps')} tooltip={hint('prev.corps')} rules={[choix]}>
               <Select aria-label={t('cal.corps')} showSearch optionFilterProp="label" options={corps.map((c) => ({ value: c.id, label: lbl(c) }))} style={{ width: '100%' }} />
             </Form.Item>
           )}
@@ -313,9 +360,10 @@ export default function AssistantPlanPreventif({ plan, equipementId, onClose, on
           { key: 'ou', label: t('prev.etape.ou'), children: cibleTexte },
           { key: 'quand', label: t('prev.etape.quand'), children: (
             <Space direction="vertical" size={0}>
-              <span>{v?.frequence_nombre && v?.frequence_unite ? libelleFrequence(t, v.frequence_nombre, v.frequence_unite) : ''}</span>
+              <span>{v?.frequence_nombre && v?.frequence_unite ? frequencePlan(t, { frequence_nombre: v.frequence_nombre, frequence_unite: v.frequence_unite, compteur_id: v.declencheur === 'compteur' ? v.compteur_id : null,
+                seuil_pas: v.seuil_pas, compteur_reference: compteurs?.find((c) => c.id === v.compteur_id)?.reference }) : ''}</span>
               <Typography.Text type="secondary">{phrase}</Typography.Text>
-              <Typography.Text type="secondary">{t(`prev.base.${v?.base_calcul || 'prevue'}`)}</Typography.Text>
+              <Typography.Text type="secondary">{majuscule(t(`prev.base.${v?.base_calcul || 'prevue'}`))}</Typography.Text>
             </Space>
           ) },
           { key: 'qui', label: t('prev.etape.qui'), children: typeof quiChoisi === 'string' ? quiChoisi : quiChoisi ? lbl(quiChoisi) : '' },

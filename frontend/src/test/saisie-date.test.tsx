@@ -138,6 +138,8 @@ describe('Champs de date et d’heure (R1)', () => {
       const src = readFileSync(f, 'utf8');
       if (exempts.has(rel) || !/<Champ(Date|Heure|Periode)\b/.test(src)) continue;
       vus += 1;
+      // 0.37.0 : la fenêtre commune (Fenetre, FormulairesPassage.tsx) contrôle la saisie ; aucun autre envoi dans le fichier.
+      if (/import \{ Fenetre\b.*FormulairesPassage'/.test(src) && !/<(Modal|Drawer)\b/.test(src)) continue;
       if (!/useSaisieRetenue\(\)/.test(src) || !/await verifierSaisie\(\)/.test(src)) fautes.push(rel);
     }
     // ComplementsDemande.tsx (date souhaitée) n'envoie rien lui-même : c'est la page Nouvelle demande qui contrôle.

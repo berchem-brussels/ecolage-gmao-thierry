@@ -154,6 +154,12 @@ const REFERENCES = [
     ...(p ? [{ chemin: `${p}categorie_id`, type: 'categorie', entity: 'plan_preventif' }] : []),
     { chemin: `${p}corps_metier_id`, type: 'valeur', entity: 'plan_preventif' },
     { chemin: `${p}prestataire_id`, type: 'prestataire', entity: 'plan_preventif' },
+    // 0.37.0 (étape 30, point 2) : contrôles réglementaires.
+    { chemin: `${p}equipement_id`, type: 'equipement', entity: 'controle' },
+    { chemin: `${p}prestataire_id`, type: 'prestataire', entity: 'controle' },
+    // Point 4 : compteurs, et compteur d'un plan préventif.
+    { chemin: `${p}equipement_id`, type: 'equipement', entity: 'compteur' },
+    { chemin: `${p}compteur_id`, type: 'compteur', entity: 'plan_preventif' },
   ]),
 ];
 const NOMS = {
@@ -176,6 +182,9 @@ const NOMS = {
   // 0.35.0 (étape 27 A, point 1) : équipement principal d'un équipement.
   equipement: `SELECT q.id, q.code, q.nom_fr, q.nom_nl, e.code AS entite_code FROM equipements q
     LEFT JOIN entites e ON e.id = q.entite_id WHERE q.id IN (SELECT value FROM json_each(?))`,
+  // 0.37.0 (étape 31, point 4) : compteur d'un plan préventif.
+  compteur: `SELECT k.id, k.reference AS code, k.nom_fr, k.nom_nl, e.code AS entite_code FROM compteurs k
+    LEFT JOIN entites e ON e.id = k.entite_id WHERE k.id IN (SELECT value FROM json_each(?))`,
   personne: `SELECT u.id, u.email AS code, (u.first_name || ' ' || u.last_name) AS nom_fr, (u.first_name || ' ' || u.last_name) AS nom_nl,
     NULL AS entite_code FROM users u WHERE u.id IN (SELECT value FROM json_each(?))`,
 };

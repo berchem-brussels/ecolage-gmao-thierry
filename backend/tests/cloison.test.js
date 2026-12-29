@@ -52,6 +52,14 @@ const RESSOURCES = [
   { route: 'GET /api/plan-pluriannuel/:id', tool: 'get_action_pluriannuelle', id: (ent) => objets[ent.code].actionPlan },
   // 0.36.0 (étapes 28 et 29, point 1 ; PRE-01) : plan préventif.
   { route: 'GET /api/plans-preventifs/:id', tool: 'get_plan_preventif', id: (ent) => objets[ent.code].planPreventif },
+  // 0.37.0 (étape 30, point 1 ; CTL-01) : type de contrôle réglementaire.
+  // Point 2 (CTL-02, CTL-03) : contrôle, rapport d'un passage.
+  // Point 4 (CPT-01, CPT-02) : compteur et ses relevés.
+  { route: 'GET /api/compteurs/:id', tool: 'get_compteur', id: (ent) => objets[ent.code].compteur },
+  { route: 'GET /api/compteurs/:id/releves', tool: 'list_releves_compteur', id: (ent) => objets[ent.code].compteur },
+  { route: 'GET /api/controles/:id', tool: 'get_controle', id: (ent) => objets[ent.code].controle },
+  { route: 'GET /api/controles/rapports/:id/fichier', tool: null, id: (ent) => objets[ent.code].rapportControle },
+  { route: 'GET /api/types-controle/:id', tool: 'get_type_controle', id: (ent) => objets[ent.code].typeControle },
   { route: 'GET /api/equipements/:id/historique/export', query: '?format=csv', tool: null, id: (ent) => objets[ent.code].equipement },
   { route: 'GET /api/listes-valeurs/:id', tool: 'get_liste_valeur', id: (ent) => objets[ent.code].valeur },
   { route: 'GET /api/categories/:id', tool: 'get_categorie', id: (ent) => objets[ent.code].categorie },
@@ -157,6 +165,23 @@ const ECRITURES = [
   // 0.36.0 (point 1) : écritures d'un plan préventif.
   { route: 'PUT /api/plans-preventifs/:id', body: { titre: 'Piraté' }, tool: 'update_plan_preventif', id: (ent) => objets[ent.code].planPreventif },
   { route: 'DELETE /api/plans-preventifs/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_plan_preventif', id: (ent) => objets[ent.code].planPreventif },
+  { route: 'PUT /api/compteurs/:id', body: { nom_fr: 'Piraté' }, tool: 'update_compteur', id: (ent) => objets[ent.code].compteur },
+  { route: 'DELETE /api/compteurs/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_compteur', id: (ent) => objets[ent.code].compteur },
+  { route: 'POST /api/compteurs/:id/releves', body: { valeur: 999 }, tool: 'enregistrer_releve_compteur', id: (ent) => objets[ent.code].compteur },
+  { route: 'POST /api/compteurs/:id/remplacement', body: { valeur_fin: 999 }, tool: 'remplacer_compteur', id: (ent) => objets[ent.code].compteur },
+  { route: 'POST /api/compteurs/releves/:id/annuler', body: { motif: 'Piraté' }, tool: 'prepare_annuler_releve_compteur', id: (ent) => objets[ent.code].releveCompteur },
+  { route: 'PUT /api/controles/:id', body: { prochaine_echeance: '2035-01-01', raison: 'Piraté' }, tool: 'update_controle', id: (ent) => objets[ent.code].controle },
+  { route: 'DELETE /api/controles/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_controle', id: (ent) => objets[ent.code].controle },
+  { route: 'POST /api/controles/:id/passages', body: { date_controle: '2026-01-05', organisme: 'Piraté', resultat: 'conforme' }, tool: 'enregistrer_passage_controle', id: (ent) => objets[ent.code].controle },
+  { route: 'POST /api/controles/passages/:id/annuler', body: { motif: 'Piraté' }, tool: 'prepare_annuler_passage_controle', id: (ent) => objets[ent.code].passageControle },
+  { route: 'POST /api/controles/passages/:id/rapports', raw: true, tool: null, id: (ent) => objets[ent.code].passageControle },
+  { route: 'POST /api/controles/remarques/:id/lever', body: { explication: 'Piraté' }, tool: 'lever_remarque_controle', id: (ent) => objets[ent.code].remarqueControle },
+  { route: 'POST /api/controles/remarques/:id/rouvrir', body: { explication: 'Piraté' }, tool: 'rouvrir_remarque_controle', id: (ent) => objets[ent.code].remarqueControle },
+  { route: 'POST /api/controles/remarques/:id/fiche', body: { categorie_id: 1 }, tool: 'creer_fiche_remarque_controle', id: (ent) => objets[ent.code].remarqueControle },
+  { route: 'PUT /api/types-controle/:id', body: { libelle_fr: 'Piraté' }, tool: 'update_type_controle', id: (ent) => objets[ent.code].typeControle },
+  { route: 'POST /api/types-controle/:id/versions', body: { date_effet: '2030-01-01', article: 'Piraté' }, tool: 'ajouter_version_type_controle', id: (ent) => objets[ent.code].typeControle },
+  { route: 'POST /api/types-controle/:id/relecture', body: { numero: 1, validee_le: '2026-01-01' }, tool: 'noter_relecture_type_controle', id: (ent) => objets[ent.code].typeControle },
+  { route: 'DELETE /api/types-controle/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_type_controle', id: (ent) => objets[ent.code].typeControle },
   { route: 'POST /api/plans-preventifs/:id/generer', body: {}, tool: 'generer_fiche_preventive', id: (ent) => objets[ent.code].planPreventif },
   { route: 'PUT /api/listes-valeurs/:id', body: { libelle_fr: 'Piraté' }, tool: 'update_liste_valeur', id: (ent) => objets[ent.code].valeur },
   { route: 'DELETE /api/listes-valeurs/:id', body: { motif: 'Piraté' }, tool: 'prepare_deactivate_liste_valeur', id: (ent) => objets[ent.code].valeur },
@@ -416,7 +441,20 @@ before(async () => {
     const planPreventif = await c.post('/api/plans-preventifs', { equipement_id: equipement.body.data.id, titre: `Entretien ${ent.code}`, categorie_id: categoriePlan.id,
       corps_metier_id: corpsPlan.id, frequence_nombre: 1, frequence_unite: 'annee', prochaine_echeance: echeancePlan });
     assert.equal(planPreventif.status, 201, JSON.stringify(planPreventif.body));
-    objets[ent.code] = { planPreventif: planPreventif.body.data.id, actionPlan: actionPlan.body.data.id, docPatrimoine: docPatrimoine.body.data.id, versionPatrimoine: (await versionPatrimoine.json()).data.version.id, equipement: equipement.body.data.id, configuration: reunion, pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
+    const compteur = await c.post('/api/compteurs', { type: 'eau', unite: 'm³', nom_fr: `Eau ${ent.code}`, nom_nl: `Water ${ent.code}`, lieu_id: batimentPlan.body.data.id });
+    assert.equal(compteur.status, 201, JSON.stringify(compteur.body));
+    const releveCompteur = await c.post(`/api/compteurs/${compteur.body.data.id}/releves`, { valeur: 10, date_releve: '2026-01-05' });
+    assert.equal(releveCompteur.status, 201, JSON.stringify(releveCompteur.body));
+    const typeControle = (await c.get('/api/types-controle?q=ELEC-BT')).body.data[0].id;
+    const controle = await c.post('/api/controles', { type_id: typeControle, equipement_id: equipement.body.data.id, prochaine_echeance: '2030-01-01' });
+    assert.equal(controle.status, 201, JSON.stringify(controle.body));
+    const passage = await c.post(`/api/controles/${controle.body.data.id}/passages`, { date_controle: '2025-01-06', organisme: 'Organisme fictif', resultat: 'remarques', remarques: [{ texte: 'Remarque fictive' }] });
+    assert.equal(passage.status, 201, JSON.stringify(passage.body));
+    const corpsRapport = new FormData();
+    corpsRapport.append('fichier', new Blob([Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n')], { type: 'application/pdf' }), 'rapport.pdf');
+    const rapportCtl = await (await fetch(`${srv.base}/api/controles/passages/${passage.body.data.passage_id}/rapports`, { method: 'POST', headers: { Cookie: c.cookie, 'X-CSRF-Token': c.csrf }, body: corpsRapport })).json();
+    objets[ent.code] = { compteur: compteur.body.data.id, releveCompteur: releveCompteur.body.data.releve_id, controle: controle.body.data.id, passageControle: passage.body.data.passage_id, remarqueControle: passage.body.data.passages[0].remarques[0].id,
+      rapportControle: rapportCtl.data.passages[0].rapports[0].id, typeControle, planPreventif: planPreventif.body.data.id, actionPlan: actionPlan.body.data.id, docPatrimoine: docPatrimoine.body.data.id, versionPatrimoine: (await versionPatrimoine.json()).data.version.id, equipement: equipement.body.data.id, configuration: reunion, pret: pret.body.data.id, article: article.body.data.id, articleUnites: articleUnites.body.data.id, unite: articleUnites.body.data.unites[0].id, horsService: horsService.body.data.id,
       cle: cle.body.data.id, remise: remise.body.data.id, fermeture: fermeture.body.data.id, jeton: jeton.body.data.id, salle: salle.body.data.id, reservation: reservation.body.data.id, local: local.body.data.id, modeleDemande: modeleDemande.body.data.id, garde: garde.body.data.id, tacheExterne: tacheExterne.body.data.id, rapport, document: document.body.data.id, documentFichier, photo: photo.body.data.photos[0].id, indispo: indispo.body.data.id, tache: tache.body.data.id, notification: notification.id, lieu: lieu.body.data.id, modele: modele.id, valeur: valeur.id, categorie: categorie.id, jour: jour.id, demande: demande.body.data.id, question: question.id, piece: piece.body.data.id, ticket: ticket.body.data.id, faq: faq.body.data.id };
   }
 });
@@ -489,6 +527,13 @@ for (const w of ECRITURES) {
     assert.deepEqual([docPatrimoineB.titre, docPatrimoineB.is_active, docPatrimoineB.versions.length], ['Notice BB', 1, 1], 'document versionné inchangé, aucune version ajoutée');
     const actionPlanB = (await gestB.get(`/api/plan-pluriannuel/${objets.BB.actionPlan}`)).body.data;
     assert.deepEqual([actionPlanB.titre, actionPlanB.etat], ['Toiture BB', 'prevue'], 'action du plan pluriannuel inchangée, pas abandonnée');
+    const compteurB = (await gestB.get(`/api/compteurs/${objets.BB.compteur}`)).body.data;
+    assert.deepEqual([compteurB.nom_fr, compteurB.is_active, compteurB.dernier_releve.id, compteurB.dernier_releve.valeur], ['Eau BB', 1, objets.BB.releveCompteur, 10], 'compteur et relevés inchangés');
+    const controleB = (await gestB.get(`/api/controles/${objets.BB.controle}`)).body.data;
+    assert.deepEqual([controleB.is_active, controleB.prochaine_echeance, controleB.passages.length, controleB.passages[0].annule, controleB.passages[0].rapports.length, controleB.passages[0].remarques[0].etat,
+      controleB.passages[0].remarques[0].demande_id], [1, '2030-01-06', 1, 0, 1, 'ouverte', null], 'contrôle, passage, rapport et remarque inchangés');
+    const typeControleB = (await gestB.get(`/api/types-controle/${objets.BB.typeControle}`)).body.data;
+    assert.deepEqual([typeControleB.is_active, typeControleB.versions.length, typeControleB.version.validee_le], [1, 1, null], 'type de contrôle inchangé, aucune version ni validation');
     const planPreventifB = (await gestB.get(`/api/plans-preventifs/${objets.BB.planPreventif}`)).body.data;
     assert.deepEqual([planPreventifB.titre, planPreventifB.etat], ['Entretien BB', 'actif'], 'plan préventif inchangé, pas annulé');
     const demande = (await gestB.get(`/api/demandes/${objets.BB.demande}`)).body.data;
@@ -652,6 +697,6 @@ test('toute route qui porte un identifiant d’entité figure dans la liste des 
     const key = `${r.method} ${r.path}`;
     if (/^\/api\/entites\/:id/.test(r.path) && !instance.has(key)) assert.ok(declared.has(key), `${key} hors de la liste`);
     // Ressources métier rattachées à une entité : toute route à identifiant est essayée depuis l'autre entité.
-    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises|materiel|materiel\/unites|materiel\/hors-service|prets|equipements|documents-patrimoine|documents-patrimoine\/versions|plan-pluriannuel|plans-preventifs)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
+    if (/^\/api\/(lieux|listes-valeurs|categories|questions-categorie|jours-non-ouvres|demandes|pieces|tickets|notifications|taches|indisponibilites|documents|gardes|modeles-demande|salles|reservations|salles\/fermetures|salles\/jetons|salles\/cles|salles\/remises|materiel|materiel\/unites|materiel\/hors-service|prets|equipements|documents-patrimoine|documents-patrimoine\/versions|plan-pluriannuel|plans-preventifs|types-controle|compteurs|controles)\/:id/.test(r.path)) assert.ok(declared.has(key) || ecritures.has(key), `${key} hors de la liste`);
   }
 });

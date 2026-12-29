@@ -2,6 +2,41 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.37.0",
+      "date": "2026-12-28",
+      "lignes": [
+        {
+          "public": "demandes:traiter",
+          "module": "controles",
+          "fr": "« Contrôles réglementaires » suit les contrôles imposés par la loi (ascenseur, électricité, extincteurs…) : l’application vous avertit avant l’échéance, garde les rapports et suit chaque remarque jusqu’à ce qu’elle soit réglée.",
+          "nl": "« Wettelijke keuringen » volgt de wettelijk verplichte keuringen op (lift, elektriciteit, brandblussers…): de toepassing verwittigt u voor de vervaldag, bewaart de verslagen en volgt elke opmerking op tot ze geregeld is."
+        },
+        {
+          "public": "demandes:traiter",
+          "module": "controles",
+          "fr": "L’onglet « Par bâtiment » montre où en est chaque bâtiment ; l’export Excel est prêt à envoyer au conseiller en prévention.",
+          "nl": "Het tabblad « Per gebouw » toont de situatie van elk gebouw; de Excel-export is klaar om naar de preventieadviseur te sturen."
+        },
+        {
+          "public": "compteurs:relever",
+          "module": "compteurs",
+          "fr": "« Compteurs » : cherchez le compteur, touchez « Relever » et tapez l’index, aussi sur le téléphone. Un index impossible est refusé.",
+          "nl": "« Meters »: zoek de meter, tik op « Opnemen » en typ de stand, ook op de telefoon. Een onmogelijke stand wordt geweigerd."
+        },
+        {
+          "public": "compteurs:gerer",
+          "module": "compteurs",
+          "fr": "L’onglet « Consommations » compare l’énergie et l’eau avec l’année précédente ; un entretien peut se déclencher après un nombre d’heures de fonctionnement.",
+          "nl": "Het tabblad « Verbruik » vergelijkt energie en water met het vorige jaar; een onderhoud kan starten na een aantal draaiuren."
+        },
+        {
+          "public": "tous",
+          "fr": "Les longues listes s’affichent en entier : elles s’arrêtaient à 200 lignes sans le dire.",
+          "nl": "Lange lijsten worden volledig getoond: ze stopten bij 200 regels zonder het te zeggen."
+        }
+      ]
+    },
+    {
       "version": "0.36.0",
       "date": "2026-12-21",
       "lignes": [

@@ -20,8 +20,9 @@ import { hasPermission, useRoles } from '../useRoles';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 import AssistantPlanPreventif from '../components/AssistantPlanPreventif';
 import {
-  COULEUR_ETAT_PLAN, ETATS_PLAN, ciblePlan, faitPar, libelleFrequence, plansValides, type EtatPlan, type PlanPreventif,
+  COULEUR_ETAT_PLAN, ETATS_PLAN, ciblePlan, faitPar, frequencePlan, plansValides, type EtatPlan, type PlanPreventif,
 } from '../preventif';
+import { avecUnite } from '../compteurs';
 
 interface Lieu { id: number; code: string; nom_fr: string; nom_nl: string }
 
@@ -100,7 +101,7 @@ export default function PreventifPage() {
       ),
     },
     { title: t('prev.col.cible'), key: 'cible', width: 220, render: (_, p) => ciblePlan(p, lang) },
-    { title: t('prev.col.frequence'), key: 'frequence', width: 140, render: (_, p) => libelleFrequence(t, p.frequence_nombre, p.frequence_unite) },
+    { title: t('prev.col.frequence'), key: 'frequence', width: 140, render: (_, p) => frequencePlan(t, p) },
     { title: t('prev.col.fait_par'), key: 'fait_par', width: 170, render: (_, p) => faitPar(p, lang) },
     { title: t('prev.champ.priorite'), dataIndex: 'priorite', key: 'priorite', width: 80 },
     { title: t('prev.champ.etat'), key: 'etat', width: 110, render: (_, p) => <Tag color={COULEUR_ETAT_PLAN[p.etat]} style={{ marginInlineEnd: 0 }}>{t(`prev.etat.${p.etat}`)}</Tag> },
@@ -205,7 +206,11 @@ export function FichePlan({ id, gere, onClose, onChange }: { id: number; gere: b
             { key: 'ou', label: t('prev.etape.ou'), children: ciblePlan(plan, lang) },
             { key: 'quand', label: t('prev.etape.quand'), children: (
               <Space direction="vertical" size={0}>
-                <span>{libelleFrequence(t, plan.frequence_nombre, plan.frequence_unite)}</span>
+                <span>{frequencePlan(t, plan)}</span>
+                {plan.compteur_id && (
+                  <span><Link to={`/compteurs?compteur=${plan.compteur_id}`}>{plan.compteur_reference} · {lang === 'nl' ? plan.compteur_nom_nl : plan.compteur_nom_fr}</Link> : {t('prev.compteur.prochain')
+                    .replace('{seuil}', avecUnite(plan.prochain_seuil, 'h', lang)).replace('{index}', avecUnite(plan.compteur_index, 'h', lang) || t('prev.compteur.sans_index'))}</span>
+                )}
                 <span>{t('prev.prochaine').replace('{date}', jour(plan.prochaine_echeance))}</span>
                 <Typography.Text type="secondary">{t('prev.fiche_le').replace('{date}', jour(plan.generation_le))} · {t(`prev.base.${plan.base_calcul}`)}</Typography.Text>
               </Space>
@@ -215,7 +220,7 @@ export function FichePlan({ id, gere, onClose, onChange }: { id: number; gere: b
               <Space wrap size={6}>
                 <Link to={`/demandes-entite?demande=${derniere.id}`}>{derniere.numero}</Link>
                 <Typography.Text type="secondary">{t('prev.derniere.echeance').replace('{date}', jour(derniere.echeance))}</Typography.Text>
-                <Tag style={{ marginInlineEnd: 0 }}>{t(`demande.etat.${derniere.etat}`)}</Tag>
+                <Tag style={{ marginInlineEnd: 0 }}>{t(`demande.etat_service.${derniere.etat}`)}</Tag>
               </Space>
             ) : <Typography.Text type="secondary">{t('prev.derniere.aucune')}</Typography.Text> },
           ]} />

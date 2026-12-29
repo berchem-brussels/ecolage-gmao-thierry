@@ -161,10 +161,13 @@ test('fiche annulée (base « réalisation ») : le plan repart de l’échéanc
 
 test('échéances manquées : une seule fiche, puis saut à la première échéance à venir, au journal', async () => {
   const p = await plan(gest, { frequence_nombre: 1, frequence_unite: 'mois', titre: 'Contrôle mensuel' });
-  getDb().prepare("UPDATE plans_preventifs SET prochaine_echeance = '2026-01-10' WHERE id = ?").run(p.id);
+  // 0.37.0 (point 0) : onze mois avant « dans vingt jours », pour que l'échéance suivante tombe toujours hors du délai de
+  // création (14 jours) ; une date fixe (10/01/2026) faisait échouer ce test du 27 au 10 de chaque mois.
+  const ancienne = preventif.echeanceSuivante(plusJours(20), -11, 'mois');
+  getDb().prepare('UPDATE plans_preventifs SET prochaine_echeance = ? WHERE id = ?').run(ancienne, p.id);
   preventif.generer();
   const occ = occurrences(p.id);
-  assert.deepEqual(occ.map((x) => x.echeance), ['2026-01-10']);
+  assert.deepEqual(occ.map((x) => x.echeance), [ancienne]);
   const suite = (await gest.get(`/api/plans-preventifs/${p.id}`)).body.data.prochaine_echeance;
   assert.ok(suite >= jourBxl(), suite);
   assert.ok(preventif.echeanceSuivante(suite, -1, 'mois') < jourBxl(), 'la première échéance à venir, pas une plus lointaine');
@@ -172,6 +175,33 @@ test('échéances manquées : une seule fiche, puis saut à la première échéa
   assert.ok(j.sauts >= 10, JSON.stringify(j));
   preventif.generer();
   assert.equal(occurrences(p.id).length, 1, 'pas de rafale');
+});
+
+test('échéance manquée et suivante déjà dans le délai de création : la fiche suivante se crée au passage d’après, une fois (0.37.0)', async () => {
+  const p = await plan(gest, { frequence_nombre: 1, frequence_unite: 'mois', titre: 'Contrôle mensuel rapproché' });
+  const ancienne = preventif.echeanceSuivante(plusJours(5), -3, 'mois');
+  getDb().prepare('UPDATE plans_preventifs SET prochaine_echeance = ? WHERE id = ?').run(ancienne, p.id);
+  preventif.generer();
+  assert.deepEqual(occurrences(p.id).map((x) => x.echeance), [ancienne]);
+  preventif.generer();
+  preventif.generer();
+  const dates = occurrences(p.id).map((x) => x.echeance);
+  assert.equal(dates.length, 2, 'la manquée et la prochaine, rien de plus');
+  assert.ok(dates[1] >= jourBxl() && dates[1] <= plusJours(14), dates[1]);
+});
+
+test('0.37.0 (D7) : équipement déplacé dans un autre bâtiment : son plan le suit et la fiche se crée au bon endroit', async () => {
+  const autre = (await resp.post('/api/lieux', { nature: 'batiment', parent_id: L.site, code: 'GN-D', nom_fr: 'Dépôt', nom_nl: 'Depot' })).body.data.id;
+  const eq = (await resp.post('/api/equipements', { code: 'DEP-GN', nom_fr: 'Groupe', nom_nl: 'Groep', lieu_id: L.bat })).body.data.id;
+  const p = await gest.post('/api/plans-preventifs', { equipement_id: eq, titre: 'Entretien du groupe', categorie_id: ventil.id, corps_metier_id: corps.id, frequence_nombre: 1, frequence_unite: 'annee',
+    prochaine_echeance: plusJours(3) });
+  assert.equal(p.status, 201, JSON.stringify(p.body));
+  assert.equal((await resp.put(`/api/equipements/${eq}`, { lieu_id: autre })).status, 200);
+  assert.equal((await gest.get(`/api/plans-preventifs/${p.body.data.id}`)).body.data.lieu_code, 'GN-D');
+  preventif.generer();
+  const o = occurrences(p.body.data.id);
+  assert.equal(o.length, 1, 'une fiche');
+  assert.equal(getDb().prepare('SELECT lieu_id FROM demandes WHERE id = ?').get(o[0].demande_id).lieu_id, autre);
 });
 
 test('module éteint : aucune fiche', async () => {

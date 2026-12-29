@@ -1,6 +1,6 @@
 # Préventif : plans, génération des fiches, calendrier, listes de contrôle
 
-Version 0.36.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Étapes 28 et 29 du planning (PRE-01 à PRE-06, TEC-04, GES-01 ; écart E-35 fermé ; DV-247 à DV-253).
+Version 0.37.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Étapes 28 et 29 du planning (PRE-01 à PRE-06, TEC-04, GES-01 ; écart E-35 fermé ; DV-247 à DV-253).
 
 ## Objet
 
@@ -23,7 +23,7 @@ Planifier les entretiens qui reviennent (chaudière, éclairage de secours, exti
 | 3 | Titre (3 à 200 caractères), consignes (2 000), catégorie précise et active, durée estimée (15 minutes à une semaine), priorité de la fiche (P3 par défaut) | PRE-01 |
 | 4 | Fait par : un corps de métier ou un prestataire actif de l'entité, l'un des deux, jamais les deux ni aucun (« PREVENTIF_QUI ») | PRE-01, EXT-01 |
 | 5 | Fréquence : 1 à 999 jours, semaines, mois ou années ; mois et années au même quantième, ramené au dernier jour du mois (31 janvier + 1 mois = 28 ou 29 février) ; prochaine échéance aujourd'hui ou plus tard ; fiche créée 0 à 365 jours avant (14 par défaut) ; échéance suivante depuis la date prévue (défaut) ou depuis la réalisation | PRE-01, PRE-03 |
-| 6 | Déclenchement par compteur (heures de marche, kilomètres) : refusé (« PREVENTIF_COMPTEUR ») jusqu'aux compteurs de l'étape 31 (écart E-63) | PRE-01 |
+| 6 | Déclenchement par un compteur d'heures (0.37.0) : compteur en service de l'entité (« PREVENTIF_COMPTEUR »), nombre d'heures entre deux entretiens, prochain seuil au-dessus du dernier index (« PREVENTIF_SEUIL »). La fréquence reste un maximum : la fiche se crée au premier des deux termes. Seuil atteint par un relevé : fiche tout de suite, pour aujourd'hui, une seule par seuil. Ensuite, base « prévue » : le seuil avance d'autant d'heures ; base « réalisation », ou fiche née du calendrier : les heures repartent du dernier index. Relevé annulé : le seuil qu'il avait fait avancer revient ; la fiche déjà créée reste, et compte encore pour ce seuil sauf si elle est annulée. Module Compteurs éteint : le calendrier seul | PRE-01, CPT-04 |
 | 7 | Liste de contrôle : 0 à 50 points ordonnés ; case (fait, pas fait), mesure (unité, bornes facultatives, la plus petite d'abord) ou conforme / non conforme | PRE-04 |
 | 8 | États : actif, suspendu (aucune fiche créée), annulé avec un motif ; rien ne s'efface ; un plan annulé ne se modifie plus, sauf pour le remettre actif ou suspendu | STD |
 | 9 | Génération : au passage du contrôle des alertes (toutes les 15 minutes et au démarrage, sans minuteur de plus), chaque plan actif dont le jour de génération est atteint reçoit une fiche pour son échéance, une seule ; module Préventif ou Demandes éteint : rien ; un plan en échec est passé, les autres continuent | PRE-02, TEC-04 |
@@ -45,7 +45,7 @@ Planifier les entretiens qui reviennent (chaudière, éclairage de secours, exti
 | Fiche d'un plan (volet) | Cible, catégorie, fait par, fréquence et base, prochaine échéance et jour de génération, consignes, points de contrôle, dernière fiche créée (lien) | « Modifier », « Suspendre » ou « Reprendre », « Annuler » (motif) ou « Remettre en route », « Créer la fiche maintenant » |
 | Nouveau plan (assistant en quatre étapes) | 1 Où (bâtiment, niveau, local ou équipement) ; 2 Quoi (titre, catégorie, consignes, durée, priorité) ; 3 Qui et quand (corps de métier ou prestataire, fréquence, première échéance, délai, base) ; 4 Liste de contrôle | « Suivant », « Précédent », « Créer le plan » ; aussi depuis la fiche d'un équipement (« Plan préventif ») |
 | Calendrier préventif (menu Service technique) | Année, filtres bâtiment et corps de métier ; grille plans × mois avec fiches et échéances prévues ; charge par mois | Année précédente, suivante ; « Imprimer » ; un plan ouvre sa fiche |
-| Ma journée (ouvrier), fiche d'une demande (service) | Liste de contrôle de la tâche : un point par ligne, réponse, commentaire, état (non conforme en rouge), compteur « n sur N » | Répondre ; « Demander la réparation » d'un point non conforme ; « Terminée » bloqué tant que la liste n'est pas complète |
+| Ma journée (ouvrier), fiche d'une demande (service) | Liste de contrôle de la tâche : un point par ligne, réponse, commentaire, état (non conforme en rouge), compteur « n sur N » | Répondre ; « Créer une fiche corrective » d'un point non conforme ; « Terminée » bloqué tant que la liste n'est pas complète |
 | Tableau de bord | Carte « Prochaines échéances préventives » | Ouvre la liste filtrée sur 30 jours |
 
 Sur téléphone, la liste, le calendrier et la liste de contrôle défilent de côté ou passent en colonne ; les réponses se gardent hors réseau et partent au retour du réseau.
@@ -58,15 +58,15 @@ Aucune donnée personnelle dans un plan, hormis l'auteur et le dernier modificat
 
 Routes `/api/plans-preventifs` (liste avec filtres, `/calendrier`, `/export`, `/generation`, `/:id/generer`, fiche, création, modification, annulation) ; `/api/taches/:id/controles` (lecture, réponses) et `/api/taches/:id/controles/:ordre/corrective`. Outils MCP (onze) : `list_plans_preventifs`, `get_plan_preventif`, `create_plan_preventif`, `update_plan_preventif`, `deactivate_plan_preventif` (deux appels), `lancer_generation_preventive`, `generer_fiche_preventive`, `get_calendrier_preventif`, `get_controles_tache`, `repondre_controles_tache`, `creer_fiche_corrective`. Hors MCP (écart E-17) : l'export, dont les lignes sont données par la liste. Module « preventif ».
 
-Export (Excel et CSV) : prochaine échéance, jour de génération, référence, titre, lieu, équipement, catégorie, fait par, fréquence, priorité, état.
+Export (Excel et CSV) : prochaine échéance, jour de génération, référence, titre, lieu, équipement, catégorie, fait par, fréquence, compteur, prochain seuil, priorité, état.
 
 ## Démonstration
 
-`node src/demo.js --equipements` (et la commande complète) ajoute sept plans (cinq à l'AC : chaudière, éclairage de secours, filtres de la ventilation, thermographie du tableau électrique, extincteurs ; deux au CPAS : chaudière, éclairage de secours) avec leurs listes de contrôle ; un plan déjà présent (même cible, même titre) n'est jamais réécrit ; `--retirer` les annule avec le motif du retrait, la commande suivante les remet actifs. Au démarrage suivant, les plans dont le jour de génération est atteint créent leur fiche.
+`node src/demo.js --equipements` (et la commande complète) ajoute huit plans (six à l'AC : chaudière, éclairage de secours, filtres de la ventilation, thermographie du tableau électrique, extincteurs, révision de la ventilation toutes les 500 heures de marche ; deux au CPAS : chaudière, éclairage de secours) avec leurs listes de contrôle ; un plan déjà présent (même cible, même titre) n'est jamais réécrit ; `--retirer` les annule avec le motif du retrait, la commande suivante les remet actifs. Au démarrage suivant, les plans dont le jour de génération est atteint créent leur fiche.
 
 ## Limites
 
-Pas de déclenchement par compteur (étape 31, E-63) ; pas de photo exigée par point ; pas de modèle de liste de contrôle réutilisable entre plans ; pas de bon de commande envoyé au prestataire à la création de la fiche ; les démonstrations n'ont pas de catégorie « Entretien » (les plans chaudière utilisent « Radiateur », à revoir en atelier) ; pas de vue « semaine » du calendrier.
+Pas de déclenchement au kilomètre (véhicules, étape 35, E-63) ; pas de photo exigée par point ; pas de modèle de liste de contrôle réutilisable entre plans ; pas de bon de commande envoyé au prestataire à la création de la fiche ; les démonstrations n'ont pas de catégorie « Entretien » (les plans chaudière utilisent « Radiateur », à revoir en atelier) ; pas de vue « semaine » du calendrier.
 
 ## Note de version
 

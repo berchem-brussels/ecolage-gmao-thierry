@@ -6,7 +6,7 @@
  *   - Qui : un corps de métier ou un prestataire actif, l'un des deux (PREVENTIF_QUI).
  *   - Quand : nombre et unité (jour, semaine, mois, année) ; échéance suivante depuis la date prévue (défaut) ou la date
  *     de réalisation (PRE-03) ; première échéance aujourd'hui ou plus tard (PREVENTIF_ECHEANCE_PASSEE) ; génération N
- *     jours avant (14 par défaut). Le déclenchement par compteur attend l'étape 31 (PREVENTIF_COMPTEUR).
+ *     jours avant (14 par défaut). Déclenchement par compteur : tests/compteurs.test.js.
  *   - Liste de contrôle : points ordonnés (case, mesure avec unité et bornes, conforme ou non) ; remplacée en entier.
  *   - Actif, suspendu, annulé avec motif (rien ne s'efface, remise en route possible) ; référence PP-0001 par entité.
  *   - Lecture : preventif:gerer ou demandes:traiter ; écriture : preventif:gerer et module Préventif actif.
@@ -248,9 +248,9 @@ test('export Excel et CSV de la liste, mêmes filtres, journal sans contenu', as
   assert.equal(r.status, 200);
   const t = (await r.text()).replace(/^\uFEFF/, '');
   const lignes = t.trim().split(/\r?\n/);
-  assert.equal(lignes[0], 'Prochaine échéance;Fiche générée le;Référence;Titre;Lieu;Équipement;Catégorie;Fait par;Fréquence;Priorité;État');
+  assert.equal(lignes[0], 'Prochaine échéance;Fiche générée le;Référence;Titre;Lieu;Équipement;Catégorie;Fait par;Fréquence;Compteur;Prochain seuil (h);Priorité;État');
   assert.ok(lignes.length >= 2);
-  assert.ok(lignes.some((l) => l.includes('Contrôle des extincteurs') && l.includes('PV-B · Bibliothèque') && l.includes(';Tous les 6 mois;P2;Actif')), t);
+  assert.ok(lignes.some((l) => l.includes('Contrôle des extincteurs') && l.includes('PV-B · Bibliothèque') && l.includes(';Tous les 6 mois;;;P2;Actif')), t);
   const x = await fetch(`${srv.base}/api/plans-preventifs/export?format=xlsx`, { headers: { Cookie: resp.cookie } });
   assert.equal(x.status, 200);
   assert.equal((await fetch(`${srv.base}/api/plans-preventifs/export?format=csv`, { headers: { Cookie: ouvrier.cookie } })).status, 403);
@@ -305,21 +305,28 @@ test('démonstration : plans préventifs sur les équipements et bâtiments de d
   const q = (sql) => JSON.parse(run([sql], "require('./src/database').initDb().then((db) => console.log(JSON.stringify(db.prepare(process.argv[1]).all())))").stdout.trim().split('\n').pop());
   const eq = run(['--equipements']);
   assert.equal(eq.status, 0, eq.stderr);
-  assert.match(eq.stdout, /7 plan\(s\) préventif\(s\)/);
+  assert.match(eq.stdout, /8 plan\(s\) préventif\(s\), 7 compteur\(s\) et 7 contrôle\(s\)/);
   const plans = q(`SELECT p.reference, n.code AS entite, l.code AS lieu, e.code AS equipement, c.code AS categorie, p.etat, p.is_demo, p.prochaine_echeance,
     p.delai_generation_jours, (SELECT COUNT(*) FROM plan_preventif_points x WHERE x.plan_id = p.id) AS points
     FROM plans_preventifs p JOIN entites n ON n.id = p.entite_id JOIN lieux l ON l.id = p.lieu_id LEFT JOIN equipements e ON e.id = p.equipement_id
     JOIN categories c ON c.id = p.categorie_id ORDER BY p.entite_id, p.reference`);
-  assert.equal(plans.length, 7);
+  assert.equal(plans.length, 8);
   assert.ok(plans.every((p) => p.is_demo === 1 && p.etat === 'actif' && p.prochaine_echeance >= jourBxl()));
-  assert.deepEqual(plans.filter((p) => p.entite === 'AC').map((p) => p.reference), ['PP-0001', 'PP-0002', 'PP-0003', 'PP-0004', 'PP-0005']);
+  assert.deepEqual(plans.filter((p) => p.entite === 'AC').map((p) => p.reference), ['PP-0001', 'PP-0002', 'PP-0003', 'PP-0004', 'PP-0005', 'PP-0006']);
   assert.ok(plans.some((p) => p.equipement === 'AC-CH-01' && p.points >= 3), 'la chaudière, avec sa liste de contrôle');
   assert.ok(plans.filter((p) => p.prochaine_echeance <= plusJours(p.delai_generation_jours)).length >= 2, 'au moins deux fiches créées au démarrage suivant');
   const again = run(['--equipements']);
-  assert.match(again.stdout, /0 plan\(s\) préventif\(s\)/);
+  assert.match(again.stdout, /0 plan\(s\) préventif\(s\), 0 compteur\(s\) et 0 contrôle\(s\)/);
   assert.equal(run(['--retirer']).status, 0);
   assert.deepEqual(q('SELECT DISTINCT etat FROM plans_preventifs'), [{ etat: 'annule' }]);
+  assert.deepEqual(q('SELECT (SELECT SUM(is_active) FROM compteurs) AS c, (SELECT SUM(is_active) FROM controles) AS k'), [{ c: 0, k: 0 }]);
   assert.equal(run(['--equipements']).status, 0);
   assert.deepEqual(q("SELECT COUNT(*) AS n FROM plans_preventifs WHERE etat <> 'actif'"), [{ n: 0 }]);
-  assert.equal(q('SELECT COUNT(*) AS n FROM plans_preventifs')[0].n, 7, 'rien de créé en double');
+  assert.equal(q('SELECT COUNT(*) AS n FROM plans_preventifs')[0].n, 8, 'rien de créé en double');
+  // 0.37.0 : compteurs et contrôles remis ; index croissants ; le plan à compteur est à 40 heures de son seuil.
+  assert.deepEqual(q('SELECT COUNT(*) AS n, SUM(is_active) AS actifs FROM compteurs'), [{ n: 7, actifs: 7 }]);
+  assert.deepEqual(q('SELECT COUNT(*) AS n, SUM(is_active) AS actifs FROM controles'), [{ n: 7, actifs: 7 }]);
+  assert.deepEqual(q('SELECT COUNT(*) AS n FROM compteur_releves a JOIN compteur_releves b ON b.compteur_id = a.compteur_id AND b.date_releve > a.date_releve AND b.valeur < a.valeur'), [{ n: 0 }]);
+  assert.deepEqual(q("SELECT p.seuil_pas AS pas, p.prochain_seuil AS seuil, (SELECT MAX(valeur) FROM compteur_releves r WHERE r.compteur_id = p.compteur_id) AS derniere FROM plans_preventifs p WHERE p.declencheur = 'compteur'"), [{ pas: 500, seuil: 4500, derniere: 4460 }]);
+  assert.deepEqual(q('SELECT COUNT(*) AS n FROM controle_remarques'), [{ n: 3 }]);
 });

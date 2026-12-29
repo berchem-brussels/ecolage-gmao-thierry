@@ -170,6 +170,13 @@ function Qui() {
 }
 
 describe('session rouverte sans réseau (AuthContext)', () => {
+  // L'écoute du retour du réseau se pose juste après l'affichage : sur une machine chargée, un seul événement pouvait partir
+  // avant elle et le test échouait au hasard. On le répète jusqu'à l'écran attendu.
+  const retourReseau = (texte: string) => waitFor(() => {
+    window.dispatchEvent(new Event('online'));
+    expect(screen.getByText(texte)).toBeInTheDocument();
+  });
+
   it('session gardée : l’application s’ouvre hors connexion ; au retour du réseau, la session se relit au serveur', async () => {
     reseau({});
     await H.garderSession(personne(1), CATALOGUE);
@@ -177,8 +184,7 @@ describe('session rouverte sans réseau (AuthContext)', () => {
     render(<AuthProvider><Qui /></AuthProvider>);
     expect(await screen.findByText('Connecté : Prénom1 (hors connexion)')).toBeInTheDocument();
     hors = false;
-    await act(async () => { window.dispatchEvent(new Event('online')); });
-    expect(await screen.findByText('Connecté : Prénom1')).toBeInTheDocument();
+    await retourReseau('Connecté : Prénom1');
   });
 
   it('rien de gardé : écran de connexion ; session expirée au retour du réseau : écran de connexion, données gardées', async () => {
@@ -192,8 +198,7 @@ describe('session rouverte sans réseau (AuthContext)', () => {
     expect(await screen.findByText('Connecté : Prénom1 (hors connexion)')).toBeInTheDocument();
     hors = false;
     moi = null;
-    await act(async () => { window.dispatchEvent(new Event('online')); });
-    expect(await screen.findByText('Déconnecté')).toBeInTheDocument();
+    await retourReseau('Déconnecté');
     expect(await H.clesGardees()).toContain('session');
   });
 

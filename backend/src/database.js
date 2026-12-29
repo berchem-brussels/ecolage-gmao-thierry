@@ -115,6 +115,25 @@ function getDb() {
 }
 
 /**
+ * Cloche, file des courriels, résumé quotidien : contrainte « objet IN (...) » élargie à un objet de plus (035, 038), tables
+ * recopiées à l'identique (colonnes, index) ; aucune clé étrangère ne les désigne. « repere » : un objet déjà admis.
+ */
+function elargirObjet(db, repere, objet, numero) {
+  for (const table of ['notifications', 'courriels', 'resume_elements']) {
+    const t = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table);
+    const nouveau = t.sql.replace(new RegExp(`(objet IN \\('demande'[^)]*'${repere}'[^)]*)\\)`), `$1, '${objet}')`);
+    if (nouveau === t.sql) throw new Error(`Migration ${numero} : contrainte « objet » introuvable dans ${table}`);
+    const index = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL").all(table).map((x) => x.sql);
+    const colonnes = db.prepare('SELECT name FROM pragma_table_info(?)').all(table).map((c) => c.name).join(', ');
+    rawDb.run(nouveau.replace(/^CREATE TABLE "?[a-z_]+"?/, `CREATE TABLE ${table}_${numero}`));
+    rawDb.run(`INSERT INTO ${table}_${numero} (${colonnes}) SELECT ${colonnes} FROM ${table}`);
+    rawDb.run(`DROP TABLE ${table}`);
+    rawDb.run(`ALTER TABLE ${table}_${numero} RENAME TO ${table}`);
+    for (const sql of index) rawDb.run(sql);
+  }
+}
+
+/**
  * Migrations numérotées, rejouables, jamais destructrices (standard v3.2, section 7.2).
  * Une évolution du schéma = une entrée ajoutée en fin de liste. Aucun CREATE TABLE ailleurs.
  */
@@ -1989,20 +2008,7 @@ const MIGRATIONS = [
       PRIMARY KEY (document_id, type, echeance)
     )
   `, (db) => {
-    // Cloche, file des courriels, résumé quotidien : contrainte « objet IN (...) » élargie à « document_patrimoine », tables
-    // recopiées à l'identique (colonnes, index) ; aucune clé étrangère ne les désigne.
-    for (const table of ['notifications', 'courriels', 'resume_elements']) {
-      const t = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table);
-      const nouveau = t.sql.replace(/(objet IN \('demande', 'ticket'[^)]*)\)/, "$1, 'document_patrimoine')");
-      if (nouveau === t.sql) throw new Error(`Migration 035 : contrainte « objet » introuvable dans ${table}`);
-      const index = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL").all(table).map((x) => x.sql);
-      const colonnes = db.prepare('SELECT name FROM pragma_table_info(?)').all(table).map((c) => c.name).join(', ');
-      rawDb.run(nouveau.replace(/^CREATE TABLE "?[a-z_]+"?/, `CREATE TABLE ${table}_035`));
-      rawDb.run(`INSERT INTO ${table}_035 (${colonnes}) SELECT ${colonnes} FROM ${table}`);
-      rawDb.run(`DROP TABLE ${table}`);
-      rawDb.run(`ALTER TABLE ${table}_035 RENAME TO ${table}`);
-      for (const sql of index) rawDb.run(sql);
-    }
+    elargirObjet(db, 'ticket', 'document_patrimoine', '035');
   }],
   // 0.35.0 (étape 27, point 6 ; PAT-07, M-11 ; DV-244) : plan pluriannuel d'entretien. Une action vise un bâtiment (et au
   // besoin un équipement de ce bâtiment), porte une référence propre à son entité (PPE-0001), une année, l'année initiale
@@ -2118,6 +2124,196 @@ const MIGRATIONS = [
       demande_corrective_id INTEGER REFERENCES demandes(id) ON DELETE SET NULL,
       UNIQUE (tache_id, ordre)
     )
+  `],
+  // 0.37.0 (étapes 30 et 31). Point 1 (CTL-01, CTL-05) : types de contrôle réglementaire de chaque entité et leurs versions
+  // datées (texte, article, fréquence, organisme) ; la liste livrée (config/types-controle.json) est posée partout.
+  ['038_controles', `
+    CREATE TABLE types_controle (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      code TEXT NOT NULL CHECK (length(code) BETWEEN 2 AND 20),
+      famille TEXT NOT NULL,
+      libelle_fr TEXT NOT NULL CHECK (length(libelle_fr) BETWEEN 1 AND 200),
+      libelle_nl TEXT NOT NULL CHECK (length(libelle_nl) BETWEEN 1 AND 200),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, code),
+      CHECK ((is_active = 0) = (motif_desactivation IS NOT NULL))
+    );
+    CREATE TABLE types_controle_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      type_id INTEGER NOT NULL REFERENCES types_controle(id) ON DELETE RESTRICT,
+      numero INTEGER NOT NULL CHECK (numero >= 1),
+      date_effet TEXT CHECK (date_effet IS NULL OR date_effet GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      texte_fr TEXT NOT NULL CHECK (length(texte_fr) BETWEEN 1 AND 500),
+      texte_nl TEXT NOT NULL CHECK (length(texte_nl) BETWEEN 1 AND 500),
+      article TEXT CHECK (article IS NULL OR length(article) BETWEEN 1 AND 100),
+      source_url TEXT CHECK (source_url IS NULL OR source_url LIKE 'https://%'),
+      frequence_nombre INTEGER CHECK (frequence_nombre IS NULL OR frequence_nombre BETWEEN 1 AND 999),
+      frequence_unite TEXT CHECK (frequence_unite IS NULL OR frequence_unite IN ('jour', 'semaine', 'mois', 'annee')),
+      organisme_agree INTEGER NOT NULL DEFAULT 0 CHECK (organisme_agree IN (0, 1)),
+      precision_fr TEXT CHECK (precision_fr IS NULL OR length(precision_fr) BETWEEN 1 AND 1000),
+      precision_nl TEXT CHECK (precision_nl IS NULL OR length(precision_nl) BETWEEN 1 AND 1000),
+      verifiee_le TEXT CHECK (verifiee_le IS NULL OR verifiee_le GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      validee_le TEXT CHECK (validee_le IS NULL OR validee_le GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (type_id, numero),
+      CHECK ((frequence_nombre IS NULL) = (frequence_unite IS NULL)),
+      CHECK ((precision_fr IS NULL) = (precision_nl IS NULL))
+    );
+    CREATE TABLE controles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      reference TEXT NOT NULL CHECK (length(reference) BETWEEN 7 AND 20),
+      type_id INTEGER NOT NULL REFERENCES types_controle(id) ON DELETE RESTRICT,
+      lieu_id INTEGER NOT NULL REFERENCES lieux(id) ON DELETE RESTRICT,
+      equipement_id INTEGER REFERENCES equipements(id) ON DELETE RESTRICT,
+      prestataire_id INTEGER REFERENCES prestataires(id) ON DELETE RESTRICT,
+      prochaine_echeance TEXT NOT NULL CHECK (prochaine_echeance GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, reference),
+      CHECK ((is_active = 0) = (motif_desactivation IS NOT NULL))
+    );
+    CREATE INDEX idx_controles_echeance ON controles(entite_id, prochaine_echeance);
+    CREATE INDEX idx_controles_lieu ON controles(lieu_id);
+    CREATE INDEX idx_controles_equipement ON controles(equipement_id);
+    CREATE TABLE controle_passages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      controle_id INTEGER NOT NULL REFERENCES controles(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      version_id INTEGER REFERENCES types_controle_versions(id) ON DELETE RESTRICT,
+      date_controle TEXT NOT NULL CHECK (date_controle GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      prestataire_id INTEGER REFERENCES prestataires(id) ON DELETE RESTRICT,
+      organisme TEXT CHECK (organisme IS NULL OR length(organisme) BETWEEN 1 AND 150),
+      resultat TEXT NOT NULL CHECK (resultat IN ('conforme', 'remarques', 'non_conforme')),
+      commentaire TEXT CHECK (commentaire IS NULL OR length(commentaire) BETWEEN 1 AND 2000),
+      prochaine_echeance TEXT NOT NULL CHECK (prochaine_echeance GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      raison_echeance TEXT CHECK (raison_echeance IS NULL OR length(raison_echeance) BETWEEN 1 AND 500),
+      echeance_avant TEXT NOT NULL,
+      annule INTEGER NOT NULL DEFAULT 0 CHECK (annule IN (0, 1)),
+      motif_annulation TEXT,
+      annule_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      annule_le TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK (prochaine_echeance > date_controle),
+      CHECK ((prestataire_id IS NULL) <> (organisme IS NULL)),
+      CHECK ((annule = 1) = (motif_annulation IS NOT NULL))
+    );
+    CREATE INDEX idx_controle_passages_controle ON controle_passages(controle_id, date_controle);
+    CREATE TABLE controle_remarques (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      passage_id INTEGER NOT NULL REFERENCES controle_passages(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      ordre INTEGER NOT NULL CHECK (ordre >= 1),
+      texte TEXT NOT NULL CHECK (length(texte) BETWEEN 1 AND 1000),
+      delai_le TEXT CHECK (delai_le IS NULL OR delai_le GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      etat TEXT NOT NULL DEFAULT 'ouverte' CHECK (etat IN ('ouverte', 'levee')),
+      levee_le TEXT CHECK (levee_le IS NULL OR levee_le GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      explication TEXT CHECK (explication IS NULL OR length(explication) BETWEEN 1 AND 1000),
+      demande_id INTEGER REFERENCES demandes(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (passage_id, ordre),
+      CHECK ((etat = 'levee') = (levee_le IS NOT NULL))
+    );
+    CREATE INDEX idx_controle_remarques_entite ON controle_remarques(entite_id, etat);
+    CREATE TABLE controle_rapports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      passage_id INTEGER NOT NULL REFERENCES controle_passages(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      numero INTEGER NOT NULL CHECK (numero >= 1),
+      fichier TEXT NOT NULL,
+      nom TEXT NOT NULL CHECK (length(nom) BETWEEN 1 AND 255),
+      type TEXT NOT NULL CHECK (type IN ('application/pdf', 'image/jpeg', 'image/png')),
+      octets INTEGER NOT NULL CHECK (octets >= 1),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (passage_id, numero)
+    );
+    CREATE TABLE controle_alertes (
+      controle_id INTEGER NOT NULL REFERENCES controles(id) ON DELETE CASCADE,
+      seuil INTEGER NOT NULL CHECK (seuil >= 0),
+      echeance TEXT NOT NULL CHECK (length(echeance) = 10),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (controle_id, seuil, echeance)
+    )
+  `, (db) => {
+    const { seedEntite } = require('./services/types-controle');
+    for (const e of db.prepare('SELECT id FROM entites').all()) seedEntite(e.id, db);
+    elargirObjet(db, 'document_patrimoine', 'controle', '038');
+    // D7 : plans préventifs d'un équipement déplacé sous la 0.36.0, remis à son lieu.
+    db.prepare('UPDATE plans_preventifs SET lieu_id = (SELECT e.lieu_id FROM equipements e WHERE e.id = plans_preventifs.equipement_id) WHERE equipement_id IS NOT NULL').run();
+  }],
+  // 0.37.0 (étape 31, point 4 ; CPT-01 à CPT-04) : compteurs et relevés ; plan préventif déclenché par un compteur d'heures.
+  ['039_compteurs', `
+    CREATE TABLE compteurs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      reference TEXT NOT NULL CHECK (length(reference) BETWEEN 7 AND 20),
+      type TEXT NOT NULL CHECK (type IN ('electricite', 'gaz', 'mazout', 'eau', 'heures')),
+      unite TEXT NOT NULL CHECK (unite IN ('kWh', 'MWh', 'm³', 'L', 'h')),
+      nom_fr TEXT NOT NULL CHECK (length(nom_fr) BETWEEN 1 AND 200),
+      nom_nl TEXT NOT NULL CHECK (length(nom_nl) BETWEEN 1 AND 200),
+      lieu_id INTEGER NOT NULL REFERENCES lieux(id) ON DELETE RESTRICT,
+      equipement_id INTEGER REFERENCES equipements(id) ON DELETE RESTRICT,
+      ean TEXT CHECK (ean IS NULL OR (length(ean) = 18 AND ean NOT GLOB '*[^0-9]*')),
+      numero_serie TEXT CHECK (numero_serie IS NULL OR length(numero_serie) BETWEEN 1 AND 100),
+      principal INTEGER NOT NULL DEFAULT 1 CHECK (principal IN (0, 1)),
+      emplacement TEXT CHECK (emplacement IS NULL OR length(emplacement) BETWEEN 1 AND 300),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      motif_desactivation TEXT,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entite_id, reference),
+      CHECK ((is_active = 0) = (motif_desactivation IS NOT NULL))
+    );
+    CREATE INDEX idx_compteurs_lieu ON compteurs(lieu_id);
+    CREATE INDEX idx_compteurs_equipement ON compteurs(equipement_id);
+    CREATE TABLE compteur_releves (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      compteur_id INTEGER NOT NULL REFERENCES compteurs(id) ON DELETE RESTRICT,
+      entite_id INTEGER NOT NULL REFERENCES entites(id) ON DELETE RESTRICT,
+      date_releve TEXT NOT NULL CHECK (date_releve GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+      valeur REAL NOT NULL CHECK (valeur >= 0),
+      valeur_fin REAL CHECK (valeur_fin IS NULL OR valeur_fin >= 0),
+      remplacement INTEGER NOT NULL DEFAULT 0 CHECK (remplacement IN (0, 1)),
+      numero_serie_avant TEXT,
+      confirme INTEGER NOT NULL DEFAULT 0 CHECK (confirme IN (0, 1)),
+      commentaire TEXT CHECK (commentaire IS NULL OR length(commentaire) BETWEEN 1 AND 500),
+      annule INTEGER NOT NULL DEFAULT 0 CHECK (annule IN (0, 1)),
+      motif_annulation TEXT,
+      annule_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      annule_le TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK ((remplacement = 1) = (valeur_fin IS NOT NULL)),
+      CHECK ((annule = 1) = (motif_annulation IS NOT NULL))
+    );
+    CREATE INDEX idx_compteur_releves_compteur ON compteur_releves(compteur_id, date_releve);
+    CREATE UNIQUE INDEX idx_compteur_releves_jour ON compteur_releves(compteur_id, date_releve) WHERE annule = 0 AND remplacement = 0;
+    ALTER TABLE plans_preventifs ADD COLUMN compteur_id INTEGER REFERENCES compteurs(id) ON DELETE RESTRICT;
+    ALTER TABLE plans_preventifs ADD COLUMN seuil_pas REAL CHECK (seuil_pas IS NULL OR seuil_pas > 0);
+    ALTER TABLE plans_preventifs ADD COLUMN prochain_seuil REAL;
+    ALTER TABLE plans_preventifs ADD COLUMN seuil_releve_id INTEGER REFERENCES compteur_releves(id) ON DELETE SET NULL;
+    ALTER TABLE plans_preventifs ADD COLUMN seuil_avant REAL;
+    ALTER TABLE preventif_occurrences ADD COLUMN seuil REAL;
+    ALTER TABLE preventif_occurrences ADD COLUMN echeance_avant TEXT;
+    CREATE INDEX idx_plans_preventifs_compteur ON plans_preventifs(compteur_id)
   `],
 ];
 

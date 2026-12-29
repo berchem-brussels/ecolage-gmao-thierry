@@ -86,6 +86,9 @@ function buildApp() {
   app.use('/api/plan-pluriannuel', require('./routes/plan-pluriannuel'));
   // 0.36.0 (étapes 28 et 29, PRE-01 à PRE-06) : plans préventifs.
   app.use('/api/plans-preventifs', require('./routes/plans-preventifs'));
+  app.use('/api/controles', require('./routes/controles')); // 0.37.0 (étape 30, point 2)
+  app.use('/api/compteurs', require('./routes/compteurs')); // 0.37.0 (étape 31, point 4)
+  app.use('/api/types-controle', require('./routes/types-controle')); // 0.37.0 (étape 30)
   app.use('/api/etats-demande', require('./routes/etats-demande'));
   app.use('/api/pieces', require('./routes/pieces'));
   app.use('/api/vues-demandes', require('./routes/vues-demandes'));

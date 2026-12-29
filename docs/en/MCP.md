@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.36.0** · Updated on 21/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.37.0** · Updated on 28/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.37.0 (steps 30 and 31, statutory inspections and meters)
+
+Twenty-nine new tools (340): inspection types with dated legal versions (`list_types_controle`, `get_type_controle`, `create_type_controle`, `update_type_controle`, `ajouter_version_type_controle`, `noter_relecture_type_controle`, `deactivate_type_controle` in two calls), inspections (`list_controles`, `get_controle`, `create_controle`, `update_controle`, `deactivate_controle` and `annuler_passage_controle` in two calls, `enregistrer_passage_controle`, `list_remarques_controle`, `lever_remarque_controle`, `rouvrir_remarque_controle`, `creer_fiche_remarque_controle`, `get_conformite_batiments`), meters (`list_compteurs`, `get_compteur`, `create_compteur`, `update_compteur`, `deactivate_compteur` and `annuler_releve_compteur` in two calls, `list_releves_compteur`, `enregistrer_releve_compteur`, `remplacer_compteur`, `get_consommation`). Preventive plans can start from an hour meter (`compteur_id`, `seuil_pas`, `prochain_seuil`). Outside MCP (E-17, sixty-two routes): five exports, upload and download of an inspection report.
 
 ## 0.36.0 (steps 28 and 29, preventive maintenance)
 
