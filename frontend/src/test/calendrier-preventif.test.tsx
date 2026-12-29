@@ -131,6 +131,24 @@ describe('écran « Calendrier préventif »', () => {
     expect(await violations(container)).toEqual([]);
   });
 
+  it('D2 et D3 de la recette de la 0.36.0 : état long du service, à la ligne ; mois de même largeur', async () => {
+    ecran();
+    const mois = vide();
+    mois[0] = [{ jour: '2027-01-15', type: 'fiche', estimee: false, demande_id: 82, numero: 'AA-DI-2027-00082', etat: 'externe', realisee_le: null }];
+    mois[1] = [{ jour: '2027-02-15', type: 'fiche', estimee: false, demande_id: 83, numero: 'AA-DI-2027-00083', etat: 'qualifiee', realisee_le: null }];
+    calendrier = { ...CAL, plans: [ligne(4, {}, mois)] };
+    enveloppe('fr', <CalendrierPreventifPage />);
+    const a = await screen.findByRole('table', { name: 'CL-A · Piscine' });
+    expect(within(a).getByText('Qualifiée')).toBeInTheDocument();
+    const etat = within(a).getByText('Confiée à une entreprise extérieure');
+    expect(etat.closest('div')).toHaveStyle({ whiteSpace: 'normal' });
+    expect(within(a).getByRole('link', { name: 'AA-DI-2027-00082' })).toHaveStyle({ whiteSpace: 'nowrap' });
+    const largeurs = within(a).getAllByRole('columnheader').slice(1).map((c) => c.style.minWidth);
+    expect(largeurs.length).toBe(12);
+    expect(new Set(largeurs).size).toBe(1);
+    expect(largeurs[0]).toMatch(/px$/);
+  });
+
   it('filtres année, bâtiment, corps de métier envoyés ; impression', async () => {
     ecran();
     enveloppe('fr', <CalendrierPreventifPage />);

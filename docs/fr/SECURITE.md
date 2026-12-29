@@ -2,6 +2,24 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.37.0 (28/12/2026)
+
+Étapes 30 et 31, contrôles réglementaires et compteurs (DV-255 à DV-262). Migrations `038_controles` et `039_compteurs` ; vingt-neuf outils MCP ; sept routes de plus hors MCP (E-17, soixante-deux) ; `recharts` ajouté à l'interface ; `nginx.conf` modifié.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Autorisation | Types de contrôle : écriture au responsable (`controles:regler`), lecture au service technique ; contrôles : écriture au gestionnaire et au responsable (`controles:gerer`) ; compteurs : relevé à l'ouvrier, au chef d'équipe, au gestionnaire et au responsable (`compteurs:relever`), gestion et consommations au gestionnaire et au responsable (`compteurs:gerer`) ; module éteint : écritures refusées | Conforme (`types-controle.test.js`, `controles.test.js`, `compteurs.test.js`, `modules.test.js`) |
+| Cloison | Types, contrôles, passages, remarques, rapports, tableau de conformité, compteurs, relevés et consommations de l'autre entité refusés (403), en lecture et en écriture | Conforme (`cloison.test.js`, liste des routes complète) |
+| Fichiers | Rapport de contrôle PDF, JPEG ou PNG, 10 Mo, type lu sur les premiers octets, photo nettoyée de ses métadonnées, PDF à contenu actif refusé, toujours servi en pièce jointe ; `nginx.conf` : route de dépôt ajoutée au bloc à 11 Mo | Conforme (`controles.test.js`, `pieces.test.js`) ; dépôt joué à travers un vrai nginx (1.24, sans conteneur) avec la configuration livrée : PDF de 2 et 9 Mo acceptés, 12 Mo refusé ; avec la configuration de la 0.36.0, les deux premiers étaient refusés |
+| Intégrité | Une version légale ne se modifie ni ne s'efface ; un passage ou un relevé s'annule avec un motif et reste lisible ; un même contrôle ou relevé refusé deux fois le même jour ; une fiche par seuil d'un compteur ; un relevé faux et sa fiche annulés rendent le seuil et l'échéance d'avant | Conforme (`controles.test.js`, `compteurs.test.js`) |
+| Données (minimisation) | Aucune personne dans un contrôle ni dans un compteur, hors auteur ; journal sans le texte d'une remarque ni le nom d'un fichier ; alerte sans texte libre | Conforme (tests ci-dessus) ; registre dans `docs/fonctionnel/controles.md` et `compteurs.md` |
+| Redirection après connexion | `safeNext` refuse aussi un chemin qui porte « // » en son milieu, à l'écran et au serveur | Conforme (`sso.test.js`, `pages.test.tsx`) |
+| Requêtes SQL | Contrôle statique des interpolations | Conforme (`securite.test.js`) |
+| Dépendances | `react-router` 6.30.6 (verrou seul) : trois avis de moins ; quatre restent, dont un élevé, corrigés seulement en version 7 (E-09). `recharts` ^2.13.0 (verrou 2.15.4), sans avis nouveau, chargé seulement avec le graphique. Serveur : aucune dépendance nouvelle, `npm audit --omit=dev --audit-level=high` en sortie 0 | Conforme pour le serveur ; interface : écart E-09, à soumettre à Renaud |
+| Exploitation | `recette.sh` : contrôle 5 (`039_compteurs`, 69 tables), contrôle 6 (contrôles et compteurs refusés sans session) ; montée d'une base 0.36.0 et retour à la 0.36.0 | Conforme, joué sans conteneurs |
+
+Preuves d'échec : protection retirée une à une, le test doit échouer. Serveur : cinq au point 1, six au point 2, quatre au point 3 ; au point 4, vingt-sept vues sur vingt-huit au serveur et cinq sur six à l'interface (les deux autres visent une protection doublée ailleurs). Point 0 : huit à l'interface pour D1 à D5, une pour le verrou de `react-router`, une pour `safeNext`. Non jouées : preuves d'échec des tests d'interface des points 1 à 3.
+
 ## 0.36.0 (21/12/2026)
 
 Étapes 28 et 29, préventif et listes de contrôle (DV-247 à DV-253) : plans préventifs, génération des fiches, calendrier annuel, compteur du tableau de bord, création guidée, listes de contrôle et fiche corrective. Migration `037_preventif` ; onze outils MCP ; une route hors MCP (E-17, cinquante-cinq) ; aucune dépendance nouvelle.

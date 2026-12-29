@@ -21,7 +21,8 @@ export interface PlanPreventif {
   equipement_code: string | null; equipement_nom_fr: string | null; equipement_nom_nl: string | null;
   categorie_code: string; categorie_libelle_fr: string; categorie_libelle_nl: string;
   corps_metier_code: string | null; corps_metier_libelle_fr: string | null; corps_metier_libelle_nl: string | null;
-  prestataire_nom: string | null; created_at: string; updated_at: string; points?: PointControle[];
+  prestataire_nom: string | null; compteur_id?: number | null; seuil_pas?: number | null; prochain_seuil?: number | null; compteur_reference?: string | null;
+  compteur_nom_fr?: string | null; compteur_nom_nl?: string | null; compteur_index?: number | null; created_at: string; updated_at: string; points?: PointControle[];
   derniere_fiche?: { id: number; numero: string; etat: string; echeance: string; realisee_le: string | null } | null;
 }
 
@@ -38,6 +39,12 @@ export const plansValides = (r: unknown): PlanPreventif[] => (Array.isArray(r) ?
 export function libelleFrequence(t: (k: string) => string, nombre: number, unite: UniteFrequence): string {
   return nombre === 1 ? t(`prev.freq.${unite}.un`) : t(`prev.freq.${unite}.n`).replace('{n}', String(nombre));
 }
+
+/** Fréquence d'un plan, et ses heures : « Tous les ans, ou toutes les 500 h (CP-0001) » (0.37.0, CPT-04). */
+export const frequencePlan = (t: (k: string) => string, p: Pick<PlanPreventif, 'frequence_nombre' | 'frequence_unite' | 'compteur_id' | 'seuil_pas' | 'compteur_reference'>) => {
+  const f = libelleFrequence(t, p.frequence_nombre, p.frequence_unite);
+  return p.compteur_id && p.seuil_pas ? `${f}, ${t('prev.compteur.phrase').replace('{n}', String(p.seuil_pas).replace('.', ',')).replace('{compteur}', p.compteur_reference || '')}` : f;
+};
 
 /** Qui fait le travail : l'entreprise, sinon le corps de métier. */
 export const faitPar = (p: PlanPreventif, lang: string) => p.prestataire_nom || (lang === 'nl' ? p.corps_metier_libelle_nl : p.corps_metier_libelle_fr) || '';

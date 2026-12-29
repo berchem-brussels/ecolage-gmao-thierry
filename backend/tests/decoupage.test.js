@@ -47,6 +47,10 @@ before(async () => {
 });
 after(() => srv.stop());
 
+// 0.37.0 (point 0) : l'année du numéro est celle du jour à Bruxelles, jamais écrite en dur (rouge au 1er janvier 2027 sinon).
+const ANNEE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels', year: 'numeric' }).format(new Date());
+const NUMEROS = [`AA-DI-${ANNEE}-00002`, `AA-DI-${ANNEE}-00003`];
+
 test('découpage : demandes nouvelles liées à l’origine, demandeur et abonnés gardés, délais depuis la réception ; origine inchangée', async () => {
   const o = await deposer();
   await suiveur.post(`/api/demandes/${o.id}/suivre`, { remarque: 'Chez nous aussi.' });
@@ -59,8 +63,8 @@ test('découpage : demandes nouvelles liées à l’origine, demandeur et abonn�
   assert.equal(r.body.data.id, o.id, 'rend la fiche de l’origine');
   assert.equal(r.body.data.etat, 'a_qualifier', 'origine inchangée');
   assert.equal(r.body.data.description, o.description);
-  assert.deepEqual(r.body.data.nouvelles.map((x) => x.numero), ['AA-DI-2026-00002', 'AA-DI-2026-00003']);
-  assert.deepEqual(r.body.data.issues.map((x) => x.numero), ['AA-DI-2026-00002', 'AA-DI-2026-00003']);
+  assert.deepEqual(r.body.data.nouvelles.map((x) => x.numero), NUMEROS);
+  assert.deepEqual(r.body.data.issues.map((x) => x.numero), NUMEROS);
   const [n1, n2] = r.body.data.nouvelles;
   const f1 = (await agent.get(`/api/demandes/${n1.id}`)).body.data;
   assert.deepEqual([f1.demandeur_id, f1.categorie_id, f1.lieu_id, f1.etat, f1.issue_de, f1.issue_de_numero], [agent.id, plomberie.id, lieu, 'a_qualifier', o.id, o.numero]);
@@ -75,7 +79,7 @@ test('découpage : demandes nouvelles liées à l’origine, demandeur et abonn�
   assert.deepEqual([h[0].vers_etat, h[0].commentaire, h[0].auteur], ['a_qualifier', 'Deux problèmes, deux demandes.', 'service']);
   assert.ok((await agent.get('/api/demandes')).body.data.some((x) => x.id === n1.id), 'dans « Mes demandes » du demandeur');
   const j = JSON.parse(getDb().prepare("SELECT details_json FROM audit_log WHERE action = 'demande.decoupage' AND entity_id = ?").get(o.id).details_json);
-  assert.deepEqual(j, { numero: o.numero, nouvelles: ['AA-DI-2026-00002', 'AA-DI-2026-00003'], commentaire_donne: 1 });
+  assert.deepEqual(j, { numero: o.numero, nouvelles: NUMEROS, commentaire_donne: 1 });
   const jc = JSON.parse(getDb().prepare("SELECT details_json FROM audit_log WHERE action = 'demande.create' AND entity_id = ?").get(n1.id).details_json);
   assert.equal(jc.issue_de, o.id);
   const ligne = (await admin.get('/api/audit?action=demande.create&limit=200')).body.data.find((l) => l.entity_id === n1.id);

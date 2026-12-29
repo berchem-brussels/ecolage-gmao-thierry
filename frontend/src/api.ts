@@ -74,6 +74,26 @@ async function telecharger(path: string): Promise<{ blob: Blob; fichier: string 
 }
 
 /**
+ * Page d'une liste. Un écran qui demande la page la plus grande du serveur (« limit=200 », sans « offset ») veut la liste
+ * entière : les pages suivantes sont lues à la suite, jusqu'à TOUT_MAX lignes (0.37.0, D8 : au-delà de 200 lignes, la
+ * liste était coupée sans le dire). Un écran paginé, qui donne « offset », n'est pas concerné.
+ */
+const PAGE_MAX = 200;
+const TOUT_MAX = 5000;
+async function page<T>(path: string): Promise<Page<T>> {
+  const r = await request<T[]>('GET', path);
+  const p: Page<T> = { data: r.data, pagination: r.pagination!, meta: r.meta };
+  if (!/[?&]limit=200(&|$)/.test(path) || /[?&]offset=/.test(path) || !Array.isArray(p.data) || p.data.length !== PAGE_MAX) return p;
+  let data = p.data;
+  for (let offset = PAGE_MAX; offset < Math.min(p.pagination?.total ?? 0, TOUT_MAX); offset += PAGE_MAX) {
+    const suite = await request<T[]>('GET', `${path}&offset=${offset}`);
+    if (!Array.isArray(suite.data) || !suite.data.length) break;
+    data = data.concat(suite.data);
+  }
+  return { ...p, data };
+}
+
+/**
  * 0.24.0 (étape 20, point 2 ; OUV-07) : action de l'intervenant envoyée avec son identifiant (X-Action-Id : le serveur ne
  * la refait jamais si elle revient) et l'heure du geste (X-Fait-Le). Corps JSON, ou fichier au champ « fichier »
  * (photo). Même cookie, même jeton anti-CSRF, même enveloppe ; l'absence de réseau laisse passer l'erreur du navigateur
@@ -106,7 +126,7 @@ export const api = {
   telecharger,
   action,
   get: <T>(path: string) => request<T>('GET', path).then((r) => r.data),
-  page: <T>(path: string) => request<T[]>('GET', path).then((r): Page<T> => ({ data: r.data, pagination: r.pagination!, meta: r.meta })),
+  page,
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body).then((r) => r.data),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body).then((r) => r.data),
   del: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body ?? {}).then((r) => r.data),

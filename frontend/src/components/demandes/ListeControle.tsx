@@ -7,13 +7,16 @@
  *   - Non conforme (« Pas fait », « Non conforme », mesure hors des bornes) : dit en mots et par une icône, jamais par la
  *     couleur seule ; commentaire facultatif (ZoneTexte, dictée possible, DV-219 ; part à la sortie du champ) ; « Créer une fiche corrective », remplacé par le
  *     numéro de la fiche une fois créée.
+ *   - 0.37.0 (D1 de la recette de la 0.36.0) : la sortie d'un champ ne grise plus ce bouton (le premier clic se perdait) ;
+ *     la fiche attend la mesure ou le commentaire en cours d'envoi, repris dans sa description. Commentaire ou mesure
+ *     refusés, ou mesure revenue dans les bornes : pas de fiche.
  *   - Progression « n sur m points » et le nombre de non-conformités ; la tâche ne se termine qu'une fois tout répondu
  *     (le serveur le refuse sinon : CONTROLES_INCOMPLETS).
  *   - Lecture seule (tâche terminée ou annulée, personne sans droit) : réponses lues, aucun champ.
  * ControlesService : la même liste dans les tâches d'une fiche, chez le service (lue et envoyée par l'API) ; rien quand la
  * tâche n'a pas de liste.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, InputNumber, Radio, Space, Typography, message } from 'antd';
 import ZoneTexte from '../ZoneTexte';
 import { CheckCircleOutlined, ExclamationCircleOutlined, FileAddOutlined } from '@ant-design/icons';
@@ -49,10 +52,41 @@ function Point({ p, modifiable, envoyer, creerCorrective }: { p: ControleTache; 
   const [mesure, setMesure] = useState<number | null>(p.valeur);
   const [commentaire, setCommentaire] = useState(p.commentaire || '');
   const [envoi, setEnvoi] = useState(false);
-  useEffect(() => { setMesure(p.valeur); }, [p.valeur]);
-  useEffect(() => { setCommentaire(p.commentaire || ''); }, [p.commentaire]);
+  const [creation, setCreation] = useState(false);
+  // Dernière mesure et dernier commentaire partis, avec leur envoi : jamais envoyés deux fois, attendus par la fiche corrective.
+  const mesureEnvoyee = useRef<{ valeur: number; suite: Promise<boolean> } | null>(null);
+  const commentaireEnvoye = useRef<{ texte: string; suite: Promise<boolean> } | null>(null);
+  const creationEnCours = useRef(false);
+  useEffect(() => { setMesure(p.valeur); mesureEnvoyee.current = null; }, [p.valeur]);
+  useEffect(() => { setCommentaire(p.commentaire || ''); commentaireEnvoye.current = null; }, [p.commentaire]);
   const id = `ctl-${p.ordre}`;
-  const envoyerPoint = async (r: Omit<ReponseControle, 'ordre'>) => { setEnvoi(true); try { await envoyer(p.ordre, r); } finally { setEnvoi(false); } };
+  const envoyerPoint = async (r: Omit<ReponseControle, 'ordre'>) => { setEnvoi(true); try { return await envoyer(p.ordre, r); } finally { setEnvoi(false); } };
+  const garderMesure = (): Promise<boolean> => {
+    if (mesureEnvoyee.current && mesureEnvoyee.current.valeur === mesure) return mesureEnvoyee.current.suite;
+    if (mesure === null || mesure === p.valeur) return Promise.resolve(true);
+    const suite = envoyerPoint({ valeur: mesure }).then((ok) => { if (!ok) mesureEnvoyee.current = null; return ok; });
+    mesureEnvoyee.current = { valeur: mesure, suite };
+    return suite;
+  };
+  const garderCommentaire = (): Promise<boolean> => {
+    const texte = commentaire.trim();
+    if (commentaireEnvoye.current && commentaireEnvoye.current.texte === texte) return commentaireEnvoye.current.suite;
+    if (texte === (p.commentaire || '')) return Promise.resolve(true);
+    const suite = envoyer(p.ordre, { commentaire: texte || null }).then((ok) => { if (!ok) commentaireEnvoye.current = null; return ok; });
+    commentaireEnvoye.current = { texte, suite };
+    return suite;
+  };
+  const dansBornes = p.type === 'mesure' && mesure !== null && (p.valeur_min === null || mesure >= p.valeur_min) && (p.valeur_max === null || mesure <= p.valeur_max);
+  const corrective = async () => {
+    if (creationEnCours.current) return;
+    creationEnCours.current = true;
+    setCreation(true);
+    try {
+      const mesureGardee = p.type !== 'mesure' || await garderMesure();
+      const commentaireGarde = await garderCommentaire();
+      if (mesureGardee && commentaireGarde && !dansBornes) await creerCorrective(p.ordre);
+    } finally { creationEnCours.current = false; setCreation(false); }
+  };
   const bornes = p.type === 'mesure' && (p.valeur_min !== null || p.valeur_max !== null)
     ? (p.valeur_min !== null && p.valeur_max !== null ? t('ctl.bornes.entre').replace('{min}', nombre(p.valeur_min)).replace('{max}', nombre(p.valeur_max))
       : p.valeur_min !== null ? t('ctl.bornes.min').replace('{min}', nombre(p.valeur_min)) : t('ctl.bornes.max').replace('{max}', nombre(p.valeur_max))) + (p.unite ? ` ${p.unite}` : '')
@@ -72,8 +106,7 @@ function Point({ p, modifiable, envoyer, creerCorrective }: { p: ControleTache; 
         <Space wrap>
           <label htmlFor={`${id}-mesure`}>{p.unite ? t('ctl.mesure.unite').replace('{unite}', p.unite) : t('ctl.mesure')}</label>
           <InputNumber id={`${id}-mesure`} size="large" value={mesure} onChange={(v) => setMesure(typeof v === 'number' ? v : null)} disabled={envoi} style={{ width: 160 }}
-            onBlur={() => { if (mesure !== p.valeur && mesure !== null) envoyerPoint({ valeur: mesure }); }}
-            onPressEnter={() => { if (mesure !== p.valeur && mesure !== null) envoyerPoint({ valeur: mesure }); }} />
+            onBlur={() => { void garderMesure(); }} onPressEnter={() => { void garderMesure(); }} />
         </Space>
       ) : (
         <Radio.Group size="large" optionType="button" buttonStyle="solid" disabled={envoi} aria-labelledby={`${id}-libelle`}
@@ -95,14 +128,14 @@ function Point({ p, modifiable, envoyer, creerCorrective }: { p: ControleTache; 
             <div style={{ marginTop: 6 }}>
               <label htmlFor={`${id}-commentaire`} style={{ display: 'block' }}>{t('ctl.commentaire')}</label>
               <ZoneTexte id={`${id}-commentaire`} rows={2} maxLength={500} value={commentaire} onChange={(e) => setCommentaire(e.target.value)}
-                onBlur={() => { if (commentaire.trim() !== (p.commentaire || '')) envoyerPoint({ commentaire: commentaire.trim() || null }); }} />
+                onBlur={() => { void garderCommentaire(); }} />
             </div>
           ) : p.commentaire ? <Typography.Paragraph style={{ marginTop: 4, marginBottom: 0, whiteSpace: 'pre-wrap' }}>{p.commentaire}</Typography.Paragraph> : null}
           {p.demande_corrective_numero
             ? <Typography.Text style={{ display: 'block', marginTop: 6 }}>{t('ctl.corrective.creee').replace('{numero}', p.demande_corrective_numero)}</Typography.Text>
             : modifiable && (
-              <Button size="large" icon={<FileAddOutlined />} style={{ marginTop: 8 }} disabled={envoi}
-                onClick={async () => { setEnvoi(true); try { await creerCorrective(p.ordre); } finally { setEnvoi(false); } }}>{t('ctl.corrective')}</Button>
+              <Button size="large" icon={<FileAddOutlined />} style={{ marginTop: 8 }} disabled={creation}
+                onClick={() => { void corrective(); }}>{t('ctl.corrective')}</Button>
             )}
         </div>
       )}

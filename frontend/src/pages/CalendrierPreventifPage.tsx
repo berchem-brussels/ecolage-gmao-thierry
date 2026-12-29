@@ -15,7 +15,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 import { BoutonImprimer, EnteteImpression, useImpression } from '../components/OutilsListe';
 import { useDroitsPreventif } from './PreventifPage';
-import { ciblePlan, faitPar, libelleFrequence, type PlanPreventif } from '../preventif';
+import { ciblePlan, faitPar, frequencePlan, type PlanPreventif } from '../preventif';
 
 interface Entree { jour: string; type: 'fiche' | 'prevue'; estimee: boolean; demande_id?: number; numero?: string; etat?: string; realisee_le?: string | null }
 interface LigneCalendrier extends PlanPreventif { batiment_code: string | null; batiment_nom_fr: string | null; batiment_nom_nl: string | null; mois: Entree[][] }
@@ -25,6 +25,9 @@ interface Lieu { id: number; code: string; nom_fr: string; nom_nl: string }
 interface Valeur { id: number; code: string; libelle_fr: string; libelle_nl: string }
 
 const cellule: CSSProperties = { border: '1px solid var(--ant-color-border-secondary, #f0f0f0)', padding: '4px 6px', verticalAlign: 'top', fontSize: 13, whiteSpace: 'nowrap' };
+// 0.37.0 (D2 de la recette de la 0.36.0) : un état long passe à la ligne et les mois gardent la même largeur.
+const celluleMois: CSSProperties = { ...cellule, minWidth: 64 };
+const etatFiche: CSSProperties = { whiteSpace: 'normal', maxWidth: 130, lineHeight: 1.3 };
 const jj = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const heures = (minutes: number) => {
   const h = Math.floor(minutes / 60);
@@ -77,9 +80,9 @@ export default function CalendrierPreventifPage() {
     if (e.type === 'fiche') {
       return (
         <div key={`f${e.demande_id}`}>
-          <Link to={`/demandes-entite?demande=${e.demande_id}`}>{e.numero}</Link>
-          <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {e.realisee_le ? t('cal.realisee').replace('{date}', jj(e.realisee_le)) : t(`demande.etat.${e.etat}`)}
+          <Link to={`/demandes-entite?demande=${e.demande_id}`} style={{ whiteSpace: 'nowrap' }}>{e.numero}</Link>
+          <div style={etatFiche}><Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {e.realisee_le ? t('cal.realisee').replace('{date}', jj(e.realisee_le)) : t(`demande.etat_service.${e.etat}`)}
           </Typography.Text></div>
         </div>
       );
@@ -112,7 +115,7 @@ export default function CalendrierPreventifPage() {
                   <thead>
                     <tr>
                       <th scope="col" style={{ ...cellule, textAlign: 'left', minWidth: 220 }}>{t('cal.plan')}</th>
-                      {nomsMois.map((m) => <th key={m} scope="col" style={cellule}>{m}</th>)}
+                      {nomsMois.map((m) => <th key={m} scope="col" style={celluleMois}>{m}</th>)}
                     </tr>
                   </thead>
                   <tbody>
@@ -121,7 +124,7 @@ export default function CalendrierPreventifPage() {
                         <th scope="row" style={{ ...cellule, textAlign: 'left', fontWeight: 'normal', whiteSpace: 'normal' }}>
                           <div>{p.titre}</div>
                           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                            {[p.reference, ciblePlan(p, lang), libelleFrequence(t, p.frequence_nombre, p.frequence_unite), faitPar(p, lang),
+                            {[p.reference, ciblePlan(p, lang), frequencePlan(t, p), faitPar(p, lang),
                               p.etat !== 'actif' ? t(`prev.etat.${p.etat}`) : ''].filter(Boolean).join(' · ')}
                           </Typography.Text>
                         </th>
@@ -139,7 +142,7 @@ export default function CalendrierPreventifPage() {
               <thead>
                 <tr>
                   <th scope="col" style={{ ...cellule, textAlign: 'left' }}>{t('cal.charge.ligne')}</th>
-                  {nomsMois.map((m) => <th key={m} scope="col" style={cellule}>{m}</th>)}
+                  {nomsMois.map((m) => <th key={m} scope="col" style={celluleMois}>{m}</th>)}
                 </tr>
               </thead>
               <tbody>

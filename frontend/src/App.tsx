@@ -49,6 +49,9 @@ const MaJourneePage = React.lazy(() => import('./pages/MaJourneePage'));
 const MonBatimentPage = React.lazy(() => import('./pages/MonBatimentPage'));
 const PlanPluriannuelPage = React.lazy(() => import('./pages/PlanPluriannuelPage'));
 const PreventifPage = React.lazy(() => import('./pages/PreventifPage'));
+const CompteursPage = React.lazy(() => import('./pages/CompteursPage'));
+const ControlesPage = React.lazy(() => import('./pages/ControlesPage'));
+const TypesControlePage = React.lazy(() => import('./pages/TypesControlePage'));
 const CalendrierPreventifPage = React.lazy(() => import('./pages/CalendrierPreventifPage'));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage'));
 const AffichageSallePage = React.lazy(() => import('./pages/AffichageSallePage'));
@@ -180,6 +183,9 @@ function AppRoutes() {
           {/* 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien, pour qui gère les lieux ; module « patrimoine ». */}
           <Route path="plan-pluriannuel" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:gerer"><PlanPluriannuelPage /></PermissionOnly></ModuleGate>} />
           <Route path="preventif" element={<ModuleGate module="preventif"><PermissionOnly permission="demandes:traiter"><PreventifPage /></PermissionOnly></ModuleGate>} />
+          <Route path="compteurs" element={<ModuleGate module="compteurs"><PermissionOnly permission="compteurs:relever"><CompteursPage /></PermissionOnly></ModuleGate>} />
+          <Route path="controles" element={<ModuleGate module="controles"><PermissionOnly permission="demandes:traiter"><ControlesPage /></PermissionOnly></ModuleGate>} />
+          <Route path="types-controle" element={<ModuleGate module="controles"><PermissionOnly permission="demandes:traiter"><TypesControlePage /></PermissionOnly></ModuleGate>} />
           <Route path="calendrier-preventif" element={<ModuleGate module="preventif"><PermissionOnly permission="demandes:traiter"><CalendrierPreventifPage /></PermissionOnly></ModuleGate>} />
           <Route path="listes" element={<PermissionOnly permission="listes:gerer"><ListesValeursPage /></PermissionOnly>} />
           <Route path="equipes" element={<PermissionOnly permission="equipes:lire"><EquipesPage /></PermissionOnly>} />

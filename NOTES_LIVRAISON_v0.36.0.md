@@ -11,7 +11,7 @@ Ce qui change pour les utilisateurs :
 - **Préventif** (Service technique › Préventif) : les entretiens qui reviennent (chaudière, éclairage de secours, extincteurs…) en plans : où, quoi, qui (corps de métier ou prestataire), tous les combien, et la liste de contrôle à cocher. « Nouveau plan » guide en quatre étapes ; « Plan préventif » aussi depuis la fiche d'un équipement.
 - **Fiches créées toutes seules** quelques jours avant l'échéance, déjà qualifiées, avec leur tâche ; « Créer la fiche maintenant » et « Lancer la génération » pour ne pas attendre.
 - **Calendrier préventif** : l'année bâtiment par bâtiment, les fiches créées et les échéances prévues, la charge par mois ; **tableau de bord** : « Échéances préventives d'ici 30 jours ».
-- **Liste de contrôle** sur la fiche d'un entretien (« Ma journée » et fiche du service) : case, mesure ou conforme / non conforme, commentaire ; « Terminée » attend une réponse à chaque point ; « Demander la réparation » d'un point non conforme crée la fiche corrective en un geste.
+- **Liste de contrôle** sur la fiche d'un entretien (« Ma journée » et fiche du service) : case, mesure ou conforme / non conforme, commentaire ; « Terminée » attend une réponse à chaque point ; « Créer une fiche corrective » d'un point non conforme crée la fiche corrective en un geste.
 - **Mon bâtiment** : les interventions dont la date est passée sont à part (« En retard ») ; libellés « du chef de service » (remarques de la recette de la 0.35.0). **Plan pluriannuel** : titre en premier sur téléphone.
 
 Technique : **migration `037_preventif`** ; onze outils MCP (311) ; E-17 à cinquante-cinq routes ; E-63 ouvert (déclenchement par compteur, étape 31) ; aucune dépendance nouvelle ; `nginx.conf`, Dockerfile et `docker-compose.yml` inchangés.
@@ -160,10 +160,10 @@ Vers la 0.35.0 : mêmes commandes avec `gmao-v0_35_0.tar.gz`. Les quatre tables 
 
 | N° | Contrôle | Qui | Attendu |
 | --- | --- | --- | --- |
-| 1 | Nouveautés | C | Bas du menu `v0.36.0` ; `responsable.ac` : quatre lignes ; `ouvrier.ac` : deux lignes (dont la liste de contrôle) ; `agent.ac` : une ligne (« Mon bâtiment ») |
+| 1 | Nouveautés | C | Bas du menu `v0.36.0` ; `responsable.ac` : trois lignes ; `ouvrier.ac` : deux lignes (dont la liste de contrôle) ; `agent.ac` : une ligne (« Mon bâtiment ») |
 | 2 | Préventif et calendrier | C | `responsable.ac`, Service technique › Préventif : cinq plans de démonstration, prochaine échéance et « Fiche le … » ; ouvrir PP-0002 (éclairage de secours) : liste de contrôle, « Dernière fiche » ; Calendrier préventif : fiches de décembre, charge par mois ; tableau de bord : « Échéances préventives d'ici 30 jours », le chiffre ouvre la liste filtrée |
 | 3 | Nouveau plan | C | « Nouveau plan » sur un local de la Maison communale, catégorie précise, électricité, tous les 3 mois, deux points (une case, une mesure avec bornes) : créé, puis « Créer la fiche maintenant » donne un numéro ; la fiche est « Qualifiée » avec sa tâche |
-| 4 | Liste de contrôle et fiche corrective | C | Affecter la tâche de la fiche de PP-0002 à `ouvrier.ac` pour aujourd'hui ; `ouvrier.ac`, « Ma journée » : « Terminer » renvoie à la liste ; répondre « Non conforme » à un point avec un commentaire, « Demander la réparation » : numéro de la fiche corrective ; répondre aux autres points, « Terminer » passe |
+| 4 | Liste de contrôle et fiche corrective | C | Affecter la tâche de la fiche de PP-0002 à `ouvrier.ac` pour aujourd'hui ; `ouvrier.ac`, « Ma journée » : « Terminer » renvoie à la liste ; répondre « Non conforme » à un point avec un commentaire, « Créer une fiche corrective » : numéro de la fiche corrective ; répondre aux autres points, « Terminer » passe |
 | 5 | Mon bâtiment ; téléphone | C | `valideur.ac`, « Mon bâtiment » : interventions à venir, et « En retard » s'il y en a ; onglet préparé par Thierry (F12, Ctrl+Maj+M, iPhone SE) : Préventif, Calendrier préventif et la liste de contrôle de « Ma journée » sans débordement de la page |
 
 ## Liste de contrôle du standard

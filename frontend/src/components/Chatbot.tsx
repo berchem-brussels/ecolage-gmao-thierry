@@ -41,6 +41,9 @@ export const ACCES_ECRANS: [string, Acces][] = [
   // 0.36.0 (étapes 28 et 29) : plans préventifs, pour le service technique.
   ['/preventif', { permission: 'demandes:traiter', module: 'preventif' }],
   ['/calendrier-preventif', { permission: 'demandes:traiter', module: 'preventif' }],
+  ['/compteurs', { permission: 'compteurs:relever', module: 'compteurs' }],
+  ['/controles', { permission: 'demandes:traiter', module: 'controles' }],
+  ['/types-controle', { permission: 'demandes:traiter', module: 'controles' }],
   // 0.27.0 (étapes 22 et 23) : salles et réservations, pour toute personne d'une entité.
   ['/salles', { entite: true, module: 'salles' }],
   ['/reservations', { entite: true, module: 'salles' }],

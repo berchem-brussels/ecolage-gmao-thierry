@@ -25,6 +25,10 @@ const LIGNE = {
   prestataires: 'SELECT * FROM prestataires WHERE id = ?',
   // 0.27.0 (étape 22, point 1 ; SAL-01).
   salles: 'SELECT * FROM salles WHERE id = ?',
+  // 0.37.0 (étape 30, point 1 ; CTL-01).
+  // 0.37.0 (étape 31, point 4 ; CPT-01).
+  compteurs: 'SELECT * FROM compteurs WHERE id = ?',
+  types_controle: 'SELECT * FROM types_controle WHERE id = ?',
   reservations: 'SELECT * FROM reservations WHERE id = ?',
   // 0.30.0 (étape 25, point 1 ; MAT-01).
   materiel_articles: 'SELECT * FROM materiel_articles WHERE id = ?',

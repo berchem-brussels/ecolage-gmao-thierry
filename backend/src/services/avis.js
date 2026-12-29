@@ -556,6 +556,8 @@ function demarrerAlertes() {
     try { const n = require('./cles-salles').verifierRetards(); if (n) console.log(`[CLES] ${n} retard(s) de clé ou de badge signalé(s)`); } catch (e) { console.error('[CLES]', e.message); }
     // 0.35.0 (étape 27, point 4 ; PAT-03) : validité des documents des bâtiments et des équipements, proche puis échue.
     try { const n = require('./documents-patrimoine').verifierValidites(); if (n) console.log(`[DOCUMENTS] ${n} alerte(s) de validité de document`); } catch (e) { console.error('[DOCUMENTS]', e.message); }
+    // 0.37.0 (étape 30, point 2 ; CTL-02) : échéances des contrôles réglementaires, aux délais de l'entité puis échues.
+    try { const n = require('./controles').verifierEcheances(); if (n) console.log(`[CONTROLES] ${n} alerte(s) d'échéance de contrôle`); } catch (e) { console.error('[CONTROLES]', e.message); }
     // 0.36.0 (étapes 28 et 29, point 2 ; PRE-02, TEC-04) : fiches préventives dont le jour de génération est atteint.
     try { const n = require('./preventif').generer(); if (n) console.log(`[PREVENTIF] ${n} fiche(s) préventive(s) générée(s)`); } catch (e) { console.error('[PREVENTIF]', e.message); }
     // 0.25.0 (étape 21 A, point 2 ; NOT-05) : résumés quotidiens, au premier passage après l'heure prévue.

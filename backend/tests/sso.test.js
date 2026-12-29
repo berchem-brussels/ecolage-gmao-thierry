@@ -145,7 +145,7 @@ test('état volé ou inconnu refusé ; compte inconnu refusé', async () => {
 });
 
 test('chemin de retour douteux ramené à /', async () => {
-  for (const next of ['https://exemple.com', '//exemple.com', '/\\exemple.com', '/demandes?x=<script>']) assert.equal(safeNext(next), '/', next);
+  for (const next of ['https://exemple.com', '//exemple.com', '/\\exemple.com', '/demandes?x=<script>', '/\t/exemple.com', '/.//exemple.com', '/a//exemple.com']) assert.equal(safeNext(next), '/', next);
   assert.equal(safeNext('/gestion/demandes'), '/gestion/demandes');
   const { state, nonce } = await start('https://exemple.com');
   assert.equal((await callback(state, state, claimsFor(nonce))).headers.get('location'), '/');

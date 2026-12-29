@@ -1251,7 +1251,7 @@ describe('connexion Microsoft compatible avec Portal (0.10.0, section 8.6)', () 
   });
 
   it('retour après une connexion par mot de passe : chemin douteux ramené à /', () => {
-    for (const next of ['https://exemple.com', '//exemple.com', '/\\exemple.com', '/demandes?x=<script>', null]) expect(safeNext(next)).toBe('/');
+    for (const next of ['https://exemple.com', '//exemple.com', '/\\exemple.com', '/demandes?x=<script>', '/\t/exemple.com', '/.//exemple.com', '/a//exemple.com', null]) expect(safeNext(next)).toBe('/');
     expect(safeNext('/demandes-entite')).toBe('/demandes-entite');
   });
 
@@ -1684,6 +1684,13 @@ describe('journal d’audit sans code brut (0.13.0, point 2 ; défauts D2, D3, D
   // Champs que le serveur peut écrire au journal : colonnes modifiables des tables suivies par changements() (audit.js)
   // et clés écrites en clair par logAudit() dans les services. Un champ nouveau sans libellé fait échouer ce test.
   const CHAMPS_ECRITS: Record<string, string> = {
+    // 0.37.0 (étape 30, point 1) : types de contrôle ; plans préventifs (D6).
+    types_controle: 'code famille libelle_fr libelle_nl version date_effet texte_fr texte_nl article source_url frequence_nombre frequence_unite organisme_agree precision_fr precision_nl verifiee_le validee_le is_active motif',
+    compteurs: 'reference type unite nom_fr nom_nl lieu_id equipement_id ean numero_serie principal emplacement motif date_releve valeur valeur_fin confirme avant apres',
+    plans_compteur: 'declencheur compteur_id seuil_pas prochain_seuil index seuil',
+    taches_controles: 'ordres repondus non_conformes',
+    controles: 'reference type_controle lieu_id equipement_id prestataire_id prochaine_echeance raison motif date_controle resultat remarques numero type octets ordre levee_le demande_id demande_numero avant apres',
+    plans_preventifs: 'reference lieu_id equipement_id titre consignes categorie_id priorite duree_estimee_min corps_metier_id prestataire_id frequence_nombre frequence_unite base_calcul prochaine_echeance delai_generation_jours etat points motif_annulation echeance numero demande_id sauts anticipee cause avant apres',
     jours_non_ouvres: 'nature mois_jour date_debut date_fin libelle_fr libelle_nl is_active motif_desactivation',
     categories: 'parent_id code libelle_fr libelle_nl icone priorite_defaut validation delai_fin_jours ordre is_active motif_desactivation',
     entites: 'code nom_fr nom_nl is_active motif_desactivation',

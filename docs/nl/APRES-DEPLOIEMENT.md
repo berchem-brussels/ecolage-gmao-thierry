@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.36.0** · Bijgewerkt op 21/12/2026
+Versie van de toepassing: **0.37.0** · Bijgewerkt op 28/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.37.0 (28/12/2026)
+
+Stappen 30 en 31, wettelijke keuringen en meters. Installeren op 0.36.0: migraties `038_controles` en `039_compteurs` bij de start; beide images worden opnieuw gebouwd; `nginx.conf` wijzigt (11 MB voor een keuringsverslag). Demogegevens: `node src/demo.js --equipements` (api gestopt; accounts en wachtwoorden ongewijzigd; zeven meters, zeven keuringen, één plan op draaiuren). `recette.sh`: tien regels `OK`, controle 4 verwacht 0.37.0, controle 5 `039_compteurs`. Terug naar 0.36.0 met de back-up van de dag (zonder terugzetten: enkel controle 5 faalt).
 
 ## 0.36.0 (21/12/2026)
 

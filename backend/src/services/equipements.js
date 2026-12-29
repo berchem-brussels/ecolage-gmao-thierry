@@ -295,6 +295,12 @@ function update(user, id, data, channel = 'api') {
           .run(diff.apres.lieu_id, user.id, JSON.stringify(sous));
         details.sous_equipements_deplaces = sous.length;
       }
+      // 0.37.0 (D7) : les plans préventifs, les compteurs et les contrôles réglementaires de ces équipements les suivent ; sans cela, la
+      // fiche d'un plan était refusée (équipement hors du bâtiment) et le contrôle restait compté dans l'ancien bâtiment.
+      const deplaces = JSON.stringify([id, ...sous]);
+      db.prepare('UPDATE plans_preventifs SET lieu_id = ? WHERE equipement_id IN (SELECT value FROM json_each(?))').run(diff.apres.lieu_id, deplaces);
+      db.prepare('UPDATE compteurs SET lieu_id = ? WHERE equipement_id IN (SELECT value FROM json_each(?))').run(diff.apres.lieu_id, deplaces);
+      db.prepare('UPDATE controles SET lieu_id = ? WHERE equipement_id IN (SELECT value FROM json_each(?))').run(diff.apres.lieu_id, deplaces);
     }
     logAudit(user.id, diff.apres.is_active === 1 ? 'equipement.reactivate' : 'equipement.update', 'equipement', id, details, channel, entiteId);
   })();

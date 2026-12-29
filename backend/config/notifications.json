@@ -646,20 +646,44 @@
       "depuis": "0.35.0"
     },
     {
+      "code": "controle.proche",
+      "module": "controles",
+      "disponible": true,
+      "pour": [
+        "controles:gerer"
+      ],
+      "etape": 30,
+      "libelle_fr": "Contrôle réglementaire bientôt dû",
+      "libelle_nl": "Wettelijke keuring binnenkort nodig",
+      "destinataires_fr": "Gestionnaire et responsable du service technique",
+      "destinataires_nl": "Beheerder en verantwoordelijke van de technische dienst",
+      "variantes": {
+        "defaut": {
+          "fr": "Contrôle {numero} : échéance proche, à planifier.",
+          "nl": "Keuring {numero}: vervaldag nadert, in te plannen."
+        }
+      },
+      "depuis": "0.37.0"
+    },
+    {
       "code": "controle.echu",
       "module": "controles",
-      "disponible": false,
+      "disponible": true,
+      "pour": [
+        "controles:gerer"
+      ],
       "etape": 30,
       "libelle_fr": "Contrôle réglementaire échu",
       "libelle_nl": "Wettelijke keuring vervallen",
-      "destinataires_fr": "Responsable du service technique",
-      "destinataires_nl": "Verantwoordelijke van de technische dienst",
+      "destinataires_fr": "Gestionnaire et responsable du service technique",
+      "destinataires_nl": "Beheerder en verantwoordelijke van de technische dienst",
       "variantes": {
         "defaut": {
-          "fr": "Le contrôle {numero} est échu.",
-          "nl": "De keuring {numero} is vervallen."
+          "fr": "Contrôle {numero} : échéance passée.",
+          "nl": "Keuring {numero}: vervaldag voorbij."
         }
-      }
+      },
+      "depuis": "0.37.0"
     }
   ]
 }

@@ -172,6 +172,8 @@ describe('écran « Préventif »', () => {
     const lien = await within(fiche).findByRole('link', { name: 'AA-DI-2026-00041' });
     expect(lien).toHaveAttribute('href', '/demandes-entite?demande=41');
     expect(within(fiche).getByText(/Dernière fiche/)).toBeInTheDocument();
+    // D3 de la recette de la 0.36.0 : l'état se dit avec le mot du service, pas celui du demandeur (« Prise en charge »).
+    expect(within(fiche).getByText('Qualifiée')).toBeInTheDocument();
     expect(within(fiche).queryByRole('button', { name: /Créer la fiche maintenant/ })).toBeNull();
     cleanup();
     enveloppe('fr', <PreventifPage />);

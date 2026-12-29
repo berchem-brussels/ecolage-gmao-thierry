@@ -12,7 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
 
 // 0.26.0 (étape 21 B, point 1 ; PRI-05) : matrice impact et urgence.
-export const GROUPES = ['contact', 'urgence', 'demandes', 'pieces', 'matrice', 'numerotation', 'rgpd'];
+export const GROUPES = ['contact', 'urgence', 'demandes', 'pieces', 'matrice', 'numerotation', 'controles', 'compteurs', 'rgpd'];
 
 export default function ReglagesEntitePage() {
   const { t, tField } = useI18n();

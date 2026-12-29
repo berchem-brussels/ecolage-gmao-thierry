@@ -29,7 +29,15 @@ const LISTES = ['demandes_miennes', 'demandes_entite', 'demandes_a_valider', 'ti
   // Point 6 (PAT-07) : plan pluriannuel d'entretien, pour le budget.
   'plan_pluriannuel',
   // 0.36.0 (étapes 28 et 29, point 1 ; PRE-01) : plans préventifs.
-  'plans_preventifs'];
+  'plans_preventifs',
+  // 0.37.0 (étape 30, point 1 ; CTL-01) : types de contrôle, à relire avec le conseiller en prévention.
+  'types_controle',
+  // 0.37.0 (étape 30, point 2 ; CTL-02) : échéancier des contrôles.
+  'controles',
+  // Point 3 (CTL-04) : tableau de conformité et ses remarques ouvertes, pour le conseiller en prévention.
+  'conformite', 'remarques_controle',
+  // Étape 31 (CPT-01, CPT-03) : compteurs ; consommation par mois d'une année.
+  'compteurs', 'consommations'];
 
 // 0.27.0 (étape 23, point 2) : états des réservations ; « interne » : bénéficiaire, le service du demandeur.
 const ETAT_RESERVATION = {
@@ -63,6 +71,9 @@ const ETAT_PLAN = {
   reportee: ['Reportée', 'Uitgesteld'], abandonnee: ['Abandonnée', 'Opgegeven'],
 };
 // 0.36.0 (point 1) : état et fréquence d'un plan préventif.
+// 0.37.0 (étape 30, point 2) : état d'une échéance de contrôle, résultat d'un passage.
+const ETAT_CONTROLE = { a_jour: ['À jour', 'In orde'], proche: ['Bientôt échu', 'Vervalt binnenkort'], echu: ['Échu', 'Vervallen'] };
+const RESULTAT_CONTROLE = { conforme: ['Conforme', 'Conform'], remarques: ['Conforme avec remarques', 'Conform met opmerkingen'], non_conforme: ['Non conforme', 'Niet conform'] };
 const ETAT_PREVENTIF = { actif: ['Actif', 'Actief'], suspendu: ['Suspendu', 'Opgeschort'], annule: ['Annulé', 'Geannuleerd'] };
 const UNITE_FREQUENCE = {
   jour: [['Tous les jours', 'Tous les {n} jours'], ['Elke dag', 'Om de {n} dagen']], semaine: [['Toutes les semaines', 'Toutes les {n} semaines'], ['Elke week', 'Om de {n} weken']],
@@ -88,6 +99,18 @@ const COL = {
   // 0.36.0 (point 1) : plans préventifs.
   prochaine_echeance: ['Prochaine échéance', 'Volgende vervaldag'], generation: ['Fiche générée le', 'Fiche aangemaakt op'],
   fait_par: ['Fait par', 'Uitgevoerd door'], frequence: ['Fréquence', 'Frequentie'],
+  // 0.37.0 (point 3 ; CTL-04) : tableau de conformité.
+  suivis: ['Contrôles suivis', 'Opgevolgde keuringen'], a_jour: ['À jour', 'In orde'], proches: ['Bientôt échus', 'Vervallen binnenkort'], echus: ['Échus', 'Vervallen'],
+  non_conformes: ['Non conformes au dernier contrôle', 'Niet conform bij de laatste keuring'], sans_resultat: ['Sans résultat enregistré', 'Zonder geregistreerd resultaat'],
+  remarques_en_retard: ['dont en retard', 'waarvan te laat'], references_a_valider: ['Références légales à valider', 'Goed te keuren wettelijke verwijzingen'],
+  remarque: ['Remarque', 'Opmerking'], delai_remarque: ['À régler avant le', 'Te regelen voor'], en_retard: ['En retard', 'Te laat'], date_controle: ['Date du contrôle', 'Datum van de keuring'],
+  // 0.37.0 (point 2 ; CTL-02) : échéancier des contrôles.
+  type_controle: ['Contrôle', 'Keuring'], organisme: ['Organisme habituel', 'Gebruikelijk organisme'], dernier_controle: ['Dernier contrôle', 'Laatste keuring'],
+  resultat: ['Résultat', 'Resultaat'], remarques_ouvertes: ['Remarques ouvertes', 'Openstaande opmerkingen'], reference_validee: ['Référence légale validée', 'Wettelijke verwijzing goedgekeurd'],
+  // 0.37.0 (point 1 ; CTL-01) : types de contrôle réglementaire.
+  famille: ['Famille', 'Familie'], texte_legal: ['Texte légal', 'Wettekst'], article: ['Article', 'Artikel'], organisme_agree: ['Agrément requis', 'Erkenning vereist'],
+  precision: ['Précision', 'Verduidelijking'], date_effet: ['Date d’effet', 'Ingangsdatum'], verifiee_le: ['Lue à la source le', 'In de bron gelezen op'],
+  validee_le: ['Validée par le conseiller en prévention le', 'Goedgekeurd door de preventieadviseur op'], source: ['Source', 'Bron'],
   // Point 6 (PAT-07) : plan pluriannuel.
   annee: ['Année', 'Jaar'], batiment: ['Bâtiment', 'Gebouw'], nature_action: ['Nature', 'Soort'],
   cout_estime: ['Coût estimé TVAC (€)', 'Geraamde kost incl. btw (€)'], annee_initiale: ['Année initiale', 'Oorspronkelijk jaar'],
@@ -118,13 +141,15 @@ const COL = {
   entite: ['Entité', 'Entiteit'], details: ['Détails', 'Details'], admin: ['Administrateur', 'Beheerder'], roles: ['Rôles', 'Rollen'],
   service: ['Service', 'Dienst'], microsoft: ['Compte Microsoft', 'Microsoft-account'], niveau: ['Niveau', 'Niveau'],
   libelle: ['Libellé', 'Benaming'], parent: ['Domaine', 'Domein'], validation: ['Validation', 'Goedkeuring'],
+  type_compteur: ['Type', 'Type'], ean: ['Code EAN', 'EAN-code'], unite: ['Unité', 'Eenheid'], principal: ['Compté au bâtiment', 'Meegeteld voor het gebouw'], dernier_index: ['Dernier index', 'Laatste stand'],
+  releve_le: ['Relevé le', 'Opgenomen op'], mois_incomplets: ['Mois incomplets', 'Onvolledige maanden'], seuil_compteur: ['Compteur', 'Urenteller'], prochain_seuil: ['Prochain seuil (h)', 'Volgende drempel (u)'],
   delai: ['Délai (jours)', 'Termijn (dagen)'], valideur: ['Valideur', 'Goedkeurder'], suppleant: ['Suppléant', 'Plaatsvervanger'],
 };
 const NOM_FICHIER = {
   demandes_miennes: 'mes-demandes', demandes_entite: 'demandes-entite', demandes_a_valider: 'demandes-a-valider', tickets: 'tickets',
   lieux: 'patrimoine', equipes: 'equipes', ouvriers: 'ouvriers', prestataires: 'prestataires', indisponibilites: 'absences',
   planning: 'planning', journal: 'journal', utilisateurs: 'utilisateurs', categories: 'categories', services: 'services', reservations: 'reservations', remises_cles: 'cles-remises',
-  equipements: 'equipements', historique: 'historique', plan_pluriannuel: 'plan-pluriannuel', plans_preventifs: 'plans-preventifs',
+  equipements: 'equipements', historique: 'historique', plan_pluriannuel: 'plan-pluriannuel', plans_preventifs: 'plans-preventifs', types_controle: 'types-controle', controles: 'controles', conformite: 'conformite', remarques_controle: 'remarques-controles', compteurs: 'compteurs', consommations: 'consommations',
 };
 const TITRE = {
   demandes_miennes: ['Mes demandes', 'Mijn aanvragen'], demandes_entite: ["Demandes de l'entité", 'Aanvragen van de entiteit'],
@@ -136,7 +161,14 @@ const TITRE = {
   equipements: ['Équipements', 'Uitrustingen'], historique: ['Historique', 'Geschiedenis'],
   plan_pluriannuel: ['Plan pluriannuel', 'Meerjarenplan'],
   plans_preventifs: ['Plans préventifs', 'Preventieve plannen'],
+  types_controle: ['Types de contrôle', 'Soorten keuringen'],
+  controles: ['Contrôles réglementaires', 'Wettelijke keuringen'],
+  conformite: ['Par bâtiment', 'Per gebouw'], remarques_controle: ['Remarques à lever', 'Op te lossen opmerkingen'],
+  compteurs: ['Compteurs', 'Meters'], consommations: ['Consommations', 'Verbruik'],
 };
+const TYPE_COMPTEUR = { electricite: ['Électricité', 'Elektriciteit'], gaz: ['Gaz', 'Gas'], mazout: ['Mazout', 'Stookolie'], eau: ['Eau', 'Water'], heures: ['Heures de fonctionnement', 'Draaiuren'] };
+const MOIS = [['Janvier', 'Januari'], ['Février', 'Februari'], ['Mars', 'Maart'], ['Avril', 'April'], ['Mai', 'Mei'], ['Juin', 'Juni'], ['Juillet', 'Juli'], ['Août', 'Augustus'],
+  ['Septembre', 'September'], ['Octobre', 'Oktober'], ['Novembre', 'November'], ['Décembre', 'December']];
 // 0.29.0 (étape 24, point 3 ; SAL-09) : clés et badges remis.
 const TYPE_CLE = { cle: ['Clé', 'Sleutel'], badge: ['Badge', 'Badge'] };
 const ETAT_REMISE = { en_cours: ['Remise', 'Uitgegeven'], en_retard: ['En retard', 'Te laat'], rendue: ['Rendue', 'Teruggebracht'] };
@@ -170,9 +202,7 @@ function csv(colonnes, lignes, lang) {
   return Buffer.from(`\uFEFF${out.join('\r\n')}\r\n`, 'utf8');
 }
 
-async function xlsx(colonnes, lignes, lang, titreFeuille) {
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'GMAO';
+function feuille(wb, colonnes, lignes, lang, titreFeuille) {
   const ws = wb.addWorksheet(titreFeuille.slice(0, 31), { views: [{ state: 'frozen', ySplit: 1 }] });
   ws.columns = colonnes.map((c) => ({ header: c.titre[i(lang)], key: c.cle, width: c.largeur || 18 }));
   for (const l of lignes) ws.addRow(Object.fromEntries(colonnes.map((c) => [c.cle, c.valeur(l) ?? ''])));
@@ -183,6 +213,13 @@ async function xlsx(colonnes, lignes, lang, titreFeuille) {
   if (colonnes.some((c) => c.cle === 'description')) {
     ws.getColumn('description').eachCell((cell) => { cell.alignment = { wrapText: true, vertical: 'top' }; });
   }
+}
+
+/** Une feuille par liste ({ colonnes, lignes, titre }) ; la première est celle de l'export, les suivantes la détaillent (0.37.0). */
+async function xlsx(feuilles, lang) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'GMAO';
+  for (const { colonnes, lignes, titre } of feuilles) feuille(wb, colonnes, lignes, lang, titre);
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
@@ -249,7 +286,52 @@ function colonnes(liste, lang, options = {}) {
       c('equipement', (r) => (r.equipement_code ? `${r.equipement_code} · ${nom(r, 'equipement_')}` : ''), 26),
       c('categorie', (r) => (lang === 'nl' ? r.categorie_libelle_nl : r.categorie_libelle_fr) || '', 24),
       c('fait_par', (r) => r.prestataire_nom || (lang === 'nl' ? r.corps_metier_libelle_nl : r.corps_metier_libelle_fr) || '', 26),
-      c('frequence', (r) => frequence(r, lang), 20), c('priorite', (r) => r.priorite, 9), c('etat', (r) => lib(ETAT_PREVENTIF, r.etat, lang), 11)];
+      c('frequence', (r) => frequence(r, lang), 20),
+      c('seuil_compteur', (r) => (r.compteur_id ? `${r.compteur_reference} · ${lang === 'nl' ? 'om de' : 'toutes les'} ${r.seuil_pas} ${lang === 'nl' ? 'u' : 'h'}` : ''), 26), c('prochain_seuil', (r) => r.prochain_seuil ?? '', 14),
+      c('priorite', (r) => r.priorite, 9), c('etat', (r) => lib(ETAT_PREVENTIF, r.etat, lang), 11)];
+  }
+  if (liste === 'compteurs' || liste === 'consommations') {
+    const debut = [c('reference', (r) => r.reference, 10), c('nom', (r) => nom(r), 32), c('type_compteur', (r) => lib(TYPE_COMPTEUR, r.type, lang), 22),
+      c('batiment', (r) => (r.batiment_code ? `${r.batiment_code} · ${nom(r, 'batiment_')}` : ''), 30), c('lieu', (r) => `${r.lieu_code} · ${nom(r, 'lieu_')}`, 30),
+      c('equipement', (r) => (r.equipement_code ? `${r.equipement_code} · ${nom(r, 'equipement_')}` : ''), 26)];
+    if (liste === 'compteurs') {
+      return [...debut, c('ean', (r) => r.ean || '', 22), c('numero_serie', (r) => r.numero_serie || '', 18), c('unite', (r) => r.unite, 8), c('principal', (r) => ouiNon(r.principal), 12),
+        c('dernier_index', (r) => (r.dernier_releve ? r.dernier_releve.valeur : ''), 14), c('releve_le', (r) => jour(r.dernier_releve && r.dernier_releve.date_releve), 13), c('actif', (r) => ouiNon(r.is_active), 8)];
+    }
+    // Quantités en nombre ; vide sans relevé qui couvre le mois ; un mois en partie couvert est nommé dans « Mois incomplets ».
+    return [...debut, c('unite', (r) => r.unite, 8), ...MOIS.map((m, k) => ({ cle: `mois_${k + 1}`, titre: m, valeur: (r) => r.mois[k].quantite ?? '', largeur: 12 })),
+      { cle: 'total', titre: [`Total ${options.annee}`, `Totaal ${options.annee}`], valeur: (r) => r.total ?? '', largeur: 14 },
+      { cle: 'total_precedent', titre: [`Total ${options.annee - 1}`, `Totaal ${options.annee - 1}`], valeur: (r) => r.total_precedent ?? '', largeur: 14 },
+      c('mois_incomplets', (r) => r.mois.filter((m) => m.couvert && !m.complet).map((m) => MOIS[m.mois - 1][i(lang)]).join(', '), 30)];
+  }
+  if (liste === 'conformite') {
+    const n = (cle, l = 12) => c(cle, (r) => r[cle], l);
+    return [c('batiment', (r) => (r.batiment_id ? `${r.batiment_code} · ${nom(r, 'batiment_')}` : lang === 'nl' ? 'Buiten gebouw' : 'Hors bâtiment'), 36), c('suivis', (r) => r.total, 12), n('a_jour'), n('proches'), n('echus'),
+      n('non_conformes', 18), n('sans_resultat', 16), n('remarques_ouvertes'), n('remarques_en_retard'), c('prochaine_echeance', (r) => jour(r.prochaine_echeance), 13), n('references_a_valider', 16)];
+  }
+  if (liste === 'remarques_controle') {
+    return [c('remarque', (r) => r.texte, 60), c('delai_remarque', (r) => jour(r.delai_le), 14), c('en_retard', (r) => ouiNon(r.en_retard), 10), c('reference', (r) => r.reference, 10),
+      c('type_controle', (r) => (lang === 'nl' ? r.type_libelle_nl : r.type_libelle_fr), 44), c('date_controle', (r) => jour(r.date_controle), 13), c('lieu', (r) => `${r.lieu_code} · ${nom(r, 'lieu_')}`, 30),
+      c('equipement', (r) => (r.equipement_code ? `${r.equipement_code} · ${nom(r, 'equipement_')}` : ''), 26), c('demande', (r) => r.demande_numero || '', 20)];
+  }
+  if (liste === 'controles') {
+    return [c('prochaine_echeance', (r) => jour(r.prochaine_echeance), 13), c('etat', (r) => lib(ETAT_CONTROLE, r.etat, lang), 14), c('reference', (r) => r.reference, 10),
+      c('type_controle', (r) => (lang === 'nl' ? r.type_libelle_nl : r.type_libelle_fr), 44), c('batiment', (r) => (r.batiment_code ? `${r.batiment_code} · ${nom(r, 'batiment_')}` : ''), 30),
+      c('lieu', (r) => `${r.lieu_code} · ${nom(r, 'lieu_')}`, 30), c('equipement', (r) => (r.equipement_code ? `${r.equipement_code} · ${nom(r, 'equipement_')}` : ''), 26),
+      c('organisme', (r) => r.prestataire_nom || '', 26), c('frequence', (r) => (r.frequence_nombre ? frequence(r, lang) : lang === 'nl' ? 'Niet vastgelegd' : 'Non fixée'), 18),
+      c('dernier_controle', (r) => jour(r.dernier_passage && r.dernier_passage.date_controle), 13), c('fait_par', (r) => (r.dernier_passage && r.dernier_passage.organisme) || '', 26), c('resultat', (r) => (r.dernier_passage ? lib(RESULTAT_CONTROLE, r.dernier_passage.resultat, lang) : ''), 24),
+      c('remarques_ouvertes', (r) => r.remarques_ouvertes, 11), c('reference_validee', (r) => ouiNon(r.reference_validee), 12)];
+  }
+  if (liste === 'types_controle') {
+    const familles = require('../../config/types-controle.json').familles;
+    const v = (r) => r.version || {};
+    return [c('famille', (r) => { const f = familles.find((x) => x.code === r.famille); return f ? f[lang === 'nl' ? 'libelle_nl' : 'libelle_fr'] : r.famille; }, 24),
+      c('code', (r) => r.code, 12), c('libelle', (r) => (lang === 'nl' ? r.libelle_nl : r.libelle_fr), 50),
+      c('texte_legal', (r) => (lang === 'nl' ? v(r).texte_nl : v(r).texte_fr) || '', 60), c('article', (r) => v(r).article || '', 16),
+      c('frequence', (r) => (v(r).frequence_nombre ? frequence(v(r), lang) : lang === 'nl' ? 'Niet vastgelegd' : 'Non fixée'), 18),
+      c('organisme_agree', (r) => ouiNon(v(r).organisme_agree), 16), c('precision', (r) => (lang === 'nl' ? v(r).precision_nl : v(r).precision_fr) || '', 60),
+      c('date_effet', (r) => jour(v(r).date_effet), 13), c('verifiee_le', (r) => jour(v(r).verifiee_le), 16), c('validee_le', (r) => jour(v(r).validee_le), 16),
+      c('source', (r) => v(r).source_url || '', 50)];
   }
   if (liste === 'equipements') {
     return [c('code', (r) => r.code, 14), c('nom', (r) => nom(r), 30), c('categorie', cat, 26),
@@ -330,15 +412,18 @@ function colonnes(liste, lang, options = {}) {
  * options : { motif } pour les absences (colonne Motif pour qui gère, règle 3 des indisponibilités).
  * Rend { buffer, type, fichier, lignes }.
  */
-async function produire(user, { liste, format, lang = 'fr', lire, canal = 'api', options = {} }) {
+async function produire(user, { liste, format, lang = 'fr', lire, canal = 'api', options = {}, feuilles = [] }) {
   if (!LISTES.includes(liste)) throw new AppError(400, 'VALIDATION');
   if (!FORMATS.includes(format)) throw new AppError(400, 'VALIDATION');
   const total = lire(1).pagination.total;
   if (total > EXPORT_MAX) throw new AppError(400, 'EXPORT_TROP');
+  // Feuilles de détail (Excel seulement) : même plafond de lignes chacune ; le CSV ne porte que la première liste.
+  if (format === 'xlsx' && feuilles.some((f) => f.lire(1).pagination.total > EXPORT_MAX)) throw new AppError(400, 'EXPORT_TROP');
   const { rows } = lire(Math.max(total, 1));
   const cols = colonnes(liste, lang, options);
   const titre = TITRE[liste][i(lang)];
-  const buffer = format === 'csv' ? csv(cols, rows, lang) : await xlsx(cols, rows, lang, titre);
+  const buffer = format === 'csv' ? csv(cols, rows, lang) : await xlsx([{ colonnes: cols, lignes: rows, titre },
+    ...feuilles.map((f) => ({ colonnes: colonnes(f.liste, lang), lignes: f.lire(EXPORT_MAX).rows, titre: TITRE[f.liste][i(lang)] }))], lang);
   // Entité active (absente pour un administrateur sans rôle dans une entité, qui exporte ses tickets).
   const entiteId = user.entiteId || null;
   const code = entiteId ? getDb().prepare('SELECT code FROM entites WHERE id = ?').get(entiteId)?.code || '' : '';

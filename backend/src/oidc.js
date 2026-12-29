@@ -73,10 +73,10 @@ async function verifyIdToken(idToken, { tenant, clientId, nonce }) {
   return claims;
 }
 
-/** Chemin de retour accepté seulement s'il commence par un seul « / » et ne contient que des caractères sûrs. */
+/** Chemin de retour accepté seulement s'il commence par un seul « / » et ne contient que des caractères sûrs, sans « // » (0.37.0). */
 function safeNext(next) {
   const s = String(next || '');
-  return /^\/(?![/\\])[A-Za-z0-9\-._~/]*$/.test(s) ? s : '/';
+  return /^\/(?![/\\])(?!.*\/\/)[A-Za-z0-9\-._~/]*$/.test(s) ? s : '/';
 }
 
 module.exports = { newPending, authorizeUrl, exchangeCode, verifyIdToken, safeNext, authority };

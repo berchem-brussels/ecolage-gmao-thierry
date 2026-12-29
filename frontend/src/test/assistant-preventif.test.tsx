@@ -141,6 +141,7 @@ describe('création guidée', () => {
     fireEvent.click(within(volet).getByLabelText('Une entreprise extérieure'));
     await choisir(volet, 'Entreprise', 'Chauffage Dupont');
     await suivant(volet, 'Récapitulatif');
+    expect(within(volet).getByText(/^Suivante comptée depuis/)).toBeInTheDocument(); // D5 de la recette de la 0.36.0
     const recap = volet.querySelector('.ant-descriptions') as HTMLElement;
     expect(within(recap).getByText('Tous les 6 mois')).toBeInTheDocument();
     expect(within(recap).getByText('CH-PV · Chaudière (PV-A-0-01 · Chaufferie)')).toBeInTheDocument();

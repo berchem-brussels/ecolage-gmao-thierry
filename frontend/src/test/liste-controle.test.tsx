@@ -116,6 +116,71 @@ describe('liste de l’ouvrier', () => {
   });
 });
 
+describe('D1 de la recette de la 0.36.0 : fiche corrective pendant qu’un commentaire s’enregistre', () => {
+  const NC = recalculer(BILAN, [{ ordre: 1, coche: 1 }, { ordre: 2, valeur: 350 }, { ordre: 3, conforme: 0 }]);
+  const monterLent = (bilan: BilanControles, resultat = true) => {
+    const suite: string[] = [];
+    let finir: () => void = () => {};
+    render(<I18nProvider defaultLang="fr"><ListeControle bilan={bilan} modifiable
+      envoyer={(ordre, r) => new Promise<boolean>((ok) => { suite.push(`envoi ${ordre} ${JSON.stringify(r)}`); finir = () => { suite.push('enregistré'); ok(resultat); }; })}
+      creerCorrective={async (ordre) => { suite.push(`fiche ${ordre}`); return true; }} /></I18nProvider>);
+    return { suite, finir: () => finir() };
+  };
+  const cliquer = (bouton: HTMLElement, champ: HTMLElement) => { fireEvent.mouseDown(bouton); fireEvent.blur(champ); fireEvent.mouseUp(bouton); fireEvent.click(bouton); };
+
+  it('un seul clic, curseur encore dans le commentaire : la fiche part, après le commentaire', async () => {
+    const { suite, finir } = monterLent(NC);
+    const p = within(screen.getByRole('group', { name: '3. Courroie' }));
+    fireEvent.change(p.getByLabelText('Commentaire'), { target: { value: 'Fissurée' } });
+    cliquer(p.getByRole('button', { name: /Créer une fiche corrective/ }), p.getByLabelText('Commentaire'));
+    await waitFor(() => expect(suite).toEqual(['envoi 3 {"commentaire":"Fissurée"}']));
+    finir();
+    await waitFor(() => expect(suite).toEqual(['envoi 3 {"commentaire":"Fissurée"}', 'enregistré', 'fiche 3']));
+  });
+
+  it('le doigt ne fait pas perdre le curseur : le commentaire part d’abord, une fois ; second appui sans effet', async () => {
+    const { suite, finir } = monterLent(NC);
+    const p = within(screen.getByRole('group', { name: '3. Courroie' }));
+    fireEvent.change(p.getByLabelText('Commentaire'), { target: { value: 'Fissurée' } });
+    const bouton = p.getByRole('button', { name: /Créer une fiche corrective/ });
+    fireEvent.click(bouton);
+    fireEvent.click(bouton);
+    fireEvent.blur(p.getByLabelText('Commentaire'));
+    await waitFor(() => expect(suite.length).toBe(1));
+    finir();
+    await waitFor(() => expect(suite).toEqual(['envoi 3 {"commentaire":"Fissurée"}', 'enregistré', 'fiche 3']));
+  });
+
+  it('commentaire refusé : aucune fiche sans lui ; un nouvel appui le renvoie', async () => {
+    const { suite, finir } = monterLent(NC, false);
+    const p = within(screen.getByRole('group', { name: '3. Courroie' }));
+    fireEvent.change(p.getByLabelText('Commentaire'), { target: { value: 'Fissurée' } });
+    const bouton = p.getByRole('button', { name: /Créer une fiche corrective/ });
+    cliquer(bouton, p.getByLabelText('Commentaire'));
+    await waitFor(() => expect(suite.length).toBe(1));
+    finir();
+    await waitFor(() => expect(bouton).toBeEnabled());
+    fireEvent.click(bouton);
+    await waitFor(() => expect(suite.filter((x) => x.startsWith('envoi')).length).toBe(2));
+    expect(suite.some((x) => x.startsWith('fiche'))).toBe(false);
+  });
+
+  it('mesure corrigée puis clic : la fiche part après la mesure ; aucune si la mesure est revenue dans les bornes', async () => {
+    for (const [valeur, attendu] of [['300', true], ['500', false]] as const) {
+      const { suite, finir } = monterLent(NC);
+      const p = within(screen.getByRole('group', { name: '2. Débit d’air' }));
+      const champ = p.getByLabelText('Mesure (m³/h)');
+      fireEvent.change(champ, { target: { value: valeur } });
+      cliquer(p.getByRole('button', { name: /Créer une fiche corrective/ }), champ);
+      await waitFor(() => expect(suite).toEqual([`envoi 2 {"valeur":${valeur}}`]));
+      finir();
+      await waitFor(() => expect(p.getByRole('button', { name: /Créer une fiche corrective/ })).toBeEnabled());
+      expect(suite.includes('fiche 2')).toBe(attendu);
+      cleanup();
+    }
+  });
+});
+
 describe('chez le service', () => {
   it('liste d’une tâche lue au serveur ; rien sans liste', async () => {
     let rendu: unknown = BILAN;

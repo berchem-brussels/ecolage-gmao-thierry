@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.36.0** · Bijgewerkt op 21/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.37.0** · Bijgewerkt op 28/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.37.0 (stappen 30 en 31, wettelijke keuringen en meters)
+
+Negenentwintig nieuwe tools (340): soorten keuringen met gedateerde wettelijke versies (`list_types_controle`, `get_type_controle`, `create_type_controle`, `update_type_controle`, `ajouter_version_type_controle`, `noter_relecture_type_controle`, `deactivate_type_controle` in twee oproepen), keuringen (`list_controles`, `get_controle`, `create_controle`, `update_controle`, `deactivate_controle` en `annuler_passage_controle` in twee oproepen, `enregistrer_passage_controle`, `list_remarques_controle`, `lever_remarque_controle`, `rouvrir_remarque_controle`, `creer_fiche_remarque_controle`, `get_conformite_batiments`), meters (`list_compteurs`, `get_compteur`, `create_compteur`, `update_compteur`, `deactivate_compteur` en `annuler_releve_compteur` in twee oproepen, `list_releves_compteur`, `enregistrer_releve_compteur`, `remplacer_compteur`, `get_consommation`). Een preventief plan kan starten op basis van een urenteller (`compteur_id`, `seuil_pas`, `prochain_seuil`). Buiten MCP (E-17, tweeënzestig routes): vijf exports, opladen en downloaden van een keuringsverslag.
 
 ## 0.36.0 (stappen 28 en 29, preventief)
 

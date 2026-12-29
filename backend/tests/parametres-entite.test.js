@@ -39,6 +39,8 @@ test('défauts livrés : contact vide, délai de réouverture de 7 jours, numér
   assert.deepEqual(r.body.data.map((p) => p.cle), ['contact.nom_fr', 'contact.nom_nl', 'contact.telephone', 'contact.courriel', 'urgence.telephone', 'demandes.delai_reouverture_jours', 'demandes.cloture_auto_jours', 'demandes.attente_suspend', 'demandes.attente_jours', 'demandes.terrain_qualifiee', 'demandes.intervenant_montre', 'pieces.nombre_max', 'pieces.taille_max_mo', 'pieces.formats', 'pieces.photos_tache_max',
     // 0.26.0 (étape 21 B, point 1 ; PRI-05) : matrice impact et urgence.
     ...['personne', 'service', 'batiment'].flatMap((i) => ['faible', 'moyenne', 'forte'].map((u) => `matrice.${i}_${u}`)), 'numerotation.demande_type', 'numerotation.reservation_type', 'numerotation.pret_type', 'numerotation.remise',
+    // 0.37.0 (étape 30, point 2 ; CTL-02) : délais d'alerte des contrôles réglementaires.
+    'controles.alerte_premiere_jours', 'controles.alerte_deuxieme_jours', 'controles.alerte_troisieme_jours', 'compteurs.saut_facteur',
     'rgpd.dpo_contact', 'rgpd.mention_courte_fr', 'rgpd.mention_courte_nl', 'rgpd.mention_fr', 'rgpd.mention_nl']);
   for (const p of r.body.data) {
     assert.equal(p.entite_id, ea.id);

@@ -1890,6 +1890,17 @@ describe('cycle de vie, fiche du service technique (0.14.0, point 3 ; CYC-01, CL
     expect(within(d).queryByRole('group', { name: 'Faire avancer la demande' })).toBeNull();
   });
 
+  it('D4 de la recette de la 0.36.0 : un passage du système se dit « Automatiquement » une seule fois', async () => {
+    ficheData = fiche('qualifiee', { transitions: [] });
+    const h = (id: number, de: string | null, vers: string, extra: Record<string, unknown> = {}) => ({ id, de_etat: de, vers_etat: vers, auteur: 'systeme', auteur_prenom: null, auteur_nom: null,
+      canal: 'systeme', motif_id: null, motif_code: null, motif_libelle_fr: null, motif_libelle_nl: null, commentaire: null, commentaire_public: 0, created_at: `2026-12-0${id} 08:00:00`, etat_libelle_fr: null, etat_libelle_nl: null, ...extra });
+    historiqueData = [h(1, null, 'a_qualifier'), h(2, 'a_qualifier', 'qualifiee', { auteur: 'service', auteur_prenom: 'Gaston', auteur_nom: 'Gestion' })];
+    const d = await ouvrir();
+    const histo = await within(d).findByRole('region', { name: 'Historique' });
+    expect(within(histo).getByText(/· Automatiquement$/)).toBeInTheDocument();
+    expect(within(histo).getByText(/Gaston Gestion · automatiquement$/)).toBeInTheDocument();
+  });
+
   it('« Mes demandes » : aucun bouton de passage pour le demandeur', async () => {
     ficheData = demande(2, 'AA-DI-2026-00002', 'qualifiee');
     render(wrap(MesDemandes, 'fr', ['/?demande=2']));

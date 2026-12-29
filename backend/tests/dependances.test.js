@@ -61,3 +61,13 @@ test('0.18.0 : `exceljs` du stack en version 4.4.0 ou au-delà (TEC-03 ; `uuid` 
   assert.ok(auMoins(v, '4.4.0'), `exceljs ${v}`);
   assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).dependencies.exceljs, '^4.4.0');
 });
+
+test('0.37.0 : `react-router` de l’interface en 6.30.6 ou au-delà, toujours en version 6 (E-09 ; standard, section 4)', () => {
+  const v = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'package-lock.json'), 'utf8')).packages;
+  for (const nom of ['react-router', 'react-router-dom']) {
+    const { version } = v[`node_modules/${nom}`];
+    assert.ok(auMoins(version, '6.30.6'), `${nom} ${version}`);
+    assert.equal(num(version)[0], 6);
+  }
+  assert.ok(auMoins(v['node_modules/@remix-run/router'].version, '1.23.3'));
+});

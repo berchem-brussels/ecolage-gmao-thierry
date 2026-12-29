@@ -34,7 +34,6 @@ const { getDb } = require('../database');
 const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { rolesWith } = require('../roles');
-const { rolesIn } = require('../auth');
 const { assertActif, estActif } = require('../modules');
 const { maintenant } = require('../horloge');
 const { PIECES_DIR, PIECE_MAX_OCTETS } = require('../config');
@@ -293,18 +292,27 @@ function peutDeposer(user, id) {
   return { octets: PIECE_MAX_OCTETS, types: TYPES, document: d };
 }
 
-/** Règle 2 : dépôt d'une version ; les précédentes restent. */
-function deposer(user, id, valideJusquAu, buf, annonce, origine, channel = 'api') {
-  const p = peutDeposer(user, id);
+/**
+ * Fichier contrôlé puis écrit sous un nom tiré au hasard (partagé avec les rapports de contrôle, 0.37.0) : rend son nom,
+ * son type, sa taille et « oublier », qui le retire si l'écriture en base échoue.
+ */
+function stocker(buf, annonce, types, octets) {
   if (!Buffer.isBuffer(buf) || !buf.length) throw new AppError(400, 'FILE_MISSING');
-  if (buf.length > p.octets) throw new AppError(413, 'PAYLOAD_TOO_LARGE');
-  const c = controler(buf, annonce, p.types);
+  if (buf.length > octets) throw new AppError(413, 'PAYLOAD_TOO_LARGE');
+  const c = controler(buf, annonce, types);
   if (c.error) throw new AppError(400, c.error);
   fs.mkdirSync(PIECES_DIR, { recursive: true });
   const fichier = `${crypto.randomBytes(16).toString('hex')}.${EXTENSION[c.type]}`;
   const cible = chemin(fichier);
   fs.writeFileSync(`${cible}.tmp`, c.data);
   fs.renameSync(`${cible}.tmp`, cible);
+  return { fichier, type: c.type, octets: c.data.length, oublier: () => { try { fs.unlinkSync(cible); } catch (x) { /* rien */ } } };
+}
+
+/** Règle 2 : dépôt d'une version ; les précédentes restent. */
+function deposer(user, id, valideJusquAu, buf, annonce, origine, channel = 'api') {
+  const p = peutDeposer(user, id);
+  const f = stocker(buf, annonce, p.types, p.octets);
   const db = getDb();
   const valide = valideJusquAu || null;
   let numero;
@@ -312,14 +320,14 @@ function deposer(user, id, valideJusquAu, buf, annonce, origine, channel = 'api'
     db.transaction(() => {
       numero = (db.prepare('SELECT MAX(numero) AS n FROM patrimoine_document_versions WHERE document_id = ?').get(id).n || 0) + 1;
       db.prepare(`INSERT INTO patrimoine_document_versions (document_id, entite_id, numero, fichier, nom, type, octets, valide_jusqu_au, canal, created_by)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, p.document.entite_id, numero, fichier, nomAffiche(origine, c.type), c.type, c.data.length, valide,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, p.document.entite_id, numero, f.fichier, nomAffiche(origine, f.type), f.type, f.octets, valide,
         CANAUX[channel] || 'api', user.id);
       db.prepare("UPDATE patrimoine_documents SET updated_by = ?, updated_at = datetime('now') WHERE id = ?").run(user.id, id);
-      logAudit(user.id, 'document_patrimoine.version', 'document_patrimoine', id, { numero, type: c.type, octets: c.data.length, valide_jusqu_au: valide },
+      logAudit(user.id, 'document_patrimoine.version', 'document_patrimoine', id, { numero, type: f.type, octets: f.octets, valide_jusqu_au: valide },
         channel, p.document.entite_id);
     })();
   } catch (e) {
-    try { fs.unlinkSync(cible); } catch (x) { /* rien */ }
+    f.oublier();
     throw e;
   }
   return get(user, id);
@@ -372,42 +380,11 @@ function plansEtage(user, lieuId) {
 
 /* ---------- Alertes (règle 7) ---------- */
 
-/** Personnes qui gèrent les lieux de l'entité, comptes actifs. */
-function gestionnaires(db, entiteId) {
-  const roles = rolesWith('lieux:gerer');
-  const inQ = roles.map(() => '?').join(', ') || "''";
-  return db.prepare(`SELECT DISTINCT ur.user_id FROM user_roles ur JOIN users u ON u.id = ur.user_id
-    WHERE ur.entite_id = ? AND ur.is_active = 1 AND u.is_active = 1 AND ur.role IN (${inQ}) ORDER BY ur.user_id`).all(entiteId, ...roles).map((r) => r.user_id);
-}
-
-const dateLisible = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-
+/** Règle 7 : cloche et courriel à qui gère les lieux de l'entité (services/avertir.js). */
 function avertir(db, d, evenement, date) {
-  const notifications = require('./notifications');
-  const courriel = require('./courriel');
-  const modeles = require('./modeles-courriel');
-  const preferences = require('./preferences-notification');
-  const lien = d.lieu_id ? `/patrimoine?lieu=${d.lieu_id}` : `/equipements?equipement=${d.equipement_id}`;
-  const personnes = gestionnaires(db, d.entite_id);
-  notifications.notifier(db, { evenement, entiteId: d.entite_id, objet: 'document_patrimoine', objetId: d.id, numero: d.reference,
-    destinataires: personnes.map((userId) => ({ userId, lien })) });
-  const smtp = courriel.mode() === 'smtp';
-  const entite = db.prepare('SELECT nom_fr, nom_nl FROM entites WHERE id = ?').get(d.entite_id);
-  for (const userId of personnes) {
-    const u = db.prepare('SELECT id, email, preferred_lang, is_active FROM users WHERE id = ?').get(userId);
-    if (!u || !u.is_active || !u.email || (smtp && /\.invalid$/i.test(u.email)) || !rolesIn(u.id, d.entite_id).length) continue;
-    const voie = preferences.courriel(db, u.id, evenement, 'defaut');
-    if (voie === 'aucun') continue;
-    if (voie === 'resume') {
-      preferences.ajouterAuResume(db, { userId: u.id, entiteId: d.entite_id, evenement, variante: 'defaut', objet: 'document_patrimoine', objetId: d.id, numero: d.reference, lien });
-      continue;
-    }
-    const lang = u.preferred_lang === 'nl' ? 'nl' : 'fr';
-    const c = modeles.composer(evenement, lang, { numero: d.reference, lieu: `${d.cible_code} · ${lang === 'nl' ? d.cible_nom_nl : d.cible_nom_fr}`,
-      delai: dateLisible(date), entite: entite ? entite[`nom_${lang}`] : '', lien });
-    courriel.mettreEnFile(db, { destinataire: u.email, userId: u.id, entiteId: d.entite_id, langue: lang, evenement, objet: 'document_patrimoine',
-      objetId: d.id, numero: d.reference, sujet: c.sujet, corps: c.corps, auteurId: null });
-  }
+  require('./avertir').avertir(db, { evenement, entiteId: d.entite_id, permission: 'lieux:gerer', objet: 'document_patrimoine', objetId: d.id, numero: d.reference,
+    lien: d.lieu_id ? `/patrimoine?lieu=${d.lieu_id}` : `/equipements?equipement=${d.equipement_id}`, date,
+    lieu: { fr: `${d.cible_code} · ${d.cible_nom_fr}`, nl: `${d.cible_code} · ${d.cible_nom_nl}` } });
 }
 
 /** Règle 7 : alertes dues au moment donné ; rend le nombre d'alertes émises. */
@@ -432,4 +409,4 @@ function verifierValidites(instant = maintenant()) {
   return n;
 }
 
-module.exports = { LISTE, list, get, create, update, resumeRetrait, deactivate, peutDeposer, deposer, fichier, plansEtage, verifierValidites, etatValidite };
+module.exports = { LISTE, list, get, create, update, resumeRetrait, deactivate, peutDeposer, deposer, fichier, plansEtage, verifierValidites, etatValidite, stocker, chemin };

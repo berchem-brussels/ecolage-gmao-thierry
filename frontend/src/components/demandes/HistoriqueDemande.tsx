@@ -34,7 +34,7 @@ export default function HistoriqueDemande({ demandeId, service, valideur = false
           <div>
             <Typography.Text strong>{e.de_etat === null ? t('cycle.historique.depot') : libelle(e)}</Typography.Text>
             <div><Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              {instant(e.created_at)} · {auteur(e)}{service && e.canal ? ` · ${t(`cycle.canal.${e.canal}`)}` : ''}
+              {instant(e.created_at)} · {auteur(e)}{service && e.canal && !(e.auteur === 'systeme' && e.canal === 'systeme') ? ` · ${t(`cycle.canal.${e.canal}`)}` : ''}
             </Typography.Text></div>
             {e.motif_code && <div>{lang === 'nl' ? e.motif_libelle_nl : e.motif_libelle_fr}</div>}
             {e.commentaire && (

@@ -53,11 +53,19 @@ const prestataireChamps = {
 };
 // 0.35.0 (étape 27 A, point 1 ; REF-05) : champs d'un équipement ; dates « AAAA-MM-JJ ».
 const dateOuNull = { type: ['string', 'null'], format: 'date' };
-// 0.36.0 (point 1) : champs communs d'un plan préventif ; « declencheur » compteur refusé par le service jusqu'à l'étape 31.
+// 0.36.0 (point 1) : champs communs d'un plan préventif ; déclenchement au calendrier ou par un compteur d'heures (0.37.0).
 const pointControle = obj({
   libelle: T.reqStr(200), type: T.en('case', 'mesure', 'conformite'), unite: { type: ['string', 'null'], minLength: 1, maxLength: 20 },
   valeur_min: { type: ['number', 'null'] }, valeur_max: { type: ['number', 'null'] },
 }, ['libelle', 'type']);
+// 0.37.0 (point 1) : données légales d'un type de contrôle ; un changement crée une version.
+const FAMILLES_CONTROLE = require('../config/types-controle.json').familles.map((f) => f.code);
+const versionControleChamps = {
+  date_effet: dateOuNull, texte_fr: T.reqStr(500), texte_nl: T.reqStr(500), article: { type: ['string', 'null'], maxLength: 100 },
+  source_url: { type: ['string', 'null'], maxLength: 500, pattern: '^https://[^\\s<>"]+$' },
+  frequence_nombre: { type: ['integer', 'null'], minimum: 1, maximum: 999 }, frequence_unite: { type: ['string', 'null'], enum: ['jour', 'semaine', 'mois', 'annee', null] },
+  organisme_agree: flag, precision_fr: { type: ['string', 'null'], maxLength: 1000 }, precision_nl: { type: ['string', 'null'], maxLength: 1000 }, verifiee_le: dateOuNull,
+};
 const planPreventifChamps = {
   titre: { type: 'string', minLength: 3, maxLength: 200 }, consignes: { type: ['string', 'null'], maxLength: 2000 },
   categorie_id: T.int(1), priorite: T.en('P1', 'P2', 'P3', 'P4'),
@@ -66,7 +74,16 @@ const planPreventifChamps = {
   declencheur: T.en('calendrier', 'compteur'), frequence_nombre: T.int(1, 999), frequence_unite: T.en('jour', 'semaine', 'mois', 'annee'),
   base_calcul: T.en('prevue', 'realisation'), prochaine_echeance: jourIso, delai_generation_jours: T.int(0, 365),
   points: { type: 'array', maxItems: 50, items: pointControle },
+  // 0.37.0 (point 4 ; CPT-04) : compteur d'heures, toutes les N heures, prochain seuil.
+  compteur_id: { type: ['integer', 'null'], minimum: 1 }, seuil_pas: { type: ['number', 'null'], minimum: 1, maximum: 1000000 }, prochain_seuil: { type: ['number', 'null'], minimum: 0, maximum: 1000000000 },
 };
+// 0.37.0 (étape 31, point 4 ; CPT-01, CPT-02) : compteurs et relevés.
+const TYPES_COMPTEUR = ['electricite', 'gaz', 'mazout', 'eau', 'heures'];
+const compteurChamps = {
+  type: T.en(...TYPES_COMPTEUR), unite: T.en('kWh', 'MWh', 'm³', 'L', 'h'), nom_fr: T.reqStr(200), nom_nl: T.reqStr(200),
+  ean: { type: ['string', 'null'], maxLength: 30, pattern: '^[0-9 .]*$' }, numero_serie: T.str(100), principal: flag, emplacement: T.str(300),
+};
+const indexCompteur = { type: 'number', minimum: 0, maximum: 1000000000 };
 const equipementChamps = {
   code: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._+-]{0,29}$' }, nom_fr: T.reqStr(200), nom_nl: T.reqStr(200),
   lieu_id: T.int(1), parent_id: { type: ['integer', 'null'], minimum: 1 }, categorie_id: { type: ['integer', 'null'], minimum: 1 },
@@ -492,6 +509,40 @@ module.exports = {
   }, ['ordre']) } }, ['reponses']),
   tacheControleParams: obj({ id: { type: 'string', pattern: '^[1-9][0-9]{0,9}$' }, ordre: { type: 'string', pattern: '^([1-9]|[1-4][0-9]|50)$' } }, ['id', 'ordre']),
   tacheCorrective: obj({}),
+  // 0.37.0 (étape 30, point 1 ; CTL-01, CTL-05) : types de contrôle réglementaire et leurs versions datées.
+  typeControleListe: listQuery({ famille: T.en(...FAMILLES_CONTROLE), is_active: flag, a_verifier: flag, a_valider: flag }),
+  typeControleFiche: obj({ le: jourIso }),
+  typeControleCreate: obj({ code: { type: 'string', pattern: '^[A-Z0-9][A-Z0-9-]{1,19}$' }, famille: T.en(...FAMILLES_CONTROLE),
+    libelle_fr: T.reqStr(200), libelle_nl: T.reqStr(200), ...versionControleChamps }, ['code', 'famille', 'libelle_fr', 'libelle_nl', 'texte_fr', 'texte_nl']),
+  typeControleUpdate: obj({ famille: T.en(...FAMILLES_CONTROLE), libelle_fr: T.reqStr(200), libelle_nl: T.reqStr(200), is_active: { type: 'integer', enum: [1] } }),
+  typeControleVersion: obj({ ...versionControleChamps, date_effet: jourIso }, ['date_effet']),
+  typeControleRelecture: { ...obj({ numero: T.int(1, 9999), verifiee_le: dateOuNull, validee_le: dateOuNull }, ['numero']), minProperties: 2 },
+  typeControleDeactivate: obj({ motif }, ['motif']),
+  // 0.37.0 (étape 30, point 2 ; CTL-02, CTL-03) : échéancier des contrôles, passages, remarques.
+  controleListe: listQuery({ lieu_id: T.int(1), equipement_id: T.int(1), type_id: T.int(1), famille: T.en(...FAMILLES_CONTROLE), etat: T.en('a_jour', 'proche', 'echu'),
+    resultat: T.en('conforme', 'remarques', 'non_conforme', 'aucun'),
+    remarques: flag, echeance_avant: jourIso, is_active: flag }),
+  // Point 3 (CTL-04) : tableau de conformité par bâtiment.
+  controleConformite: obj({ lieu_id: T.int(1), famille: T.en(...FAMILLES_CONTROLE), a_traiter: flag }),
+  controleCreate: obj({ type_id: T.int(1), lieu_id: T.int(1), equipement_id: T.int(1), prestataire_id: { type: ['integer', 'null'], minimum: 1 }, prochaine_echeance: jourIso },
+    ['type_id', 'prochaine_echeance']),
+  controleUpdate: obj({ prestataire_id: { type: ['integer', 'null'], minimum: 1 }, prochaine_echeance: jourIso, raison: T.str(500), is_active: { type: 'integer', enum: [1] } }),
+  controleMotif: obj({ motif }, ['motif']),
+  controlePassage: obj({ date_controle: jourIso, prestataire_id: { type: ['integer', 'null'], minimum: 1 }, organisme: T.str(150),
+    resultat: T.en('conforme', 'remarques', 'non_conforme'), commentaire: T.str(2000), prochaine_echeance: dateOuNull, raison_echeance: T.str(500),
+    remarques: { type: 'array', maxItems: 50, items: obj({ texte: T.reqStr(1000), delai_le: dateOuNull }, ['texte']) } }, ['date_controle', 'resultat']),
+  controleRemarqueListe: listQuery({ etat: T.en('ouverte', 'levee'), lieu_id: T.int(1), en_retard: flag }),
+  controleRemarqueLever: obj({ explication: T.reqStr(1000), levee_le: jourIso }, ['explication']),
+  controleRemarqueRouvrir: obj({ explication: T.reqStr(1000) }, ['explication']),
+  controleRemarqueFiche: obj({ categorie_id: T.int(1) }, ['categorie_id']),
+  // 0.37.0 (étape 31, point 4 ; CPT-01 à CPT-03) : compteurs, relevés, consommations par mois.
+  compteurListe: listQuery({ lieu_id: T.int(1), equipement_id: T.int(1), type: T.en(...TYPES_COMPTEUR), is_active: flag }),
+  compteurCreate: obj({ ...compteurChamps, lieu_id: T.int(1), equipement_id: T.int(1) }, ['type', 'unite', 'nom_fr', 'nom_nl']),
+  compteurUpdate: { ...obj({ ...compteurChamps, is_active: { type: 'integer', enum: [1] } }), minProperties: 1 },
+  compteurReleveListe: obj({ limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 }, annules: flag }),
+  compteurReleve: obj({ valeur: indexCompteur, date_releve: jourIso, commentaire: T.str(500), confirme: flag }, ['valeur']),
+  compteurRemplacement: obj({ valeur_fin: indexCompteur, valeur_debut: indexCompteur, date_releve: jourIso, numero_serie: T.str(100), commentaire: T.str(500) }, ['valeur_fin']),
+  compteurConsommation: obj({ annee: T.int(2000, 2100), lieu_id: T.int(1), compteur_id: T.int(1), type: T.en(...TYPES_COMPTEUR) }, ['annee']),
   planPreventifCalendrier: obj({ annee: T.int(2000, 2100), lieu_id: T.int(1), corps_metier_id: T.int(1) }, ['annee']),
   ouvrierUpdate: obj({
     corps_metier_id: { type: ['integer', 'null'], minimum: 1 },
@@ -693,7 +744,8 @@ const exportDe = (liste) => obj({
 }, ['format']);
 for (const [liste, exp] of [['lieuList', 'lieuExport'], ['equipeList', 'equipeExport'], ['ouvrierList', 'ouvrierExport'],
   ['prestataireList', 'prestataireExport'], ['equipementList', 'equipementExport'], ['historiqueQuery', 'historiqueExport'], ['indispoList', 'indispoExport'], ['planningQuery', 'planningExport'], ['auditList', 'auditExport'],
-  ['userList', 'userExport'], ['categorieList', 'categorieExport'], ['serviceList', 'serviceExport'], ['actionPluriannuelleListe', 'actionPluriannuelleExport'], ['planPreventifListe', 'planPreventifExport']]) {
+  ['userList', 'userExport'], ['categorieList', 'categorieExport'], ['serviceList', 'serviceExport'], ['actionPluriannuelleListe', 'actionPluriannuelleExport'], ['planPreventifListe', 'planPreventifExport'], ['typeControleListe', 'typeControleExport'], ['controleListe', 'controleExport'], ['controleConformite', 'controleConformiteExport'],
+  ['compteurListe', 'compteurExport'], ['compteurConsommation', 'compteurConsommationExport']]) {
   module.exports[exp] = exportDe(module.exports[liste]);
 }
 // 0.26.0 (point 2 ; PLA-08, M-09) : tournée par bâtiment ; tâches non planifiées du bâtiment, ou celles choisies.

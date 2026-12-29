@@ -17,7 +17,7 @@ test('avant l’installation, la page publique propose les modules réglables, s
   // 0.27.0 (étape 22) : « salles » rendu disponible.
   // 0.30.0 (étape 25) : « materiel » rendu disponible.
   // 0.36.0 (étapes 28 et 29) : « preventif » rendu disponible.
-  assert.deepEqual(r.body.data.modules_installables.map((m) => m.code), ['patrimoine', 'salles', 'materiel', 'preventif']);
+  assert.deepEqual(r.body.data.modules_installables.map((m) => m.code), ['patrimoine', 'salles', 'materiel', 'preventif', 'controles', 'compteurs']); // 0.37.0 : « controles », « compteurs »
   const m = r.body.data.modules_installables[0];
   assert.ok(m.libelle_fr && m.libelle_nl && m.description_fr && m.description_nl);
   assert.equal(m.actif_defaut, true);

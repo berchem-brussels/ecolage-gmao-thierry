@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.36.0** · Updated on 21/12/2026
+Application version: **0.37.0** · Updated on 28/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.37.0 (28/12/2026)
+
+Steps 30 and 31, statutory inspections and meters. Install on 0.36.0: migrations `038_controles` and `039_compteurs` at start-up; both images are rebuilt; `nginx.conf` changes (11 MB for an inspection report). Demo data: `node src/demo.js --equipements` (api stopped; accounts and passwords unchanged; seven meters, seven inspections, one hour-based plan). `recette.sh`: ten `OK` lines, check 4 expects 0.37.0, check 5 `039_compteurs`. Roll back to 0.36.0 with the day's backup (without restoring: only check 5 fails).
 
 ## 0.36.0 (21/12/2026)
 

@@ -14,7 +14,7 @@ import {
   HomeOutlined, BuildOutlined, FundProjectionScreenOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined,
   AuditOutlined, FieldTimeOutlined, PlusOutlined, ProfileOutlined, InboxOutlined, AlertOutlined, CheckSquareOutlined, ClusterOutlined,
   ToolOutlined, CalendarOutlined, CarryOutOutlined, ShopOutlined, ScheduleOutlined, ControlOutlined, FileTextOutlined, AppstoreOutlined,
-  SendOutlined, FileSearchOutlined, SafetyCertificateOutlined, FormOutlined, ReadOutlined, KeyOutlined, GiftOutlined, SwapOutlined, SafetyOutlined,
+  SendOutlined, FileSearchOutlined, SafetyCertificateOutlined, FormOutlined, ReadOutlined, KeyOutlined, GiftOutlined, SwapOutlined, SafetyOutlined, FileProtectOutlined, DashboardOutlined, FileDoneOutlined,
 } from '@ant-design/icons';
 import type { Acces } from '../help/types';
 
@@ -64,11 +64,17 @@ export const ECRANS: Ecran[] = [
   // 0.36.0 (étapes 28 et 29 ; PRE-01 à PRE-06) : plans préventifs, service technique, module « preventif ».
   { key: '/preventif', labelKey: 'nav.preventif', icon: <SafetyOutlined />, theme: 'g-service-technique', acces: { permission: 'demandes:traiter', module: 'preventif' } },
   { key: '/calendrier-preventif', labelKey: 'nav.calendrier_preventif', icon: <ScheduleOutlined />, theme: 'g-service-technique', acces: { permission: 'demandes:traiter', module: 'preventif' } },
+  // 0.37.0 (étape 30, point 2 ; CTL-02) : échéancier des contrôles réglementaires, module « controles ».
+  { key: '/controles', labelKey: 'nav.controles', icon: <FileDoneOutlined />, theme: 'g-service-technique', acces: { permission: 'demandes:traiter', module: 'controles' } },
+  // 0.37.0 (étape 31, point 4 ; CPT-01 à CPT-04) : compteurs ; l'ouvrier relève, le service gère, module « compteurs ».
+  { key: '/compteurs', labelKey: 'nav.compteurs', icon: <DashboardOutlined />, theme: 'g-service-technique', acces: { permission: 'compteurs:relever', module: 'compteurs' } },
   { key: '/patrimoine', labelKey: 'nav.patrimoine', icon: <BankOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:lire', module: 'patrimoine' } },
   // 0.35.0 (étape 27, point 1 ; REF-05) : équipements en arbre, module « patrimoine ».
   { key: '/equipements', labelKey: 'nav.equipements', icon: <BuildOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:lire', module: 'patrimoine' } },
   // 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien, pour qui gère les lieux.
   { key: '/plan-pluriannuel', labelKey: 'nav.plan_pluriannuel', icon: <FundProjectionScreenOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:gerer', module: 'patrimoine' } },
+  // 0.37.0 (étape 30, point 1 ; CTL-01) : types de contrôle réglementaire, module « controles ».
+  { key: '/types-controle', labelKey: 'nav.types_controle', icon: <FileProtectOutlined />, theme: 'g-referentiel', acces: { permission: 'demandes:traiter', module: 'controles' } },
   { key: '/referentiel', labelKey: 'nav.referentiel', icon: <FieldTimeOutlined />, theme: 'g-referentiel', acces: { permission: 'categories:gerer' } },
   { key: '/listes', labelKey: 'nav.listes', icon: <UnorderedListOutlined />, theme: 'g-referentiel', acces: { permission: 'listes:gerer' } },
   { key: '/reglages-entite', labelKey: 'nav.reglages', icon: <ControlOutlined />, theme: 'g-referentiel', acces: { permission: 'parametres:gerer' } },
@@ -91,8 +97,8 @@ export const JOURNEY: { key: string; labelKey: string; icon: React.ReactNode; pa
   { key: 'j-demander', labelKey: 'menu.parcours.demander', icon: <SendOutlined />, paths: ['/demandes/nouvelle', '/demandes', '/mon-batiment'] },
   { key: 'j-reserver', labelKey: 'menu.parcours.reserver', icon: <ShopOutlined />, paths: ['/salles', '/reservations', '/materiel', '/prets', '/cles'] },
   { key: 'j-valider', labelKey: 'menu.parcours.valider', icon: <FileSearchOutlined />, paths: ['/a-valider', '/demandes-entite'] },
-  { key: 'j-intervenir', labelKey: 'menu.parcours.intervenir', icon: <CalendarOutlined />, paths: ['/ma-journee', '/planning', '/equipes', '/preventif', '/calendrier-preventif'] },
-  { key: 'j-referentiel', labelKey: 'menu.parcours.referentiel', icon: <FormOutlined />, paths: ['/patrimoine', '/equipements', '/plan-pluriannuel', '/referentiel', '/listes', '/reglages-entite'] },
+  { key: 'j-intervenir', labelKey: 'menu.parcours.intervenir', icon: <CalendarOutlined />, paths: ['/ma-journee', '/planning', '/equipes', '/preventif', '/calendrier-preventif', '/controles', '/compteurs'] },
+  { key: 'j-referentiel', labelKey: 'menu.parcours.referentiel', icon: <FormOutlined />, paths: ['/patrimoine', '/equipements', '/plan-pluriannuel', '/types-controle', '/referentiel', '/listes', '/reglages-entite'] },
   { key: 'j-administration', labelKey: 'menu.parcours.administration', icon: <SafetyCertificateOutlined />, paths: ['/users', '/services', '/entites', '/parametres', '/journal'] },
 ];
 
@@ -114,6 +120,9 @@ export const SCREEN_WORDS: Record<string, string> = {
   '/equipes': 'equipes ouvriers prestataires entreprise competences corps de metier ploegen arbeiders aannemers vaardigheden',
   '/calendrier-preventif': 'calendrier preventif annee mois charge heures entretiens prevus planning annuel kalender preventief jaar maand werklast uren',
   '/preventif': 'preventif maintenance preventive entretien annuel echeance plan liste de controle chaudiere extincteurs suspendre preventief onderhoud jaarlijks vervaldag controlelijst ketel brandblussers',
+  '/compteurs': 'compteurs releves index consommation energie electricite gaz mazout eau heures ean graphique meters meterstanden stand opnemen verbruik elektriciteit gas stookolie water draaiuren',
+  '/controles': 'controles reglementaires echeancier organisme agree rapport remarque lever conforme ascenseur extincteurs chaudiere aire de jeux inspection wettelijke keuringen vervaldag verslag opmerking conform lift brandblussers ketel erkend organisme',
+  '/types-controle': 'types de controle reglementaire legal loi article frequence electricite ascenseur extincteurs chaudiere aire de jeux legionelle agree conseiller en prevention soorten keuringen wettelijk wet artikel frequentie lift brandblussers ketel speelterrein preventieadviseur',
   '/patrimoine': 'patrimoine lieux batiments sites locaux photos acces cle patrimonium gebouwen lokalen plaatsen',
   '/equipements': 'equipements chaudiere bruleur ascenseur installation technique marque modele numero de serie garantie fournisseur uitrustingen ketel brander lift serienummer waarborg',
   '/plan-pluriannuel': 'plan pluriannuel entretien budget travaux toiture renovation remplacement mise en conformite cout estime annee priorite meerjarenplan onderhoud begroting werken renovatie',

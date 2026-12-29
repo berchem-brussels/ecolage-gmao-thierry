@@ -79,6 +79,8 @@
  * 0.36.0 (étapes 28 et 29) : « Préventif » (liste, fiche d'un plan, assistant « Nouveau plan » ouvert à sa première étape),
  *   « Calendrier préventif » (service technique) ; ouvrier : fiche d'une intervention préventive, liste de contrôle
  *   comprise (« tacheControles » : une tâche de l'ouvrier qui a une liste ; rien n'est envoyé).
+ * 0.37.0 (étape 30) : « Contrôles réglementaires » (trois onglets, fiche, « Suivre un contrôle » et « Enregistrer un contrôle
+ *   fait » ouverts), « Types de contrôle » (liste, fiche, « Nouvelle version » ouverte) ; rien n'est envoyé.
  */
 
 import { chromium, webkit, devices } from '@playwright/test';
@@ -120,7 +122,13 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   // 0.35.0 (étape 27) : équipements en arbre, plan pluriannuel d'entretien (filtres, synthèse, liste). Rien n'est envoyé.
   '/equipements', '/plan-pluriannuel',
   // 0.36.0 (étapes 28 et 29) : préventif (liste, fiche d'un plan, assistant ouvert), calendrier annuel. Rien n'est envoyé.
-  '/preventif', '/preventif#plan', '/preventif#nouveau-plan', '/calendrier-preventif'];
+  '/preventif', '/preventif#plan', '/preventif#nouveau-plan', '/calendrier-preventif',
+  // 0.37.0 (étape 30) : contrôles réglementaires (échéancier, tableau par bâtiment, remarques, fiche, formulaires ouverts), types de
+  // contrôle (liste, fiche, nouvelle version ouverte). Rien n'est envoyé.
+  '/controles', '/controles?onglet=batiments', '/controles?onglet=remarques', '/controles#controle', '/controles#controle-passage', '/controles#controle-suivre',
+  // Étape 31 (point 4) : compteurs (liste, consommations, fiche, relevé ouvert, nouveau compteur). Rien n'est envoyé.
+  '/compteurs', '/compteurs?onglet=consommations', '/compteurs#compteur', '/compteurs#compteur-relever', '/compteurs#compteur-creer',
+  '/types-controle', '/types-controle#type-controle', '/types-controle#type-controle-version'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
   ['iPhone SE (320 px)', devices['iPhone SE'], 'chromium'],
@@ -696,6 +704,26 @@ async function agir(page, action) {
     }
     // 0.36.0 (étapes 28 et 29) : fiche du premier plan, assistant « Nouveau plan », liste de contrôle d'une intervention.
     case 'plan': return cliquer(page.locator('.ant-table-row button:has(.anticon-eye)'), 'plan préventif');
+    // 0.37.0 : premier contrôle, premier type ; le résultat « Non conforme » montre les remarques et la date obligatoire.
+    case 'controle': case 'compteur': case 'type-controle': return cliquer(page.locator('tbody .ant-table-row .ant-btn-link').first(), 'première ligne');
+    case 'compteur-relever': return cliquer(page.locator('tbody .ant-table-row button').filter({ hasText: /^(Relever|Opnemen)$/ }).first(), '« Relever »');
+    case 'compteur-creer': return cliquer(page.locator('button').filter({ hasText: /^(Nouveau compteur|Nieuwe meter)$/ }), '« Nouveau compteur »');
+    case 'controle-suivre': return cliquer(page.locator('button').filter({ hasText: /^(Suivre un contrôle|Een keuring opvolgen)$/ }), '« Suivre un contrôle »');
+    case 'controle-passage': {
+      const e = await cliquer(page.locator('tbody .ant-table-row .ant-btn-link').first(), 'première ligne');
+      if (e) return e;
+      await page.waitForTimeout(600);
+      const f = await cliquer(page.locator('button').filter({ hasText: /^(Enregistrer un contrôle fait|Een uitgevoerde keuring registreren)$/ }), '« Enregistrer un contrôle fait »');
+      if (f) return f;
+      await page.waitForTimeout(500);
+      return cliquer(page.locator('.ant-modal .ant-radio-wrapper').filter({ hasText: /^(Non conforme|Niet conform)$/ }), '« Non conforme »');
+    }
+    case 'type-controle-version': {
+      const e = await cliquer(page.locator('tbody .ant-table-row .ant-btn-link').first(), 'première ligne');
+      if (e) return e;
+      await page.waitForTimeout(600);
+      return cliquer(page.locator('button').filter({ hasText: /^(Nouvelle version|Nieuwe versie)$/ }), '« Nouvelle version »');
+    }
     case 'nouveau-plan': return cliquer(page.locator('button').filter({ hasText: /^(Nouveau plan|Nieuw plan)$/ }), '« Nouveau plan »');
     case 'controles': {
       const l = page.locator('.liste-controle');

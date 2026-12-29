@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.36.0 · Le français fait foi.
+Version 0.37.0 · Le français fait foi.
 
 ## Services
 
@@ -572,6 +572,15 @@ Repris du gabarit 1.3.0 (`services/tickets.js`, `routes/tickets.js`, schémas, n
 
 - `saisieDate.ts` : `installerSaisieDate()`, appelée une fois dans `main.tsx` (et dans `test/setup.ts` pour les tests), écoute en capture `click` et `submit` sur le document ; quand un champ de date ou d'heure (rc-picker) a encore le focus et que l'événement vient d'ailleurs (ni le champ, ni son calendrier), elle envoie Entrée au champ (rc-picker retient tout de suite un texte valide ; la seule perte du focus ne le retient que deux images plus tard, après la lecture des valeurs) puis lui retire le focus. L'Entrée simulée n'envoie jamais un formulaire.
 - `texteNonRetenu(id, valeur, format)` compare le texte affiché au moment du clic (gardé deux secondes) à la valeur retenue ; « Terminer la tâche » (`TachesDemande.tsx`, formulaire nommé `tache-heures`, champs `tache-heures_debut` et `tache-heures_fin`) refuse l'envoi quand ils diffèrent (« Date ou heure non retenue »).
+
+## Étapes 30 et 31 : contrôles réglementaires et compteurs (0.37.0)
+
+- Tables (`038_controles`) : `types_controle`, `types_controle_versions` (textes et fréquences datés), `controles`, `controle_passages`, `controle_remarques`, `controle_rapports`, `controle_alertes` ; elle remet aussi à leur lieu les plans préventifs d'un équipement déplacé. (`039_compteurs`) : `compteurs`, `compteur_releves` ; cinq colonnes de `plans_preventifs` (compteur, pas, prochain seuil, relevé et seuil d'avant) et deux de `preventif_occurrences` (seuil, échéance d'avant).
+- Données légales : `config/types-controle.json` (seize types, neuf familles), posé une fois dans chaque entité ; aucune fréquence dans le code.
+- Services : `services/types-controle.js` (version en vigueur à une date), `services/controles.js` (échéancier, passages, remarques, tableau de conformité), `services/avertir.js` (alertes avant une date, partagé avec les documents du patrimoine), `services/compteurs.js` (relevés, contrôle de vraisemblance, consommation répartie par jour) ; `services/preventif.js` : seuil d'heures, évalué à chaque relevé et au contrôle des alertes (E-53).
+- Routes : `/api/types-controle`, `/api/controles` (dont `/conformite`), `/api/compteurs` (dont `/consommation`) ; vingt-neuf outils MCP (340) ; E-17 à soixante-deux routes.
+- Interface : écrans `/controles`, `/types-controle`, `/compteurs` ; `TableauConformite`, `Consommations`, `GraphiqueConsommation` (`recharts`, chargé seulement avec le graphique).
+- Listes : `api.page` lit les pages suivantes d'un appel `limit=200` sans `offset`, jusqu'à 5 000 lignes.
 
 ## Étapes 28 et 29 : préventif et listes de contrôle (0.36.0)
 
