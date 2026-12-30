@@ -215,6 +215,18 @@ describe('consommations', () => {
     fireEvent.click(await screen.findByTitle(String(an - 2)));
     await waitFor(() => expect(appels.some((a) => a.url.includes(`annee=${an - 2}`))).toBe(true));
   });
+  it('en début d’année, sans mois complet encore, s’ouvre sur l’année précédente ; l’année choisie à la main est gardée (0.37.1, V2)', async () => {
+    const vide = { ...CONSO, series: [{ ...CONSO.series[0], mois: MOIS(0, 0), total: 0, comparaison: { mois: [], quantite: 0, precedente: 0, ecart_pct: null } }] };
+    conso = vide;
+    monter('fr', '/compteurs?onglet=consommations');
+    await waitFor(() => expect(appels.some((x) => x.url.includes(`annee=${an - 1}`))).toBe(true));
+    expect(await screen.findByTitle(String(an - 1))).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Année' }));
+    fireEvent.click((await screen.findAllByTitle(String(an))).pop()!);
+    await waitFor(() => expect(appels.filter((x) => x.url.includes(`annee=${an}`)).length).toBe(2));
+    expect(await screen.findByText(/aucun mois complet les deux années/)).toBeInTheDocument();
+    expect(appels.filter((x) => x.url.includes(`annee=${an - 1}`)).length).toBe(1);
+  });
   it('rien à comparer, aucune donnée, réponse inattendue', async () => {
     conso = { ...CONSO, series: [{ ...CONSO.series[0], comparaison: { mois: [], quantite: 0, precedente: 0, ecart_pct: null } }] };
     monter('fr', '/compteurs?onglet=consommations');

@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.37.0** · Updated on 28/12/2026
+Application version: **0.37.1** · Updated on 29/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.37.1 (29/12/2026)
+
+Fixes before the demonstration and a ready-to-show data set. Install on 0.37.0: no migration, no new dependency; both images are rebuilt; `nginx.conf` unchanged. Demo set (api stopped, backup first): `node src/demo.js --scenario --remplacer` **deletes** requests, bookings, loans, preventive plans, meters and inspections, then creates 24 requests, 6 bookings and 4 loans dated around the day it runs; accounts and passwords unchanged. `recette.sh`: ten `OK` lines, check 4 expects 0.37.1. Roll back to 0.37.0 without restoring the database.
 
 ## 0.37.0 (28/12/2026)
 

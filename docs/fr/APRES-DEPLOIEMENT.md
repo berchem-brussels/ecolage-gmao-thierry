@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.37.0** · Mis à jour le 28/12/2026 · Le français fait foi.
+Version de l'application : **0.37.1** · Mis à jour le 29/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -226,6 +226,15 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.37.1 (29/12/2026)
+
+Correctif avant la démonstration et jeu de données prêt à montrer (DV-264). **S'installe sur la 0.37.0.** Mise à jour par la section 3, **sans migration, sans dépendance nouvelle** ; `sudo docker logs gmao-api --tail 30` : `[APP] API 0.37.1 sur le port 3001` ; les deux images se reconstruisent ; `nginx.conf` inchangé.
+
+- Jeu de démonstration (section 5) : `sudo docker compose stop api`, puis `sudo docker compose run --rm api node src/demo.js --scenario --remplacer`, puis `sudo docker compose up -d`. **Il efface les demandes, réservations, prêts, plans préventifs, compteurs et contrôles présents** (sauvegarde d'abord) ; comptes et mots de passe inchangés. Attendu : `[DEMO] Effacé : …`, `[DEMO] Créé : 24 demande(s), 6 réservation(s) et 4 prêt(s) …`, aucune ligne `Non créé`. À relancer la veille ou le matin de la démonstration.
+- `recette.sh` : dix lignes `OK` (contrôle 4 : `0.37.1` ; contrôle 5 inchangé : `039_compteurs, 69 table(s) sur 69`).
+- Retour arrière vers la 0.37.0 : section 4, sans restaurer la base ; pour retrouver les données d'avant le jeu de démonstration, restaurer la sauvegarde (base et pièces jointes).
+- Contrôle à l'écran : `NOTES_LIVRAISON_v0.37.1.md`.
 
 ### 0.37.0 (28/12/2026)
 

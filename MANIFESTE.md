@@ -1,8 +1,20 @@
 # Manifeste
 
-Version de l'application : **0.37.0** · Mis à jour le 28/12/2026
+Version de l'application : **0.37.1** · Mis à jour le 29/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.37.1 (29/12/2026)
+
+Fichiers comparés à l'archive 0.37.0 (`gmao-v0_37_0.tar.gz`, SHA-256 `d0d2ff90…cd0e73`) sur les fichiers que Git verse (hors `node_modules` et `dist`) : 4 nouveaux, 31 modifiés, aucun retiré (863 fichiers). **Pour le contrôle du `git status` de GitHub, depuis `main` en 0.37.0 : `A` = 4, `M` = 31, `D` = 0 ; depuis `main` en 0.36.0 (0.37.0 non versée) : `A` = 45, `M` = 98, `D` = 0.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.37.1.md`, `backend/src/demo/scenario.js`, `backend/tests/scenario.test.js`, `frontend/src/test/gestion-lecteur.test.tsx`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.37.1, un fichier de test), `config/notes-version.json`, `src/demo.js`, `src/i18n-server.js`, `src/routes/auth.js`, `tests/notes-version.test.js`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.37.1), `src/i18n.ts`, `src/components/compteurs/Consommations.tsx`, `src/pages/GestionDemandesPage.tsx`, `src/pages/NouvelleDemandePage.tsx`, `src/test/compteurs.test.tsx`, `src/test/demandes.test.tsx`.
+- Modifiés, documents : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md`, `docs/fr/ARCHITECTURE.md`, `EXPLOITATION.md`, `SECURITE.md`, `docs/fr|en|nl/APRES-DEPLOIEMENT.md`, `CONFORMITE.md`, `MCP.md` (numéro de version pour les deux derniers).
+- Inchangés : `nginx.conf`, les deux Dockerfile, `docker-compose.yml`, `backup.sh`, `recette.sh`, `ci.yml`.
+- Dépendances : aucune nouvelle, aucune version changée.
+- Suites : voir `ETAT.md` (section 2) et le message de livraison.
 
 ## 0.37.0 (28/12/2026)
 

@@ -1,6 +1,6 @@
 # Conformiteitsregister
 
-Versie van de toepassing: **0.37.0** · Bijgewerkt op 28/12/2026
+Versie van de toepassing: **0.37.1** · Bijgewerkt op 29/12/2026
 
 Dit register volgt punt 16.3 van de standaard. Het zegt wat de toepassing dekt en wat niet. **De toepassing noemt zichzelf niet « conform »**: ze bewaart verwijzingen en berekent vervaldagen, ze vervangt noch de preventieadviseur noch een erkend organisme.
 

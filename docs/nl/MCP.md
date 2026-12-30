@@ -1,6 +1,6 @@
 # MCP-server
 
-Versie van de toepassing: **0.37.0** · Bijgewerkt op 28/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.37.1** · Bijgewerkt op 29/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
 
 ## 0.37.0 (stappen 30 en 31, wettelijke keuringen en meters)
 

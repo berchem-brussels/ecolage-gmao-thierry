@@ -216,6 +216,7 @@ export const translations: Record<string, Record<Lang, string>> = {
   'demande.danger.case': { fr: "Danger pour les personnes ou les biens", nl: "Gevaar voor personen of goederen" },
   'demande.danger.aide': { fr: "Par exemple : câble électrique à nu, odeur de gaz, fuite d'eau importante, vitre cassée, sol glissant dans un passage.", nl: "Bijvoorbeeld: blootliggende elektrische kabel, gasgeur, grote waterlek, gebroken ruit, gladde vloer in een doorgang." },
   'demande.danger.alerte': { fr: "En cas de danger immédiat, appelez tout de suite le service technique au", nl: "Bel bij onmiddellijk gevaar meteen de technische dienst op" },
+  'demande.danger.alerte.envoyee': { fr: "En cas de danger immédiat, prévenez aussi votre responsable tout de suite.", nl: "Verwittig bij onmiddellijk gevaar ook meteen uw verantwoordelijke." },
   'demande.danger.alerte.sansnumero': { fr: "En cas de danger immédiat, prévenez tout de suite votre responsable, puis envoyez la demande.", nl: "Verwittig bij onmiddellijk gevaar meteen uw verantwoordelijke en verzend daarna de aanvraag." },
   'demande.danger.priorite': { fr: "Votre demande sera traitée en priorité absolue.", nl: "Uw aanvraag wordt met absolute voorrang behandeld." },
   'demande.danger.envoyee': { fr: "Traitée en priorité absolue par le service technique.", nl: "Met absolute voorrang behandeld door de technische dienst." },

@@ -82,6 +82,8 @@ export default function GestionDemandesPage() {
   const catalogue = useRoles();
   const peutQualifier = hasPermission(catalogue, roles, 'demandes:qualifier');
   const peutTraiter = hasPermission(catalogue, roles, 'demandes:traiter');
+  /** 0.37.1 (V3) : filtres « Équipe » et « Ouvrier » seulement pour qui peut lire ces listes ; ils restaient vides pour le Lecteur. */
+  const filtreQui = hasPermission(catalogue, roles, 'equipes:lire') || hasPermission(catalogue, roles, 'equipes:gerer');
   /** 0.26.0 (GES-07) : demandes cochées de la page affichée. */
   const [selection, setSelection] = useState<number[]>([]);
   const mobile = Grid.useBreakpoint().md === false;
@@ -144,9 +146,10 @@ export default function GestionDemandesPage() {
     chargerVues();
     api.get<ArbreCategories>('/categories/arbre').then((r) => setArbre(r.domaines || [])).catch(() => setArbre([]));
     api.get<{ racines: Lieu[] }>('/lieux/arbre').then((r) => setLieux(flatten(r.racines || []))).catch(() => setLieux([]));
+    if (!filtreQui) { setEquipesListe([]); setOuvriersListe([]); return; }
     api.page<{ id: number; code: string; nom_fr: string; nom_nl: string }>(`/equipes${qs({ limit: 200 })}`).then((r) => setEquipesListe(r.data)).catch(() => setEquipesListe([]));
     api.page<{ id: number; prenom: string; nom: string }>(`/ouvriers${qs({ limit: 200 })}`).then((r) => setOuvriersListe(r.data)).catch(() => setOuvriersListe([]));
-  }, [user?.entite_active_id, chargerVues]);
+  }, [user?.entite_active_id, chargerVues, filtreQui]);
 
   const ouverte = params.get('demande');
   const chargerFiche = useCallback(() => {
@@ -270,12 +273,12 @@ export default function GestionDemandesPage() {
             value={f.categorie_id} onChange={(v) => changer({ categorie_id: v })} treeData={arbreSelect} style={{ minWidth: 220 }} />
           <Select<number> allowClear showSearch optionFilterProp="label" aria-label={t('gest.filtre.batiment')} placeholder={t('gest.filtre.batiment')}
             value={f.batiment_id} onChange={(v) => changer({ batiment_id: v })} options={batiments} style={{ minWidth: 220 }} />
-          <Select<number> allowClear showSearch optionFilterProp="label" className="filtre-equipe" aria-label={t('gest.filtre.equipe')} placeholder={t('gest.filtre.equipe')}
+          {filtreQui && <Select<number> allowClear showSearch optionFilterProp="label" className="filtre-equipe" aria-label={t('gest.filtre.equipe')} placeholder={t('gest.filtre.equipe')}
             value={f.equipe_id} onChange={(v) => changer({ equipe_id: v })} style={{ minWidth: 200 }}
-            options={equipesListe.map((e) => ({ value: e.id, label: `${lang === 'nl' ? e.nom_nl : e.nom_fr} (${e.code})` }))} />
-          <Select<number> allowClear showSearch optionFilterProp="label" className="filtre-ouvrier" aria-label={t('gest.filtre.ouvrier')} placeholder={t('gest.filtre.ouvrier')}
+            options={equipesListe.map((e) => ({ value: e.id, label: `${lang === 'nl' ? e.nom_nl : e.nom_fr} (${e.code})` }))} />}
+          {filtreQui && <Select<number> allowClear showSearch optionFilterProp="label" className="filtre-ouvrier" aria-label={t('gest.filtre.ouvrier')} placeholder={t('gest.filtre.ouvrier')}
             value={f.ouvrier_id} onChange={(v) => changer({ ouvrier_id: v })} style={{ minWidth: 200 }}
-            options={ouvriersListe.map((o) => ({ value: o.id, label: `${o.prenom} ${o.nom}` }))} />
+            options={ouvriersListe.map((o) => ({ value: o.id, label: `${o.prenom} ${o.nom}` }))} />}
         </div>
         <Collapse ghost size="small" items={[{ key: 'plus', label: t('gest.filtres.plus'), children: (
           <div className="gest-filtres">

@@ -1,6 +1,17 @@
 # Journal des versions
 
-Version de l'application : **0.37.0** · Mis à jour le 28/12/2026
+Version de l'application : **0.37.1** · Mis à jour le 29/12/2026
+
+## 0.37.1 (29/12/2026)
+
+Correctif de la vérification avant la démonstration (28 et 29/12/2026, DV-264) et jeu de données prêt à montrer. Sans migration, sans dépendance nouvelle ; aucun outil MCP nouveau (340), E-17 inchangé (soixante-deux routes) ; `nginx.conf`, Dockerfile, `docker-compose.yml` et `recette.sh` inchangés.
+
+- V1 : la seizième connexion en un quart d'heure depuis un même poste reste refusée (limite du standard, connexions réussies comprises) ; le message dit pourquoi et combien de minutes attendre, au lieu de « Trop de tentatives ».
+- V2 : « Compteurs », onglet « Consommations » : tant qu'aucun mois de l'année en cours n'est complet, l'écran s'ouvre sur l'année précédente au lieu d'un graphique à zéro.
+- V3 : « Demandes de l'entité » pour le rôle Lecteur : les filtres « Équipe » et « Ouvrier », toujours vides pour lui, ne s'affichent plus, et les deux appels refusés par le serveur ne partent plus.
+- V4 : confirmation d'une demande avec danger, sans numéro d'urgence réglé : le texte ne dit plus « puis envoyez la demande », déjà envoyée.
+- Jeu de démonstration : `node src/demo.js --scenario [--remplacer]` (`src/demo/scenario.js`) efface les demandes, réservations, prêts, plans préventifs, compteurs et contrôles, avec leurs fichiers, puis crée 24 demandes à tous les stades, 6 réservations et 4 prêts, datés du jour du chargement en jours ouvrés. Comptes, mots de passe, rôles, réglages, lieux et photos, documents, tickets et journal d'audit gardés. Chaque geste passe par le service de l'application, à une heure simulée dans ce seul processus.
+- Note de version (deux lignes). Tests nouveaux : serveur `scenario` (tables rangées, refus, remplacement, quatre dates, limite de connexions), note 0.37.1 ; interface `gestion-lecteur`, début d'année dans `compteurs`, texte du danger dans `demandes`.
 
 ## 0.37.0 (28/12/2026)
 

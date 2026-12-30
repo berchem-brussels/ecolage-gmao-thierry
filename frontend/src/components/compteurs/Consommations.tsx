@@ -3,7 +3,7 @@
  * sur les seuls mois complets des deux années, le graphique et le tableau des mois. Sert à l'onglet « Consommations » (bâtiment
  * ou entité, avec le tableau par compteur et l'export) et à la fiche d'un compteur.
  */
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Button, Select, Skeleton, Space, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -50,12 +50,22 @@ export default function Consommations({ compteurId, lieuId, choixBatiment, versi
   const { user } = useAuth();
   const cetteAnnee = dayjs().year();
   const [annee, setAnnee] = useState(cetteAnnee);
+  /** 0.37.1 (V2) : en début d'année, aucun mois complet encore : la première ouverture montre l'année précédente plutôt que des zéros. */
+  const choisie = useRef(false);
+  const choisir = (a: number) => { choisie.current = true; setAnnee(a); };
   const [type, setType] = useState<TypeCompteur | undefined>();
   const [donnees, setDonnees] = useState<Consommation | null | undefined>(undefined);
   const filtres = { annee, type, lieu_id: compteurId ? undefined : lieuId, compteur_id: compteurId };
   useEffect(() => {
     let actuel = true;
-    api.get<Consommation>(`/compteurs/consommation${qs(filtres)}`).then((r) => { if (actuel) setDonnees(consommationValide(r)); }).catch(() => { if (actuel) setDonnees(null); });
+    api.get<Consommation>(`/compteurs/consommation${qs(filtres)}`).then((r) => {
+      if (!actuel) return;
+      const c = consommationValide(r);
+      const lus = (m: MoisConso[]) => m.some((x) => x.complet && x.quantite !== null);
+      const debutAnnee = !choisie.current && annee === cetteAnnee && !!c?.series.length && !c.series.some((s) => lus(s.mois)) && c.series.some((s) => lus(s.precedente));
+      choisie.current = true;
+      if (debutAnnee) setAnnee(cetteAnnee - 1); else setDonnees(c);
+    }).catch(() => { if (actuel) setDonnees(null); });
     return () => { actuel = false; };
   }, [annee, type, lieuId, compteurId, version, user?.entite_active_id]);
 
@@ -75,7 +85,7 @@ export default function Consommations({ compteurId, lieuId, choixBatiment, versi
   return (
     <div>
       <Space wrap style={{ marginBottom: 16 }}>
-        <Select aria-label={t('cpt.annee')} value={annee} onChange={setAnnee} style={{ width: 110 }} options={Array.from({ length: ANNEES }, (_, i) => ({ value: cetteAnnee - i, label: String(cetteAnnee - i) }))} />
+        <Select aria-label={t('cpt.annee')} value={annee} onChange={choisir} style={{ width: 110 }} options={Array.from({ length: ANNEES }, (_, i) => ({ value: cetteAnnee - i, label: String(cetteAnnee - i) }))} />
         {!compteurId && choixBatiment}
         {!compteurId && <Select allowClear aria-label={t('cpt.type')} placeholder={t('cpt.type')} value={type} onChange={setType} style={{ minWidth: 190 }} options={TYPES_COMPTEUR.map((x) => ({ value: x, label: t(`cpt.type.${x}`) }))} />}
         {onImprimer && <OutilsListe chemin="/compteurs/consommation/export" filtres={filtres} onImprimer={onImprimer} />}

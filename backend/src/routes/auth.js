@@ -12,6 +12,7 @@ const { ok, fail, handle } = require('../envelope');
 const { logAudit } = require('../audit');
 const { TEST_MODE } = require('../config');
 const S = require('../schemas');
+const { L } = require('../i18n-server');
 const { getSetting } = require('../settings');
 const session = require('../services/session');
 const vue = require('../services/vue');
@@ -23,7 +24,13 @@ const loginLimiter = rateLimit({
   limit: TEST_MODE ? 1000 : 15,
   standardHeaders: true,
   legacyHeaders: false,
-  handler: (req, res) => fail(res, req, 429, 'TOO_MANY'),
+  // 0.37.1 (V1) : la limite reste celle du standard (15 par quart d'heure et par adresse, réussies comprises) ; le refus dit
+  // combien de minutes attendre, car quelqu'un qui change souvent de compte ne comprenait pas « Trop de tentatives ».
+  handler: (req, res) => {
+    const minutes = Math.max(1, Math.ceil(((req.rateLimit?.resetTime?.getTime() || Date.now()) - Date.now()) / 60000));
+    const texte = Object.fromEntries(['fr', 'nl'].map((l) => [l, L(l, 'TOO_MANY_LOGIN').replace('{minutes}', minutes)]));
+    fail(res, req, 429, 'TOO_MANY', { minutes }, texte);
+  },
 });
 
 router.post('/login', loginLimiter, validate(S.login), handle((req, res) => {

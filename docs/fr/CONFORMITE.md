@@ -1,6 +1,6 @@
 # Registre de conformité
 
-Version de l'application : **0.37.0** · Mis à jour le 28/12/2026
+Version de l'application : **0.37.1** · Mis à jour le 29/12/2026
 
 Ce registre suit la section 16.3 du standard. Il dit ce que l'application couvre et ce qu'elle ne couvre pas. **L'application ne se déclare pas « conforme »** : elle garde des références et calcule des échéances, elle ne remplace ni le conseiller en prévention ni un organisme agréé.
 

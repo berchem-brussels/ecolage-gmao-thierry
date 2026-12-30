@@ -288,7 +288,7 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
                     <Typography.Text strong type="danger">{t('demande.danger.envoyee')}</Typography.Text>
                     {telephone
                       ? <span>{t('demande.danger.alerte')} <a href={lienTel(telephone)}>{telephone}</a></span>
-                      : <span>{t('demande.danger.alerte.sansnumero')}</span>}
+                      : <span>{t('demande.danger.alerte.envoyee')}</span>}
                   </>
                 ) : enValidation
                   ? <span className="dem-en-validation">{avecService(encoder ? 'encoder.validation' : 'demande.envoyee.validation')}</span>

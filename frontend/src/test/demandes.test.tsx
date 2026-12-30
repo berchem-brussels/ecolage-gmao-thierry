@@ -29,7 +29,7 @@ const roles = [
   // 0.16.0 : chef de service (rôle « Valideur »).
   { code: 'valideur', portee: 'entite', defaut: false, label_fr: 'Valideur', label_nl: 'Goedkeurder', description_fr: 'd', description_nl: 'd', permissions: ['lieux:lire', 'categories:lire', 'demandes:creer', 'demandes:valider'] },
   { code: 'agent', portee: 'entite', defaut: true, label_fr: 'Demandeur', label_nl: 'Aanvrager', description_fr: 'd', description_nl: 'd', permissions: ['lieux:lire', 'categories:lire', 'demandes:creer'] },
-  { code: 'gestionnaire', portee: 'entite', defaut: false, label_fr: 'Gestionnaire technique', label_nl: 'Technisch beheerder', description_fr: 'd', description_nl: 'd', permissions: ['lieux:lire', 'entites:membres', 'demandes:creer', 'demandes:entite', 'demandes:qualifier'] },
+  { code: 'gestionnaire', portee: 'entite', defaut: false, label_fr: 'Gestionnaire technique', label_nl: 'Technisch beheerder', description_fr: 'd', description_nl: 'd', permissions: ['equipes:lire', 'lieux:lire', 'entites:membres', 'demandes:creer', 'demandes:entite', 'demandes:qualifier'] },
 ];
 const cat = (id: number, parent: number | null, fr: string, nl: string, icone: string, natures?: unknown[]) => ({
   id, entite_id: 1, parent_id: parent, niveau: parent ? 'nature' : 'domaine', code: `c${id}`, libelle_fr: fr, libelle_nl: nl, icone,
@@ -635,6 +635,13 @@ describe('case « Danger » (0.7.0, DEM-06)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Gevaar voor personen of goederen' }));
     expect(screen.queryByRole('alert')).toBeNull();
   }, 30000);
+
+  it('demande de danger envoyée, sans numéro d’urgence : le texte ne dit plus « puis envoyez la demande » (0.37.1, V4)', () => {
+    for (const lang of ['fr', 'nl'] as const) {
+      expect(translations['demande.danger.alerte.envoyee'][lang]).not.toMatch(/envoyez|verzend/);
+      expect(translations['demande.danger.alerte.sansnumero'][lang]).toMatch(/envoyez|verzend/);
+    }
+  });
 
   it('« Mes demandes » : mention « Danger » et « Priorité absolue » au lieu d’un délai', async () => {
     demandes.splice(0, 1, demande(2, 'AA-DI-2026-00002', 'a_qualifier', { danger: 1, priorite: 'P1', delai_annonce: null }));

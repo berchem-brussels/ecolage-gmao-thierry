@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.37.0** · Bijgewerkt op 28/12/2026
+Versie van de toepassing: **0.37.1** · Bijgewerkt op 29/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.37.1 (29/12/2026)
+
+Verbeteringen vóór de demonstratie en een kant-en-klare gegevensset. Installeren op 0.37.0: geen migratie, geen nieuwe afhankelijkheid; beide images worden opnieuw gebouwd; `nginx.conf` ongewijzigd. Demoset (api gestopt, eerst een back-up): `node src/demo.js --scenario --remplacer` **wist** aanvragen, reservaties, uitleningen, preventieve plannen, meters en keuringen, en maakt daarna 24 aanvragen, 6 reservaties en 4 uitleningen rond de dag van uitvoering; accounts en wachtwoorden ongewijzigd. `recette.sh`: tien regels `OK`, controle 4 verwacht 0.37.1. Terug naar 0.37.0 zonder de databank te herstellen.
 
 ## 0.37.0 (28/12/2026)
 
