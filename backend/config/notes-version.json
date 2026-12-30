@@ -2,6 +2,14 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.37.1",
+      "date": "2026-12-29",
+      "lignes": [
+        { "public": "tous", "fr": "Après trop de connexions depuis un même poste, le message dit combien de minutes attendre.", "nl": "Na te veel aanmeldingen vanaf dezelfde werkpost zegt de melding hoeveel minuten u moet wachten." },
+        { "public": "compteurs:gerer", "module": "compteurs", "fr": "En début d’année, « Consommations » s’ouvre sur l’année précédente, tant qu’aucun mois n’est complet.", "nl": "In het begin van het jaar opent « Verbruik » op het vorige jaar, zolang geen enkele maand volledig is." }
+      ]
+    },
+    {
       "version": "0.37.0",
       "date": "2026-12-28",
       "lignes": [

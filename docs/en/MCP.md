@@ -1,6 +1,6 @@
 # MCP server
 
-Application version: **0.37.0** · Updated on 28/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.37.1** · Updated on 29/12/2026 · The French text prevails (`docs/fr/MCP.md`).
 
 ## 0.37.0 (steps 30 and 31, statutory inspections and meters)
 

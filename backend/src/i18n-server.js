@@ -7,6 +7,7 @@ const MESSAGES = {
   NOT_FOUND: { fr: 'Élément introuvable.', nl: 'Element niet gevonden.' },
   VALIDATION: { fr: 'Données invalides.', nl: 'Ongeldige gegevens.' },
   LOGIN_FAILED: { fr: 'Identifiants incorrects.', nl: 'Ongeldige aanmeldgegevens.' },
+  TOO_MANY_LOGIN: { fr: 'Trop de connexions depuis ce poste en un quart d’heure. Réessayez dans {minutes} minute(s).', nl: 'Te veel aanmeldingen vanaf deze werkpost in een kwartier. Probeer opnieuw over {minutes} minuut/minuten.' },
   TOO_MANY: { fr: 'Trop de tentatives. Réessayez plus tard.', nl: 'Te veel pogingen. Probeer later opnieuw.' },
   BAD_PASSWORD: { fr: 'Mot de passe actuel incorrect.', nl: 'Huidig wachtwoord onjuist.' },
   INSTALL_CLOSED: { fr: "L'installation est déjà faite.", nl: 'De installatie is al uitgevoerd.' },

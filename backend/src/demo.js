@@ -74,6 +74,10 @@
  * l'année précédente, un plan de plus déclenché toutes les 500 heures (le compteur s'arrête 40 heures avant), sept contrôles
  * réglementaires (un échu, plusieurs proches, trois remarques ouvertes, organisme fictif, aucun rapport). Marqués is_demo = 1,
  * jamais réécrits, retirés par --retirer et remis par la commande suivante. Faits aussi par --equipements.
+ * Jeu prêt à montrer (version 0.37.1) :
+ *   node src/demo.js --scenario [--remplacer]  efface demandes, réservations, prêts, plans préventifs, compteurs et contrôles,
+ *                                              puis crée un jeu propre daté du jour ; comptes et mots de passe inchangés.
+ *                                              Détail et tables gardées : src/demo/scenario.js.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -794,6 +798,35 @@ async function main() {
     })();
     saveNow();
     console.log(`[DEMO] ${lieuxCrees} lieu(x), ${n} équipement(s), ${fiches} fiche(s) de bâtiment, ${actions} action(s) du plan pluriannuel, ${plans} plan(s) préventif(s), ${compteurs} compteur(s) et ${controles} contrôle(s) réglementaire(s) de démonstration créé(s) ; les comptes et les mots de passe ne changent pas.`);
+    return;
+  }
+  // 0.37.1 : --scenario remplace les mouvements par un jeu prêt à montrer, sans comptes ni mot de passe nouveau.
+  if (process.argv.includes('--scenario')) {
+    const scenario = require('./demo/scenario');
+    const oubliees = scenario.nonRangees(db);
+    if (oubliees.length) fail(`Refusé : table(s) non prévue(s) par le jeu de démonstration : ${oubliees.join(', ')}. Rien n'a changé.`);
+    const manquants = entites.filter((e) => !db.prepare('SELECT 1 FROM users WHERE email = ? AND is_active = 1').get(`gestionnaire.${e.code.toLowerCase()}@${DOMAIN}`));
+    if (manquants.length) fail(`Refusé : comptes de démonstration absents (${manquants.map((e) => e.code).join(', ')}). Lancez d'abord node src/demo.js. Rien n'a changé.`);
+    if (scenario.dejaGarni(db) && !process.argv.includes('--remplacer')) {
+      fail("Refusé : l'installation a déjà des demandes, des réservations ou des prêts. Faites une sauvegarde, puis ajoutez --remplacer : ils seront effacés. Rien n'a changé.");
+    }
+    const { fichiers, comptes } = scenario.vider(db);
+    const r = scenario.charger(db, entites, () => db.transaction(() => {
+      entites.forEach((e, i) => { seedLieux(db, e, MODELES[i % MODELES.length]); });
+      entites.forEach((e, i) => { seedEquipements(db, e, EQUIPEMENTS[i % EQUIPEMENTS.length]); });
+      entites.forEach((e, i) => { seedCompteurs(db, e, COMPTEURS[i % COMPTEURS.length]); });
+      entites.forEach((e, i) => { seedPlansPreventifs(db, e, PLANS_PREVENTIFS[i % PLANS_PREVENTIFS.length]); });
+      entites.forEach((e, i) => { seedControles(db, e, CONTROLES[i % CONTROLES.length]); });
+    })());
+    logAudit(null, 'demo.chargement', 'user', null, { scenario: 1, efface: comptes, demandes: r.demandes, reservations: r.reservations, prets: r.prets, refuses: r.erreurs.length }, 'cli');
+    saveNow();
+    const effaces = scenario.effacerFichiers(fichiers);
+    scenario.effacerFichiers(r.fichiers);
+    console.log(`[DEMO] Effacé : ${comptes.demandes} demande(s), ${comptes.reservations} réservation(s), ${comptes.prets} prêt(s), ${comptes.plans_preventifs} plan(s) préventif(s), `
+      + `${comptes.compteurs} compteur(s), ${comptes.controles} contrôle(s) et ${effaces} fichier(s).`);
+    console.log(`[DEMO] Créé : ${r.demandes} demande(s), ${r.reservations} réservation(s) et ${r.prets} prêt(s), datés autour d'aujourd'hui ; les comptes et les mots de passe ne changent pas.`);
+    for (const e of r.erreurs) console.log(`[DEMO] Non créé : ${e}`);
+    for (const [quoi, noms] of scenario.restes(db)) console.log(`[DEMO] Gardé, à revoir avant la démo : ${noms.length} ${quoi} hors démonstration (${noms.slice(0, 8).join(', ')}${noms.length > 8 ? '…' : ''}).`);
     return;
   }
   // 0.30.0 : --materiel ajoute le seul matériel de démonstration, sans comptes ni mot de passe nouveau.

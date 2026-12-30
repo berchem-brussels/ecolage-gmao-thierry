@@ -2,6 +2,20 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.37.1 (29/12/2026)
+
+Correctif avant la démonstration (DV-264). Aucune route, aucun droit, aucune migration, aucune dépendance de plus.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Authentification | Limite de 15 connexions par quart d'heure et par adresse inchangée (standard, section 10.2), réussies comprises ; seul le message change (minutes à attendre). Ne compter que les échecs a été écarté : écart au standard, à soumettre à Renaud s'il est voulu | Conforme (`scenario.test.js`, serveur hors mode test : 15 réponses 401, puis 429) |
+| Autorisation | Filtres masqués pour le Lecteur : confort d'affichage ; le serveur refuse toujours `/api/equipes` et `/api/ouvriers` (403) | Conforme (`gestion-lecteur.test.tsx`, `lecteur.test.js`) |
+| Commande destructive | `demo.js --scenario` : refusée sans `DEMO_ALLOWED=1`, sans comptes de démonstration, avec une table non prévue, ou sur une base garnie sans `--remplacer` ; aucune route ni outil MCP ne la lance ; journal d'audit jamais vidé, chargement et décomptes inscrits au journal ; fichiers effacés dans le dossier des pièces seulement, après l'enregistrement de la base | Conforme (`scenario.test.js`) |
+| Journal | Les gestes simulés s'inscrivent au journal au nom de comptes de démonstration (`is_demo = 1`) et à leur heure simulée ; la ligne `demo.chargement` porte l'heure réelle | Accepté pour une installation d'acceptance ; jamais en production |
+| Requêtes SQL | Aucun nom de table inséré dans une requête : vidage écrit en toutes lettres | Conforme (`securite.test.js`) |
+
+Non joué : `demo.js --scenario` en conteneur ; CodeQL.
+
 ## 0.37.0 (28/12/2026)
 
 Étapes 30 et 31, contrôles réglementaires et compteurs (DV-255 à DV-262). Migrations `038_controles` et `039_compteurs` ; vingt-neuf outils MCP ; sept routes de plus hors MCP (E-17, soixante-deux) ; `recharts` ajouté à l'interface ; `nginx.conf` modifié.

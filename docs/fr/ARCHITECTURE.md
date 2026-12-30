@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.37.0 · Le français fait foi.
+Version 0.37.1 · Le français fait foi.
 
 ## Services
 
@@ -572,6 +572,11 @@ Repris du gabarit 1.3.0 (`services/tickets.js`, `routes/tickets.js`, schémas, n
 
 - `saisieDate.ts` : `installerSaisieDate()`, appelée une fois dans `main.tsx` (et dans `test/setup.ts` pour les tests), écoute en capture `click` et `submit` sur le document ; quand un champ de date ou d'heure (rc-picker) a encore le focus et que l'événement vient d'ailleurs (ni le champ, ni son calendrier), elle envoie Entrée au champ (rc-picker retient tout de suite un texte valide ; la seule perte du focus ne le retient que deux images plus tard, après la lecture des valeurs) puis lui retire le focus. L'Entrée simulée n'envoie jamais un formulaire.
 - `texteNonRetenu(id, valeur, format)` compare le texte affiché au moment du clic (gardé deux secondes) à la valeur retenue ; « Terminer la tâche » (`TachesDemande.tsx`, formulaire nommé `tache-heures`, champs `tache-heures_debut` et `tache-heures_fin`) refuse l'envoi quand ils diffèrent (« Date ou heure non retenue »).
+
+## Jeu de démonstration (0.37.1)
+
+- `src/demo/scenario.js`, chargé par `src/demo.js --scenario` seulement, jamais par le serveur. Les gestes sont une liste d'événements (instant, fiche, geste) joués dans l'ordre du temps par les services (`demandes`, `qualification`, `taches`, `cycle`, `messages`, `reservations`, `prets`, `preventif`), au nom d'un compte de démonstration. `aLHeure()` remplace la classe `Date` de ce processus pendant chaque geste ; sql.js en tire aussi `datetime('now')`.
+- Un geste refusé arrête sa fiche, pas le chargement. La base n'est écrite qu'à la fin.
 
 ## Étapes 30 et 31 : contrôles réglementaires et compteurs (0.37.0)
 
