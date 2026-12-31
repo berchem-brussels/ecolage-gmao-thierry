@@ -1,8 +1,20 @@
 # Manifeste
 
-Version de l'application : **0.37.1** · Mis à jour le 29/12/2026
+Version de l'application : **0.38.0** · Mis à jour le 30/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.38.0 (30/12/2026)
+
+Fichiers comparés à l'archive 0.37.1 (`gmao-v0_37_1.tar.gz`, SHA-256 `b263ae09…6a777`) sur les fichiers que Git verse (hors `node_modules` et `dist`) : 33 nouveaux, 90 modifiés, aucun retiré (896 fichiers). **Pour le contrôle du `git status` de GitHub (depuis `v0.37.1`) : `A` = 33, `D` = 0.**
+
+- Nouveaux (lignes `A`) : `NOTES_LIVRAISON_v0.38.0.md` ; `docs/fonctionnel/imports.md`, `codes-qr.md` ; serveur `src/imports/` (`lecture.js`, `organisation.js`, `outils.js`, `reservations.js`, `technique.js`, `types.js`), `src/routes/imports.js`, `qr.js`, `src/services/imports.js`, `qr.js`, tests `imports`, `imports-listes`, `qr` ; interface `src/imports.ts`, `src/qr.ts`, `src/components/BoutonImport.tsx`, `BoutonsQr.tsx`, `EtiquetteQr.tsx`, `src/pages/ImportsPage.tsx`, `EtiquettesPage.tsx`, `QrPage.tsx`, `src/help/topics/imports.ts`, `etiquettes.ts`, tests `imports`, `import-boutons`, `qr` ; captures `public/aide-captures/fr|nl/imports-overview.jpg`, `etiquettes-overview.jpg`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.38.0, trois fichiers de test) ; `config/notes-version.json`, `config/roles.json` (droit d'importer) ; `src/app.js`, `database.js` (aucune migration), `demo/scenario.js`, `i18n-server.js`, `mcp.js` (cinq outils), `routes/users.js`, `schemas.js`, `services/lieux.js`, `taches.js`, `users.js` ; tests `mcp` (soixante-quatre routes hors MCP), `notes-version`, `pieces`, `pointage`, `scenario`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.38.0) ; `nginx.conf` (5 Mo pour un import) ; `mobile-check/verifier-mobile.mjs` ; `src/App.tsx`, `i18n.ts`, `index.css` (impression des étiquettes), `moduleMap.ts`, `kit/kit-config.tsx`, `help/index.ts`, fiches `equipements`, `nouvelle-demande`, `users`, composants `Chatbot`, `PrestatairesOnglet`, pages `CompteursPage`, `ControlesPage`, `EquipementsPage`, `EquipesPage`, `JournalPage`, `MaJourneePage`, `MaterielPage`, `NouvelleDemandePage`, `PatrimoinePage`, `PreventifPage`, `SallesPage`, `ServicesPage`, `UsersPage` ; tests `kit`, `pages` ; onze captures refaites en FR et NL.
+- Modifiés, documents : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md`, `docs/fonctionnel/compteurs.md`, `equipements.md`, `patrimoine.md`, `docs/fr/ARCHITECTURE.md`, `EXPLOITATION.md`, `SECURITE.md`, `docs/fr|en|nl/APRES-DEPLOIEMENT.md`, `CONFORMITE.md` (numéro de version), `MCP.md`.
+- Inchangés : les deux Dockerfile, `docker-compose.yml`, `backup.sh`, `recette.sh`, `ci.yml`.
+- Dépendances : aucune nouvelle, aucune version changée (`exceljs`, présent depuis la 0.18.0, lit maintenant aussi des fichiers).
+- Suites : voir `ETAT.md` (section 2) et le message de livraison.
 
 ## 0.37.1 (29/12/2026)
 

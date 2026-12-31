@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.37.1** · Updated on 29/12/2026
+Application version: **0.38.0** · Updated on 30/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.38.0 (30/12/2026)
+
+Step 32: lists imported from Excel or CSV, QR codes, usual workplace set by the administrator. Install on 0.37.1: no migration, no new dependency; both images are rebuilt; `nginx.conf` changes (5 MB for an import). `recette.sh`: ten `OK` lines, check 4 expects 0.38.0. Do not stick QR labels printed from a test installation: the code contains its address. Back to 0.37.1 without restoring the database; imported data stays.
 
 ## 0.37.1 (29/12/2026)
 

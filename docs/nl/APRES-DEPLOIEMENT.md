@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.37.1** · Bijgewerkt op 29/12/2026
+Versie van de toepassing: **0.38.0** · Bijgewerkt op 30/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.38.0 (30/12/2026)
+
+Stap 32: lijsten importeren uit Excel of CSV, QR-codes, gewone werkplek ingesteld door de beheerder. Installeren op 0.37.1: geen migratie, geen nieuwe afhankelijkheid; beide images worden opnieuw gebouwd; `nginx.conf` wijzigt (5 MB voor een import). `recette.sh`: tien regels `OK`, controle 4 verwacht 0.38.0. Kleef geen QR-etiketten die vanaf een testinstallatie afgedrukt zijn: de code bevat haar adres. Terug naar 0.37.1 zonder de databank te herstellen; wat geïmporteerd is, blijft.
 
 ## 0.37.1 (29/12/2026)
 

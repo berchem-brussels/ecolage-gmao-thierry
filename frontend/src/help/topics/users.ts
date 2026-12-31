@@ -34,9 +34,19 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'Le changement vaut à la prochaine action de la personne. Le dernier administrateur actif ne peut être ni désactivé ni rétrogradé.', nl: 'De wijziging geldt bij de volgende actie van de persoon. De laatste actieve beheerder kan niet gedeactiveerd of gedegradeerd worden.' },
     },
+    {
+      title: { fr: 'Régler le service et le lieu de travail', nl: 'De dienst en de werkplek instellen' },
+      when: { fr: 'À l’arrivée d’une personne, ou quand elle change de service ou de bâtiment.', nl: 'Bij de komst van een persoon, of wanneer ze van dienst of gebouw verandert.' },
+      steps: [
+        { fr: 'Cliquez sur {{users.roles.edit}} dans la ligne de la personne.', nl: 'Klik op {{users.roles.edit}} in de rij van de persoon.' },
+        { fr: 'Choisissez son service, puis cherchez son lieu dans {{users.lieu}}, par nom ou par code.', nl: 'Kies haar dienst en zoek haar plaats in {{users.lieu}}, op naam of code.' },
+        { fr: 'Enregistrez. Pour beaucoup de personnes à la fois, passez par {{imp.vers}}.', nl: 'Sla op. Gebruik {{imp.vers}} voor veel personen tegelijk.' },
+      ],
+      result: { fr: 'Ce lieu est proposé d’office dans ses demandes ; elle peut le changer dans « Mon profil ».', nl: 'Deze plaats wordt automatisch voorgesteld in haar aanvragen; ze kan ze wijzigen in « Mijn profiel ».' },
+    },
   ],
   faq: [{ q: { fr: 'Qu’est-ce que l’accès de secours ?', nl: 'Wat is de noodtoegang?' }, a: { fr: 'En mode Microsoft obligatoire, un ou deux administrateurs gardent la connexion par mot de passe, au cas où Microsoft serait indisponible.', nl: 'In de modus Microsoft verplicht behouden een of twee beheerders de aanmelding met wachtwoord, voor het geval Microsoft onbeschikbaar is.' } }],
   seeAlso: ['entites', 'parametres'],
-  shots: [{ id: 'users-overview', path: '/users', marks: [{ sel: '.page-header button' }, { sel: '.ant-table' }], caption: { fr: 'Utilisateurs et rôles', nl: 'Gebruikers en rollen' } }],
+  shots: [{ id: 'users-overview', path: '/users', marks: [{ sel: '.page-header .ant-btn-primary' }, { sel: '.ant-table' }], caption: { fr: 'Utilisateurs et rôles', nl: 'Gebruikers en rollen' } }],
 };
 export default topic;

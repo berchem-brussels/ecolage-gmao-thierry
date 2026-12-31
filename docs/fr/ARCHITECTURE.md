@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.37.1 · Le français fait foi.
+Version 0.38.0 · Le français fait foi.
 
 ## Services
 
@@ -572,6 +572,14 @@ Repris du gabarit 1.3.0 (`services/tickets.js`, `routes/tickets.js`, schémas, n
 
 - `saisieDate.ts` : `installerSaisieDate()`, appelée une fois dans `main.tsx` (et dans `test/setup.ts` pour les tests), écoute en capture `click` et `submit` sur le document ; quand un champ de date ou d'heure (rc-picker) a encore le focus et que l'événement vient d'ailleurs (ni le champ, ni son calendrier), elle envoie Entrée au champ (rc-picker retient tout de suite un texte valide ; la seule perte du focus ne le retient que deux images plus tard, après la lecture des valeurs) puis lui retire le focus. L'Entrée simulée n'envoie jamais un formulaire.
 - `texteNonRetenu(id, valeur, format)` compare le texte affiché au moment du clic (gardé deux secondes) à la valeur retenue ; « Terminer la tâche » (`TachesDemande.tsx`, formulaire nommé `tache-heures`, champs `tache-heures_debut` et `tache-heures_fin`) refuse l'envoi quand ils diffèrent (« Date ou heure non retenue »).
+
+## Étape 32 : imports et codes QR (0.38.0)
+
+- Aucune table nouvelle. `database.js` : `transaction` imbriquée par `SAVEPOINT` ; la simulation joue l'import dans une transaction puis l'annule.
+- `src/imports/` : `lecture.js` (fichier jugé, puis lu), `outils.js` (retrouver un lieu, un équipement, un compteur, un prestataire, une personne), `types.js` (lieux, équipements), `reservations.js`, `technique.js`, `organisation.js`. Une liste = une description (champs, droits, module) et une fonction `traiter` qui appelle le service de création de l'écran. Ajouter une liste ne touche ni la route ni l'écran.
+- `services/imports.js` ; routes `/api/imports` (liste, modèle, fichier, simulation, import) ; `services/qr.js`, `GET /api/qr/:quoi/:id` ; `GET /api/users/:id/lieux`. Cinq outils MCP (345) : `list_imports`, `simuler_import`, `executer_import`, `lire_code_qr`, `list_lieux_user`. E-17 à soixante-quatre routes.
+- Interface : `ImportsPage`, `BoutonImport`, `QrPage` (arrivée, ne fait que passer), `EtiquettesPage`, `EtiquetteQr` (composant `QRCode` d'Ant Design, en SVG), `BoutonsQr` ; demande préremplie par `?lieu=` ou `?equipement=`.
+- `nginx.conf` : 5 Mo sur `/api/imports/` ; Express : 4 Mo de JSON sur la même route.
 
 ## Jeu de démonstration (0.37.1)
 

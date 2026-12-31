@@ -59,6 +59,8 @@ test('refus sans comptes, puis sans --remplacer ; remplacement sans toucher aux 
     db.prepare("UPDATE demandes SET description = 'Recette 0.16.1' WHERE id = ?").run(d.id);
     db.prepare("INSERT INTO pieces_jointes (entite_id, demande_id, auteur_id, fichier, nom, type, octets) VALUES (?, ?, ?, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg', 'r.jpg', 'image/jpeg', 1)").run(d.entite_id, d.id, d.demandeur_id);
     db.prepare("UPDATE lieux SET photo_fichier = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg' WHERE code = 'AC-B1'").run();
+    db.prepare("UPDATE users SET ui_mode = 'complet' WHERE is_demo = 1").run();
+    db.prepare("INSERT INTO patrimoine_documents (entite_id, reference, lieu_id, titre) SELECT entite_id, 'DOC-0099', id, 'Plan (recette)' FROM lieux WHERE code = 'AC-B1'").run();
     require('./src/database').saveNow();
   })`]);
   assert.equal(trace.status, 0, trace.stderr);
@@ -76,6 +78,9 @@ test('refus sans comptes, puis sans --remplacer ; remplacement sans toucher aux 
   assert.deepEqual(q("SELECT COUNT(*) AS n FROM demandes WHERE description LIKE '%Recette%'"), [{ n: 0 }]);
   assert.deepEqual(q('SELECT (SELECT COUNT(*) FROM courriels) AS courriels, (SELECT COUNT(*) FROM pragma_foreign_key_check) AS orphelins'), [{ courriels: 0, orphelins: 0 }]);
   assert.deepEqual(q("SELECT DISTINCT version_vue AS v FROM users WHERE is_demo = 1"), [{ v: require('../package.json').version }]);
+  // 0.38.0 (point 0) : comptes de démonstration en « Simple » ; document de bâtiment laissé par une recette, gardé et nommé.
+  assert.deepEqual(q('SELECT DISTINCT ui_mode AS m FROM users WHERE is_demo = 1'), [{ m: 'simple' }]);
+  assert.match(deux.stdout, /document\(s\) de bâtiment ou d’équipement hors démonstration \(DOC-0099 Plan \(recette\)\)/);
   const etats = q("SELECT DISTINCT etat FROM demandes WHERE entite_id = 1").map((e) => e.etat).sort();
   assert.deepEqual(etats, ['a_qualifier', 'cloturee', 'en_attente', 'en_cours', 'en_validation', 'externe', 'planifiee', 'terminee']);
 });

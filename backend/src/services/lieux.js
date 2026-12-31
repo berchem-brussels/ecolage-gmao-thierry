@@ -122,8 +122,10 @@ function trouver(index, rows, q) {
   return notes.map((x) => x.r);
 }
 
-function list(user, { limit = 50, offset = 0, q, nature, parent_id, type_id, statut, is_active, has_photo } = {}) {
-  const entiteId = entiteActive(user);
+const list = (user, filtres) => chercher(entiteActive(user), filtres);
+
+/** Lieux d'une entité avec leur chemin ; l'appelant a contrôlé le droit de la lire. */
+function chercher(entiteId, { limit = 50, offset = 0, q, nature, parent_id, type_id, statut, is_active, has_photo } = {}) {
   const where = ['l.entite_id = ?'];
   const params = [entiteId];
   if (nature) { where.push('l.nature = ?'); params.push(nature); }
@@ -345,4 +347,4 @@ function deletePhoto(user, id, channel = 'api') {
   return load(user, id);
 }
 
-module.exports = { normaliser, list, arbre, get, accesDuChemin, create, update, deactivate, peutDeposerPhoto, setPhoto, photoFile, deletePhoto, gestion, PARENTS };
+module.exports = { normaliser, list, chercher, arbre, get, accesDuChemin, create, update, deactivate, peutDeposerPhoto, setPhoto, photoFile, deletePhoto, gestion, PARENTS };

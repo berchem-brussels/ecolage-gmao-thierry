@@ -306,6 +306,7 @@ module.exports = {
     if: { properties: { password_mode: { const: 'manual' } }, required: ['password_mode'] },
     then: { required: ['password'] },
   },
+  userLieux: listQuery({}),
   userUpdate: obj({
     first_name: T.reqStr(100), last_name: T.reqStr(100), entite_id: T.int(1),
     user_role: T.en('agent', 'admin'), preferred_lang: T.en('fr', 'nl'), is_active: flag,
@@ -443,6 +444,18 @@ module.exports = {
   equipementCreate: obj(equipementChamps, ['code', 'nom_fr', 'nom_nl']),
   equipementUpdate: obj({ ...equipementChamps, is_active: { type: 'integer', enum: [1] } }),
   equipementDeactivate: obj({ motif }, ['motif']),
+  // 0.38.0 (étape 32 ; IMP-01) : imports. Les lignes sont du texte, comme dans le fichier ; services/imports.js les convertit puis
+  // les passe au schéma de création de chaque liste.
+  // 0.38.0 (étape 32, point 3 ; DEM-13, OUV-11) : code QR lu sur un lieu ou un équipement.
+  qrParams: obj({ quoi: { type: 'string', enum: ['lieu', 'equipement'] }, id: T.int(1) }, ['quoi', 'id']),
+  importType: obj({ type: { type: 'string', pattern: '^[a-z_]{2,40}$' } }, ['type']),
+  importFichier: obj({ feuille: { ...T.int(0, 19), default: 0 } }),
+  importLignes: obj({
+    lignes: { type: 'array', minItems: 1, maxItems: 2000, items: obj({ ligne: T.int(1, 10000000),
+      valeurs: { type: 'object', maxProperties: 40, propertyNames: { pattern: '^[a-z][a-z0-9_]{0,39}$' }, additionalProperties: { type: 'string', maxLength: 2000 } } }, ['ligne', 'valeurs']) },
+    si_vide: { type: 'object', maxProperties: 40, propertyNames: { pattern: '^[a-z][a-z0-9_]{0,39}$' }, additionalProperties: { type: 'string', maxLength: 500 } },
+    nl_depuis_fr: flag,
+  }, ['lignes']),
   // Point 2 (PAT-02) : historique d'un équipement ou d'un lieu ; du et au sur la date de la ligne.
   historiqueQuery: obj({ limit: { ...T.int(1, 200), default: 200 }, offset: { ...T.int(0), default: 0 },
     du: { type: 'string', format: 'date' }, au: { type: 'string', format: 'date' }, type: T.en('demande', 'tache') }),

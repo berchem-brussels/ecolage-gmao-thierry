@@ -53,7 +53,7 @@ Lieux : codes, noms, adresses de bâtiments, surfaces, statuts. Photos de lieux 
 
 ## Échanges
 
-Routes `/api/lieux` (dont `/api/lieux/arbre` et `/api/lieux/:id/photo`) et `/api/listes-valeurs` ; outils MCP correspondants (`docs/fr/MCP.md`), sauf le dépôt et la lecture du fichier de photo (écart E-17). Aucun webhook ni import dans cette version : l'import du patrimoine depuis un fichier arrive à l'étape 32.
+Routes `/api/lieux` (dont `/api/lieux/arbre` et `/api/lieux/:id/photo`) et `/api/listes-valeurs` ; outils MCP correspondants (`docs/fr/MCP.md`), sauf le dépôt et la lecture du fichier de photo (écart E-17). Aucun webhook. Import depuis un fichier et codes QR depuis la 0.38.0 : voir `imports.md` et `codes-qr.md`.
 
 ## Limites
 

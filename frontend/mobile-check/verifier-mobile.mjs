@@ -128,6 +128,10 @@ const ROUTES = ['/', '/demandes/nouvelle', '/demandes', '/demandes-entite', '/pa
   '/controles', '/controles?onglet=batiments', '/controles?onglet=remarques', '/controles#controle', '/controles#controle-passage', '/controles#controle-suivre',
   // Étape 31 (point 4) : compteurs (liste, consommations, fiche, relevé ouvert, nouveau compteur). Rien n'est envoyé.
   '/compteurs', '/compteurs?onglet=consommations', '/compteurs#compteur', '/compteurs#compteur-relever', '/compteurs#compteur-creer',
+  // 0.38.0 (étape 32) : import, première étape ; les deux suivantes par l'action #import-colonnes (fichier fictif, rien n'est importé).
+  '/imports', '/imports#import-colonnes',
+  // Point 3 : étiquettes QR ; code qui ne mène à rien (mal écrit : même écran qu'un code inconnu, sans le 404 voulu).
+  '/etiquettes', '/qr/z/1',
   '/types-controle', '/types-controle#type-controle', '/types-controle#type-controle-version'];
 const MOTEURS = (process.env.MOBILE_MOTEURS || 'chromium,webkit').split(',').map((m) => m.trim()).filter(Boolean);
 const TOUS = [
@@ -706,6 +710,15 @@ async function agir(page, action) {
     case 'plan': return cliquer(page.locator('.ant-table-row button:has(.anticon-eye)'), 'plan préventif');
     // 0.37.0 : premier contrôle, premier type ; le résultat « Non conforme » montre les remarques et la date obligatoire.
     case 'controle': case 'compteur': case 'type-controle': return cliquer(page.locator('tbody .ant-table-row .ant-btn-link').first(), 'première ligne');
+    // 0.38.0 (étape 32) : étape « Colonnes » puis simulation d'un petit fichier fictif ; rien n'est importé.
+    case 'import-colonnes': {
+      await page.locator('[data-testid="import-fichier"]').setInputFiles({ name: 'essai.csv', mimeType: 'text/csv', buffer: Buffer.from('Nature;Code;Nom en français;Nom en néerlandais\nSite;MOBILE-1;Site fictif du contrôle mobile;Fictieve site van de mobiele controle\nLocal;;Local refusé;Geweigerd lokaal\n') });
+      await page.locator('.imports-colonnes').waitFor({ timeout: 10000 });
+      const e = await cliquer(page.locator('button').filter({ hasText: /^(Simuler|Simuleren)$/ }), '« Simuler »');
+      if (e) return e;
+      await page.locator('.imports-resultat').waitFor({ timeout: 10000 });
+      return null;
+    }
     case 'compteur-relever': return cliquer(page.locator('tbody .ant-table-row button').filter({ hasText: /^(Relever|Opnemen)$/ }).first(), '« Relever »');
     case 'compteur-creer': return cliquer(page.locator('button').filter({ hasText: /^(Nouveau compteur|Nieuwe meter)$/ }), '« Nouveau compteur »');
     case 'controle-suivre': return cliquer(page.locator('button').filter({ hasText: /^(Suivre un contrôle|Een keuring opvolgen)$/ }), '« Suivre un contrôle »');

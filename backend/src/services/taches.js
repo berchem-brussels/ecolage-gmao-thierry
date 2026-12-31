@@ -312,12 +312,16 @@ function compteRenduModifiable(user, t, demandeEtat) {
 const pausesDe = (tacheId) => getDb().prepare('SELECT id, debut, fin FROM tache_pauses WHERE tache_id = ? ORDER BY debut, id').all(tacheId);
 const instant = (sql) => new Date(`${sql.replace(' ', 'T')}Z`).getTime();
 
-/** Règle 16 : pauses, en_pause et temps travaillé en minutes (null sans début, ou terminée sans fin). */
+/**
+ * Règle 16 : pauses, en_pause et temps travaillé en minutes (null sans début, ou terminée sans fin). 0.38.0 (point 0) : pendant le
+ * travail, l'heure du moment est prise à la minute entière, comme l'heure de fin proposée à l'écran ; le temps affiché ne recule plus
+ * une fois la tâche terminée (« 1 min » puis « 0 min », remarque de la recette de la 0.37.1).
+ */
 function temps(t, maintenant = new Date()) {
   const pauses = pausesDe(t.id);
   const enPause = t.etat === 'en_cours' && pauses.some((p) => !p.fin) ? 1 : 0;
   let duree = null;
-  const fin = t.fin_reelle ? instant(t.fin_reelle) : (t.etat === 'en_cours' ? maintenant.getTime() : null);
+  const fin = t.fin_reelle ? instant(t.fin_reelle) : (t.etat === 'en_cours' ? Math.floor(maintenant.getTime() / 60000) * 60000 : null);
   if (t.debut_reel && fin !== null) {
     const debut = instant(t.debut_reel);
     let ms = Math.max(0, fin - debut);
@@ -1154,7 +1158,7 @@ function intervention(user, id) {
   };
 }
 
-module.exports = {
+module.exports = { temps,
   ETATS, OUVERTS, PASSAGES, DEMANDE_MODIFIABLE, VUES, list, get, create, update, decrirePassage, passer, affecter, suggestions, interventionPrevue, deDemande, compte,
   assertToutesFinies, annulerOuvertes, listInterventions, intervention, intervientSur, pause, reprendre, corrigerHeures, compteRendu,
   mettreEnAttente, reprendreApresAttente, leverAttentes, signaler, origineDe, repartition, idsRepartissables, intervenantsMontres,

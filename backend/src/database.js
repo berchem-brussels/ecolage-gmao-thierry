@@ -33,6 +33,7 @@ function scheduleSave() {
 }
 
 function createWrapper(raw) {
+  let profondeur = 0;
   const norm = (params) => params.map((p) => (p === undefined ? null : p));
   const rows = (sql, params, first) => {
     let stmt;
@@ -68,19 +69,28 @@ function createWrapper(raw) {
       };
     },
     exec(sql) { lectureSeule.controler(sql); raw.run(sql); scheduleSave(); },
+    // 0.38.0 (étape 32) : une transaction ouverte dans une autre devient un point de sauvegarde. Un import joue les services de
+    // l'application, qui ont chacun la leur : une ligne refusée s'annule seule, une simulation annule tout. La première garde
+    // BEGIN et COMMIT, comme avant.
     transaction(fn) {
       return (...args) => {
         lectureSeule.controler('BEGIN TRANSACTION');
-        raw.run('BEGIN TRANSACTION');
+        const dedans = profondeur > 0;
+        raw.run(dedans ? `SAVEPOINT niveau_${profondeur}` : 'BEGIN TRANSACTION');
+        profondeur += 1;
+        let r;
         try {
-          const r = fn(...args);
-          raw.run('COMMIT');
-          scheduleSave();
-          return r;
+          r = fn(...args);
         } catch (e) {
-          raw.run('ROLLBACK');
+          profondeur -= 1;
+          if (dedans) { raw.run(`ROLLBACK TO niveau_${profondeur}`); raw.run(`RELEASE niveau_${profondeur}`); } else raw.run('ROLLBACK');
           throw e;
         }
+        profondeur -= 1;
+        if (dedans) { raw.run(`RELEASE niveau_${profondeur}`); return r; }
+        try { raw.run('COMMIT'); } catch (e) { raw.run('ROLLBACK'); throw e; }
+        scheduleSave();
+        return r;
       };
     },
   };

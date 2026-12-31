@@ -17,6 +17,7 @@ import { useI18n } from '../contexts/I18nContext';
 import { useRoles } from '../useRoles';
 import { texteObligatoire } from '../validation';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
+import BoutonImport from '../components/BoutonImport';
 
 /** Le choix de l'entité est vide pendant le chargement : sans rôle, son nom (`aria-label`) est interdit par axe (CI de la 0.17.0). */
 const GROUPE_RADIO = { role: 'radiogroup' } as Record<string, string>;
@@ -143,6 +144,7 @@ export default function ServicesPage() {
         <Space wrap>
           {/* 0.26.0 (point 2 ; IMP-03, M-16) : services de l'entité choisie. */}
           <OutilsListe chemin={entiteId ? '/services/export' : undefined} filtres={{ entite_id: entiteId ?? undefined }} onImprimer={imprimer} />
+          <BoutonImport liste="services" admin />
           <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrir('nouveau')} disabled={!entiteId}>{t('services.nouveau')}</Button>
         </Space>
       </div>

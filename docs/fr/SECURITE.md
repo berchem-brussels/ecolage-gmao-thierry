@@ -2,6 +2,25 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.38.0 (30/12/2026)
+
+Étape 32, imports et codes QR (DV-265 à DV-269). Aucune migration, aucune dépendance ; cinq outils MCP ; deux routes de plus hors MCP (E-17, soixante-quatre) ; `nginx.conf` modifié.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Fichiers reçus | Première lecture de fichiers Excel : jugés avant `exceljs` sur leurs octets (ZIP ou texte), 2 Mo, 16 Mo dépliés mesurés pendant la décompression, 2 000 lignes, 60 colonnes, 2 000 caractères par cellule ; macros, `.xls`, mot de passe, DOCTYPE refusés ; formules : seule la valeur gardée ; fichier jamais écrit sur le disque ni en base | Conforme (`imports.test.js`, octets dépliés mesurés) |
+| Dépendances | `exceljs` lit désormais des fichiers reçus (E-50) : lecture complète (`xlsx.load`, par `jszip`), pas le lecteur en flux qui appelle `unzipper` ; `unzipper` forcé en ^0.12.4 depuis la 0.28.0 | Conforme ; `npm audit --omit=dev --audit-level=high` : sortie 0 |
+| Autorisation | Import : `imports:utiliser` et le droit de la liste, contrôlés avant la lecture du fichier ; services et agents à l'administrateur seul ; module éteint : refus. Lieux d'une personne pour l'administrateur : contrôlé à la route et dans le service | Conforme (`imports-listes.test.js`) |
+| Cloison | Tout se cherche dans l'entité active ; un élément ou un agent de l'autre entité est « introuvable », sans confirmer son existence ; code QR d'une entité sans rôle : même 404 qu'un numéro inconnu | Conforme (`imports-listes.test.js`, `qr.test.js`) |
+| Intégrité | Simulation annulée par la base ; une ligne refusée n'écrit rien ; un import ne modifie, ne réactive et ne désactive rien | Conforme (décomptes et journal avant et après, dix listes) |
+| Injection dans un tableur | Rapport CSV : cellule commençant par `=`, `+`, `-` ou `@` neutralisée | Conforme (`imports.test.tsx`) |
+| Codes QR | Adresse et numéro seulement ; aucun droit porté ; aucun service extérieur (règle du standard née de SAGA) ; retour après connexion par `safeNext` | Conforme (`qr.test.js`, `qr.test.tsx`) |
+| Requêtes SQL | Aucune requête composée par morceaux | Conforme (`securite.test.js`, qui a arrêté une première version) |
+
+Preuve d'échec : 53 ruptures volontaires (14 au point 1, 24 au point 2, 15 au point 3) ; 52 vues. La dernière, `imports:utiliser` retiré du contrôle, ne se voit pas : tous les rôles qui ont le droit d'une liste ont aussi celui-là aujourd'hui.
+
+Non joué : conteneurs ; vrai téléphone ; fichier réel ; CodeQL.
+
 ## 0.37.1 (29/12/2026)
 
 Correctif avant la démonstration (DV-264). Aucune route, aucun droit, aucune migration, aucune dépendance de plus.

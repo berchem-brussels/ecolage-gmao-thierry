@@ -313,3 +313,36 @@ body.app-hors-ligne { padding-bottom: 96px; }
   /* Ombre de défilement horizontal du tableau (état de l'écran gardé à l'impression) : trait gris à droite sur papier. */
   .ant-table-container::before, .ant-table-container::after, .ant-table-cell-fix-left-last::after, .ant-table-cell-fix-right-first::after { box-shadow: none !important; }
 }
+
+/* 0.38.0 (étape 32, point 3 ; D-03) : étiquettes QR, en millimètres pour que le papier suive l'écran ; une étiquette ne se coupe
+   jamais entre deux pages. Noir sur blanc dans tous les thèmes ; la marge blanche autour du code fait partie du code. */
+.etiquettes { display: flex; flex-wrap: wrap; gap: 4mm; }
+.etiquette-case { position: relative; max-width: 100%; break-inside: avoid; }
+.etiquette-case > .ant-checkbox-wrapper { position: absolute; top: 4px; right: 4px; z-index: 1; min-width: 24px; min-height: 24px; justify-content: center; }
+.etiquette-exclue .etiquette-qr { opacity: 0.35; }
+.etiquette-qr { display: flex; align-items: center; box-sizing: border-box; max-width: 100%; overflow: hidden; background: #fff; color: #000; border: 1px dashed #8c8c8c; border-radius: 1.5mm; }
+.etiquette-code { flex: none; padding: 3.5mm; background: #fff; }
+.etiquette-code svg { display: block; }
+.etiquette-texte { display: flex; flex-direction: column; min-width: 0; max-height: 100%; overflow: hidden; padding: 2mm 3mm 2mm 0; line-height: 1.2; overflow-wrap: anywhere; }
+.etiquette-texte strong { font-size: 11pt; }
+.etiquette-texte > span { font-size: 8pt; }
+.etiquette-texte small { margin-top: 1.5mm; font-size: 7pt; }
+.etiquette-texte small > span { display: block; }
+.etiquette-petite { width: 70mm; height: 32mm; }
+.etiquette-moyenne { width: 90mm; height: 42mm; }
+.etiquette-moyenne .etiquette-texte strong { font-size: 13pt; }
+.etiquette-moyenne .etiquette-texte > span { font-size: 9pt; }
+.etiquette-grande { width: 90mm; height: 110mm; flex-direction: column; justify-content: center; text-align: center; }
+.etiquette-grande .etiquette-code { padding: 6mm; }
+.etiquette-grande .etiquette-texte { padding: 0 4mm 4mm; }
+.etiquette-grande .etiquette-texte strong { font-size: 18pt; }
+.etiquette-grande .etiquette-texte > span { font-size: 12pt; }
+.etiquette-grande .etiquette-texte small { font-size: 9pt; }
+@page etiquettes { size: A4 portrait; margin: 8mm; }
+/* Toute la page, pas seulement la planche : sinon ce qui la suit sort sur une feuille blanche en paysage. Hors de @media print :
+   Chrome choisit la feuille avant d'appliquer les règles d'impression. */
+body:has(.etiquettes-page) { page: etiquettes; }
+@media print {
+  body:has(.etiquettes-page), body:has(.etiquettes-page) .ant-layout, body:has(.etiquettes-page) .ant-layout-content { background: #fff !important; min-height: 0 !important; padding: 0 !important; }
+  .etiquette-qr, .etiquette-code { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

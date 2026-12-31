@@ -26,6 +26,12 @@ router.get('/:id', validateParams(idParam), handle((req, res) => {
   ok(res, users.get(req.user, Number(req.params.id)), { resource: 'users' });
 }));
 
+// 0.38.0 (REF-04, E-25) : lieux parmi lesquels l'administrateur choisit le lieu de travail habituel de la personne.
+router.get('/:id/lieux', requireRole('admin'), validateParams(idParam), validateQuery(S.userLieux), handle((req, res) => {
+  const { rows, pagination } = users.lieuxPossibles(req.user, Number(req.params.id), req.query);
+  ok(res, rows, { resource: 'lieux' }, pagination);
+}));
+
 router.post('/', requireRole('admin'), validate(S.userCreate), handle((req, res) => {
   ok(res, users.create(req.user, req.body), { resource: 'users' }, null, 201);
 }));

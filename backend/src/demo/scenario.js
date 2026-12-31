@@ -367,6 +367,8 @@ function restes(db) {
     ['prestataire(s)', lire('SELECT nom FROM prestataires WHERE is_demo = 0 AND is_active = 1')],
     ['article(s) de matériel', lire('SELECT code AS nom FROM materiel_articles WHERE is_demo = 0 AND is_active = 1')],
     ['document(s)', lire('SELECT titre_fr AS nom FROM documents WHERE is_active = 1')],
+    // 0.38.0 (point 0) : plans et attestations déposés sur un bâtiment ou un équipement (DOC-…), oubliés de cette liste en 0.37.1.
+    ['document(s) de bâtiment ou d’équipement', lire("SELECT reference || ' ' || titre AS nom FROM patrimoine_documents WHERE is_active = 1 ORDER BY reference")],
     ['demande(s) fréquente(s)', lire('SELECT titre_fr AS nom FROM modeles_demande WHERE is_active = 1')],
     ['action(s) du plan pluriannuel', lire("SELECT titre AS nom FROM plan_pluriannuel_actions WHERE is_demo = 0 AND etat <> 'abandonnee'")],
   ].filter(([, noms]) => noms.length);
@@ -391,7 +393,8 @@ function charger(db, entites, remettre) {
     db.prepare('DELETE FROM courriels').run();
     db.prepare('DELETE FROM resume_elements').run();
     db.prepare('UPDATE notifications SET lue_le = created_at WHERE lue_le IS NULL AND created_at < ?').run(sql(new VraieDate(maintenant.getTime() - JOUR_MS)));
-    db.prepare('UPDATE users SET version_vue = ? WHERE is_demo = 1').run(VERSION);
+    // 0.38.0 (point 0) : affichage « Simple » pour tous, qu'une recette a pu laisser en « Complet » ; la démonstration part du plus simple.
+    db.prepare("UPDATE users SET version_vue = ?, ui_mode = 'simple' WHERE is_demo = 1").run(VERSION);
   })();
   return { erreurs, fichiers, ...decompte(db) };
 }
