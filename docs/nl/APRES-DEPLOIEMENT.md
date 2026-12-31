@@ -1,8 +1,12 @@
 # Na de uitrol
 
-Versie van de toepassing: **0.38.0** · Bijgewerkt op 30/12/2026
+Versie van de toepassing: **0.38.1** · Bijgewerkt op 31/12/2026
 
 De Franse tekst is rechtsgeldig. Bijwerkingsprocedure: archief plaatsen, `cd <map>`, `ls -l` van het archief, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, controlelijst van het leveringsbericht. `.env` en de volumes worden nooit aangeraakt.
+
+## 0.38.1 (31/12/2026)
+
+Verbetering na de aanvaarding van 0.38.0: het scherm « Importeren » bleef leeg op de server; vier kleinere gebreken. Installeren op 0.38.0: geen migratie, geen nieuwe afhankelijkheid; beide images worden opnieuw gebouwd. `recette.sh`: elf regels `OK` (nieuwe controle 3b: adressen van de API zonder omleiding), controle 4 verwacht 0.38.1. Terug naar 0.38.0 zonder de databank te herstellen.
 
 ## 0.38.0 (30/12/2026)
 

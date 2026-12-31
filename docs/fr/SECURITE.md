@@ -2,6 +2,20 @@
 
 Le français fait foi. Grille de la section 10.2 du standard, rejouée à chaque version. « Non joué » veut dire que le contrôle n'a pas tourné.
 
+## 0.38.1 (31/12/2026)
+
+Correctif de la recette de la 0.38.0 (DV-270). Aucune route, aucun droit, aucune migration, aucune dépendance de plus.
+
+| Famille | Contrôle | Résultat |
+| --- | --- | --- |
+| Serveur frontal | `location /api/imports` au lieu de `/api/imports/` : mêmes en-têtes, même limite de 5 Mo, qui vaut désormais aussi pour l'adresse nue ; ailleurs 1 Mo | Conforme (vrai nginx, port publié différent du port d'écoute : 301 avant, 401 après sans session) |
+| Exposition | Contrôle 3b de `recette.sh` : adresses appelées sans session, en lecture ; rien n'est écrit | Conforme (52 adresses) |
+| Fuite d'information | Le refus « est à la ligne N » ne cite que le fichier envoyé par la personne | Conforme (`imports.test.js`) |
+
+Preuve d'échec : code de la 0.38.0 remis, les cinq tests nouveaux échouent, et `recette.sh` donne `3b` en `ECHEC` (`/api/imports:301`).
+
+Non joué : conteneurs ; CodeQL.
+
 ## 0.38.0 (30/12/2026)
 
 Étape 32, imports et codes QR (DV-265 à DV-269). Aucune migration, aucune dépendance ; cinq outils MCP ; deux routes de plus hors MCP (E-17, soixante-quatre) ; `nginx.conf` modifié.

@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.38.0 · Le français fait foi.
+Version 0.38.1 · Le français fait foi.
 
 ## Services
 
@@ -579,7 +579,7 @@ Repris du gabarit 1.3.0 (`services/tickets.js`, `routes/tickets.js`, schémas, n
 - `src/imports/` : `lecture.js` (fichier jugé, puis lu), `outils.js` (retrouver un lieu, un équipement, un compteur, un prestataire, une personne), `types.js` (lieux, équipements), `reservations.js`, `technique.js`, `organisation.js`. Une liste = une description (champs, droits, module) et une fonction `traiter` qui appelle le service de création de l'écran. Ajouter une liste ne touche ni la route ni l'écran.
 - `services/imports.js` ; routes `/api/imports` (liste, modèle, fichier, simulation, import) ; `services/qr.js`, `GET /api/qr/:quoi/:id` ; `GET /api/users/:id/lieux`. Cinq outils MCP (345) : `list_imports`, `simuler_import`, `executer_import`, `lire_code_qr`, `list_lieux_user`. E-17 à soixante-quatre routes.
 - Interface : `ImportsPage`, `BoutonImport`, `QrPage` (arrivée, ne fait que passer), `EtiquettesPage`, `EtiquetteQr` (composant `QRCode` d'Ant Design, en SVG), `BoutonsQr` ; demande préremplie par `?lieu=` ou `?equipement=`.
-- `nginx.conf` : 5 Mo sur `/api/imports/` ; Express : 4 Mo de JSON sur la même route.
+- `nginx.conf` : 5 Mo sur `/api/imports` (sans barre finale depuis la 0.38.1 : avec elle, nginx renvoie l'adresse nue vers une adresse sans le port publié) ; Express : 4 Mo de JSON sur la même route.
 
 ## Jeu de démonstration (0.37.1)
 

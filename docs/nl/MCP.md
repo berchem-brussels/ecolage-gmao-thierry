@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.38.0** · Bijgewerkt op 30/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.38.1** · Bijgewerkt op 31/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.38.1 (verbetering)
+
+Geen nieuwe tool (345). `simuler_import` en `executer_import`: een regel onder een geweigerde bovenliggende regel vermeldt welke regel eerst te verbeteren.
 
 ## 0.38.0 (stap 32, imports en QR-codes)
 

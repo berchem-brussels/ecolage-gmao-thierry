@@ -80,6 +80,7 @@ const lieuType = {
     user, index: indexLieux(user.entiteId), numeros: new Map(),
     codesDuFichier: new Set(lignes.map((l) => (l.v.code || '').toLowerCase()).filter(Boolean)),
   }),
+  parent: (v) => v.dans,
   /** Une ligne attend celle qui crée son parent, dans n'importe quel ordre du fichier. */
   attend(ctx, v, enAttente) {
     if (!v.dans || v.nature === 'site') return false;
@@ -146,6 +147,7 @@ const equipementType = {
     const prestataires = new Map(getDb().prepare('SELECT id, nom FROM prestataires WHERE entite_id = ? AND is_active = 1').all(user.entiteId).map((p) => [normaliser(p.nom), p.id]));
     return { user, index: indexLieux(user.entiteId), parCode, prestataires, codesDuFichier: new Set(lignes.map((l) => (l.v.code || '').toLowerCase()).filter(Boolean)) };
   },
+  parent: (v) => v.principal,
   attend: (ctx, v, enAttente) => !!v.principal && !ctx.parCode.has(v.principal.toLowerCase()) && enAttente.codes.has(v.principal.toLowerCase()),
   traiter(ctx, v) {
     const x = ctx.parCode.get(v.code.toLowerCase());

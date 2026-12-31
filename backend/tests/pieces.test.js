@@ -346,5 +346,5 @@ test('exploitation : backup.sh copie le dossier des pièces ; nginx accepte 11 M
   assert.equal((nginx.match(/client_max_body_size 11m;/g) || []).length, 3, 'ailleurs : 1 Mo');
   assert.match(nginx, /location \/api\/ \{[^}]*client_max_body_size 1m;/);
   // 0.38.0 (étape 32) : fichier d'un import (2 Mo) et ses lignes (4 Mo), au-dessus des plafonds de l'API.
-  assert.match(nginx, /location \/api\/imports\/ \{[^}]*client_max_body_size 5m;/);
+  assert.match(nginx, /location \/api\/imports \{[^}]*client_max_body_size 5m;/);
 });

@@ -233,6 +233,26 @@ test('refus ligne par ligne, raison lisible ; les autres lignes passent', async 
   assert.equal(nbLieux(), avant + 1);
 });
 
+test('0.38.1 (D3) : parent présent dans le fichier mais refusé : la ligne à corriger est nommée ; absent partout : dit comme avant', async () => {
+  const loc = { nature: 'local', nom_nl: 'X', type: 'bureau' };
+  const r = (await gest.post('/api/imports/lieux/simuler', { lignes: [
+    L(4, { ...loc, nom_fr: 'P1', dans: 'Bâtiment refusé > 1er étage' }),
+    L(5, { ...loc, nom_fr: 'P2', dans: 'IM-REF' }),
+    L(16, { nature: 'niveau', nom_fr: '1er étage', nom_nl: '1ste verdieping', dans: 'Bâtiment refusé' }),
+    L(17, { nature: 'batiment', code: 'IM-REF', nom_fr: 'Bâtiment refusé', nom_nl: '', dans: 'IM-S1' }),
+    L(18, { ...loc, nom_fr: 'P3', dans: 'Autre bâtiment > 1er étage' }),
+  ] })).body.data;
+  const dit = (n) => r.lignes.find((l) => l.ligne === n).messages[0];
+  assert.match(dit(4), /est à la ligne 16 du fichier, mais cette ligne est refusée/);
+  assert.match(dit(5), /est à la ligne 17 du fichier/);
+  assert.match(dit(16), /est à la ligne 17 du fichier/);
+  assert.match(dit(17), /Nom en néerlandais » est vide/);
+  assert.match(dit(18), /ni dans l'application ni dans le fichier/, 'un niveau du même nom dans un autre bâtiment ne compte pas');
+  const e = (await gest.post('/api/imports/equipements/simuler', { lignes: [
+    L(2, { code: 'IM-P9', nom_fr: 'X', nom_nl: 'X', principal: 'IM-P8' }), L(3, { code: 'IM-P8', nom_fr: 'X', nom_nl: 'X' })] })).body.data;
+  assert.match(e.lignes[0].messages[0], /est à la ligne 3 du fichier/);
+});
+
 test('deux lignes identiques : la seconde est refusée ; nom ambigu : refusé, le chemin le lève ; code homonyme : signalé', async () => {
   const v = (nom, dans, o = {}) => ({ nature: 'local', nom_fr: nom, nom_nl: nom, dans, type: 'bureau', ...o });
   const r = (await gest.post('/api/imports/lieux', { lignes: [

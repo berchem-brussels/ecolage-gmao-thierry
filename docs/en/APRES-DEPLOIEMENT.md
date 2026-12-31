@@ -1,8 +1,12 @@
 # After deployment
 
-Application version: **0.38.0** · Updated on 30/12/2026
+Application version: **0.38.1** · Updated on 31/12/2026
 
 The French text prevails. Update procedure: upload the archive, `cd <folder>`, `ls -l` the archive, `sudo bash backup.sh`, `sudo rm -rf backend frontend docs`, `sudo tar xzf … --strip-components=1`, `ls backend frontend`, `sudo docker compose build`, `sudo docker compose up -d`, `sudo docker compose ps`, `curl -sk https://localhost:<https>/api/version`, checklist from the delivery message. `.env` and the volumes are never touched.
+
+## 0.38.1 (31/12/2026)
+
+Fixes from the 0.38.0 acceptance test: the "Import" screen stayed empty on the server; four minor defects. Install on 0.38.0: no migration, no new dependency; both images are rebuilt. `recette.sh`: eleven `OK` lines (new check 3b: API addresses served without redirection), check 4 expects 0.38.1. Back to 0.38.0 without restoring the database.
 
 ## 0.38.0 (30/12/2026)
 

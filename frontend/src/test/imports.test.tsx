@@ -19,6 +19,7 @@ vi.mock('../contexts/AuthContext', () => ({
 import ImportsPage from '../pages/ImportsPage';
 import { ECRANS, JOURNEY, SCREEN_WORDS } from '../kit/kit-config';
 import { topicForPath } from '../help';
+import { translations } from '../i18n';
 import { accesEcran } from '../components/Chatbot';
 import { csvRapport, proposer, ranger, rangTitres, typeFichier, type ChampImport } from '../imports';
 
@@ -152,6 +153,17 @@ describe('écran « Importer »', () => {
     await waitFor(() => expect(appels.some((a) => a.url === '/api/imports/lieux/fichier?feuille=1')).toBe(true));
   });
 
+  it('0.38.1 (D2) : liste non chargée : une erreur et « Réessayer », jamais « aucune liste »', async () => {
+    const vrai = globalThis.fetch; let panne = true;
+    vi.stubGlobal('fetch', vi.fn(async (u: string, o?: RequestInit) => { if (panne && u === '/api/imports') throw new TypeError('Failed to fetch'); return vrai(u, o); }));
+    render(<I18nProvider><MemoryRouter initialEntries={['/imports']}><ImportsPage /></MemoryRouter></I18nProvider>);
+    expect(await screen.findByText('La liste des imports n’a pas pu être chargée.')).toBeTruthy();
+    expect(screen.queryByText(/Aucune liste/)).toBeNull();
+    panne = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('Que voulez-vous importer ?')).toBeTruthy();
+  });
+
   it('fichier refusé : message du serveur, on reste à la première étape', async () => {
     lecture = () => [400, { error: true, code: 'IMPORT_XLS', message: 'Fichier Excel ancien (.xls)' }];
     monter();
@@ -177,4 +189,12 @@ describe('écran « Importer »', () => {
     await waitFor(() => expect(screen.getByTestId('adresse')).toHaveTextContent('?liste=lieux'));
     expect(bouton(/Het bestand kiezen/)).toBeInTheDocument();
   });
+});
+
+it('0.38.1 (D5) : l’aide du lieu habituel nomme l’écran comme il s’appelle vraiment, dans les deux langues', () => {
+  for (const lang of ['fr', 'nl'] as const) {
+    const titre = translations['profil.lieu.title'][lang];
+    expect(translations['users.lieu.aide'][lang]).toContain(`« ${titre} »`);
+    expect(JSON.stringify(topicForPath('/users'))).toContain(`« ${titre} »`);
+  }
 });
