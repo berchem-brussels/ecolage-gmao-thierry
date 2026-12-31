@@ -1,6 +1,6 @@
 # Écarts
 
-Version de l'application : **0.38.0** · Mis à jour le 30/12/2026
+Version de l'application : **0.38.1** · Mis à jour le 31/12/2026
 
 Écarts mesurés entre le code, le standard (v3.3 depuis la 0.9.1), le gabarit v3 (1.1.0, puis 1.3.0 pour les modules de l'étape 8 bis) et le cahier des charges. Un numéro attribué ne change plus. Les écarts relevés à l'écriture du cahier des charges portent le préfixe EG (section 33 du cahier des charges) ; ceux du développement le préfixe E.
 
@@ -32,6 +32,8 @@ Le 21/12/2026 (0.36.0, étapes 28 et 29, DV-247 à DV-253) : E-35 fermé (compte
 Le 28/12/2026 (0.37.0, étapes 30 et 31, DV-255 à DV-262) : E-17 étendu à soixante-deux routes (exports des types de contrôle, de l'échéancier, du tableau de conformité, des compteurs et des consommations ; dépôt et lecture d'un rapport de contrôle), l'outil MCP de chaque liste ou fiche rendant les mêmes données ; E-63 fermé pour les compteurs d'heures, kilomètres avec les véhicules (étape 35) ; E-09 réévalué (`react-router` 6.30.6, quatre avis corrigés seulement en version 7) ; `recharts` ^2.13.0 ajouté, prévu par le standard (section 4.3, TEC-03) ; aucun écart nouveau, aucune brique hors stack. D-12 reste ouverte : aucune référence légale n'est validée par un conseiller en prévention. Installation : la 0.37.0 s'installe sur NIXUS directement sur la 0.36.0 (migrations `038_controles` et `039_compteurs`).
 
 Le 30/12/2026 (0.38.0, étape 32, DV-265 à DV-269) : E-17 étendu à soixante-quatre routes ; E-25 fermé ; E-50 complété (l'application lit désormais des fichiers Excel reçus, jugés avant lecture) ; D-03 levée sans brique ajoutée (composant `QRCode` d'Ant Design, à signaler à Renaud) ; aucun écart nouveau. Installation : la 0.38.0 s'installe sur NIXUS sur la 0.37.1, sans migration.
+
+Le 31/12/2026 (0.38.1, correctif de la recette de la 0.38.0, DV-270) : aucun écart nouveau, E-17 inchangé (soixante-quatre routes). Installée sur la 0.38.0, sans migration.
 
 ## 1. Écarts du développement
 

@@ -43,6 +43,15 @@ C_NL=$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$BASE/aide-captu
 C_NV=$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$BASE/aide-captures/nl/ma-journee-overview.jpg")
 [ "$C_FR" = "200 image/jpeg" ] && [ "$C_NL" = "200 image/jpeg" ] && [ "$C_NV" = "200 image/jpeg" ]; note $? "3. captures de l'aide servies (fr : $C_FR ; nl : $C_NL ; ma journée : $C_NV)"
 
+# 3b. 0.38.1 : chaque adresse de l'API répond à travers nginx, sans redirection. La 0.38.0 renvoyait /api/imports vers une
+# adresse sans le port publié : l'écran « Importer » restait vide alors que tous les contrôles étaient OK.
+N_API=0; API_KO=""
+for R in $(grep -o "app.use('/api/[a-z-]*'" backend/src/app.js | cut -d"'" -f2 | sort -u); do
+  C=$(curl -sk -o /dev/null -w '%{http_code}' "$BASE$R"); N_API=$((N_API+1))
+  case "$C" in 200|401|403|404) ;; *) API_KO="$API_KO $R:$C";; esac
+done
+[ "$N_API" -ge 40 ] && [ -z "$API_KO" ]; note $? "3b. $N_API adresses de l'API servies sans redirection${API_KO:+ (en échec :$API_KO)}"
+
 # 4 à 9. Contrôles du serveur, dans le conteneur de l'API (version, migration, refus, cloison, journal).
 echo "Compte de démonstration : $ADRESSE (le mot de passe reste visible pendant la saisie, la ligne s'efface à Entrée)"
 # Invite courte : la ligne saisie tient sur une ligne du terminal, que la commande suivante efface.

@@ -1,6 +1,18 @@
 # Journal des versions
 
-Version de l'application : **0.38.0** · Mis à jour le 30/12/2026
+Version de l'application : **0.38.1** · Mis à jour le 31/12/2026
+
+## 0.38.1 (31/12/2026)
+
+Correctif de la recette de la 0.38.0 (DV-270) : cinq défauts, un bloquant. Sans migration, sans dépendance nouvelle ; MCP inchangé (345 outils), E-17 inchangé ; `nginx.conf` et `recette.sh` modifiés.
+
+- D1, bloquant : l'écran « Importer » restait vide sur le serveur. nginx renvoyait `/api/imports` vers la même adresse avec une barre finale et sans le port publié (`location /api/imports/`) ; la barre est retirée.
+- `recette.sh`, contrôle 3b nouveau : chaque adresse de l'API répond à travers nginx, sans redirection. Le bilan passe à onze contrôles.
+- D2 : quand la liste des imports ne se charge pas, l'écran le dit et propose « Réessayer », au lieu d'annoncer qu'aucune liste ne s'importe.
+- D3 : une ligne rangée dans un lieu (ou sous un équipement principal) présent dans le fichier mais refusé donne le numéro de la ligne à corriger d'abord.
+- D4 : la fenêtre des nouveautés s'affiche au-dessus de la fiche ouverte par un code QR.
+- D5 : l'aide du lieu de travail habituel cite « Mon lieu de travail » (« Mijn werkplek »), le vrai nom de l'écran.
+- Note de version (deux lignes). Tests nouveaux dans `imports`, `recette`, `notes-version` (serveur), `imports`, `pages` (interface).
 
 ## 0.38.0 (30/12/2026)
 

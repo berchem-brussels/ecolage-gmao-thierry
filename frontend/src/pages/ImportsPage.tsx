@@ -28,6 +28,9 @@ export default function ImportsPage() {
   const mobile = !Grid.useBreakpoint().md;
   const [params, setParams] = useSearchParams();
   const [types, setTypes] = useState<TypeImport[] | null>(null);
+  // 0.38.1 (recette de la 0.38.0, D2) : une liste qui ne se charge pas n'est pas une liste vide.
+  const [panne, setPanne] = useState(false);
+  const [essai, setEssai] = useState(0);
   const [etape, setEtape] = useState(0);
   const [occupe, setOccupe] = useState(false);
   const [fichier, setFichier] = useState<File | null>(null);
@@ -49,8 +52,9 @@ export default function ImportsPage() {
   // Changer d'entité active recommence tout : un fichier lu pour l'une ne s'importe jamais dans l'autre.
   useEffect(() => {
     recommencer();
-    api.get<TypeImport[]>('/imports').then((r) => setTypes(Array.isArray(r) ? r : [])).catch(() => setTypes([]));
-  }, [recommencer, user?.entite_active_id]);
+    setPanne(false);
+    api.get<TypeImport[]>('/imports').then((r) => setTypes(Array.isArray(r) ? r : [])).catch(() => setPanne(true));
+  }, [recommencer, user?.entite_active_id, essai]);
 
   const echec = (e: unknown) => message.error(e instanceof ApiError ? e.message : t('common.error'), 8);
   const reconnaitre = (ty: TypeImport, f: FichierLu, rang: number) => { setTitres(rang); setColonnes(proposer(ty.champs, f.lignes[rang]?.c || [])); };
@@ -93,6 +97,14 @@ export default function ImportsPage() {
     } catch (x) { echec(x); } finally { setOccupe(false); }
   };
 
+  if (panne) {
+    return (
+      <>
+        <Typography.Title level={1} style={{ fontSize: 22 }}>{t('nav.imports')}</Typography.Title>
+        <Alert type="error" showIcon message={t('imp.panne')} action={<Button size="small" onClick={() => { setTypes(null); setEssai((n) => n + 1); }}>{t('qr.reessayer')}</Button>} />
+      </>
+    );
+  }
   if (!types) return <Spin />;
   if (!type) return <><Typography.Title level={1} style={{ fontSize: 22 }}>{t('nav.imports')}</Typography.Title><Empty description={t('imp.aucune')} /></>;
 

@@ -22,7 +22,7 @@ const { assertActif, estActif } = require('../modules');
 const { rolesWith } = require('../roles');
 const { TYPES } = require('../imports/types');
 const lecture = require('../imports/lecture');
-const { normaliser, separer } = require('../imports/outils');
+const { morceaux, normaliser, refus, separer } = require('../imports/outils');
 
 const NL_REPRIS = { fr: 'Nom néerlandais repris du français : à traduire.', nl: 'Nederlandse naam overgenomen uit het Frans: te vertalen.' };
 const L = (lang, x) => x[lang === 'nl' ? 'nl' : 'fr'];
@@ -188,6 +188,22 @@ function jouer(user, code, { lignes, si_vide: defauts = {}, nl_depuis_fr: nlRepr
     noter(l, { etat: 'refuse', messages: [messageOf(lang, e)] });
   };
 
+  // 0.38.1 (recette de la 0.38.0, D3) : un parent présent dans le fichier mais pas créé se dit, avec le numéro de sa ligne.
+  const parentPasCree = (l, e) => {
+    const parent = t.parent && ['IMPORT_LIEU_ABSENT', 'IMPORT_PRINCIPAL_ABSENT'].includes(e.code) && t.parent(l.v);
+    if (!parent) return e;
+    const m = morceaux(parent).map(normaliser);
+    const nomme = (x, mot) => ['code', 'nom_fr', 'nom_nl'].some((k) => normaliser(x.valeurs[k] || '') === mot);
+    const au = lignes.findIndex((x, rang) => {
+      if (rang === l.rang || !nomme(x, m[m.length - 1]) || ['cree', 'present'].includes(rapport.get(rang)?.etat)) return false;
+      const dans = morceaux(x.valeurs.dans || '').map(normaliser);
+      return m.length < 2 || !dans.length || dans[dans.length - 1] === m[m.length - 2];
+    });
+    if (au < 0) return e;
+    return refus('IMPORT_PARENT_REFUSE', `« ${parent} » est à la ligne ${lignes[au].ligne} du fichier, mais cette ligne est refusée : corrigez-la d'abord.`,
+      `« ${parent} » staat op regel ${lignes[au].ligne} van het bestand, maar die regel is geweigerd: verbeter die eerst.`);
+  };
+
   let attente = [];
   lignes.forEach((brute, rang) => {
     const l = { ...brute, rang };
@@ -227,7 +243,7 @@ function jouer(user, code, { lignes, si_vide: defauts = {}, nl_depuis_fr: nlRepr
         if (r.etat === 'cree' && l.repris) messages.push(L(lang, NL_REPRIS));
         if (r.etat === 'present' && !r.actif) messages.push(L(lang, { fr: 'Désactivé dans l’application : il le reste.', nl: 'Gedeactiveerd in de toepassing: dat blijft zo.' }));
         noter(l, { ...r, messages });
-      } catch (e) { refuser(l, e); }
+      } catch (e) { refuser(l, parentPasCree(l, e)); }
     };
     // Les parents avant les enfants, quel que soit l'ordre du fichier ; ce qui s'attend en rond passe tel quel et se fait refuser.
     while (attente.length) {

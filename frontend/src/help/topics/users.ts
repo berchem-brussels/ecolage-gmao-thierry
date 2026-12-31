@@ -42,7 +42,7 @@ const topic: HelpTopic = {
         { fr: 'Choisissez son service, puis cherchez son lieu dans {{users.lieu}}, par nom ou par code.', nl: 'Kies haar dienst en zoek haar plaats in {{users.lieu}}, op naam of code.' },
         { fr: 'Enregistrez. Pour beaucoup de personnes à la fois, passez par {{imp.vers}}.', nl: 'Sla op. Gebruik {{imp.vers}} voor veel personen tegelijk.' },
       ],
-      result: { fr: 'Ce lieu est proposé d’office dans ses demandes ; elle peut le changer dans « Mon profil ».', nl: 'Deze plaats wordt automatisch voorgesteld in haar aanvragen; ze kan ze wijzigen in « Mijn profiel ».' },
+      result: { fr: 'Ce lieu est proposé d’office dans ses demandes ; elle peut le changer dans « Mon lieu de travail ».', nl: 'Deze plaats wordt automatisch voorgesteld in haar aanvragen; ze kan ze wijzigen in « Mijn werkplek ».' },
     },
   ],
   faq: [{ q: { fr: 'Qu’est-ce que l’accès de secours ?', nl: 'Wat is de noodtoegang?' }, a: { fr: 'En mode Microsoft obligatoire, un ou deux administrateurs gardent la connexion par mot de passe, au cas où Microsoft serait indisponible.', nl: 'In de modus Microsoft verplicht behouden een of twee beheerders de aanmelding met wachtwoord, voor het geval Microsoft onbeschikbaar is.' } }],

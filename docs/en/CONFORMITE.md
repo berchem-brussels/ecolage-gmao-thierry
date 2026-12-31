@@ -1,6 +1,6 @@
 # Compliance register
 
-Application version: **0.38.0** · Updated on 30/12/2026
+Application version: **0.38.1** · Updated on 31/12/2026
 
 This register follows section 16.3 of the standard. It states what the application covers and what it does not. **The application does not call itself "compliant"**: it keeps references and computes due dates; it replaces neither the prevention adviser nor an approved body.
 

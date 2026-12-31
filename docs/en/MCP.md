@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.38.0** · Updated on 30/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.38.1** · Updated on 31/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.38.1 (fix)
+
+No new tool (345). `simuler_import` and `executer_import`: a row placed under a rejected parent row names the row to fix first.
 
 ## 0.38.0 (step 32, imports and QR codes)
 

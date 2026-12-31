@@ -1,8 +1,20 @@
 # Manifeste
 
-Version de l'application : **0.38.0** · Mis à jour le 30/12/2026
+Version de l'application : **0.38.1** · Mis à jour le 31/12/2026
 
 Fichiers changés, dépendances et suites par version. Les décomptes sont recopiés de la sortie des commandes.
+
+## 0.38.1 (31/12/2026)
+
+Fichiers comparés à l'archive 0.38.0 (`gmao-v0_38_0.tar.gz`, SHA-256 `a3786f36…7b769`) sur les fichiers que Git verse (hors `node_modules` et `dist`) : 1 nouveau, 36 modifiés, aucun retiré (897 fichiers). **Pour le contrôle du `git status` de GitHub (depuis `v0.38.0`) : `A` = 1, `D` = 0.**
+
+- Nouveau (ligne `A`) : `NOTES_LIVRAISON_v0.38.1.md`.
+- Modifiés, serveur : `package.json` et `package-lock.json` (0.38.1), `config/notes-version.json`, `src/imports/types.js`, `src/services/imports.js` ; tests `imports`, `notes-version`, `pieces`, `recette`.
+- Modifiés, interface : `package.json` et `package-lock.json` (0.38.1), `nginx.conf`, `src/i18n.ts`, `src/components/NouveautesModal.tsx`, `src/help/topics/users.ts`, `src/pages/ImportsPage.tsx` ; tests `imports`, `pages`.
+- Modifiés, exploitation : `recette.sh` (contrôle 3b).
+- Modifiés, documents : `CHANGELOG.md`, `ECARTS-CDC.md`, `ETAT.md`, `MANIFESTE.md`, `docs/fonctionnel/imports.md`, `docs/fr/ARCHITECTURE.md`, `EXPLOITATION.md`, `SECURITE.md`, `docs/fr|en|nl/APRES-DEPLOIEMENT.md`, `CONFORMITE.md` (numéro de version), `MCP.md`.
+- Inchangés : les deux Dockerfile, `docker-compose.yml`, `backup.sh`, `ci.yml`. Dépendances : aucune nouvelle, aucune version changée.
+- Suites : voir `ETAT.md` (section 2) et le message de livraison.
 
 ## 0.38.0 (30/12/2026)
 

@@ -1,6 +1,6 @@
 # Après déploiement : installer et mettre à jour la GMAO sur NIXUS
 
-Version de l'application : **0.38.0** · Mis à jour le 30/12/2026 · Le français fait foi.
+Version de l'application : **0.38.1** · Mis à jour le 31/12/2026 · Le français fait foi.
 
 Procédure pas à pas depuis un PC Windows, sans passer par DSM. Une commande à la fois ; on attend son résultat avant la suivante. Si un résultat diffère de l'attendu, on s'arrête et on colle la sortie dans la conversation.
 
@@ -133,7 +133,7 @@ Toujours dans `/volume1/docker/monapp`, après `sudo docker compose ps` :
 sudo bash recette.sh
 ```
 
-Attendu (depuis la 0.14.0, DV-117) : « Compte de démonstration : multi-entites@demo.invalid (le mot de passe reste visible pendant la saisie, la ligne s'efface à Entrée) », puis « Mot de passe : » ; taper le mot de passe commun des comptes de démonstration (il s'affiche pendant la frappe, c'est voulu), puis Entrée ; la ligne s'efface et « Mot de passe reçu : N caractère(s). » s'affiche. Jusqu'à la 0.13.0, la saisie était masquée et a échoué le 08/11/2026. Ensuite neuf lignes `OK` (conteneurs, écran `/help`, captures de l'aide, version, migration, refus sans session, connexion, cloison entre les entités, journal) et `BILAN : 9 contrôle(s) OK, 0 en échec.` Depuis la 0.24.0, dix lignes : `2b` vérifie que le service worker (travail sans réseau) est servi sans cache avec le numéro de la version ; `BILAN : 10 contrôle(s) OK, 0 en échec.` Juste après `docker compose up -d`, le contrôle 1 peut trouver `gmao-web` encore « starting » : attendre une minute et relancer. Une ligne `ECHEC` : s'arrêter et coller toute la sortie dans la conversation. Le script ne crée, ne modifie ni ne supprime aucune donnée ; seule la connexion du compte de démonstration s'inscrit au journal d'audit. Le mot de passe n'est ni écrit, ni gardé ; seule sa longueur reste à l'écran. Si le contrôle 7 dit « mot de passe refusé, vérifiez la saisie (N caractère(s) reçu(s)) », comparer N à la longueur attendue et relancer.
+Attendu (depuis la 0.14.0, DV-117) : « Compte de démonstration : multi-entites@demo.invalid (le mot de passe reste visible pendant la saisie, la ligne s'efface à Entrée) », puis « Mot de passe : » ; taper le mot de passe commun des comptes de démonstration (il s'affiche pendant la frappe, c'est voulu), puis Entrée ; la ligne s'efface et « Mot de passe reçu : N caractère(s). » s'affiche. Jusqu'à la 0.13.0, la saisie était masquée et a échoué le 08/11/2026. Ensuite neuf lignes `OK` (conteneurs, écran `/help`, captures de l'aide, version, migration, refus sans session, connexion, cloison entre les entités, journal) et `BILAN : 9 contrôle(s) OK, 0 en échec.` Depuis la 0.24.0, dix lignes : `2b` vérifie que le service worker (travail sans réseau) est servi sans cache avec le numéro de la version ; `BILAN : 10 contrôle(s) OK, 0 en échec.` Depuis la 0.38.1, onze lignes : `3b` vérifie que chaque adresse de l'API répond à travers nginx sans redirection ; `BILAN : 11 contrôle(s) OK, 0 en échec.` Juste après `docker compose up -d`, le contrôle 1 peut trouver `gmao-web` encore « starting » : attendre une minute et relancer. Une ligne `ECHEC` : s'arrêter et coller toute la sortie dans la conversation. Le script ne crée, ne modifie ni ne supprime aucune donnée ; seule la connexion du compte de démonstration s'inscrit au journal d'audit. Le mot de passe n'est ni écrit, ni gardé ; seule sa longueur reste à l'écran. Si le contrôle 7 dit « mot de passe refusé, vérifiez la saisie (N caractère(s) reçu(s)) », comparer N à la longueur attendue et relancer.
 
 ### 3.4 Dans le navigateur
 
@@ -226,6 +226,14 @@ Attendu : `"success" : true` et l'identifiant de la tâche.
 Suivie une seule fois, avec la 0.1.0. Elle reste décrite dans `docs/fr/INSTALLATION.md` et `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Ordre : dossier `/volume1/docker/monapp` créé, archive copiée, extraction, `sudo sh verifier-ports.sh 18443 18080` (attendu : deux fois `LIBRE` ; le 18444 est occupé par la GRC), création du `.env` (une seule fois, `DEMO_ALLOWED=1` en acceptance, `chmod 600`), `build`, `up -d`, assistant d'installation dans le navigateur (nom du pouvoir local, entité AC, premier administrateur), création de l'entité CPAS dans Administration, Entités, comptes de démonstration.
 
 ## 8. Notes par version
+
+### 0.38.1 (31/12/2026)
+
+Correctif de la recette de la 0.38.0 (DV-270) : écran « Importer » vide sur le serveur, et quatre défauts mineurs. **S'installe sur la 0.38.0.** Mise à jour par la section 3, **sans migration, sans dépendance nouvelle, sans `demo.js`** ; `sudo docker logs gmao-api --tail 30` : `[APP] API 0.38.1 sur le port 3001` ; les deux images se reconstruisent (`nginx.conf` est dans l'image).
+
+- `recette.sh` : **onze** lignes `OK` (nouveau contrôle 3b : adresses de l'API servies sans redirection ; contrôle 4 : `0.38.1` ; contrôle 5 inchangé : `039_compteurs, 69 table(s) sur 69`).
+- Retour arrière vers la 0.38.0 : section 4, sans restaurer la base ; l'écran « Importer » y redevient vide.
+- Contrôle à l'écran : `NOTES_LIVRAISON_v0.38.1.md`.
 
 ### 0.38.0 (30/12/2026)
 

@@ -1,6 +1,6 @@
 # Importer une liste depuis Excel ou CSV
 
-Version 0.38.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Étape 32 du planning, points 1 et 2 (IMP-01, IMP-02, CPT-05, REF-04 ; DV-266, DV-267).
+Version 0.38.1 · Fiche fonctionnelle (modèle du standard, section 17.8). Étape 32 du planning, points 1 et 2 (IMP-01, IMP-02, CPT-05, REF-04 ; DV-266, DV-267).
 
 ## Objet
 
@@ -24,7 +24,7 @@ Le droit `imports:utiliser` ouvre l'écran ; chaque liste demande en plus le dro
 | --- | --- | --- |
 | 1 | Trois étapes : fichier, colonnes, résultat. La simulation joue le vrai import puis l'annule : elle dit exactement ce que fera l'import | IMP-01 |
 | 2 | Un import crée ; il ne modifie, ne réactive et ne désactive jamais rien. Une ligne déjà connue est « Déjà présente » | IMP-02 |
-| 3 | Une ligne fausse est refusée avec sa raison ; les autres passent | IMP-02 |
+| 3 | Une ligne fausse est refusée avec sa raison ; les autres passent ; une ligne rangée sous une ligne refusée donne le numéro de celle à corriger d'abord (0.38.1) | IMP-02 |
 | 4 | Un nom porté par plusieurs éléments est refusé, jamais deviné | STD |
 | 5 | Chaque ligne passe par le service de l'écran : mêmes contrôles, même journal | STD |
 | 6 | Fichier `.xlsx` ou `.csv` : 2 Mo, 16 Mo une fois déplié, 2 000 lignes, 60 colonnes ; macros, `.xls` et mot de passe refusés ; jamais gardé | SEC |

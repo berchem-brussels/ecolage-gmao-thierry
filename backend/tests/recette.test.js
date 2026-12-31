@@ -74,3 +74,18 @@ test('recette-api, contrôle 5 : dernière migration attendue = dernière livré
   }
   assert.match(src, /colonnes\('demandes'\)\.includes\('equipement_id'\)/, 'contrôle 5 : colonne demandes.equipement_id comptée');
 });
+
+// 0.38.1 (recette de la 0.38.0, D1) : `location /api/imports/` avec proxy_pass faisait renvoyer /api/imports par nginx vers une
+// adresse sans le port publié ; l'écran « Importer » restait vide et recette.sh ne le voyait pas.
+test('nginx : aucune adresse de l’API redirigée par une location à barre finale ; recette.sh les appelle toutes', () => {
+  const racine = path.join(__dirname, '..', '..');
+  const nginx = fs.readFileSync(path.join(racine, 'frontend', 'nginx.conf'), 'utf8');
+  const app = fs.readFileSync(path.join(racine, 'backend', 'src', 'app.js'), 'utf8');
+  const racines = new Set([...app.matchAll(/app\.use\('(\/api\/[a-z-]+)'/g)].map((x) => x[1]));
+  assert.ok(racines.size >= 40 && racines.has('/api/imports'));
+  for (const [, chemin] of nginx.matchAll(/location (?:= |\^~ )?(\/[^ ]*\/) \{/g)) assert.ok(!racines.has(chemin.slice(0, -1)), `${chemin} : retirer la barre finale`);
+  assert.match(nginx, /location \/api\/imports \{[^}]*client_max_body_size 5m;/);
+  const sh = fs.readFileSync(path.join(racine, 'recette.sh'), 'utf8');
+  assert.match(sh, /grep -o "app\.use\('\/api\/\[a-z-\]\*'" backend\/src\/app\.js/);
+  assert.match(sh, /200\|401\|403\|404\) ;;/);
+});

@@ -977,6 +977,8 @@ describe('écrans', () => {
       render(wrap(AppLayout, 'fr'));
       expect(await screen.findByText('Nouveautés de la version 0.3.0')).toBeInTheDocument();
       expect(screen.getByText('Nouveauté fictive A')).toBeInTheDocument();
+      // 0.38.1 (D4) : au-dessus d'un volet (1000), sinon la fiche ouverte par un code QR la cache.
+      expect(Number((document.querySelector('.ant-modal-wrap') as HTMLElement).style.zIndex)).toBeGreaterThan(1000);
       fireEvent.click(screen.getByRole('button', { name: "J'ai lu" }));
       expect(nouveautesLues).toHaveBeenCalled();
     } finally { delete user.nouveautes; }
