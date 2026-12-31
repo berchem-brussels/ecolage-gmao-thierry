@@ -81,6 +81,20 @@ test('pause et reprise : la tâche reste en cours, dite en pause ; une seule pau
   assert.equal(journal('tache.reprise', t.id).length, 1);
 });
 
+test('0.38.0 (point 0) : le temps affiché pendant le travail ne dépasse jamais celui de la tâche terminée à la même minute', async () => {
+  const { t } = await tacheAffectee();
+  await o1.post(`/api/taches/${t.id}/etat`, { etat: 'en_cours' });
+  // Commencée 5 secondes avant une minute pleine, regardée 50 secondes après : l'écran proposera cette minute pleine comme fin.
+  const db = getDb();
+  const minute = new Date(Math.floor(Date.now() / 60000) * 60000);
+  db.prepare('UPDATE demande_taches SET debut_reel = ? WHERE id = ?').run(sql(new Date(minute.getTime() - 5000)), t.id);
+  const taches = require('../src/services/taches');
+  const lue = db.prepare('SELECT * FROM demande_taches WHERE id = ?').get(t.id);
+  assert.equal(taches.temps(lue, new Date(minute.getTime() + 50000)).duree_travail_min, 0, 'avant : 1');
+  assert.equal(taches.temps({ ...lue, etat: 'terminee', fin_reelle: sql(minute) }).duree_travail_min, 0);
+  assert.equal(taches.temps(lue, new Date(minute.getTime() + 25 * 60000)).duree_travail_min, 25);
+});
+
 test('terminer pendant une pause ferme la pause ; remettre à faire efface les pauses avec les heures', async () => {
   const { t } = await tacheAffectee();
   await o1.post(`/api/taches/${t.id}/etat`, { etat: 'en_cours' });

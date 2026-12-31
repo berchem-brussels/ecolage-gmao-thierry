@@ -12,9 +12,9 @@ import {
   Space, Table, Tag, Typography, message,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { CameraOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { CameraOutlined, DeleteOutlined, EditOutlined, ImportOutlined, PlusOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import api, { ApiError, qs } from '../api';
 import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
@@ -31,6 +31,7 @@ import OutilsListe, { EnteteImpression, useImpression } from '../components/Outi
 import HistoriquePatrimoine from '../components/HistoriquePatrimoine';
 import { BoutonPlanEquipement } from '../components/AssistantPlanPreventif';
 import DocumentsPatrimoine from '../components/DocumentsPatrimoine';
+import BoutonsQr from '../components/BoutonsQr';
 
 interface Prestataire { id: number; nom: string; is_active: number }
 interface Valeurs {
@@ -55,6 +56,7 @@ export default function EquipementsPage() {
   // Grid.useBreakpoint() est vide au premier rendu : on attend la vraie valeur (piège SAGA 84).
   const mobile = Grid.useBreakpoint().md === false;
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const lieuFiltre = Number(params.get('lieu')) || undefined;
   const ficheId = Number(params.get('equipement')) || null;
   const { imprimer } = useImpression();
@@ -291,6 +293,8 @@ export default function EquipementsPage() {
         {!fiche.is_active && <Tag>{t('common.inactive')}</Tag>}
         {fiche.is_demo === 1 && <Tag color="gold">{t('common.demo')}</Tag>}
       </Space>
+      {/* 0.38.0 (étape 32, point 3) : en tête, car la fiche s'ouvre aussi en scannant l'équipement. */}
+      {fiche.is_active === 1 && <BoutonsQr quoi="equipement" id={fiche.id} />}
       <div>
         {fiche.has_photo ? (
           <Image src={`/api/equipements/${fiche.id}/photo?v=${encodeURIComponent(fiche.photo_at || '')}`} alt={`${t('equip.photo.alt')} ${fiche.code}`}
@@ -376,6 +380,7 @@ export default function EquipementsPage() {
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0, minWidth: 0 }}>{t('nav.equipements')}</Typography.Title>
         <Space wrap>
           <OutilsListe chemin="/equipements/export" filtres={filtres} onImprimer={imprimer} />
+          {canEdit && <Button icon={<ImportOutlined aria-hidden />} onClick={() => navigate('/imports?liste=equipements')}>{t('imp.vers')}</Button>}
           {canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrirAjout(null)}>{t('equip.ajouter')}</Button>}
         </Space>
       </div>

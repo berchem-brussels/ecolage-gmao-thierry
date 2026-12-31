@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { ECRANS, JOURNEY, THEMES, SCREEN_WORDS, MINE_GROUP_KEY, HELP_GROUP_KEY } from '../kit/kit-config';
 import { journeyGroups, themeGroups, findScreens, groupesDeLaVue, selectedKeyFor, ecransVisibles } from '../kit/menuNav';
+import type { Acces } from '../help/types';
 import SideMenu, { STORE } from '../kit/SideMenu';
 import { TOPICS, topicForPath } from '../help';
 import { translations } from '../i18n';
@@ -73,7 +74,8 @@ describe('vues du menu', () => {
     expect(j.find((g) => g.key === JOURNEY[JOURNEY.length - 1].key)!.children.map((i) => i.key)).toContain('/nouveau');
   });
   it('un agent sans autre rôle ne voit que ses écrans ; un groupe vide disparaît', () => {
-    const agent = ecransVisibles((a) => !a || (!a.permission && !a.admin));
+    const voit = (a?: Acces): boolean => !a || (a.ou ? a.ou.some(voit) : !a.permission && !a.admin);
+    const agent = ecransVisibles(voit);
     const j = groupesDeLaVue('journey', agent, fr);
     expect(j.map((g) => g.label)).toEqual(['Mon espace', 'Demander', 'Réserver', 'Aide']);
   });

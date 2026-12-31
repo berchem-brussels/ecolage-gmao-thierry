@@ -92,6 +92,7 @@ export const CODES_ACTION: Record<string, Record<string, string>> = {
   // 0.16.1 (R4 de la recette 0.16.0) : état de départ d'une demande regroupée.
   'demande.fusion': { de: 'demande.etat_service' },
   // 0.18.0 (point 2, IMP-03) : liste et format d'un export.
+  'import.liste': { liste: 'export.liste' },
   'export.liste': { liste: 'export.liste', format: 'export.format' },
   // 0.26.0 (étape 21 B, point 0 ; GES-07) : action d'une sélection.
   'demande.actions_groupees': { action: 'groupe' },

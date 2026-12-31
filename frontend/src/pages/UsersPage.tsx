@@ -16,6 +16,7 @@ import { useRoles } from '../useRoles';
 import ErreurObligatoire from '../components/ErreurObligatoire';
 import { courriel, obligatoire, seulementEspaces, texteObligatoire } from '../validation';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
+import BoutonImport from '../components/BoutonImport';
 
 interface RoleRow { id: number; entite_id: number; role: string; entite_code: string }
 interface U {
@@ -27,6 +28,7 @@ interface U {
   service_id: number | null;
 }
 interface ServiceCourt { id: number; entite_id: number; code: string; nom_fr: string; nom_nl: string; is_active: number }
+interface LieuCourt { id: number; code: string; nom_fr: string; nom_nl: string; chemin?: { nom_fr: string; nom_nl: string }[] }
 interface Entite { id: number; code: string; nom_fr: string; nom_nl: string; is_active: number }
 
 export default function UsersPage() {
@@ -54,6 +56,13 @@ export default function UsersPage() {
   const [secours, setSecours] = useState(false);
   const [services, setServices] = useState<ServiceCourt[]>([]);
   const [serviceSel, setServiceSel] = useState<number | null>(null);
+  // 0.38.0 (REF-04, E-25) : lieu de travail habituel, cherché dans l'entité de rattachement de la personne.
+  const [lieuAvant, setLieuAvant] = useState<LieuCourt | null>(null);
+  const [lieuSel, setLieuSel] = useState<LieuCourt | null>(null);
+  const [lieux, setLieux] = useState<LieuCourt[]>([]);
+  const [lieuPret, setLieuPret] = useState(false);
+  const minuterie = useRef<ReturnType<typeof setTimeout>>();
+  const ouverte = useRef<number | null>(null);
   const [form] = Form.useForm();
   const fail = (e: unknown) => message.error(e instanceof ApiError ? e.message : t('common.error'));
 
@@ -98,6 +107,25 @@ export default function UsersPage() {
     setMotif('');
     setMotifManquant(false);
     setRolesOf(u);
+    // Le lieu enregistré se lit à l'ouverture ; tant qu'il n'est pas lu, il ne se change pas.
+    ouverte.current = u.id;
+    setLieuAvant(null); setLieuSel(null); setLieux([]); setLieuPret(false);
+    api.get<{ lieu_habituel: LieuCourt | null }>(`/users/${u.id}`).then((r) => {
+      if (ouverte.current !== u.id) return;
+      setLieuAvant(r.lieu_habituel ?? null); setLieuSel(r.lieu_habituel ?? null); setLieuPret(true);
+    }).catch(() => undefined);
+    chercherLieux(u.id, '');
+  };
+  const chercherLieux = (id: number, texte: string) => {
+    clearTimeout(minuterie.current);
+    minuterie.current = setTimeout(() => {
+      api.page<LieuCourt>(`/users/${id}/lieux${qs({ q: texte.trim() || undefined, limit: 30 })}`).then((r) => { if (ouverte.current === id) setLieux(r.data); }).catch(() => undefined);
+    }, texte ? 250 : 0);
+  };
+  // Le lieu et son code d'abord, son chemin ensuite : la liste coupe la fin des libellés longs.
+  const nomLieu = (l: LieuCourt) => {
+    const parents = (l.chemin || []).slice(0, -1).map((c) => tField(c as unknown as Record<string, unknown>, 'nom')).join(' › ');
+    return `${tField(l as unknown as Record<string, unknown>, 'nom')} (${l.code})${parents ? ` · ${parents}` : ''}`;
   };
 
   /** Rôles actuels décochés : leur retrait demande un motif. */
@@ -114,10 +142,11 @@ export default function UsersPage() {
     if (removed.length && !motif.trim()) { setMotifManquant(true); motifRef.current?.focus(); return; }
     setSaving(true);
     try {
-      const fiche: { user_role?: U['user_role']; is_admin_local?: number; service_id?: number | null } = {};
+      const fiche: { user_role?: U['user_role']; is_admin_local?: number; service_id?: number | null; lieu_habituel_id?: number | null } = {};
       if (instanceRole !== rolesOf.user_role) fiche.user_role = instanceRole;
       if (secours !== !!rolesOf.is_admin_local) fiche.is_admin_local = secours ? 1 : 0;
       if (serviceSel !== (rolesOf.service_id ?? null)) fiche.service_id = serviceSel;
+      if (lieuPret && (lieuSel?.id ?? null) !== (lieuAvant?.id ?? null)) fiche.lieu_habituel_id = lieuSel?.id ?? null;
       if (Object.keys(fiche).length) await api.put(`/users/${rolesOf.id}`, fiche);
       for (const a of added) await api.post('/roles-utilisateurs', { user_id: rolesOf.id, ...a });
       for (const r of removed) await api.del(`/roles-utilisateurs/${r.id}`, { motif: motif.trim() });
@@ -168,6 +197,7 @@ export default function UsersPage() {
         <Space wrap>
           {/* 0.26.0 (point 2 ; IMP-03, M-16) : export avec la recherche affichée, version imprimable. */}
           <OutilsListe chemin="/users/export" filtres={{ q: q || undefined, is_active: simple ? 1 : undefined }} onImprimer={imprimer} />
+          <BoutonImport liste="agents" admin />
           <Button type="primary" icon={<PlusOutlined />} onClick={() => { setGeneratedPassword(null); setOpen(true); }}>{t('common.create')}</Button>
         </Space>
       </div>
@@ -238,6 +268,13 @@ export default function UsersPage() {
                 options={services.filter((x) => x.entite_id === rolesOf.entite_id && (x.is_active === 1 || x.id === rolesOf.service_id))
                   .map((x) => ({ value: x.id, label: `${tField(x as unknown as Record<string, unknown>, 'nom')} (${x.code})` }))} />
               <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0, fontSize: 12 }}>{t('users.service.aide')}</Typography.Paragraph>
+            </Card>
+            <Card size="small" title={t('users.lieu')}>
+              <Select<number> allowClear showSearch filterOption={false} style={{ width: '100%' }} aria-label={t('users.lieu')} placeholder={t('users.lieu.aucun')}
+                disabled={!lieuPret} notFoundContent={t('users.lieu.vide')} value={lieuSel?.id} onSearch={(v) => chercherLieux(rolesOf.id, v)}
+                onChange={(v) => setLieuSel(v ? [...lieux, ...(lieuSel ? [lieuSel] : [])].find((l) => l.id === v) ?? null : null)}
+                options={[...(lieuSel && !lieux.some((l) => l.id === lieuSel.id) ? [lieuSel] : []), ...lieux].map((l) => ({ value: l.id, label: nomLieu(l) }))} />
+              <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0, fontSize: 12 }}>{t('users.lieu.aide')}</Typography.Paragraph>
             </Card>
             <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('users.roles.help')}</Typography.Paragraph>
             {entites.map((e) => (

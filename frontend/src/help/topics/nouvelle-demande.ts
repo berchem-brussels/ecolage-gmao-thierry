@@ -61,6 +61,16 @@ const topic: HelpTopic = {
       ],
       result: { fr: 'Cinq pièces au plus, sauf autre réglage de votre entité ; les photos sont réduites et débarrassées de leurs informations cachées avant l’envoi.', nl: 'Hoogstens vijf stukken, tenzij uw entiteit anders instelde; de foto’s worden verkleind en ontdaan van hun verborgen informatie voor het verzenden.' },
     },
+    // 0.38.0 (étape 32, point 3 ; DEM-13).
+    {
+      title: { fr: 'Partir d’une étiquette QR', nl: 'Vertrekken van een QR-etiket' },
+      when: { fr: 'Quand le local ou l’appareil porte une étiquette « Un problème ? Scannez. ».', nl: 'Wanneer het lokaal of het toestel een etiket « Een probleem? Scan. » draagt.' },
+      steps: [
+        { fr: 'Visez l’étiquette avec l’appareil photo du téléphone et touchez le lien ; connectez-vous si on vous le demande.', nl: 'Richt de camera van de telefoon op het etiket en tik op de link; meld u aan als dat gevraagd wordt.' },
+        { fr: 'L’endroit est déjà rempli : choisissez de quoi il s’agit, décrivez le problème et envoyez.', nl: 'De plaats is al ingevuld: kies waarover het gaat, beschrijf het probleem en verstuur.' },
+      ],
+      result: { fr: 'Une demande ordinaire, au bon endroit. Vous pouvez encore changer le lieu avant l’envoi.', nl: 'Een gewone aanvraag, op de juiste plaats. U kunt de plaats nog wijzigen voor het verzenden.' },
+    },
     // 0.26.0 (étape 21 B, point 1 ; DEM-14, M-07).
     {
       title: { fr: 'Partir d’une demande fréquente', nl: 'Vertrekken van een veelvoorkomende aanvraag' },

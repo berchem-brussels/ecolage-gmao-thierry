@@ -1,6 +1,17 @@
 # Journal des versions
 
-Version de l'application : **0.37.1** · Mis à jour le 29/12/2026
+Version de l'application : **0.38.0** · Mis à jour le 30/12/2026
+
+## 0.38.0 (30/12/2026)
+
+Étape 32 : imports Excel et CSV, codes QR, lieu habituel réglé par l'administrateur (IMP-01, IMP-02, CPT-05, DEM-13, OUV-11, REF-04 ; DV-265 à DV-269 ; E-25 fermé). Sans migration, sans dépendance nouvelle ; cinq outils MCP de plus (345), E-17 à soixante-quatre routes ; `nginx.conf` modifié (5 Mo sur `/api/imports/`).
+
+- Point 0 : temps travaillé affiché à la minute entière pendant la tâche comme après (« moins d'une minute ») ; `demo.js --scenario` remet les comptes de démonstration en affichage « Simple » et nomme aussi les documents de bâtiment et d'équipement laissés par une recette.
+- Point 1 : écran « Importer » en trois étapes (fichier, colonnes, résultat), modèle Excel à télécharger, simulation qui joue le vrai import puis l'annule, rapport en CSV ; lieux et équipements. Transactions imbriquées (`SAVEPOINT`) : une ligne refusée n'arrête pas les autres. Fichier jugé avant d'être lu par `exceljs` (taille, taille dépliée, macros, format).
+- Point 2 : dix listes de plus : salles, matériel, prestataires, compteurs, relevés, contrôles, plans préventifs, équipes, services, rattachement des agents. Bouton « Importer » sur leurs écrans. Droit `imports:utiliser` (gestionnaire, responsable, gestionnaire des réservations, administrateur). « Utilisateurs et rôles » règle le lieu de travail habituel d'une personne (`GET /api/users/:id/lieux`).
+- Point 3 : codes QR ; adresse courte `/qr/l/<id>` et `/qr/e/<id>`, `GET /api/qr/:quoi/:id` ; demande déjà remplie ou fiche de l'équipement ; écran « Étiquettes QR » (trois tailles, bilingue, A4) ; « Signaler un problème ici » et « Étiquette QR » sur les fiches d'un lieu et d'un équipement.
+- Corrigé en route : la recherche de lieu restait ouverte sur une demande remplie d'office ; page blanche en fin d'impression des étiquettes ; repère de l'aide « Utilisateurs et rôles » posé sur le mauvais bouton.
+- Note de version (cinq lignes), aide (deux fiches nouvelles, trois complétées), treize captures par langue. Tests nouveaux : serveur `imports`, `imports-listes`, `qr`, note 0.38.0 ; interface `imports`, `import-boutons`, `qr`.
 
 ## 0.37.1 (29/12/2026)
 

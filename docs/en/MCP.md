@@ -1,6 +1,10 @@
 # MCP server
 
-Application version: **0.37.1** · Updated on 29/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+Application version: **0.38.0** · Updated on 30/12/2026 · The French text prevails (`docs/fr/MCP.md`).
+
+## 0.38.0 (step 32, imports and QR codes)
+
+Five new tools (345): `list_imports`, `simuler_import` (writes nothing), `executer_import` (2,000 rows at most; a known row is neither changed nor created twice; departments and staff: administrator only), `lire_code_qr` (location or equipment behind a QR code) and `list_lieux_user` (a person's usual workplace, administrator). Outside MCP (E-17, sixty-four routes): the file to import and the Excel template.
 
 ## 0.37.0 (steps 30 and 31, statutory inspections and meters)
 

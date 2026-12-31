@@ -1,6 +1,10 @@
 # MCP-server
 
-Versie van de toepassing: **0.37.1** · Bijgewerkt op 29/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+Versie van de toepassing: **0.38.0** · Bijgewerkt op 30/12/2026 · De Franse tekst is rechtsgeldig (`docs/fr/MCP.md`).
+
+## 0.38.0 (stap 32, imports en QR-codes)
+
+Vijf nieuwe tools (345): `list_imports`, `simuler_import` (schrijft niets), `executer_import` (hoogstens 2 000 regels; een bekende regel wordt niet gewijzigd en niet dubbel aangemaakt; diensten en medewerkers: enkel de beheerder), `lire_code_qr` (plaats of uitrusting van een QR-code) en `list_lieux_user` (gewone werkplek van een persoon, beheerder). Buiten MCP (E-17, vierenzestig routes): het te importeren bestand en het Excel-model.
 
 ## 0.37.0 (stappen 30 en 31, wettelijke keuringen en meters)
 

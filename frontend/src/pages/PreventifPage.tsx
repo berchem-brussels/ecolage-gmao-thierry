@@ -23,6 +23,7 @@ import {
   COULEUR_ETAT_PLAN, ETATS_PLAN, ciblePlan, faitPar, frequencePlan, plansValides, type EtatPlan, type PlanPreventif,
 } from '../preventif';
 import { avecUnite } from '../compteurs';
+import BoutonImport from '../components/BoutonImport';
 
 interface Lieu { id: number; code: string; nom_fr: string; nom_nl: string }
 
@@ -124,6 +125,7 @@ export default function PreventifPage() {
         <Select allowClear aria-label={t('prev.champ.etat')} placeholder={t('prev.champ.etat')} value={etat} onChange={setEtat}
           options={ETATS_PLAN.map((e) => ({ value: e, label: t(`prev.etat.${e}`) }))} style={{ minWidth: 160 }} />
         <OutilsListe chemin="/plans-preventifs/export" filtres={filtres} onImprimer={imprimer} />
+        {gere && <BoutonImport liste="plans_preventifs" />}
         {gere && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAssistant(true)}>{t('prev.nouveau')}</Button>}
         {gere && <Button icon={<SyncOutlined />} loading={lancement} onClick={lancer}>{t('prev.lancer')}</Button>}
         {echeanceAvant && (

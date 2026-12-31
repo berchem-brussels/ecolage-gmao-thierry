@@ -43,6 +43,8 @@ export const ACCES_ECRANS: [string, Acces][] = [
   ['/calendrier-preventif', { permission: 'demandes:traiter', module: 'preventif' }],
   ['/compteurs', { permission: 'compteurs:relever', module: 'compteurs' }],
   ['/controles', { permission: 'demandes:traiter', module: 'controles' }],
+  ['/etiquettes', { permission: 'lieux:gerer', module: 'patrimoine' }],
+  ['/imports', { ou: [{ admin: true }, { permission: 'imports:utiliser' }] }],
   ['/types-controle', { permission: 'demandes:traiter', module: 'controles' }],
   // 0.27.0 (étapes 22 et 23) : salles et réservations, pour toute personne d'une entité.
   ['/salles', { entite: true, module: 'salles' }],

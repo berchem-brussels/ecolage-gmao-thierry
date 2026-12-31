@@ -20,6 +20,7 @@ import { texteObligatoire } from '../validation';
 import PrestatairesOnglet from '../components/PrestatairesOnglet';
 import IndisponibilitesOuvrier from '../components/IndisponibilitesOuvrier';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
+import BoutonImport from '../components/BoutonImport';
 
 interface Personne { id: number; prenom: string; nom: string }
 interface Valeur { id: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number }
@@ -209,6 +210,7 @@ export default function EquipesPage() {
             <OutilsListe chemin={onglet === 'equipes' ? '/equipes/export' : '/ouvriers/export'} onImprimer={imprimer}
               filtres={onglet === 'ouvriers' ? { equipe_id: filtreEquipe ?? undefined } : {}} />
           )}
+          {gerer && onglet === 'equipes' && <BoutonImport liste="equipes" />}
           {gerer && onglet === 'equipes' && <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrirEquipe('nouvelle')}>{t('equipes.nouvelle')}</Button>}
         </Space>
       </div>

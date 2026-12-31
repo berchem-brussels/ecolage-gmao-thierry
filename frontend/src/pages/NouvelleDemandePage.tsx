@@ -37,10 +37,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { Alert, Button, Card, Checkbox, Result, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Result, Space, Tag, Typography, message } from 'antd';
 import ZoneTexte from '../components/ZoneTexte';
 import { SendOutlined, UnorderedListOutlined, PlusOutlined, TeamOutlined, PhoneOutlined } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api, { ApiError } from '../api';
 import { useAuth } from '../contexts/AuthContext';
 import { useI18n } from '../contexts/I18nContext';
@@ -66,6 +66,7 @@ interface ContenuBrouillon {
 interface Brouillon { entite_id: number; contenu: ContenuBrouillon; updated_at: string }
 import ErreurObligatoire from '../components/ErreurObligatoire';
 import { seulementEspaces } from '../validation';
+import type { CodeLu } from '../qr';
 import { useSaisieRetenue } from '../components/ChampDate';
 
 export default function NouvelleDemandePage({ encoder = false }: { encoder?: boolean }) {
@@ -170,6 +171,23 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
 
   // Changement d'entité active : le lieu et la catégorie de l'autre entité ne valent plus.
   useEffect(() => { proposerLieu(encoder ? null : user?.lieu_propose || null); setCategorie(null); setReponses([]); setEncodage(ENCODAGE_VIDE); }, [user?.entite_active_id]);
+
+  // 0.38.0 (étape 32, point 3 ; DEM-13) : ?lieu= ou ?equipement=, venus d'un code QR ou d'une fiche. L'endroit est confirmé d'office :
+  // la personne y est. Après l'effet d'entité ci-dessus, qui remet le lieu proposé ; un élément d'une autre entité est ignoré.
+  const [params] = useSearchParams();
+  /** Le choix du lieu se redessine quand le code le remplit : ouvert faute de lieu proposé, il resterait en recherche. */
+  const [rempli, setRempli] = useState(0);
+  const ici = encoder ? null : params.get('equipement') ? `equipement/${Number(params.get('equipement'))}` : params.get('lieu') ? `lieu/${Number(params.get('lieu'))}` : null;
+  useEffect(() => {
+    if (!ici) return undefined;
+    let vivant = true;
+    api.get<CodeLu>(`/qr/${ici}`).then((c) => {
+      if (!vivant) return;
+      if (c.entite.id !== user?.entite_active_id || !c.demande) { message.warning(t('qr.pasrempli')); return; }
+      setLieuBrut(c.lieu); setLieuConfirme(true); setRempli((n) => n + 1); setEquipement(c.quoi === 'equipement' && c.is_active ? c.id : null);
+    }).catch(() => { if (vivant) message.warning(t('qr.pasrempli')); });
+    return () => { vivant = false; };
+  }, [ici, user?.entite_active_id]);
 
   /** Choix d'une catégorie : seules restent les réponses d'une question encore posée (même domaine). */
   const choisirCategorie = (c: CategorieChoisie) => {
@@ -355,7 +373,7 @@ export default function NouvelleDemandePage({ encoder = false }: { encoder?: boo
         {!encoder && <RaccourcisDemande entiteId={user?.entite_active_id} onModele={choisirModele} onHabituelle={choisirHabituelle} />}
         <Card>
           <Typography.Title level={2} id="dem-ou" style={{ fontSize: 17 }}>{t('demande.ou.title')}</Typography.Title>
-          <LieuPicker value={lieu} onChange={choisirLieu} labelledBy="dem-ou" confirme={lieuConfirme} onConfirmer={() => setLieuConfirme(true)} />
+          <LieuPicker key={rempli} value={lieu} onChange={choisirLieu} labelledBy="dem-ou" confirme={lieuConfirme} onConfirmer={() => setLieuConfirme(true)} />
           {lieuConfirme && <EquipementPicker lieu={lieu} value={equipement} onChange={setEquipement} />}
           {!encoder && <DemandesVoisines lieuId={lieuConfirme ? lieu?.id ?? null : null} categorieId={categorie?.id ?? null} equipementId={equipement} remarque={description}
             onSuivie={(d) => { setSuivie(d); setEnregistreA(null); setPieces([]); api.del('/demandes/brouillon').catch(() => {}); refresh(); }} />}

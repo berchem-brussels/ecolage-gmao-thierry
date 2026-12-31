@@ -22,6 +22,8 @@ export const ROUTE_MODULE: Record<string, string> = {
   '/mon-batiment': 'patrimoine',
   // 0.35.0 (étape 27, point 6 ; PAT-07) : plan pluriannuel d'entretien.
   '/plan-pluriannuel': 'patrimoine',
+  // 0.38.0 (étape 32, point 3) : étiquettes QR.
+  '/etiquettes': 'patrimoine',
   // 0.36.0 (étapes 28 et 29) : plans préventifs.
   '/preventif': 'preventif',
   '/calendrier-preventif': 'preventif',

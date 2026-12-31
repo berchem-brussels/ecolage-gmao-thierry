@@ -106,14 +106,17 @@ const HORS_MCP = new Set(['POST /api/lieux/:id/photo', 'GET /api/lieux/:id/photo
   // Point 3 : export du tableau de conformité (get_conformite_batiments).
   'GET /api/controles/conformite/export',
   // Point 4 : exports des compteurs (list_compteurs) et des consommations (get_consommation).
-  'GET /api/compteurs/export', 'GET /api/compteurs/consommation/export']);
+  'GET /api/compteurs/export', 'GET /api/compteurs/consommation/export',
+  // 0.38.0 (étape 32 ; IMP-01) : fichier à importer (lu, jamais gardé) et modèle Excel à remplir ; les lignes passent par simuler_import et
+  // executer_import, les colonnes par list_imports.
+  'POST /api/imports/:type/fichier', 'GET /api/imports/:type/modele']);
 
 test('parité : chaque route de ressource a son outil ; chaque outil a sa route', () => {
   const routes = collectRoutes(srv.app)
-    .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes|salles|reservations|materiel|prets|equipements|documents-patrimoine|plan-pluriannuel|plans-preventifs|types-controle|controles|compteurs)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone', '/api/auth/preferences', '/api/auth/vue/personnes', '/api/auth/vue', '/api/auth/vue/fin'].includes(r.path))
+    .filter((r) => /^\/api\/(entites|roles|roles-utilisateurs|users|listes-valeurs|lieux|categories|questions-categorie|priorites|horaires|jours-non-ouvres|jours-feries|echeances|demandes|pieces|vues-demandes|parametres|modules|parametres-entite|audit|notes-version|settings\/auth|settings\/courriel|courriels|modeles-courriel|tickets|faq|etats-demande|modeles-reponse|modeles-demande|services|notifications|equipes|ouvriers|prestataires|taches|indisponibilites|planning|documents|gardes|salles|reservations|materiel|prets|equipements|documents-patrimoine|plan-pluriannuel|plans-preventifs|types-controle|controles|compteurs|imports|qr)(\/|$)/.test(r.path) || ['/api/auth/me', '/api/auth/entite', '/api/auth/nouveautes', '/api/auth/lieu-habituel', '/api/auth/telephone', '/api/auth/preferences', '/api/auth/vue/personnes', '/api/auth/vue', '/api/auth/vue/fin'].includes(r.path))
     .map((r) => `${r.method} ${r.path}`)
     .filter((r) => !HORS_MCP.has(r));
-  assert.equal(HORS_MCP.size, 62, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.34.0, 0.35.0, 0.36.0 et 0.37.0)');
+  assert.equal(HORS_MCP.size, 64, 'la liste des exceptions ne grandit pas sans écart consigné (E-17, étendu en 0.14.0, 0.15.0, 0.18.0, 0.22.0, 0.23.0, 0.24.0, 0.25.0, 0.26.0, 0.27.0, 0.29.0, 0.30.0, 0.31.0, 0.32.0, 0.33.0, 0.34.0, 0.35.0, 0.36.0, 0.37.0 et 0.38.0)');
   const covered = TOOLS.map((t) => t.route);
   for (const r of routes) assert.ok(covered.includes(r), `route sans outil MCP : ${r}`);
   for (const c of covered) assert.ok(routes.includes(c), `outil sans route : ${c}`);

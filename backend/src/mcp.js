@@ -62,6 +62,8 @@ const pending = new Map();
 
 const admin = (user) => { if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN'); };
 const idSchema = { type: 'object', properties: { id: { type: 'integer', minimum: 1 } }, required: ['id'], additionalProperties: false };
+/** 0.38.0 : la liste importée, dans l'adresse de la route, est un argument de l'outil. */
+const importSchema = { type: 'object', properties: { ...S.importType.properties, ...S.importLignes.properties }, required: ['type', 'lignes'], additionalProperties: false };
 const withId = (schema) => ({
   type: 'object',
   properties: { id: { type: 'integer', minimum: 1 }, ...schema.properties },
@@ -1038,6 +1040,9 @@ const TOOLS = [
   { name: 'get_user', route: 'GET /api/users/:id', read: true, schema: idSchema,
     fr: "Lit un compte (le sien, ou tout compte pour l'administrateur).", nl: 'Leest een account (het eigen, of elk account voor de beheerder).',
     run: (u, a) => users.get(u, a.id) },
+  { name: 'list_lieux_user', route: 'GET /api/users/:id/lieux', read: true, schema: withId(S.userLieux),
+    fr: "Lieux actifs de l'entité d'une personne, avec leur chemin, pour régler son lieu de travail habituel par update_user (lieu_habituel_id) ; recherche par q (administrateur).", nl: 'Actieve plaatsen van de entiteit van een persoon, met hun pad, om zijn gewone werkplek in te stellen via update_user (lieu_habituel_id); zoeken met q (beheerder).',
+    run: (u, { id, ...a }) => { admin(u); return users.lieuxPossibles(u, id, a).rows; } },
   { name: 'create_user', route: 'POST /api/users', schema: S.userCreate,
     fr: "Crée un compte rattaché à une entité, avec le rôle de demandeur d'office : mot de passe généré (rendu une fois) ou encodé, changement imposé en option (administrateur).", nl: 'Maakt een account aan, verbonden aan een entiteit, standaard met de rol van aanvrager: gegenereerd wachtwoord (één keer getoond) of ingegeven, verplichte wijziging optioneel (beheerder).',
     run: (u, a) => { admin(u); return users.create(u, a, 'mcp'); } },
@@ -1190,6 +1195,24 @@ const TOOLS = [
     nl: 'Annuleert een preventief plan met een reden (beheerder of verantwoordelijke): er worden geen fiches meer aangemaakt, de reeds aangemaakte fiches lopen verder; niets wordt gewist, opnieuw opstarten met update_plan_preventif (etat actif). Twee oproepen: prepare_deactivate_plan_preventif geeft het effect en een token, confirm_deactivate_plan_preventif voert het uit.',
     summary: (u, a) => require('./services/preventif').resumeAnnulation(u, a.id, a.motif),
     run: (u, a) => require('./services/preventif').deactivate(u, a.id, a.motif, 'mcp') },
+  // 0.38.0 (étape 32 ; IMP-01, IMP-02) : imports. Le fichier se lit dans l'application (écart E-17) ; l'assistant envoie des lignes.
+  { name: 'lire_code_qr', route: 'GET /api/qr/:quoi/:id', read: true, schema: S.qrParams,
+    fr: "Lieu ou équipement d'un code QR (adresse /qr/l/12 : lieu 12 ; /qr/e/34 : équipement 34) : noms, entité, chemin, actif ou non, et ce que le code ouvre pour la personne (fiche ou demande).",
+    nl: 'Plaats of uitrusting van een QR-code (adres /qr/l/12: plaats 12; /qr/e/34: uitrusting 34): namen, entiteit, pad, actief of niet, en wat de code voor de persoon opent (fiche of aanvraag).',
+    run: (u, a) => require('./services/qr').lire(u, a.quoi, a.id) },
+  { name: 'list_imports', route: 'GET /api/imports', read: true, schema: { type: 'object', properties: {}, additionalProperties: false },
+    fr: "Listes que la personne peut importer en masse dans l'entité active selon ses droits (lieux, equipements, salles, materiel, prestataires, compteurs, releves, controles, plans_preventifs, equipes ; pour l'administrateur : services, agents), avec leurs champs : cle, type (texte, nombre, date, choix, liste, listes : plusieurs valeurs séparées par une virgule), requis, titres, aide, valeurs admises et lignes_max.",
+    nl: 'Lijsten die de persoon in massa in de actieve entiteit kan invoeren volgens zijn rechten (lieux, equipements, salles, materiel, prestataires, compteurs, releves, controles, plans_preventifs, equipes; voor de beheerder: services, agents), met hun velden: cle, type (texte, nombre, date, choix, liste, listes: meerdere waarden gescheiden door een komma), requis, titels, uitleg, toegelaten waarden en lignes_max.',
+    run: (u) => require('./services/imports').list(u) },
+  { name: 'simuler_import', route: 'POST /api/imports/:type/simuler', read: true, schema: importSchema,
+    fr: "Simule un import sans rien enregistrer : type (list_imports), lignes [{ ligne, valeurs: { champ: texte } }], si_vide (valeur d'un champ quand la case est vide), nl_depuis_fr (1 : reprendre le nom français quand le néerlandais manque). Rend, ligne par ligne, cree, present ou refuse avec la raison. À faire avant tout import.",
+    nl: 'Simuleert een invoer zonder iets te bewaren: type (list_imports), lignes [{ ligne, valeurs: { veld: tekst } }], si_vide (waarde van een veld als de cel leeg is), nl_depuis_fr (1: de Franse naam overnemen als de Nederlandse ontbreekt). Geeft regel per regel cree, present of refuse met de reden. Te doen vóór elke invoer.',
+    run: (u, { type, ...a }) => require('./services/imports').simuler(u, type, a, 'mcp') },
+  { name: 'executer_import', route: 'POST /api/imports/:type', confirm: true, schema: importSchema,
+    fr: "Importe des lignes dans l'entité active (mêmes arguments que simuler_import) : crée ce qui manque, laisse ce qui existe comme il est, refuse une ligne fausse sans arrêter les autres. La liste agents ne crée aucun compte : elle donne un service ou un lieu habituel à qui n'en a pas. prepare_executer_import rend la simulation à montrer à la personne ; confirm_executer_import enregistre.",
+    nl: 'Voert regels in de actieve entiteit in (zelfde argumenten als simuler_import): maakt aan wat ontbreekt, laat wat bestaat zoals het is, weigert een foute regel zonder de andere te stoppen. De lijst agents maakt geen account aan: ze geeft een dienst of gewone werkplek aan wie er geen heeft. prepare_executer_import geeft de simulatie die aan de persoon getoond wordt; confirm_executer_import bewaart.',
+    summary: (u, { type, ...a }) => ({ action: 'executer_import', ...require('./services/imports').simuler(u, type, a, 'mcp') }),
+    run: (u, { type, ...a }) => require('./services/imports').executer(u, type, a, 'mcp') },
   // 0.36.0 (point 2 ; PRE-02) : génération des fiches préventives.
   // 0.37.0 (étape 31, point 4 ; CPT-01 à CPT-04) : compteurs, relevés, consommations.
   { name: 'list_compteurs', route: 'GET /api/compteurs', read: true, schema: S.compteurListe,

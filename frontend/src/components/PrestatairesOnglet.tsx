@@ -14,6 +14,7 @@ import api, { ApiError, qs } from '../api';
 import { useI18n } from '../contexts/I18nContext';
 import { texteObligatoire } from '../validation';
 import OutilsListe, { useImpression } from './OutilsListe';
+import BoutonImport from './BoutonImport';
 
 interface Valeur { id: number; code: string; libelle_fr: string; libelle_nl: string; is_active: number }
 export interface Prestataire {
@@ -125,6 +126,7 @@ export default function PrestatairesOnglet({ gerer, corps, onCompte }: { gerer: 
             <Space wrap>
               {/* 0.26.0 (point 2 ; IMP-03, M-16) : export avec la recherche et le filtre affichés, version imprimable. */}
               <OutilsListe chemin="/prestataires/export" filtres={{ q: q.trim() || undefined, corps_metier_id: filtreCorps ?? undefined }} onImprimer={imprimer} />
+              {gerer && <BoutonImport liste="prestataires" />}
               {gerer && <Button type="primary" icon={<PlusOutlined />} onClick={() => ouvrir('nouveau')}>{t('prestataires.nouveau')}</Button>}
             </Space>
           </Space>

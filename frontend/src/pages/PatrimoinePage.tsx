@@ -17,7 +17,7 @@ import {
 } from 'antd';
 import type { DataNode } from 'antd/es/tree';
 import {
-  PlusOutlined, EditOutlined, CameraOutlined, DeleteOutlined, EnvironmentOutlined, BankOutlined, BarsOutlined, AppstoreOutlined,
+  PlusOutlined, EditOutlined, CameraOutlined, DeleteOutlined, EnvironmentOutlined, BankOutlined, BarsOutlined, AppstoreOutlined, ImportOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -36,6 +36,7 @@ import HistoriquePatrimoine from '../components/HistoriquePatrimoine';
 import FicheBatiment from '../components/FicheBatiment';
 import DocumentsPatrimoine from '../components/DocumentsPatrimoine';
 import PlanEtage from '../components/PlanEtage';
+import BoutonsQr from '../components/BoutonsQr';
 import PlanPluriannuel from '../components/PlanPluriannuel';
 
 const ICONS: Record<Nature, JSX.Element> = {
@@ -345,6 +346,8 @@ export default function PatrimoinePage() {
       {/* Point 5 (PAT-04) : plans d'un niveau, déposés sur le niveau, vus depuis la fiche de chacun de ses locaux. */}
       {current.nature === 'niveau' && <DocumentsPatrimoine key={`n${current.id}`} lieuId={current.id} niveau actif={current.is_active === 1} canEdit={canEdit} />}
       {current.nature === 'local' && <PlanEtage key={`p${current.id}`} lieuId={current.id} onVoirNiveau={(id) => select(id)} />}
+      {/* 0.38.0 (étape 32, point 3 ; DEM-13) : demande à cet endroit, étiquette QR. */}
+      {current.is_active === 1 && <div style={{ marginBottom: 12 }}><BoutonsQr quoi="lieu" id={current.id} /></div>}
       {voitHistorique && <Button style={{ marginBottom: 12 }} onClick={() => setHistorique(true)}>{t('historique.voir')}</Button>}
       {canEdit && current.is_active === 1 && ENFANTS[current.nature].length > 0 && (
         <Space wrap>
@@ -378,6 +381,8 @@ export default function PatrimoinePage() {
         <Space wrap>
           {/* 0.26.0 (point 2 ; IMP-03, M-16) : tous les lieux de l'entité (ou ceux trouvés), avec leur chemin. */}
           <OutilsListe chemin="/lieux/export" filtres={{ q: search.trim() || undefined, is_active: inactifs ? undefined : 1 }} onImprimer={imprimer} />
+          {/* 0.38.0 (étape 32 ; IMP-01) : remplir la liste depuis un fichier. */}
+          {canEdit && <Button icon={<ImportOutlined aria-hidden />} onClick={() => navigate('/imports?liste=lieux')}>{t('imp.vers')}</Button>}
           {canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate('site', null)}>{t('lieux.add.site')}</Button>}
         </Space>
       </div>

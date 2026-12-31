@@ -2,6 +2,39 @@
   "_description": "Notes de version pour les utilisateurs, en FR et en NL, sans terme technique (standard v3.2, sections 13.1 et 17.8 ; écart E-07). Une note par version, de la plus récente à la plus ancienne. Chaque ligne a un public : « tous », « admin » (administrateur de l'application) ou une permission du catalogue des rôles (par exemple « parametres:gerer »), lue dans l'entité active. La note de la version installée s'affiche une fois à la première connexion qui suit la mise à jour ; toutes restent relisibles dans Aide, Nouveautés.",
   "notes": [
     {
+      "version": "0.38.0",
+      "date": "2026-12-30",
+      "lignes": [
+        {
+          "public": "tous",
+          "fr": "Un local ou un appareil porte une étiquette QR ? Scannez-la avec votre téléphone : la demande s’ouvre avec l’endroit déjà rempli.",
+          "nl": "Draagt een lokaal of toestel een QR-etiket? Scan het met uw telefoon: de aanvraag opent met de plaats al ingevuld."
+        },
+        {
+          "public": "interventions:realiser",
+          "module": "patrimoine",
+          "fr": "Scannez l’étiquette QR d’un équipement pour ouvrir sa fiche.",
+          "nl": "Scan het QR-etiket van een uitrusting om de fiche te openen."
+        },
+        {
+          "public": "imports:utiliser",
+          "fr": "« Importer » remplit une liste depuis un fichier Excel ou CSV : une simulation montre d’abord ce qui sera créé et ce qui sera refusé.",
+          "nl": "« Importeren » vult een lijst vanuit een Excel- of CSV-bestand: een simulatie toont eerst wat aangemaakt en wat geweigerd wordt."
+        },
+        {
+          "public": "lieux:gerer",
+          "module": "patrimoine",
+          "fr": "« Étiquettes QR » imprime les étiquettes des lieux et des équipements. Ne les collez que si l’adresse affichée est la définitive.",
+          "nl": "« QR-etiketten » drukt de etiketten van plaatsen en uitrustingen af. Kleef ze enkel als het getoonde adres het definitieve is."
+        },
+        {
+          "public": "admin",
+          "fr": "« Utilisateurs et rôles » règle le lieu de travail habituel d’une personne ; « Importer » crée les services et rattache les agents.",
+          "nl": "« Gebruikers en rollen » stelt de gewone werkplek van een persoon in; « Importeren » maakt de diensten aan en koppelt de medewerkers."
+        }
+      ]
+    },
+    {
       "version": "0.37.1",
       "date": "2026-12-29",
       "lignes": [

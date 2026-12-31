@@ -52,7 +52,22 @@ function list(user, { limit = 50, offset = 0, q, is_active, entite_id, service_i
 
 function get(user, id) {
   if (user.role !== 'admin' && user.id !== id) throw new AppError(403, 'FORBIDDEN');
-  return { ...load(id), roles: rolesUtilisateurs.ofUser(id) };
+  const u = load(id);
+  // 0.38.0 (REF-04, E-25) : le lieu habituel avec son nom, pour l'écran « Utilisateurs et rôles ».
+  const lieu = u.lieu_habituel_id ? getDb().prepare('SELECT id, code, nom_fr, nom_nl FROM lieux WHERE id = ?').get(u.lieu_habituel_id) : null;
+  return { ...u, lieu_habituel: lieu || null, roles: rolesUtilisateurs.ofUser(id) };
+}
+
+/**
+ * 0.38.0 (étape 32, point 2 ; REF-04, E-25) : lieux actifs de l'entité de rattachement d'une personne, pour que l'administrateur règle
+ * son lieu de travail habituel, même sans rôle dans cette entité. Code, nom et chemin seulement.
+ */
+function lieuxPossibles(user, id, { q, limit = 20, offset = 0 } = {}) {
+  if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN');
+  const u = load(id);
+  if (!u.entite_id) return { rows: [], pagination: { total: 0, limit, offset } };
+  const r = require('./lieux').chercher(u.entite_id, { q, limit, offset, is_active: 1 });
+  return { ...r, rows: r.rows.map(({ id: lieuId, code, nature, nom_fr, nom_nl, chemin }) => ({ id: lieuId, code, nature, nom_fr, nom_nl, chemin })) };
 }
 
 function create(user, data, channel = 'api') {
@@ -131,4 +146,4 @@ function listExport(user, query) {
     service_nom_fr: services.get(u.service_id)?.nom_fr || '', service_nom_nl: services.get(u.service_id)?.nom_nl || '' })) };
 }
 
-module.exports = { list, listExport, get, create, update, deactivate, activeAdminCount };
+module.exports = { list, listExport, get, lieuxPossibles, create, update, deactivate, activeAdminCount };

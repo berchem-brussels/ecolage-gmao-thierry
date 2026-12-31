@@ -51,6 +51,9 @@ const PlanPluriannuelPage = React.lazy(() => import('./pages/PlanPluriannuelPage
 const PreventifPage = React.lazy(() => import('./pages/PreventifPage'));
 const CompteursPage = React.lazy(() => import('./pages/CompteursPage'));
 const ControlesPage = React.lazy(() => import('./pages/ControlesPage'));
+const QrPage = React.lazy(() => import('./pages/QrPage'));
+const EtiquettesPage = React.lazy(() => import('./pages/EtiquettesPage'));
+const ImportsPage = React.lazy(() => import('./pages/ImportsPage'));
 const TypesControlePage = React.lazy(() => import('./pages/TypesControlePage'));
 const CalendrierPreventifPage = React.lazy(() => import('./pages/CalendrierPreventifPage'));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage'));
@@ -105,11 +108,12 @@ function AdminOnly({ children }: { children: React.ReactElement }) {
 }
 
 /** Écran réservé aux rôles de l'entité active qui portent la permission (confort ; le serveur contrôle). */
-function PermissionOnly({ permission, children }: { permission: string; children: React.ReactElement }) {
-  const { roles } = useAuth();
+/** `admin` : l'administrateur y entre aussi, sans rôle dans l'entité (écran « Importer » : services et agents). */
+function PermissionOnly({ permission, admin = false, children }: { permission: string; admin?: boolean; children: React.ReactElement }) {
+  const { roles, isAdmin } = useAuth();
   const catalogue = useRoles();
   if (!catalogue.length) return <Loading />;
-  return hasPermission(catalogue, roles, permission) ? children : <Navigate to="/" replace />;
+  return (admin && isAdmin) || hasPermission(catalogue, roles, permission) ? children : <Navigate to="/" replace />;
 }
 
 /** Écran d'un module : renvoie à l'accueil quand le module est éteint (confort ; le serveur refuse ses opérations). */
@@ -187,6 +191,11 @@ function AppRoutes() {
           <Route path="controles" element={<ModuleGate module="controles"><PermissionOnly permission="demandes:traiter"><ControlesPage /></PermissionOnly></ModuleGate>} />
           <Route path="types-controle" element={<ModuleGate module="controles"><PermissionOnly permission="demandes:traiter"><TypesControlePage /></PermissionOnly></ModuleGate>} />
           <Route path="calendrier-preventif" element={<ModuleGate module="preventif"><PermissionOnly permission="demandes:traiter"><CalendrierPreventifPage /></PermissionOnly></ModuleGate>} />
+          {/* 0.38.0 (étape 32 ; IMP-01) : importer une liste depuis un fichier Excel ou CSV. */}
+          {/* 0.38.0 (étape 32, point 3 ; DEM-13, OUV-11) : arrivée d’un code QR, ouverte à toute personne connectée ; étiquettes à imprimer. */}
+          <Route path="qr/:lettre/:id" element={<QrPage />} />
+          <Route path="etiquettes" element={<ModuleGate module="patrimoine"><PermissionOnly permission="lieux:gerer"><EtiquettesPage /></PermissionOnly></ModuleGate>} />
+          <Route path="imports" element={<PermissionOnly permission="imports:utiliser" admin><ImportsPage /></PermissionOnly>} />
           <Route path="listes" element={<PermissionOnly permission="listes:gerer"><ListesValeursPage /></PermissionOnly>} />
           <Route path="equipes" element={<PermissionOnly permission="equipes:lire"><EquipesPage /></PermissionOnly>} />
           {/* 0.21.0 (étape 17, point 3 ; PLA-03) : planning ; lecture equipes:lire, déplacements demandes:traiter. */}

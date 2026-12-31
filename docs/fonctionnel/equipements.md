@@ -54,7 +54,7 @@ Routes `/api/equipements` (liste, export, fiche, création, modification, désac
 
 ## Limites
 
-L'historique ne montre encore ni contrôles, ni relevés, ni coûts complets (étapes 30, 31 et 34) ; plan pluriannuel : voir `plan-pluriannuel.md` (point 6) ; documents versionnés : voir `documents-patrimoine.md` (point 4) ; pas de code QR (étape 32) ; pas d'import depuis un fichier (étape 32).
+L'historique ne montre encore ni contrôles, ni relevés, ni coûts complets (étapes 30, 31 et 34) ; plan pluriannuel : voir `plan-pluriannuel.md` (point 6) ; documents versionnés : voir `documents-patrimoine.md` (point 4) ; code QR et import depuis un fichier depuis la 0.38.0 : voir `codes-qr.md` et `imports.md`.
 
 ## Note de version
 

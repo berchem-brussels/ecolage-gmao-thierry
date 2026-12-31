@@ -26,6 +26,8 @@ function buildApp() {
 
   // Tickets : capture jointe en data URL (2 Mo au plus avant encodage), seule exception au plafond de 256 ko (gabarit 1.3.0).
   app.use('/api/tickets', express.json({ limit: '4mb' }));
+  // 0.38.0 (étape 32 ; IMP-01) : lignes d'un import (2 000 au plus), lues dans le fichier par l'application puis renvoyées rangées.
+  app.use('/api/imports', express.json({ limit: '4mb' }));
   app.use(express.json({ limit: '256kb' }));
 
   const limiter = (limit) => rateLimit({
@@ -69,6 +71,8 @@ function buildApp() {
   app.use('/api/lieux', require('./routes/lieux'));
   // 0.35.0 (étape 27 A, point 1 ; REF-05) : équipements en arbre.
   app.use('/api/equipements', require('./routes/equipements'));
+  app.use('/api/qr', require('./routes/qr')); // 0.38.0 (étape 32, point 3 ; DEM-13, OUV-11)
+  app.use('/api/imports', require('./routes/imports')); // 0.38.0 (étape 32 ; IMP-01)
   app.use('/api/categories', require('./routes/categories'));
   app.use('/api/questions-categorie', require('./routes/questions-categorie'));
   app.use('/api/priorites', require('./routes/priorites'));

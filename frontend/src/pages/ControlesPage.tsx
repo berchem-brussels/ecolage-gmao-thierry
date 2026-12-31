@@ -21,6 +21,7 @@ import { taille } from '../demandes';
 import OutilsListe, { EnteteImpression, useImpression } from '../components/OutilsListe';
 import { DeposerRapport, EnregistrerPassage, FicheRemarque, ModifierControle, SuivreControle, TexteAction, type ActionTexte } from '../components/controles/FormulairesPassage';
 import TableauConformite, { type CibleListe } from '../components/controles/TableauConformite';
+import BoutonImport from '../components/BoutonImport';
 import {
   RESULTATS_CONTROLE, COULEUR_ECHEANCE, COULEUR_RESULTAT, ETATS_CONTROLE, FAMILLES_CONTROLE, cibleControle, controlesValides, delaiEnMots, estControle, fichierRapport, frequenceControle, jourFr, libelleType,
   remarquesValides, type Controle, type EtatControle, type FamilleControle, type PassageControle, type RemarqueControle, type RemarqueListe, type ResultatControle,
@@ -184,6 +185,7 @@ export default function ControlesPage() {
               </>
             )}
             <OutilsListe chemin={onglet === 'echeancier' ? '/controles/export' : undefined} filtres={filtres} onImprimer={imprimer} />
+            {gere && onglet === 'echeancier' && <BoutonImport liste="controles" />}
             {gere && onglet === 'echeancier' && <Button type="primary" icon={<PlusOutlined />} onClick={() => setSuivre(true)}>{t('ctr.suivre')}</Button>}
           </Space>
           {onglet === 'echeancier' ? (

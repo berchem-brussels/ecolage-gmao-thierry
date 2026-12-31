@@ -28,6 +28,7 @@ import JetonsSalle from '../components/salles/JetonsSalle';
 import { GestionPlans } from '../components/salles/MiseEnPlace';
 import { jourFr, type Reservation } from '../reservations';
 import { JOURS, duree, nomSalle, ouSalle, type Salle, type ValeurSalle } from '../salles';
+import BoutonImport from '../components/BoutonImport';
 
 interface Criteres { date?: Dayjs | null; debut?: Dayjs | null; fin?: Dayjs | null; personnes?: number | null; configuration_id?: number; equipements?: number[]; pmr?: boolean; q?: string }
 
@@ -158,6 +159,7 @@ export default function SallesPage() {
         {gerer && (
           <Space wrap>
             <Button onClick={() => setFermetures(true)} className="salles-fermetures">{t('salles.fermetures')}</Button>
+            <BoutonImport liste="salles" />
             <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEdition('nouvelle')} className="salle-ajouter">{t('salles.ajouter')}</Button>
           </Space>
         )}

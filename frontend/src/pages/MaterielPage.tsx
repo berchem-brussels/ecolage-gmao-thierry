@@ -23,6 +23,7 @@ import type { Lieu } from '../lieux';
 import type { Demande } from '../demandes';
 import PretForm from '../components/materiel/PretForm';
 import { baremeTexte, moment, nomArticle, type Article, type Calendrier, type HorsService } from '../materiel';
+import BoutonImport from '../components/BoutonImport';
 
 type Vue = 'catalogue' | 'hors_service';
 interface SaisieArticle {
@@ -199,6 +200,7 @@ export default function MaterielPage() {
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0 }}>{t('nav.materiel')}</Typography.Title>
         <Space wrap>
           <Button type="primary" onClick={() => setPret({ article: null })} className="mat-demander">{t('pret.nouveau')}</Button>
+          {gerer && <BoutonImport liste="materiel" />}
           {gerer && <Button onClick={() => setEdition('nouveau')} className="mat-ajouter">{t('mat.ajouter')}</Button>}
         </Space>
       </div>

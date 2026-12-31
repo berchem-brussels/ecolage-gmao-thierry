@@ -12,7 +12,7 @@
 import React from 'react';
 import {
   HomeOutlined, BuildOutlined, FundProjectionScreenOutlined, ApartmentOutlined, TeamOutlined, QuestionCircleOutlined, EyeOutlined, BankOutlined, UnorderedListOutlined, SettingOutlined,
-  AuditOutlined, FieldTimeOutlined, PlusOutlined, ProfileOutlined, InboxOutlined, AlertOutlined, CheckSquareOutlined, ClusterOutlined,
+  AuditOutlined, FieldTimeOutlined, PlusOutlined, ProfileOutlined, ImportOutlined, QrcodeOutlined, InboxOutlined, AlertOutlined, CheckSquareOutlined, ClusterOutlined,
   ToolOutlined, CalendarOutlined, CarryOutOutlined, ShopOutlined, ScheduleOutlined, ControlOutlined, FileTextOutlined, AppstoreOutlined,
   SendOutlined, FileSearchOutlined, SafetyCertificateOutlined, FormOutlined, ReadOutlined, KeyOutlined, GiftOutlined, SwapOutlined, SafetyOutlined, FileProtectOutlined, DashboardOutlined, FileDoneOutlined,
 } from '@ant-design/icons';
@@ -75,6 +75,10 @@ export const ECRANS: Ecran[] = [
   { key: '/plan-pluriannuel', labelKey: 'nav.plan_pluriannuel', icon: <FundProjectionScreenOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:gerer', module: 'patrimoine' } },
   // 0.37.0 (étape 30, point 1 ; CTL-01) : types de contrôle réglementaire, module « controles ».
   { key: '/types-controle', labelKey: 'nav.types_controle', icon: <FileProtectOutlined />, theme: 'g-referentiel', acces: { permission: 'demandes:traiter', module: 'controles' } },
+  // 0.38.0 (étape 32, point 3 ; DEM-13, OUV-11) : étiquettes QR des lieux et des équipements.
+  { key: '/etiquettes', labelKey: 'nav.etiquettes', icon: <QrcodeOutlined />, theme: 'g-referentiel', acces: { permission: 'lieux:gerer', module: 'patrimoine' } },
+  // 0.38.0 (étape 32 ; IMP-01) : importer une liste depuis Excel ou CSV ; chaque liste garde son propre droit.
+  { key: '/imports', labelKey: 'nav.imports', icon: <ImportOutlined />, theme: 'g-referentiel', acces: { ou: [{ admin: true }, { permission: 'imports:utiliser' }] } },
   { key: '/referentiel', labelKey: 'nav.referentiel', icon: <FieldTimeOutlined />, theme: 'g-referentiel', acces: { permission: 'categories:gerer' } },
   { key: '/listes', labelKey: 'nav.listes', icon: <UnorderedListOutlined />, theme: 'g-referentiel', acces: { permission: 'listes:gerer' } },
   { key: '/reglages-entite', labelKey: 'nav.reglages', icon: <ControlOutlined />, theme: 'g-referentiel', acces: { permission: 'parametres:gerer' } },
@@ -98,7 +102,7 @@ export const JOURNEY: { key: string; labelKey: string; icon: React.ReactNode; pa
   { key: 'j-reserver', labelKey: 'menu.parcours.reserver', icon: <ShopOutlined />, paths: ['/salles', '/reservations', '/materiel', '/prets', '/cles'] },
   { key: 'j-valider', labelKey: 'menu.parcours.valider', icon: <FileSearchOutlined />, paths: ['/a-valider', '/demandes-entite'] },
   { key: 'j-intervenir', labelKey: 'menu.parcours.intervenir', icon: <CalendarOutlined />, paths: ['/ma-journee', '/planning', '/equipes', '/preventif', '/calendrier-preventif', '/controles', '/compteurs'] },
-  { key: 'j-referentiel', labelKey: 'menu.parcours.referentiel', icon: <FormOutlined />, paths: ['/patrimoine', '/equipements', '/plan-pluriannuel', '/types-controle', '/referentiel', '/listes', '/reglages-entite'] },
+  { key: 'j-referentiel', labelKey: 'menu.parcours.referentiel', icon: <FormOutlined />, paths: ['/patrimoine', '/equipements', '/plan-pluriannuel', '/types-controle', '/etiquettes', '/imports', '/referentiel', '/listes', '/reglages-entite'] },
   { key: 'j-administration', labelKey: 'menu.parcours.administration', icon: <SafetyCertificateOutlined />, paths: ['/users', '/services', '/entites', '/parametres', '/journal'] },
 ];
 
@@ -121,6 +125,8 @@ export const SCREEN_WORDS: Record<string, string> = {
   '/calendrier-preventif': 'calendrier preventif annee mois charge heures entretiens prevus planning annuel kalender preventief jaar maand werklast uren',
   '/preventif': 'preventif maintenance preventive entretien annuel echeance plan liste de controle chaudiere extincteurs suspendre preventief onderhoud jaarlijks vervaldag controlelijst ketel brandblussers',
   '/compteurs': 'compteurs releves index consommation energie electricite gaz mazout eau heures ean graphique meters meterstanden stand opnemen verbruik elektriciteit gas stookolie water draaiuren',
+  '/etiquettes': 'etiquettes qr code scanner autocollant imprimer lieu local equipement etiketten qr-code scannen sticker afdrukken plaats lokaal uitrusting',
+  '/imports': 'importer import excel csv fichier liste modele charger en masse lieux batiments locaux equipements salles materiel prestataires compteurs releves controles plans preventifs equipes services agents rattachement importeren bestand lijst model inladen plaatsen gebouwen lokalen uitrustingen zalen materiaal aannemers meters meterstanden keuringen ploegen diensten medewerkers',
   '/controles': 'controles reglementaires echeancier organisme agree rapport remarque lever conforme ascenseur extincteurs chaudiere aire de jeux inspection wettelijke keuringen vervaldag verslag opmerking conform lift brandblussers ketel erkend organisme',
   '/types-controle': 'types de controle reglementaire legal loi article frequence electricite ascenseur extincteurs chaudiere aire de jeux legionelle agree conseiller en prevention soorten keuringen wettelijk wet artikel frequentie lift brandblussers ketel speelterrein preventieadviseur',
   '/patrimoine': 'patrimoine lieux batiments sites locaux photos acces cle patrimonium gebouwen lokalen plaatsen',

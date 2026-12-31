@@ -389,7 +389,7 @@ function ActionsIntervention({ x, service, onChange, onSigner }: { x: Interventi
   const heures: string[] = [];
   if (x.debut_reel) heures.push(`${t('journee.heures.debut')} ${local(x.debut_reel).format('HH:mm')}`);
   if (x.fin_reelle) heures.push(`${t('journee.heures.fin')} ${local(x.fin_reelle).format('HH:mm')}`);
-  if (x.duree_travail_min !== null && x.duree_travail_min !== undefined) heures.push(`${t('journee.heures.travaille')} ${duree(x.duree_travail_min)}`);
+  if (x.duree_travail_min !== null && x.duree_travail_min !== undefined) heures.push(`${t('journee.heures.travaille')} ${x.duree_travail_min ? duree(x.duree_travail_min) : t('journee.heures.moins_minute')}`);
 
   return (
     <div className="journee-actions">

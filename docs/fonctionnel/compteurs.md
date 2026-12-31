@@ -1,6 +1,6 @@
 # Compteurs : relevés, consommations, entretien à seuil d'heures
 
-Version 0.37.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Étape 31 du planning, point 4 de la 0.37.0 (CPT-01 à CPT-04 ; DV-261). L'import de relevés (CPT-05) est à l'étape 32.
+Version 0.37.0 · Fiche fonctionnelle (modèle du standard, section 17.8). Étape 31 du planning, point 4 de la 0.37.0 (CPT-01 à CPT-04 ; DV-261). L'import de relevés (CPT-05) est fait en 0.38.0 : voir `imports.md`.
 
 ## Objet
 

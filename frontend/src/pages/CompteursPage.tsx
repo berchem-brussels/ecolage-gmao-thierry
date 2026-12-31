@@ -19,6 +19,7 @@ import Consommations from '../components/compteurs/Consommations';
 import { FormulaireCompteur, MotifCompteur, Relever, RemplacerCompteur } from '../components/compteurs/FormulairesCompteur';
 import { cibleControle, jourFr } from '../controles';
 import { TYPES_COMPTEUR, avecUnite, compteursValides, estCompteur, nomCompteur, relevesValides, uniteAffichee, type Compteur, type Releve, type TypeCompteur } from '../compteurs';
+import BoutonImport from '../components/BoutonImport';
 
 const PAGE = 50;
 interface Lieu { id: number; code: string; nom_fr: string; nom_nl: string }
@@ -110,6 +111,7 @@ export default function CompteursPage() {
         <Select allowClear aria-label={t('cpt.type')} placeholder={t('cpt.type')} value={type} onChange={setType} style={{ minWidth: 190 }} options={TYPES_COMPTEUR.map((x) => ({ value: x, label: t(`cpt.type.${x}`) }))} />
         <Checkbox checked={arretes} onChange={(e) => setArretes(e.target.checked)}>{t('cpt.arretes')}</Checkbox>
         <OutilsListe chemin="/compteurs/export" filtres={filtres} onImprimer={imprimer} />
+        {gere && <BoutonImport liste="compteurs" />}
         {gere && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreer(true)}>{t('cpt.creer')}</Button>}
       </Space>
       <Table<Compteur> rowKey="id" size="small" columns={colonnes} dataSource={lignes || []} loading={lignes === null} scroll={{ x: mobile ? 490 : 660 }} locale={{ emptyText: t('cpt.aucun') }}
